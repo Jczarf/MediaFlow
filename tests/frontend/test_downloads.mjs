@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {apresentarProgresso, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento} from "../../mediaflow/static/js/downloads.js";
+import {apresentarProgresso, criarMiniatura, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento} from "../../mediaflow/static/js/downloads.js";
 import {formatarBytes, formatarETA, formatarContagem} from "../../mediaflow/static/js/formatacao.js";
 import {formatarTamanho} from "../../mediaflow/static/js/formatos.js";
 import {criarDownload, cancelarDownload, repetirDownload} from "../../mediaflow/static/js/api.js";
@@ -105,4 +105,31 @@ test("título da aba acompanha a tarefa ativa", () => {
     assert.equal(tituloDocumento({estado:"baixando", progresso:{percentual:62.4}}), "62,4% · MediaFlow");
     assert.equal(tituloDocumento({estado:"baixando", progresso:{percentual:62, total_estimado:true}}), "≈\u00A062% · MediaFlow");
     assert.equal(tituloDocumento({estado:"processando"}), "Processando · MediaFlow");
+});
+
+test("o ícone do tipo some quando a miniatura carrega e volta se ela falhar", () => {
+    // O SVG não tem `hidden` como propriedade: só o atributo conta.
+    const criar = tag => {
+        const ouvintes = {}, atributos = new Map();
+        return {tag, filhos: [], dataset: {}, classList: {add() {}}, textContent: "",
+            append(...n) { this.filhos.push(...n); }, querySelector() { return this.filhos[0]; },
+            setAttribute: (n, v) => atributos.set(n, v), getAttribute: n => atributos.get(n) ?? null,
+            removeAttribute: n => atributos.delete(n),
+            toggleAttribute: (n, f) => f ? atributos.set(n, "") : atributos.delete(n),
+            addEventListener: (n, f) => { ouvintes[n] = f; }, emitir: n => ouvintes[n]()};
+    };
+    const anterior = globalThis.document;
+    globalThis.document = {createElement: criar, createElementNS: (_, t) => criar(t)};
+    try {
+        const {caixa, atualizar} = criarMiniatura();
+        const [marcador, img] = caixa.filhos;
+        atualizar({formato_id: "mp4-720", miniatura: "https://i.ytimg.com/vi/x/1.jpg", duracao: 10});
+        img.emitir("load");
+        assert.equal(marcador.getAttribute("hidden"), "");
+        img.emitir("error");
+        assert.equal(marcador.getAttribute("hidden"), null);
+        img.emitir("load");
+        atualizar({formato_id: "mp3-320", miniatura: "https://i.ytimg.com/vi/x/1.jpg", duracao: 10});
+        assert.equal(marcador.getAttribute("hidden"), null);
+    } finally { globalThis.document = anterior; }
 });

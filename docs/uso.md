@@ -1,5 +1,17 @@
 # Uso do MediaFlow
 
+[Diferenças entre as plataformas](#diferenças-entre-as-plataformas) ·
+[Instalação](#instalação) ·
+[Primeira utilização](#primeira-utilização) ·
+[Downloads individuais](#downloads-individuais) ·
+[Baixar só um trecho](#baixar-só-um-trecho) ·
+[Playlists do YouTube](#playlists-do-youtube) ·
+[Biblioteca](#biblioteca) ·
+[Configurações](#configurações) ·
+[Armazenamento](#armazenamento) ·
+[Atualização e desinstalação](#atualização-e-desinstalação) ·
+[Solução de problemas](#solução-de-problemas)
+
 As capturas usam mídias de teste e podem diferir em detalhes da versão
 atual. As versões e os requisitos estão em [Distribuição](distribuicao.md).
 
@@ -32,7 +44,7 @@ ou [compile pelo código](compilacao.md).
 2. Opcional, mas recomendado: confira a integridade no PowerShell, na
    pasta do download, e compare com o conteúdo do `.sha256`:
    ```powershell
-   Get-FileHash .\MediaFlow-0.7.0-windows-x86_64-Setup.exe -Algorithm SHA256
+   Get-FileHash .\MediaFlow-0.7.1-windows-x86_64-Setup.exe -Algorithm SHA256
    ```
 3. Abra o instalador e siga o assistente. A instalação é só para a sua
    conta e não pede senha de administrador.
@@ -42,12 +54,12 @@ ou [compile pelo código](compilacao.md).
 4. Abra **MediaFlow** pelo menu Iniciar. A interface abre no navegador
    padrão; o ícone na bandeja tem a opção **Encerrar MediaFlow**.
 
-O instalador **não tem assinatura digital** (Authenticode). Por isso o
-Windows SmartScreen pode mostrar "O Windows protegeu o computador". Esse
-aviso indica que o Windows não conhece o editor do arquivo, não que um
-vírus foi encontrado. Só prossiga (**Mais informações → Executar assim
-mesmo**) se o arquivo veio da página oficial do projeto e o SHA-256
-conferiu. Não desative o SmartScreen nem o antivírus.
+> [!NOTE]
+> O instalador **não tem assinatura digital** (Authenticode), e o SmartScreen
+> pode mostrar "O Windows protegeu o computador". O aviso indica que o Windows
+> não conhece o editor, não que um vírus foi encontrado. Só prossiga (**Mais
+> informações → Executar assim mesmo**) se o arquivo veio da página oficial e o
+> SHA-256 conferiu. Não desative o SmartScreen nem o antivírus.
 
 Se o MediaFlow não abrir, a mensagem mostra a causa, e o registro fica em
 `%LOCALAPPDATA%\MediaFlow\logs\abertura.log`.
@@ -55,7 +67,7 @@ Se o MediaFlow não abrir, a mensagem mostra a causa, e o registro fica em
 Pelo PowerShell, a instalação silenciosa e o comando do aplicativo:
 
 ```powershell
-Start-Process .\MediaFlow-0.7.0-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
+Start-Process .\MediaFlow-0.7.1-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
 $mediaflow = Join-Path $env:LOCALAPPDATA 'Programs\MediaFlow\mediaflow.cmd'
 & $mediaflow --diagnostico
 & $mediaflow --sem-navegador
@@ -80,20 +92,20 @@ marque **Permitir executar como programa** e abra com dois cliques. Pelo
 terminal, na pasta do download:
 
 ```bash
-sha256sum -c MediaFlow-0.7.0-linux-x86_64.AppImage.sha256
-chmod +x MediaFlow-0.7.0-linux-x86_64.AppImage
-./MediaFlow-0.7.0-linux-x86_64.AppImage
+sha256sum -c MediaFlow-0.7.1-linux-x86_64.AppImage.sha256
+chmod +x MediaFlow-0.7.1-linux-x86_64.AppImage
+./MediaFlow-0.7.1-linux-x86_64.AppImage
 ```
 
 Se aparecer um erro sobre FUSE, use
-`./MediaFlow-0.7.0-linux-x86_64.AppImage --appimage-extract-and-run`.
+`./MediaFlow-0.7.1-linux-x86_64.AppImage --appimage-extract-and-run`.
 
 **RPM ou DEB.** Abra o pacote com o instalador de programas da
 distribuição ou use o terminal:
 
 ```bash
-sha256sum -c mediaflow-0.7.0-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.7.0-1.x86_64.rpm
-sha256sum -c mediaflow_0.7.0-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.7.0-1_amd64.deb
+sha256sum -c mediaflow-0.7.1-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.7.1-1.x86_64.rpm
+sha256sum -c mediaflow_0.7.1-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.7.1-1_amd64.deb
 ```
 
 Depois, abra **MediaFlow** no menu de aplicativos ou rode `mediaflow`
@@ -322,7 +334,7 @@ falharam, foram cancelados ou interrompidos.
 
 ## Biblioteca
 
-<img src="capturas/desktop/principal.png" width="720" alt="Computador: fila em seções e biblioteca com mídias de teste">
+<img src="capturas/desktop/principal-claro.webp" width="720" alt="Computador: fila em seções e biblioteca com mídias de exemplo">
 <img src="capturas/android/biblioteca-sintetica.png" width="240" alt="Android: biblioteca de áudio com uma faixa sintética">
 
 A biblioteca reúne os downloads concluídos de todas as origens, com
@@ -561,9 +573,10 @@ Tarefas interrompidas ficam marcadas e podem ser tentadas de novo.
 Ao atualizar, arquivos, registros, fila, preferências e a pasta escolhida
 ficam.
 
-O Android só aceita uma atualização com a mesma assinatura. Um APK de
-teste, anterior à 0.7.3, não é atualizado pela versão publicada: exporte as
-mídias, desinstale e instale a versão nova.
+> [!WARNING]
+> O Android só aceita uma atualização com a mesma assinatura. Um APK de teste,
+> anterior à 0.7.3, não é atualizado pela versão publicada: exporte as mídias,
+> desinstale e instale a versão nova.
 
 O banco de dados é migrado automaticamente para a versão nova. Uma versão
 antiga não abre um banco de versão mais nova.

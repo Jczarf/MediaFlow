@@ -1,5 +1,13 @@
 # Desenvolvimento
 
+[Estrutura do projeto](#estrutura-do-projeto) ·
+[Computador: executar a partir do código](#computador-executar-a-partir-do-código) ·
+[Testes do computador](#testes-do-computador) ·
+[Testes do Android](#testes-do-android) ·
+[Diagnóstico](#diagnóstico) ·
+[Manutenção das dependências](#manutenção-das-dependências) ·
+[Manutenção dos termos e endereços oficiais](#manutenção-dos-termos-e-endereços-oficiais)
+
 Guia para quem vai manter o MediaFlow: estrutura do código, execução a
 partir dos fontes, testes, diagnóstico de problemas reais e atualização
 das dependências. As decisões e os invariantes estão em

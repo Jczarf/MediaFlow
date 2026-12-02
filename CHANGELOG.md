@@ -3,7 +3,7 @@
 Cada plataforma tem sua própria versão; veja
 [docs/distribuicao.md](docs/distribuicao.md#versionamento).
 
-## Computador 0.7.0 e Android 0.7.3 (18) — primeira versão pública
+## Computador 0.7.1 e Android 0.7.3 (18) — primeira versão pública
 
 ### Nas duas plataformas
 

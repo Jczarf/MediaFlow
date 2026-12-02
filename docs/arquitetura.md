@@ -1,5 +1,18 @@
 # Arquitetura e decisões
 
+[Objetivo](#objetivo) ·
+[Decisões vigentes](#decisões-vigentes) ·
+[Componentes atuais](#componentes-atuais) ·
+[Contratos e invariantes](#contratos-e-invariantes) ·
+[Persistência SQLite (schema 6)](#persistência-sqlite-schema-6) ·
+[Execução e supervisão](#execução-e-supervisão) ·
+[Integração web](#integração-web) ·
+[Aceite e apresentação inicial](#aceite-e-apresentação-inicial) ·
+[Produto local](#produto-local) ·
+[Limites conhecidos e critérios de engenharia](#limites-conhecidos-e-critérios-de-engenharia) ·
+[Android](#android) ·
+[Origens, extração e playlists](#origens-extração-e-playlists)
+
 ## Objetivo
 
 Aplicação utilitária de mídia local. No computador (Linux e Windows 10

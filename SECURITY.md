@@ -2,10 +2,13 @@
 
 ## Como relatar
 
-Use o [relato privado de vulnerabilidades](https://github.com/Jczarf/MediaFlow/security/advisories/new)
-do GitHub (aba **Security**) em vez de abrir uma issue pública. Inclua a versão, a plataforma e os passos
-para reproduzir. Por ser um projeto pessoal, não há prazo garantido de
-resposta.
+> [!IMPORTANT]
+> Não abra uma issue pública. Use o
+> [relato privado de vulnerabilidades](https://github.com/Jczarf/MediaFlow/security/advisories/new).
+
+Inclua a versão, a plataforma e os passos para reproduzir. Por ser um projeto
+pessoal, não há prazo garantido de resposta. Só a versão mais recente de cada
+plataforma recebe correções.
 
 ### Dados locais de aceite
 

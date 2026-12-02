@@ -10,7 +10,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
-| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.7.0 |
+| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.7.1 |
 | Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 0.7.3 (18) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
@@ -18,9 +18,9 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 - **MENOR** sobe em recurso novo, mudança visível ou migração de dados.
 - Um número nunca é reaproveitado para um artefato diferente.
 - O `versionCode` sobe em toda versão do Android distribuída.
-- Nos pacotes Linux, o sufixo `-N` (`0.7.0-1`) é a revisão do empacotamento.
+- Nos pacotes Linux, o sufixo `-N` (`0.7.1-1`) é a revisão do empacotamento.
 
-Cada release tem a tag do commit que a gerou: `computador-v0.7.0` ou
+Cada release tem a tag do commit que a gerou: `computador-v0.7.1` ou
 `android-v0.7.3`.
 
 ## O que vai em cada pacote
@@ -51,7 +51,7 @@ comprova que funciona nela.
 | Windows x64 | Teste manual do mantenedor | 0.6.2 |
 | Android x86_64 | Emuladores Android 9 e 15 (páginas de 16 KB) | 0.6.0 |
 
-A 0.7.0 e a 0.7.3 passaram pelas suítes de teste e pela conferência dos
+A 0.7.1 e a 0.7.3 passaram pelas suítes de teste e pela conferência dos
 arquivos (checksums, licenças, configuração do FFmpeg, caminhos da máquina
 de build e, no Android, a assinatura). Ainda não há teste registrado em
 Android ARM64 físico, em Windows ARM nem de atualização do Windows 0.6.x.
@@ -80,16 +80,19 @@ Impressão SHA-256 do certificado do APK (`apksigner verify --print-certs`):
 d3ad6ea011d963462907b622b0dbeda1863a45861fcdcee81863260ec56bcfa9
 ```
 
-No Windows, o aviso "O Windows protegeu o computador" tem a opção **Mais
-informações → Executar assim mesmo**. Não desative o SmartScreen, o Play
-Protect nem o antivírus.
+> [!WARNING]
+> Não desative o SmartScreen, o Play Protect nem o antivírus. No Windows, o
+> aviso tem a opção **Mais informações → Executar assim mesmo**.
 
 ## Assinatura do Android
 
+> [!CAUTION]
+> Perder a chave é irreversível. Guarde-a com a senha em dois lugares
+> independentes, fora do repositório.
+
 O Android só instala uma atualização com a mesma assinatura da versão
 instalada. Perder a chave impede qualquer atualização futura: as pessoas
-teriam de desinstalar e perderiam a biblioteca privada do app. Guarde a
-chave e a senha em dois lugares independentes, fora do repositório.
+teriam de desinstalar e perderiam a biblioteca privada do app.
 
 A chave fica num `.jks` descrito por um `assinatura.properties`:
 
