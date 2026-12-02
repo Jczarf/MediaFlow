@@ -151,6 +151,9 @@ test("requisitar traduz falhas de rede", async (t) => {
 
 
 test("consulta sem resposta expira com mensagem em português", async (t) => {
+    // O temporizador de AbortSignal.timeout não mantém o Node aberto; no navegador isso não existe.
+    const vivo = setInterval(() => {}, 1000);
+    t.after(() => clearInterval(vivo));
     t.mock.method(globalThis, "fetch", (caminho, opcoes) => new Promise((_, rejeitar) => {
         opcoes.signal.addEventListener("abort", () => rejeitar(opcoes.signal.reason));
     }));
