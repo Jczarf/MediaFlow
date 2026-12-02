@@ -1,6 +1,6 @@
 # Termos de uso e privacidade
 
-Versão 1.0
+Versão 1.1
 
 ## Termos de uso
 
@@ -41,6 +41,8 @@ No computador, a interface é servida pelo servidor local do seu próprio dispos
 ### Conexões necessárias
 
 Quando você consulta ou baixa uma mídia, o aplicativo conecta-se à plataforma de origem e às redes de distribuição e serviços necessários para metadados, miniaturas, inspeção de formatos e transferências. No Android, links diretos são solicitados ao servidor indicado no endereço. A resolução de nomes usa a infraestrutura DNS configurada no dispositivo. Serviços externos podem receber o IP de origem, endereços solicitados e cabeçalhos técnicos, conforme as próprias políticas.
+
+Para avisar sobre versões novas, o aplicativo consulta no máximo uma vez por dia, e quando você pede, a lista pública de versões do MediaFlow no GitHub. A consulta não envia conta, identificador, versão instalada, registros ou endereços de mídia; o GitHub recebe o IP de origem e o nome do programa, conforme a própria política. O resultado e a sua escolha ficam neste dispositivo. Você pode desativar o aviso em Configurações. O aplicativo não baixa nem instala atualizações: o download abre no navegador por sua ação.
 
 O aplicativo só abre páginas externas por ação do usuário. Links oficiais, quando configurados, são abertos no navegador, sem anexar ao endereço dados de consulta, registros ou identificadores do MediaFlow.
 

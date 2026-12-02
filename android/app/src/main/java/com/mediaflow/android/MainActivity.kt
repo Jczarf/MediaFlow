@@ -97,9 +97,9 @@ class MainActivity : ComponentActivity() {
             }
             MaterialTheme(colorScheme = if (escuro) Escuro else Claro, typography = Tipografia) {
                 val pedido by destino.collectAsStateWithLifecycle()
-                ApresentacaoMediaFlow(biblioteca, app.sessoes, aberta, sair = ::finish) { abrirSobre ->
+                ApresentacaoMediaFlow(biblioteca, app.sessoes, aberta, sair = ::finish) { abrirSobre, abrirAtualizacao ->
                     val tocarPedido by reproduzirPedido.collectAsStateWithLifecycle()
-                    Aplicativo(biblioteca, app.sessoes, aparencia, pedido, abrirSobre, tocarPedido, { reproduzirPedido.value = null }) { destino.value = null }
+                    Aplicativo(biblioteca, app.sessoes, aparencia, pedido, abrirSobre, abrirAtualizacao, tocarPedido, { reproduzirPedido.value = null }) { destino.value = null }
                 }
             }
         }
@@ -153,7 +153,7 @@ private enum class Acao(val titulo: String) {
 @Composable
 private fun Aplicativo(
     biblioteca: Biblioteca, sessoes: Sessoes, aparencia: Aparencia, pedido: Tela?,
-    abrirSobre: () -> Unit, tocarPedido: String?, tocarConsumido: () -> Unit, destinoConsumido: () -> Unit,
+    abrirSobre: () -> Unit, abrirAtualizacao: () -> Unit, tocarPedido: String?, tocarConsumido: () -> Unit, destinoConsumido: () -> Unit,
 ) {
     val contexto = LocalContext.current
     val cores = MaterialTheme.colorScheme
@@ -161,6 +161,7 @@ private fun Aplicativo(
     val indisponibilidade by biblioteca.indisponibilidade.collectAsStateWithLifecycle()
     val pasta by biblioteca.pasta.collectAsStateWithLifecycle()
     val falhaGravacao by biblioteca.falhaGravacao.collectAsStateWithLifecycle()
+    val atualizacao by biblioteca.atualizador.estado.collectAsStateWithLifecycle()
     val escopo = rememberCoroutineScope()
     val tato = lembrarTato()
     val avisos = remember { SnackbarHostState() }
@@ -676,6 +677,14 @@ private fun Aplicativo(
         ) {
             Column(Modifier.widthIn(max = LarguraMaxima).fillMaxSize()) {
                 falhaGravacao?.let { AvisoGravacao(it) }
+                // Versão nova conhecida: aviso discreto; volta, mesmo adiado, quando uma falha pede uma versão mais nova.
+                val falhaAntiga = pedeVersaoNova(erroConsulta) || midias.any { it.estado == Estado.Falhou && pedeVersaoNova(it.erro) }
+                atualizacao.novidade?.takeIf { !configuracoes && (atualizacao.mostrar || falhaAntiga) }?.let {
+                    AvisoAcao(
+                        if (falhaAntiga) "A falha pode ser da versão antiga. O MediaFlow ${it.versao} está disponível." else "MediaFlow ${it.versao} disponível.",
+                        Modifier.padding(horizontal = Margem, vertical = 4.dp), acao = "Ver novidades", grave = false, aoAgir = abrirAtualizacao,
+                    )
+                }
                 // A pasta de downloads escolhida ficou inacessível: os downloads esperam e nada volta sozinho para a pasta padrão.
                 val bloqueio = pasta.bloqueio
                 if (inicializada && (bloqueio == Bloqueio.AcessoRevogado || bloqueio == Bloqueio.Indisponivel) && !configuracoes) {
@@ -703,7 +712,7 @@ private fun Aplicativo(
                         translationX = voltandoConfig * 24.dp.toPx()
                         alpha = 1f - .2f * voltandoConfig
                     }) {
-                        ConfiguracoesTela(biblioteca, sessoes, aparencia, notificacoes, armazenamento, abrirSobre) { reprodutor.encerrar() }
+                        ConfiguracoesTela(biblioteca, sessoes, aparencia, notificacoes, armazenamento, abrirSobre, abrirAtualizacao) { reprodutor.encerrar() }
                     }
                 } else estados.SaveableStateProvider((alvo as Tela).name) {
                     when (alvo) {

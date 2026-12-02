@@ -10,18 +10,18 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
-| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.7.1 |
-| Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 0.7.3 (18) |
+| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.8.0 |
+| Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 0.8.0 (19) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
   outro componente incluído.
 - **MENOR** sobe em recurso novo, mudança visível ou migração de dados.
 - Um número nunca é reaproveitado para um artefato diferente.
 - O `versionCode` sobe em toda versão do Android distribuída.
-- Nos pacotes Linux, o sufixo `-N` (`0.7.1-1`) é a revisão do empacotamento.
+- Nos pacotes Linux, o sufixo `-N` (`0.8.0-1`) é a revisão do empacotamento.
 
-Cada release tem a tag do commit que a gerou: `computador-v0.7.1` ou
-`android-v0.7.3`.
+Cada release tem a tag do commit que a gerou: `computador-v0.8.0` ou
+`android-v0.8.0`.
 
 ## O que vai em cada pacote
 
@@ -51,7 +51,7 @@ comprova que funciona nela.
 | Windows x64 | Teste manual do mantenedor | 0.6.2 |
 | Android x86_64 | Emuladores Android 9 e 15 (páginas de 16 KB) | 0.6.0 |
 
-A 0.7.1 e a 0.7.3 passaram pelas suítes de teste e pela conferência dos
+A 0.8.0 passou pelas suítes de teste e pela conferência dos
 arquivos (checksums, licenças, configuração do FFmpeg, caminhos da máquina
 de build e, no Android, a assinatura). Ainda não há teste registrado em
 Android ARM64 físico, em Windows ARM nem de atualização do Windows 0.6.x.
@@ -114,7 +114,17 @@ deve usar chave e `applicationId` próprios.
 
 ## Atualizações
 
-Não há atualização automática. Cada versão é um pacote completo, que também
+O aplicativo avisa quando há versão nova, mas não baixa nem instala: o
+download abre no navegador. Ele lê a lista pública de releases uma vez por dia
+e procura a maior tag `computador-vX.Y.Z` ou `android-vX.Y.Z` que não seja
+rascunho nem pré-lançamento. Para o aviso funcionar:
+
+- use exatamente esse formato de tag e os nomes de arquivo gerados;
+- escreva as novidades em itens curtos na seção `## Destaques` das notas (a
+  tela mostra os seis primeiros);
+- mantenha a release entre as 30 mais recentes do repositório.
+
+Uma release retirada deixa de ser oferecida. Cada versão é um pacote completo, que também
 leva o yt-dlp. O banco migra sozinho para a versão nova; uma versão antiga
 recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
 [uso.md](uso.md#atualização-e-desinstalação).

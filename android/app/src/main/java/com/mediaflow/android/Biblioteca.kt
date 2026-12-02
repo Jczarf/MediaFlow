@@ -83,6 +83,7 @@ internal class Biblioteca(
     /** Acesso real à pasta do MediaFlow (Download/MediaFlow); substituível só nos testes. */
     private val acessoAoProjeto: () -> Acesso = { acessoDoProjeto(app) },
     val apresentacao: ApresentacaoLocal = ApresentacaoLocal(app.assets, raiz),
+    val atualizador: Atualizador = Atualizador(raiz, apresentacao.repositorio),
 ) {
     private val pastaInterna = File(raiz, "midia").apply { mkdirs() }
     private val miniaturas = File(raiz, "miniaturas").apply { mkdirs() }

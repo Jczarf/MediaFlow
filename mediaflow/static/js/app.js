@@ -9,6 +9,7 @@ import { aplicarTema, lerTema, inicializarConfiguracoes } from "./configuracoes.
 import { inicializarPlayer } from "./player.js";
 import { criarPainel } from "./paineis.js";
 import { inicializarApresentacao } from "./apresentacao.js";
+import { inicializarAtualizacao } from "./atualizacao.js";
 import { inicializarAvisos } from "./avisos.js";
 import { inicializarMensagens, mostrarErro } from "./mensagens.js";
 
@@ -139,6 +140,7 @@ function inicializarInterface() {
             notificacoes.atualizarAtividade();
         },
     });
+    inicializarAtualizacao({aoMudar: notificacoes.atualizarVersao});
 }
 
 aplicarTema(lerTema());

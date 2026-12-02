@@ -14,8 +14,12 @@ const TITULOS_AVISO = {
 };
 
 /** Monta as notificações a partir do estado do motor e da atividade recente. */
-export function montarNotificacoes({problemas = [], avisos = [], atividade = []}, agora = Date.now()) {
+export function montarNotificacoes({problemas = [], avisos = [], atividade = [], versao = null}, agora = Date.now()) {
     const lista = [];
+    if (versao) {
+        lista.push({chave: `atualizacao:${versao.versao}`, tipo: "atualizacao", titulo: `MediaFlow ${versao.versao} disponível`,
+                    detalhe: `Você usa a ${versao.atual}.`, acao: {rotulo: "Ver novidades", aoEscolher: versao.abrir}});
+    }
     for (const texto of problemas) {
         lista.push({chave: `problema:${texto}`, tipo: "problema", titulo: "Dependência indisponível", detalhe: texto});
     }
@@ -56,11 +60,12 @@ export function inicializarNotificacoes() {
     const botao = $("abrir-notificacoes");
     let estadoMotor = {problemas: [], avisos: []};
     let atividade = [];
+    let versao = null;
     let atuais = [];
     let novasNaAbertura = new Set();
 
     function renderizar() {
-        atuais = montarNotificacoes({...estadoMotor, atividade});
+        atuais = montarNotificacoes({...estadoMotor, atividade, versao});
         const lidas = lerLidas();
         const naoLidas = atuais.filter(n => !lidas.has(n.chave));
         indicador.hidden = naoLidas.length === 0;
@@ -72,7 +77,7 @@ export function inicializarNotificacoes() {
             li.className = "notificacao";
             li.dataset.tipo = n.tipo;
             if (novasNaAbertura.has(n.chave)) li.dataset.nova = "";
-            li.append(icone(n.tipo === "aviso" ? "erro" : n.tipo === "problema" ? "config" : "erro"));
+            li.append(icone(n.tipo === "atualizacao" ? "baixar" : n.tipo === "aviso" ? "erro" : n.tipo === "problema" ? "config" : "erro"));
             const corpo = document.createElement("div");
             const titulo = document.createElement("p");
             titulo.className = "notificacao-titulo";
@@ -93,6 +98,14 @@ export function inicializarNotificacoes() {
                 quando.className = "notificacao-detalhe";
                 quando.textContent = n.quando;
                 corpo.append(quando);
+            }
+            if (n.acao) {
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.className = "botao-texto";
+                botao.textContent = n.acao.rotulo;
+                botao.addEventListener("click", () => { $("notificacoes").hidePopover?.(); n.acao.aoEscolher(); });
+                corpo.append(botao);
             }
             li.append(corpo);
             return li;
@@ -118,7 +131,7 @@ export function inicializarNotificacoes() {
             if (painel.aberto()) {
                 // Aberto: o que chegar agora já está sendo visto.
                 const lidas = lerLidas();
-                const novas = montarNotificacoes({...estadoMotor, atividade}).filter(n => !lidas.has(n.chave));
+                const novas = montarNotificacoes({...estadoMotor, atividade, versao}).filter(n => !lidas.has(n.chave));
                 novas.forEach(n => novasNaAbertura.add(n.chave));
                 gravarLidas(new Set([...lidas, ...novas.map(n => n.chave)]));
             }
@@ -134,5 +147,9 @@ export function inicializarNotificacoes() {
             if (JSON.stringify(estadoMotor) !== antes) renderizar();
         },
         atualizarAtividade: carregarAtividade,
+        atualizarVersao(nova) {
+            versao = nova;
+            renderizar();
+        },
     };
 }

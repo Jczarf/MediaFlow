@@ -3,7 +3,7 @@
 Cada plataforma tem sua própria versão; veja
 [docs/distribuicao.md](docs/distribuicao.md#versionamento).
 
-## Computador 0.7.1 e Android 0.7.3 (18) — primeira versão pública
+## Computador 0.8.0 e Android 0.8.0 (19) — primeira versão pública
 
 ### Nas duas plataformas
 
@@ -17,6 +17,8 @@ Cada plataforma tem sua própria versão; veja
 - Biblioteca com busca, filtros por tipo e origem, ordem, seleção de vários
   itens e **Desfazer** ao excluir.
 - Escolha da pasta de downloads, tema claro e escuro.
+- Aviso de versão nova, com novidades, adiar e ignorar. Pode ser desativado, e
+  nada é instalado sozinho.
 - Termos com aceite local, **Sobre**, licenças e relato de problemas pelo
   GitHub. Sem anúncios, contas ou telemetria.
 

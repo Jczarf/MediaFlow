@@ -1,5 +1,6 @@
 // Consulta de mídia: origem escolhida, campo do cabeçalho, estados
 // (início, carregando, escolha, resultado, playlist) e envio à fila.
+import { acaoAtualizar } from "./atualizacao.js";
 import { obterMetadados, obterOrigens, criarDownload, LIMITE_CONSULTA_MS, LIMITE_PLAYLIST_MS } from "./api.js";
 import { criarSeletorFormatos } from "./formatos.js";
 import { formatarCompacto, formatarContagem, formatarDataCurta, formatarRelogio, iniciais } from "./formatacao.js";
@@ -376,7 +377,7 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
             } else {
                 // Com a central de mensagens, o motivo e o próximo passo vêm num cartão só.
                 atualizarStatus(avisarErro ? "" : `Falha na consulta: ${erro.message}`, avisarErro ? "" : "erro");
-                fecharErro = avisarErro?.("Não foi possível consultar", erro, [{rotulo: "Tentar novamente", aoEscolher: () => consultar({modo})}]) ?? null;
+                fecharErro = avisarErro?.("Não foi possível consultar", erro, [...[acaoAtualizar(erro.message)].filter(Boolean), {rotulo: "Tentar novamente", aoEscolher: () => consultar({modo})}]) ?? null;
             }
         } finally {
             botao.disabled = false;

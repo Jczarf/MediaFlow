@@ -26,3 +26,11 @@ def origem_local(monkeypatch):
     monkeypatch.setitem(origens.ORIGENS, "youtube", replace(youtube, hosts_midia=youtube.hosts_midia + HOSTS_DE_TESTE))
     # O bloqueio de rede (rede.py) recusa loopback; a origem local é liberada aqui.
     monkeypatch.setattr(rede, "permitidos", rede.permitidos | {"127.0.0.1", "::1"})
+
+
+@pytest.fixture(autouse=True)
+def _sem_consulta_de_versao(monkeypatch):
+    """Nenhum teste consulta o GitHub: quem precisa de uma resposta a fornece."""
+    def recusar(url):
+        raise OSError("rede desligada nos testes")
+    monkeypatch.setattr("mediaflow.services.infraestrutura.atualizacao.buscar", recusar)

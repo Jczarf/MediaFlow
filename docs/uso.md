@@ -44,7 +44,7 @@ ou [compile pelo código](compilacao.md).
 2. Opcional, mas recomendado: confira a integridade no PowerShell, na
    pasta do download, e compare com o conteúdo do `.sha256`:
    ```powershell
-   Get-FileHash .\MediaFlow-0.7.1-windows-x86_64-Setup.exe -Algorithm SHA256
+   Get-FileHash .\MediaFlow-0.8.0-windows-x86_64-Setup.exe -Algorithm SHA256
    ```
 3. Abra o instalador e siga o assistente. A instalação é só para a sua
    conta e não pede senha de administrador.
@@ -67,7 +67,7 @@ Se o MediaFlow não abrir, a mensagem mostra a causa, e o registro fica em
 Pelo PowerShell, a instalação silenciosa e o comando do aplicativo:
 
 ```powershell
-Start-Process .\MediaFlow-0.7.1-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
+Start-Process .\MediaFlow-0.8.0-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
 $mediaflow = Join-Path $env:LOCALAPPDATA 'Programs\MediaFlow\mediaflow.cmd'
 & $mediaflow --diagnostico
 & $mediaflow --sem-navegador
@@ -92,20 +92,20 @@ marque **Permitir executar como programa** e abra com dois cliques. Pelo
 terminal, na pasta do download:
 
 ```bash
-sha256sum -c MediaFlow-0.7.1-linux-x86_64.AppImage.sha256
-chmod +x MediaFlow-0.7.1-linux-x86_64.AppImage
-./MediaFlow-0.7.1-linux-x86_64.AppImage
+sha256sum -c MediaFlow-0.8.0-linux-x86_64.AppImage.sha256
+chmod +x MediaFlow-0.8.0-linux-x86_64.AppImage
+./MediaFlow-0.8.0-linux-x86_64.AppImage
 ```
 
 Se aparecer um erro sobre FUSE, use
-`./MediaFlow-0.7.1-linux-x86_64.AppImage --appimage-extract-and-run`.
+`./MediaFlow-0.8.0-linux-x86_64.AppImage --appimage-extract-and-run`.
 
 **RPM ou DEB.** Abra o pacote com o instalador de programas da
 distribuição ou use o terminal:
 
 ```bash
-sha256sum -c mediaflow-0.7.1-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.7.1-1.x86_64.rpm
-sha256sum -c mediaflow_0.7.1-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.7.1-1_amd64.deb
+sha256sum -c mediaflow-0.8.0-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.8.0-1.x86_64.rpm
+sha256sum -c mediaflow_0.8.0-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.8.0-1_amd64.deb
 ```
 
 Depois, abra **MediaFlow** no menu de aplicativos ou rode `mediaflow`
@@ -570,12 +570,24 @@ Tarefas interrompidas ficam marcadas e podem ser tentadas de novo.
 | RPM / DEB | Instale o pacote novo do mesmo jeito; ao abrir, a versão nova encerra a antiga que tenha ficado aberta | `sudo dnf remove mediaflow` ou `sudo apt remove mediaflow`; os dados ficam |
 | Android | Instale o APK novo por cima (exige a mesma assinatura) | Desinstalar **apaga a biblioteca**: exporte antes |
 
+O MediaFlow avisa quando há uma versão nova e mostra o que mudou. **Baixar
+atualização** abre o arquivo no navegador e a tela explica como instalar:
+
+- **Agora não** lembra de novo em 7 dias; **Ignorar esta versão** só avisa da
+  próxima.
+- Quem baixou e não instalou é lembrado no dia seguinte.
+- Sem internet ou com o GitHub fora do ar, nada aparece, e o MediaFlow funciona
+  normalmente.
+- Se um download falhar porque a versão ficou antiga, a mensagem de erro oferece
+  a atualização.
+- Em **Configurações → Atualizações**, verifique na hora ou desative o aviso.
+
 Ao atualizar, arquivos, registros, fila, preferências e a pasta escolhida
 ficam.
 
 > [!WARNING]
 > O Android só aceita uma atualização com a mesma assinatura. Um APK de teste,
-> anterior à 0.7.3, não é atualizado pela versão publicada: exporte as mídias,
+> anterior à 0.8.0, não é atualizado pela versão publicada: exporte as mídias,
 > desinstale e instale a versão nova.
 
 O banco de dados é migrado automaticamente para a versão nova. Uma versão

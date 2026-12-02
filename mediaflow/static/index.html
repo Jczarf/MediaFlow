@@ -62,6 +62,7 @@
         <symbol id="i-grade" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
         <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5A1.5 1.5 0 0 0 8 21h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
         <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
     </svg>
 
@@ -524,6 +525,19 @@
             <p class="texto-auxiliar">Defina o padrão marcando “Salvar como padrão” nas opções de download. Sem padrão, a melhor qualidade até 1080p é sugerida.</p>
         </section>
 
+        <section class="painel-secao" aria-labelledby="titulo-atualizacoes">
+            <h3 id="titulo-atualizacoes">Atualizações</h3>
+            <label class="opcao-apresentacao">
+                <input id="avisar-atualizacao" type="checkbox" autocomplete="off">
+                <span>Avisar quando houver uma versão nova</span>
+            </label>
+            <p class="texto-auxiliar">Consulta a página de versões no GitHub uma vez por dia, sem conta nem identificador. Nada é instalado sozinho.</p>
+            <p id="estado-atualizacao" class="texto-auxiliar" role="status"></p>
+            <div class="acoes-linha">
+                <button id="verificar-atualizacao" class="botao-secundario botao-compacto" type="button">Verificar agora</button>
+            </div>
+        </section>
+
         <section class="painel-secao diagnostico-motor" aria-labelledby="titulo-dependencias">
             <h3 id="titulo-dependencias">Dependências</h3>
             <ul id="dependencias-motor"></ul>
@@ -661,6 +675,40 @@
         <button id="reativar-sobre" class="botao-secundario" type="button" hidden>Mostrar o Sobre na abertura</button>
         <p id="erro-sobre" role="alert"></p>
         <button id="continuar-sobre" class="botao botao-primario" type="button">Continuar</button>
+    </dialog>
+
+    <dialog id="atualizacao" class="painel-dialogo dialogo-apresentacao atualizacao-dialogo" aria-labelledby="titulo-atualizacao">
+        <button id="fechar-atualizacao" class="botao-icone botao-icone-pequeno atualizacao-fechar" type="button" aria-label="Fechar">
+            <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
+        <header class="atualizacao-cabecalho">
+            <img src="/static/favicon.svg" width="84" height="84" alt="">
+            <p id="selo-atualizacao" class="atualizacao-selo"></p>
+            <h2 id="titulo-atualizacao" tabindex="-1" autofocus></h2>
+            <ul id="pilulas-atualizacao" class="pilulas"></ul>
+            <p id="texto-atualizacao" class="atualizacao-texto" role="status"></p>
+        </header>
+        <section id="novidades-atualizacao" class="cartao-apresentacao" aria-labelledby="titulo-novidades" hidden>
+            <h3 id="titulo-novidades">O que há de novo</h3>
+            <ul id="lista-novidades" class="destaques"></ul>
+        </section>
+        <section id="instalar-atualizacao" class="cartao-apresentacao" aria-labelledby="titulo-instalar" hidden>
+            <h3 id="titulo-instalar">Como instalar</h3>
+            <ol id="lista-instalar" class="destaques"></ol>
+        </section>
+        <p id="garantia-atualizacao" class="cartao-apresentacao cartao-tonal" hidden>
+            <svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg>
+            <span>Seus arquivos, a fila e as preferências continuam no lugar.</span>
+        </p>
+        <div class="atualizacao-rodape">
+            <a id="baixar-atualizacao" class="botao botao-primario" target="_blank" rel="noopener noreferrer" hidden></a>
+            <button id="tentar-atualizacao" class="botao botao-primario" type="button" hidden>Tentar novamente</button>
+            <button id="concluir-atualizacao" class="botao botao-primario" type="button" hidden>Continuar</button>
+            <div class="acoes-linha">
+                <button id="adiar-atualizacao" class="botao-texto" type="button" hidden>Agora não</button>
+                <button id="ignorar-atualizacao" class="botao-texto" type="button" hidden>Ignorar esta versão</button>
+                <a id="pagina-atualizacao" class="botao-texto" target="_blank" rel="noopener noreferrer" hidden>Ver no GitHub</a>
+            </div>
+        </div>
     </dialog>
 </body>
 

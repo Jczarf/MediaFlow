@@ -16,7 +16,7 @@ ARQUIVOS_CSS = [
 ]
 
 ARQUIVOS_JS = [
-    "app",
+    "atualizacao", "app",
     "api",
     "apresentacao",
     "info",

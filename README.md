@@ -8,8 +8,8 @@
 Gratuito, de código aberto, sem anúncios, contas ou telemetria.
 
 [![Testes](https://github.com/Jczarf/MediaFlow/actions/workflows/testes.yml/badge.svg?branch=main)](https://github.com/Jczarf/MediaFlow/actions/workflows/testes.yml)
-[![Computador 0.7.1](https://img.shields.io/badge/computador-0.7.1-b4232c)](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v0.7.1)
-[![Android 0.7.3](https://img.shields.io/badge/Android-0.7.3-b4232c)](https://github.com/Jczarf/MediaFlow/releases/tag/android-v0.7.3)
+[![Computador 0.8.0](https://img.shields.io/badge/computador-0.8.0-b4232c)](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v0.8.0)
+[![Android 0.8.0](https://img.shields.io/badge/Android-0.8.0-b4232c)](https://github.com/Jczarf/MediaFlow/releases/tag/android-v0.8.0)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-5c5c57)](LICENSE)
 
 [**Baixar**](#baixar) ·
@@ -31,11 +31,11 @@ Gratuito, de código aberto, sem anúncios, contas ou telemetria.
 
 | Sistema | Arquivo | Requisito |
 | --- | --- | --- |
-| **Windows** | [Instalador (.exe)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.7.1/MediaFlow-0.7.1-windows-x86_64-Setup.exe) | Windows 10 (1809) ou 11, 64 bits |
-| **Fedora** | [RPM](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.7.1/mediaflow-0.7.1-1.x86_64.rpm) | x86_64 |
-| **Ubuntu, Debian** | [DEB](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.7.1/mediaflow_0.7.1-1_amd64.deb) | Ubuntu 22.04, Debian 12 ou mais recente |
-| **Outros Linux** | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.7.1/MediaFlow-0.7.1-linux-x86_64.AppImage) | x86_64, glibc 2.35 ou mais recente |
-| **Android** | [APK](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.7.3/MediaFlow-0.7.3-android.apk) | Android 8.0 ou mais recente |
+| **Windows** | [Instalador (.exe)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-windows-x86_64-Setup.exe) | Windows 10 (1809) ou 11, 64 bits |
+| **Fedora** | [RPM](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow-0.8.0-1.x86_64.rpm) | x86_64 |
+| **Ubuntu, Debian** | [DEB](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow_0.8.0-1_amd64.deb) | Ubuntu 22.04, Debian 12 ou mais recente |
+| **Outros Linux** | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-linux-x86_64.AppImage) | x86_64, glibc 2.35 ou mais recente |
+| **Android** | [APK](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.8.0/MediaFlow-0.8.0-android.apk) | Android 8.0 ou mais recente |
 
 Tudo vem incluído: não é preciso instalar Python, FFmpeg nem Node.js.
 

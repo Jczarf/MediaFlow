@@ -93,6 +93,8 @@ internal class Sessoes : Application.ActivityLifecycleCallbacks {
     /** Sessão em que os pedidos de abertura (notificações, pasta) já foram feitos. */
     var configuracaoApresentada = -1
     var sobreConcluido = -1
+    /** Sessão em que a tela de atualização já se abriu sozinha (ou deixou de poder). */
+    var atualizacaoApresentada = -1
 
     /** Chamado antes de abrir o seletor de pastas ou as configurações do Android. */
     fun abrindoFluxoProprio() {

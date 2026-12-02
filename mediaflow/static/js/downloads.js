@@ -6,6 +6,7 @@ import {
 import {
     avisarComDesfazer, avisarPeloSistema, avisosDoSistemaDisponiveis, avisosDoSistemaPermitidos, marcarIconeDaAba,
 } from "./avisos.js";
+import { acaoAtualizar } from "./atualizacao.js";
 import { fecharMensagem, mensagemAberta, mostrarErro, mostrarMensagem } from "./mensagens.js";
 import { criarIconeOrigem } from "./origens.js";
 import { descreverFormatoId, formatarBytes, formatarContagem, formatarETA, formatarRelogio } from "./formatacao.js";
@@ -277,6 +278,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             texto: [`${varias ? "O último: " : ""}${nome}.`, tarefa.erro ?? "",
                 !varias && perguntaRemocao(tarefa) ? "Na próxima falha, ele sai da fila sozinho." : ""].filter(Boolean).join(" "),
             acoes: varias ? [{rotulo: "Ver na fila", aoEscolher: verNaFila}] : [
+                ...[acaoAtualizar(tarefa.erro)].filter(Boolean),
                 {rotulo: "Tentar novamente", aoEscolher: () => repetirTarefa(tarefa.id)},
                 ...(perguntaRemocao(tarefa) ? [{rotulo: "Remover da fila", aoEscolher: () => removerItem(tarefa)}] : []),
             ],

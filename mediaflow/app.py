@@ -11,12 +11,13 @@ from fastapi.staticfiles import StaticFiles
 
 from mediaflow import __version__
 from mediaflow.api.middleware import proteger_local
-from mediaflow.api.rotas import apresentacao, downloads, midia, pagina, playlists, sistema
+from mediaflow.api.rotas import apresentacao, atualizacao, downloads, midia, pagina, playlists, sistema
 from mediaflow.services.execucao.runtime import RuntimeDownloads
 from mediaflow.services.execucao.supervisor import SupervisorDownloads
 from mediaflow.services.infraestrutura import registro as logs
 from mediaflow.services.infraestrutura import sessao
 from mediaflow.services.infraestrutura.apresentacao import ApresentacaoLocal
+from mediaflow.services.infraestrutura.atualizacao import Atualizacoes
 from mediaflow.services.infraestrutura.privado import preparar_diretorio
 from mediaflow.services.infraestrutura.prontidao import versao_ytdlp
 
@@ -45,6 +46,7 @@ def criar_app(dados: Path | None = None, *, fabrica=SupervisorDownloads, token: 
         aplicacao.state.token = token or sessao.carregar_ou_criar(diretorio)
         apresentacao_local = ApresentacaoLocal(diretorio)
         aplicacao.state.apresentacao = apresentacao_local
+        aplicacao.state.atualizacoes = Atualizacoes(diretorio)
         handler = logs.configurar(diretorio)
         aplicacao.state.registro = logs.caminho_registro(diretorio)
         aplicacao.state.dados = diretorio
@@ -72,7 +74,7 @@ def criar_app(dados: Path | None = None, *, fabrica=SupervisorDownloads, token: 
                         docs_url=None, redoc_url=None)
     aplicacao.middleware("http")(proteger_local)
     aplicacao.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-    for modulo in (pagina, sistema, apresentacao, midia, downloads, playlists):
+    for modulo in (pagina, sistema, apresentacao, atualizacao, midia, downloads, playlists):
         aplicacao.include_router(modulo.router)
     return aplicacao
 

@@ -1,0 +1,237 @@
+"""Aviso de versão nova: comparação, decisões da pessoa e falhas de rede."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from http.client import IncompleteRead
+from io import BytesIO
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+
+import pytest
+
+from mediaflow.services.infraestrutura import atualizacao
+from mediaflow.services.infraestrutura.atualizacao import Atualizacoes, FalhaVerificacao, _SomenteGitHub, destaques, mais_nova
+from mediaflow.services.motor.falhas import MENSAGENS, CodigoFalha
+
+INICIO = datetime(2027, 1, 10, 12, tzinfo=UTC)
+NOTAS = """Texto.
+
+## Destaques
+
+- **Cinco origens:** YouTube e [outras](https://exemplo.invalid/x).
+- Item que continua
+  na linha seguinte, com `código`.
+
+<details>
+- não entra
+"""
+
+
+def release(versao="0.9.0", tag=None, **campos):
+    nomes = [f"MediaFlow-{versao}-windows-x86_64-Setup.exe", f"mediaflow-{versao}-1.x86_64.rpm",
+             f"mediaflow_{versao}-1_amd64.deb", f"MediaFlow-{versao}-linux-x86_64.AppImage",
+             f"mediaflow-{versao}-1.x86_64.rpm.sha256"]
+    return {"tag_name": tag or f"computador-v{versao}", "draft": False, "prerelease": False, "body": NOTAS,
+            "published_at": "2027-01-09T10:00:00Z",
+            "assets": [{"name": n, "state": "uploaded", "size": 1000 + i} for i, n in enumerate(nomes)], **campos}
+
+
+class Cenario:
+    def __init__(self, pasta, formato="rpm", atual="0.8.0"):
+        self.pasta, self.formato, self.atual = pasta, formato, atual
+        self.instante, self.resposta, self.pedidos = INICIO, [release()], []
+        self.reabrir()
+
+    def reabrir(self):
+        self.a = Atualizacoes(self.pasta, buscar=self._buscar, agora=lambda: self.instante,
+                              atual=self.atual, formato=self.formato)
+        return self.a
+
+    def _buscar(self, url):
+        self.pedidos.append(url)
+        if isinstance(self.resposta, Exception):
+            raise self.resposta
+        return self.resposta if isinstance(self.resposta, bytes) else json.dumps(self.resposta).encode()
+
+    def passar(self, **tempo):
+        self.instante += timedelta(**tempo)
+
+
+@pytest.fixture
+def cenario(tmp_path):
+    return Cenario(tmp_path)
+
+
+def test_escolhe_a_maior_versao_do_computador_e_ignora_o_resto():
+    lista = [release("0.9.0"), release("0.10.0"), release("0.2.0"), release("3.0.0", tag="android-v3.0.0"),
+             release("4.0.0", draft=True), release("5.0.0", prerelease=True), release("6.0.0", tag="computador-v6.0"),
+             {"tag_name": None, "draft": False, "prerelease": False}, "lixo", None]
+    nova = mais_nova(lista, "0.8.0")
+    assert nova["versao"] == "0.10.0"
+    assert nova["arquivos"]["deb"] == {"nome": "mediaflow_0.10.0-1_amd64.deb", "bytes": 1002}
+    assert mais_nova(lista, "0.10.0") is None and mais_nova(lista, "1.0.0") is None
+    assert mais_nova([], "0.8.0") is None and mais_nova(lista, "desenvolvimento") is None
+    with pytest.raises(FalhaVerificacao):
+        mais_nova({"message": "Not Found"}, "0.8.0")
+
+
+def test_destaques_viram_texto_simples_e_limitado():
+    assert destaques(NOTAS) == ["Cinco origens: YouTube e outras.", "Item que continua na linha seguinte, com código."]
+    assert destaques(None) == [] and destaques("sem seção") == []
+    longos = destaques("## Destaques\n" + "\n".join("- <b>" + "x" * 400 for _ in range(20)))
+    assert len(longos) == atualizacao.MAXIMO_DESTAQUES and all(len(i) <= atualizacao.MAXIMO_TEXTO and "<" not in i for i in longos)
+
+
+@pytest.mark.parametrize("formato, nome", [
+    ("windows", "MediaFlow-0.9.0-windows-x86_64-Setup.exe"), ("rpm", "mediaflow-0.9.0-1.x86_64.rpm"),
+    ("deb", "mediaflow_0.9.0-1_amd64.deb"), ("appimage", "MediaFlow-0.9.0-linux-x86_64.AppImage"), ("fonte", None)])
+def test_oferece_o_arquivo_da_instalacao(tmp_path, formato, nome):
+    estado = Cenario(tmp_path, formato).a.verificar()
+    base = "https://github.com/Jczarf/MediaFlow/releases"
+    assert estado["mostrar"] and estado["novidade"]["pagina"] == f"{base}/tag/computador-v0.9.0"
+    assert estado["novidade"]["arquivo"] == (f"{base}/download/computador-v0.9.0/{nome}" if nome else None)
+
+
+def test_consulta_no_maximo_uma_vez_por_dia_e_so_a_api_do_github(cenario):
+    cenario.a.verificar()
+    cenario.passar(hours=23)
+    cenario.reabrir().verificar()
+    assert cenario.pedidos == ["https://api.github.com/repos/Jczarf/MediaFlow/releases?per_page=30"]
+    cenario.passar(hours=2)
+    cenario.a.verificar()
+    assert len(cenario.pedidos) == 2
+    # Relógio que voltou no tempo não bloqueia a consulta.
+    cenario.passar(days=-400)
+    cenario.a.verificar()
+    assert len(cenario.pedidos) == 3
+
+
+def test_desativada_nao_consulta_nem_mostra_mas_a_pedida_funciona(cenario):
+    cenario.a.decidir("desativar")
+    assert not cenario.reabrir().verificar()["mostrar"] and not cenario.pedidos
+    estado = cenario.a.verificar(manual=True)
+    assert estado["novidade"]["versao"] == "0.9.0" and not estado["mostrar"]
+    assert cenario.a.decidir("ativar")["mostrar"]
+
+
+def test_quem_adia_e_lembrado_em_sete_dias_e_avisado_de_outra_versao(cenario):
+    cenario.a.verificar()
+    assert not cenario.a.decidir("adiar", "0.9.0")["mostrar"]
+    cenario.passar(days=6, hours=23)
+    estado = cenario.reabrir().estado()
+    assert not estado["mostrar"] and estado["novidade"]["versao"] == "0.9.0"
+    cenario.passar(hours=2)
+    assert cenario.a.estado()["mostrar"]
+    cenario.a.decidir("adiar", "0.9.0")
+    cenario.resposta = [release("0.9.1")]
+    assert cenario.a.verificar()["mostrar"]
+
+
+def test_quem_ignora_so_e_avisado_da_proxima(cenario):
+    cenario.a.verificar()
+    cenario.a.decidir("ignorar", "0.9.0")
+    cenario.passar(days=90)
+    estado = cenario.reabrir().verificar()
+    assert not estado["mostrar"] and estado["novidade"]["ignorada"]
+    cenario.resposta = [release("0.9.1")]
+    cenario.passar(days=2)
+    assert cenario.a.verificar()["mostrar"]
+
+
+def test_quem_baixa_e_nao_instala_e_lembrado_no_dia_seguinte(cenario):
+    cenario.a.verificar()
+    cenario.a.decidir("ignorar", "0.9.0")
+    estado = cenario.a.decidir("baixar", "0.9.0")
+    assert estado["novidade"]["baixada"] and not estado["novidade"]["ignorada"] and not estado["mostrar"]
+    cenario.passar(hours=25)
+    assert cenario.reabrir().estado()["mostrar"]
+    # Instalou: nada mais a oferecer, mesmo sem consultar.
+    cenario.atual = "0.9.0"
+    assert cenario.reabrir().estado()["novidade"] is None
+
+
+def test_decisao_sobre_outra_versao_nao_muda_nada(cenario):
+    cenario.a.verificar()
+    for versao in ("9.9.9", None):
+        assert cenario.a.decidir("ignorar", versao)["mostrar"]
+
+
+@pytest.mark.parametrize("resposta, trecho", [
+    (URLError("sem rede"), "internet"), (TimeoutError(), "internet"), (ConnectionResetError(), "internet"), (IncompleteRead(b""), "internet"),
+    (HTTPError("u", 403, "", {}, BytesIO()), "limitou"), (HTTPError("u", 429, "", {}, BytesIO()), "limitou"),
+    (HTTPError("u", 404, "", {}, BytesIO()), "não está disponível"), (HTTPError("u", 502, "", {}, BytesIO()), "problemas"),
+    (b"<html>", "lida"), (b"\xff\xfe", "lida"), (b'{"message":"x"}', "lida")])
+def test_falha_automatica_e_silenciosa_e_preserva_o_que_se_sabia(cenario, resposta, trecho):
+    cenario.a.verificar()
+    cenario.passar(days=2)
+    cenario.resposta = resposta
+    assert cenario.a.verificar()["novidade"]["versao"] == "0.9.0"
+    with pytest.raises(FalhaVerificacao, match=trecho):
+        cenario.a.verificar(manual=True)
+
+
+def test_depois_de_falhar_espera_seis_horas(cenario):
+    cenario.resposta = URLError("sem rede")
+    cenario.a.verificar()
+    cenario.passar(hours=5)
+    cenario.a.verificar()
+    assert len(cenario.pedidos) == 1
+    cenario.passar(hours=2)
+    cenario.resposta = [release()]
+    assert cenario.a.verificar()["mostrar"]
+
+
+def test_release_retirada_deixa_de_ser_oferecida(cenario):
+    cenario.a.verificar()
+    cenario.passar(days=2)
+    cenario.resposta = []
+    assert cenario.a.verificar()["novidade"] is None
+
+
+@pytest.mark.parametrize("conteudo", [
+    "{incompleto", "[]", '{"novidade": 3, "ativada": "não", "lembrar_em": 5}',
+    json.dumps({"novidade": {"versao": "9.0.0/../x"}}),
+    json.dumps({"novidade": {"versao": "9.0.0", "destaques": [1, None], "arquivos": {"rpm": {"nome": "../mal.rpm"}, "x": 1}}})])
+def test_arquivo_local_adulterado_nao_quebra_nem_desvia_o_download(tmp_path, conteudo):
+    (tmp_path / "atualizacao.json").write_text(conteudo)
+    estado = Cenario(tmp_path).a.estado()
+    assert estado["ativada"] and (estado["novidade"] is None or estado["novidade"]["arquivo"] is None)
+
+
+def test_lembrete_absurdo_no_futuro_nao_cala_o_aviso(cenario):
+    cenario.a.verificar()
+    cenario.passar(days=3000)
+    cenario.a.decidir("adiar", "0.9.0")
+    cenario.passar(days=-3000)
+    assert cenario.reabrir().estado()["mostrar"]
+
+
+def test_sem_gravacao_vale_na_memoria_e_a_preferencia_avisa(cenario, monkeypatch):
+    cenario.a.verificar()
+
+    def cheio(*_):
+        raise OSError("disco cheio")
+    monkeypatch.setattr(atualizacao.ApresentacaoLocal, "_gravar", cheio)
+    assert not cenario.a.decidir("adiar", "0.9.0")["mostrar"]
+    with pytest.raises(OSError):
+        cenario.a.decidir("desativar")
+
+
+@pytest.mark.parametrize("destino", ["http://api.github.com/x", "https://exemplo.invalid/x", "https://api.github.com.mal.invalid/"])
+def test_desvio_para_fora_do_github_e_recusado(destino):
+    with pytest.raises(FalhaVerificacao):
+        _SomenteGitHub().redirect_request(None, None, 301, "", {}, destino)
+
+
+@pytest.mark.parametrize("sistema, esperado", [
+    ("ID=fedora\n", "rpm"), ('ID=linuxmint\nID_LIKE="ubuntu debian"\n', "deb"), ("ID=arch\n", "fonte")])
+def test_pacote_nativo_pela_familia_do_sistema(monkeypatch, sistema, esperado):
+    monkeypatch.setattr(atualizacao.sys, "platform", "linux")
+    monkeypatch.setenv("MEDIAFLOW_PACOTE_NATIVO", "1")
+    monkeypatch.setattr(atualizacao.Path, "read_text", lambda *_, **__: sistema)
+    assert atualizacao.formato_instalado() == esperado
+
+
+def test_frase_que_leva_a_sugerir_a_atualizacao_e_a_mesma_na_interface():
+    js = (Path(__file__).resolve().parents[2] / "mediaflow/static/js/atualizacao.js").read_text(encoding="utf-8")
+    assert "versão mais nova do MediaFlow" in MENSAGENS[CodigoFalha.EXTRATOR] and "versão mais nova do MediaFlow" in js

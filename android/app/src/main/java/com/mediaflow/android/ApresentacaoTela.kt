@@ -45,14 +45,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Leitura { Termos, Licencas, Recuperacao }
 private enum class AcessoInicial { Abertura, Termos, Sobre, Pronto }
 
 /** Qual tela de apresentação está por cima do app (ou do fundo vazio, antes do aceite). */
-private enum class TelaInicial { TermosObrigatorios, TermosLeitura, Licencas, Recuperacao, Sobre }
+private enum class TelaInicial { TermosObrigatorios, TermosLeitura, Licencas, Recuperacao, Sobre, Atualizacao }
+
+/** Resposta que chega depois disso não abre a tela sozinha: a pessoa já pode estar no meio de algo. */
+private const val EsperaAtualizacao = 2_500L
 
 /** Granada da marca, o mesmo fundo do ícone do app. */
 private val Granada = Color(0xff8e1c2a)
@@ -60,7 +65,7 @@ private val Granada = Color(0xff8e1c2a)
 @Composable
 internal fun ApresentacaoMediaFlow(
     biblioteca: Biblioteca, sessoes: Sessoes, aberta: Boolean, sair: () -> Unit,
-    conteudo: @Composable (abrirSobre: () -> Unit) -> Unit,
+    conteudo: @Composable (abrirSobre: () -> Unit, abrirAtualizacao: () -> Unit) -> Unit,
 ) {
     val contexto = LocalContext.current
     val local = biblioteca.apresentacao
@@ -75,6 +80,11 @@ internal fun ApresentacaoMediaFlow(
     var gravando by remember { mutableStateOf(false) }
     var leitura by rememberSaveable { mutableStateOf<Leitura?>(null) }
     var sobreManual by rememberSaveable { mutableStateOf(false) }
+    val atualizador = biblioteca.atualizador
+    val atualizacao by atualizador.estado.collectAsStateWithLifecycle()
+    var atualizacaoAberta by rememberSaveable { mutableStateOf(false) }
+    var situacao by remember { mutableStateOf<SituacaoAtualizacao>(SituacaoAtualizacao.Nova) }
+    var consulta by remember { mutableStateOf<Job?>(null) }
 
     fun grava(acao: () -> Unit, concluida: () -> Unit = {}) {
         if (gravando) return
@@ -120,6 +130,54 @@ internal fun ApresentacaoMediaFlow(
         }
     }
 
+    // Uma vez por sessão, com os termos aceitos: mostra o que já se sabe e consulta em silêncio.
+    LaunchedEffect(sessao, etapa == AcessoInicial.Pronto) {
+        if (etapa != AcessoInicial.Pronto) return@LaunchedEffect
+        atualizador.reavaliar()
+        // Fora deste efeito: uma rede lenta não segura a decisão de abrir a tela.
+        val verificacao = escopo.launch { atualizador.verificar() }
+        withTimeoutOrNull(EsperaAtualizacao) { verificacao.join() }
+        if (sessoes.atualizacaoApresentada != sessao) {
+            sessoes.atualizacaoApresentada = sessao
+            if (atualizador.estado.value.mostrar && !sobreManual) {
+                erro = null
+                situacao = SituacaoAtualizacao.Nova
+                atualizacaoAberta = true
+            }
+        }
+    }
+
+    fun verificarVersao() {
+        erro = null
+        consulta?.cancel()
+        situacao = SituacaoAtualizacao.Verificando
+        consulta = escopo.launch {
+            situacao = try {
+                atualizador.verificar(manual = true)
+                SituacaoAtualizacao.Nova
+            } catch (falha: FalhaVerificacao) {
+                SituacaoAtualizacao.Erro(falha.message.orEmpty())
+            }
+        }
+    }
+
+    // Recriada no meio de uma verificação: refaz, em vez de dizer "em dia" sem saber.
+    LaunchedEffect(Unit) { if (atualizacaoAberta && atualizador.estado.value.novidade == null) verificarVersao() }
+
+    fun abrirAtualizacao() {
+        erro = null
+        atualizacaoAberta = true
+        if (atualizador.estado.value.novidade != null) situacao = SituacaoAtualizacao.Nova else verificarVersao()
+    }
+
+    /** Fechar de qualquer jeito é adiar: ninguém fica preso na tela. */
+    fun fecharAtualizacao(decisao: (() -> Unit)? = null) {
+        consulta?.cancel()
+        atualizacaoAberta = false
+        erro = null
+        if (decisao != null) escopo.launch(Dispatchers.IO) { decisao() }
+    }
+
     val tela = when {
         etapa == AcessoInicial.Abertura -> null
         leitura == Leitura.Recuperacao -> TelaInicial.Recuperacao
@@ -127,12 +185,13 @@ internal fun ApresentacaoMediaFlow(
         leitura == Leitura.Termos -> TelaInicial.TermosLeitura
         leitura == Leitura.Licencas -> TelaInicial.Licencas
         sobreAberto -> TelaInicial.Sobre
+        etapa == AcessoInicial.Pronto && atualizacaoAberta -> TelaInicial.Atualizacao
         else -> null
     }
 
     Box(Modifier.fillMaxSize()) {
         if (etapa == AcessoInicial.Pronto) {
-            estados.SaveableStateProvider("aplicativo") { conteudo { erro = null; sobreManual = true } }
+            estados.SaveableStateProvider("aplicativo") { conteudo({ erro = null; sobreManual = true }, ::abrirAtualizacao) }
         } else {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         }
@@ -157,6 +216,28 @@ internal fun ApresentacaoMediaFlow(
                     )
                 }
                 TelaInicial.Licencas -> TelaLicencas(local) { leitura = null }
+                TelaInicial.Atualizacao -> TelaAtualizacao(
+                    atualizacao, situacao, erro,
+                    baixar = {
+                        val novidade = atualizacao.novidade
+                        if (novidade != null) {
+                            erro = null
+                            abrirOficial(atualizador.arquivo(novidade) ?: atualizador.pagina(novidade))
+                            // Sem navegador, nada foi baixado: a tela mostra o motivo e continua oferecendo.
+                            if (erro == null) {
+                                if (novidade.apk != null) situacao = SituacaoAtualizacao.Baixando
+                                escopo.launch(Dispatchers.IO) { if (novidade.apk != null) atualizador.baixar() else atualizador.adiar() }
+                            }
+                        }
+                    },
+                    abrirPagina = { atualizacao.novidade?.let { erro = null; abrirOficial(atualizador.pagina(it)) } },
+                    adiar = {
+                        val adia = situacao == SituacaoAtualizacao.Nova && atualizacao.novidade != null && !atualizacao.ignorada
+                        fecharAtualizacao(if (adia) atualizador::adiar else null)
+                    },
+                    ignorar = { fecharAtualizacao(atualizador::ignorar) },
+                    tentar = ::verificarVersao,
+                )
                 TelaInicial.Sobre -> key(sessao, sobreAutomatico) {
                     TelaSobre(
                         local, sobreAutomatico, oculta, gravando, erro,
@@ -183,7 +264,7 @@ internal fun ApresentacaoMediaFlow(
  * um rodapé fixo com as ações (que não some ao rolar).
  */
 @Composable
-private fun TelaApresentacao(
+internal fun TelaApresentacao(
     voltar: () -> Unit,
     titulo: String? = null,
     iconeVoltar: ImageVector? = Simbolo.Voltar,
@@ -251,7 +332,7 @@ private fun TelaApresentacao(
 
 /** A marca num quadrado granada, como o ícone do app. */
 @Composable
-private fun MarcaMediaFlow(tamanho: Dp, modifier: Modifier = Modifier) {
+internal fun MarcaMediaFlow(tamanho: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier.size(tamanho).clip(RoundedCornerShape(tamanho * .3f)).background(Granada),
         contentAlignment = Alignment.Center,
@@ -262,7 +343,7 @@ private fun MarcaMediaFlow(tamanho: Dp, modifier: Modifier = Modifier) {
 
 /** Cápsula de informação ("Versão 1.0", "≈ 4 min de leitura"). */
 @Composable
-private fun Pilula(texto: String, icone: ImageVector? = null) {
+internal fun Pilula(texto: String, icone: ImageVector? = null) {
     val cores = MaterialTheme.colorScheme
     Row(
         Modifier.clip(FormaCapsula).background(cores.surface).padding(horizontal = 12.dp, vertical = 6.dp),

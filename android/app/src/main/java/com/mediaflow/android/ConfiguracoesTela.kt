@@ -43,6 +43,7 @@ internal fun ConfiguracoesTela(
     notificacoes: ControleNotificacoes,
     permissaoArmazenamento: ControlePermissaoArmazenamento,
     abrirSobre: () -> Unit,
+    abrirAtualizacao: () -> Unit,
     /** Chamado antes de transferir a biblioteca: a reprodução de áudio é encerrada. */
     antesDeTransferir: () -> Unit = {},
 ) {
@@ -236,6 +237,38 @@ internal fun ConfiguracoesTela(
                     RadioButton(selected = aparencia == tema, onClick = null)
                     Text(tema.rotulo, style = MaterialTheme.typography.bodyLarge)
                 }
+            }
+        }
+
+        val atualizacao by biblioteca.atualizador.estado.collectAsStateWithLifecycle()
+        TituloSecao("Atualizações")
+        GrupoConfiguracao {
+            LinhaConfiguracao(
+                if (atualizacao.novidade != null) "Ver novidades" else "Verificar agora",
+                atualizacao.novidade?.let { "MediaFlow ${it.versao} disponível" } ?: "Você usa a ${BuildConfig.VERSION_NAME}",
+                aoClicar = abrirAtualizacao,
+            )
+            Divisor()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(
+                    value = atualizacao.ativada, role = Role.Switch,
+                    onValueChange = { ativada ->
+                        escopo.launch {
+                            val gravou = withContext(Dispatchers.IO) { biblioteca.atualizador.ativar(ativada) }
+                            if (!gravou) aviso = "Não foi possível salvar a preferência neste dispositivo. Ela vale até o MediaFlow ser encerrado."
+                        }
+                    },
+                ).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Avisar quando houver uma versão nova", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Consulta a página de versões no GitHub uma vez por dia, sem conta nem identificador. Nada é instalado sozinho.",
+                        style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = atualizacao.ativada, onCheckedChange = null)
             }
         }
 
