@@ -1,0 +1,155 @@
+/* Diálogos (configurações, ajuda, player) e o painel de notificações. */
+
+.painel-dialogo {
+    width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto;
+    padding: var(--espacamento-lg);
+    color: var(--cor-texto); background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda); border-radius: var(--radius-lg); box-shadow: var(--sombra-flutuante);
+    overscroll-behavior: contain;
+}
+.painel-dialogo::backdrop { background: var(--cor-veu); }
+.dialogo-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: var(--espacamento-md); margin-bottom: var(--espacamento-md); }
+.dialogo-cabecalho h2 { font-size: var(--fonte-tamanho-xl); min-width: 0; overflow-wrap: anywhere; }
+
+/* Configurações */
+#form-configuracoes { display: grid; gap: var(--espacamento-xs); }
+#form-configuracoes label { font-weight: var(--fonte-peso-semibold); }
+#form-configuracoes .botao { justify-self: start; }
+#configuracoes-status { margin: 0; overflow-wrap: anywhere; }
+#configuracoes-status:empty { display: none; }
+.diagnostico-motor { margin-top: var(--espacamento-lg); padding-top: var(--espacamento-md); border-top: 1px solid var(--cor-borda); }
+.diagnostico-motor h3 { font-size: var(--fonte-tamanho-lg); margin-bottom: var(--espacamento-xs); }
+.diagnostico-motor ul { margin: 0; padding-inline-start: 20px; }
+.avisos-motor { margin-top: var(--espacamento-md); padding: var(--espacamento-sm) var(--espacamento-md); border-inline-start: 3px solid var(--cor-aviso); background: var(--cor-aviso-fundo); }
+.avisos-motor p { margin: 0 0 var(--espacamento-xs); }
+.detalhes-motor { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px var(--espacamento-md); margin: var(--espacamento-md) 0 0; font-size: var(--fonte-tamanho-sm); }
+.detalhes-motor dt { color: var(--cor-texto-secundario); }
+.detalhes-motor dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Ajuda */
+.passos { display: grid; gap: var(--espacamento-sm); margin: 0 0 var(--espacamento-md); padding-inline-start: 22px; }
+.informacoes-aplicacao { margin-top: var(--espacamento-lg); padding-top: var(--espacamento-md); border-top: 1px solid var(--cor-borda); }
+.informacoes-aplicacao h3 { font-size: var(--fonte-tamanho-lg); }
+.acoes-linha { display: flex; flex-wrap: wrap; gap: var(--espacamento-xs); }
+
+/* Player */
+.player-dialogo { width: min(960px, calc(100% - 32px)); }
+.player-midia video { display: block; width: 100%; max-height: 70vh; border-radius: var(--radius-md); background: var(--cor-texto); }
+.player-midia audio { display: block; width: 100%; }
+
+/* Painéis do cabeçalho: seções, tema, atalhos */
+.painel-largo { width: min(460px, calc(100vw - 24px)); }
+.painel-flutuante-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: var(--espacamento-sm); margin-bottom: var(--espacamento-xs); }
+/* O painel recebe foco só para anunciar o título; o anel pertence aos controles. */
+.painel-flutuante:focus { outline: none; }
+.painel-secao { padding-block: var(--espacamento-md); border-top: 1px solid var(--cor-borda); }
+.painel-secao h3 { margin-bottom: var(--espacamento-xs); font-size: var(--fonte-tamanho-md); }
+.painel-flutuante .diagnostico-motor { margin-top: 0; }
+#form-configuracoes .campo { min-height: 44px; font-size: var(--fonte-tamanho-sm); }
+.botao-compacto-primario { min-height: 40px; padding: var(--espacamento-xs) var(--espacamento-md); font-size: var(--fonte-tamanho-sm); }
+.opcoes-tema { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: var(--radius-md); background: var(--cor-trilho); }
+.opcao-tema { position: relative; display: grid; place-items: center; min-height: 38px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--fonte-tamanho-sm); font-weight: var(--fonte-peso-medio); color: var(--cor-texto-secundario); }
+.opcao-tema input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.opcao-tema:has(input:checked) { background: var(--cor-superficie); color: var(--cor-texto); box-shadow: var(--sombra-botao); }
+.opcao-tema:has(input:focus-visible) { outline: 2px solid var(--cor-foco); outline-offset: 1px; }
+.linha-config { display: flex; align-items: center; justify-content: space-between; gap: var(--espacamento-sm); margin: 0 0 var(--espacamento-xs); }
+.atalhos { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--espacamento-xs) var(--espacamento-md); margin: 0; font-size: var(--fonte-tamanho-sm); }
+.atalhos dd { margin: 0; color: var(--cor-texto-secundario); }
+kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid var(--cor-borda-forte); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--cor-superficie-elevada); font-family: var(--fonte-mono); font-size: var(--fonte-tamanho-xs); text-align: center; }
+.lista-simples { margin: 0; padding-inline-start: 18px; display: grid; gap: var(--espacamento-xs); font-size: var(--fonte-tamanho-sm); }
+.painel-flutuante .passos { font-size: var(--fonte-tamanho-sm); }
+.painel-flutuante .informacoes-aplicacao { margin-top: 0; }
+.painel-flutuante .acoes-linha { margin: var(--espacamento-sm) 0 0; }
+.notificacao code { display: block; margin-top: 4px; }
+
+/* Notificações (popover ancorado no sino) */
+.painel-flutuante {
+    position: fixed; inset: auto; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto;
+    padding: var(--espacamento-md);
+    border: 1px solid var(--cor-borda); border-radius: var(--radius-lg);
+    background: var(--cor-superficie); color: var(--cor-texto); box-shadow: var(--sombra-flutuante);
+    overscroll-behavior: contain;
+}
+.painel-flutuante-cabecalho h2 { font-size: var(--fonte-tamanho-lg); margin-bottom: var(--espacamento-xs); }
+.notificacoes-lista { margin: 0; padding: 0; list-style: none; }
+.notificacao { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacamento-sm); padding-block: var(--espacamento-sm); font-size: var(--fonte-tamanho-sm); }
+.notificacao + .notificacao { border-top: 1px solid var(--cor-borda); }
+.notificacao .icone { width: 20px; height: 20px; margin-top: 1px; }
+.notificacao[data-tipo="concluido"] .icone { color: var(--cor-sucesso); }
+.notificacao[data-tipo="falhou"] .icone, .notificacao[data-tipo="interrompido"] .icone { color: var(--cor-erro); }
+.notificacao[data-tipo="aviso"] .icone { color: var(--cor-aviso); }
+.notificacao p { margin: 0; overflow-wrap: anywhere; }
+.notificacao-titulo { font-weight: var(--fonte-peso-semibold); }
+.notificacao-detalhe { color: var(--cor-texto-secundario); }
+.notificacao[data-nova] .notificacao-titulo::after { content: " •"; color: var(--cor-primaria-texto); }
+
+/* Entrada: opacidade e escala a partir de 0.96 (nunca 0); saída mais curta. */
+.painel-dialogo {
+    opacity: 0;
+    transform: scale(.96);
+    transition:
+        opacity var(--duracao-dialogo-saida) var(--ease-out),
+        transform var(--duracao-dialogo-saida) var(--ease-out),
+        overlay var(--duracao-dialogo-saida) allow-discrete,
+        display var(--duracao-dialogo-saida) allow-discrete;
+}
+.painel-dialogo[open] { opacity: 1; transform: none; transition-duration: var(--duracao-dialogo-entrada); }
+.painel-dialogo::backdrop {
+    opacity: 0;
+    transition:
+        opacity var(--duracao-dialogo-saida) var(--ease-out),
+        overlay var(--duracao-dialogo-saida) allow-discrete,
+        display var(--duracao-dialogo-saida) allow-discrete;
+}
+.painel-dialogo[open]::backdrop { opacity: 1; transition-duration: var(--duracao-dialogo-entrada); }
+.painel-flutuante {
+    transform-origin: top right;
+    opacity: 0;
+    transform: scale(.96);
+    transition:
+        opacity var(--duracao-menu) var(--ease-out),
+        transform var(--duracao-menu) var(--ease-out),
+        overlay var(--duracao-menu) allow-discrete,
+        display var(--duracao-menu) allow-discrete;
+}
+.painel-flutuante:popover-open { opacity: 1; transform: none; }
+@starting-style {
+    .painel-dialogo[open] { opacity: 0; transform: scale(.96); }
+    .painel-dialogo[open]::backdrop { opacity: 0; }
+    .painel-flutuante:popover-open { opacity: 0; transform: scale(.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .painel-dialogo, .painel-flutuante { transition-property: opacity, overlay, display; }
+    .painel-dialogo, .painel-dialogo[open], .painel-flutuante, .painel-flutuante:popover-open { transform: none; }
+}
+
+@media (max-width: 760px) {
+    .painel-dialogo { padding: var(--espacamento-md); }
+}
+
+/* Apresentação inicial e recuperação sem iniciar consultas. */
+.apresentacao-bloqueada { display: block; padding: var(--espacamento-lg); max-width: 44rem; }
+.apresentacao-bloqueada p, .apresentacao-bloqueada section { margin-block: var(--espacamento-sm); }
+#lista-recuperacao { padding-inline-start: 20px; overflow-wrap: anywhere; }
+.dialogo-apresentacao { overflow-wrap: anywhere; }
+.dialogo-apresentacao:not([open]) { transition: none; }
+.dialogo-apresentacao p, .dialogo-apresentacao .acoes-linha { margin-block: var(--espacamento-xs); }
+.dialogo-apresentacao .painel-secao { margin-top: var(--espacamento-md); }
+.termos-dialogo { width: min(50rem, calc(100% - 24px)); }
+.texto-termos {
+    max-height: min(48dvh, 29rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--radius-md);
+    padding: var(--espacamento-md);
+    margin-block: var(--espacamento-sm);
+}
+.texto-termos h3 { font-size: var(--fonte-tamanho-lg); }
+.texto-termos h4 { margin-top: var(--espacamento-md); }
+.opcao-apresentacao:not([hidden]) { display: flex; align-items: baseline; gap: var(--espacamento-xs); margin-block: var(--espacamento-md); }
+.opcao-apresentacao input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: var(--cor-primaria); }
+#erro-termos:empty, #erro-sobre:empty { display: none; }
+#erro-termos, #erro-sobre { color: var(--cor-erro); }
+.dialogo-apresentacao button, .dialogo-apresentacao .botao-secundario, .apresentacao-bloqueada button { white-space: normal; }

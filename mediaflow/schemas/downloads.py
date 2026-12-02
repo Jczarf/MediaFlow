@@ -1,0 +1,201 @@
+from datetime import datetime
+from uuid import UUID
+
+from math import ceil
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from mediaflow.domain.tarefas import EstadoTarefa
+
+
+from mediaflow.schemas.media import IdOrigem
+
+
+class CriarDownload(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    url: str = Field(min_length=1, max_length=2048)
+    formato_id: str = Field(pattern=r"^(?:mp4-[1-9][0-9]{0,4}|mp3-320)$")
+    titulo: str | None = Field(default=None, min_length=1, max_length=512)
+    miniatura: str | None = Field(default=None, max_length=2048)
+    duracao: int | float | None = Field(default=None, ge=0, lt=10_000_000, allow_inf_nan=False)
+    # Trecho em segundos inteiros; os dois juntos ou nenhum (mídia inteira).
+    trecho_inicio: int | None = Field(default=None, ge=0, lt=360_000)
+    trecho_fim: int | None = Field(default=None, gt=0, le=360_000)
+
+    @model_validator(mode="after")
+    def _validar_trecho(self):
+        if (self.trecho_inicio is None) != (self.trecho_fim is None):
+            raise ValueError("Informe o início e o fim do trecho.")
+        if self.trecho_inicio is None:
+            return self
+        if self.trecho_fim <= self.trecho_inicio:
+            raise ValueError("O fim do trecho precisa ser depois do início.")
+        if not self.duracao:
+            raise ValueError("A origem não informou a duração; baixe a mídia inteira.")
+        if self.trecho_fim > ceil(self.duracao):
+            raise ValueError("O trecho passa da duração da mídia.")
+        return self
+
+
+class ItemSelecionado(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    posicao: int = Field(ge=1, le=100_000)
+    id: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
+    titulo: str | None = Field(default=None, min_length=1, max_length=512)
+    miniatura: str | None = Field(default=None, max_length=2048)
+    duracao: int | float | None = Field(default=None, ge=0, lt=10_000_000, allow_inf_nan=False)
+
+
+class CriarPlaylist(BaseModel):
+    """Vídeos escolhidos de uma playlist consultada, com uma política de qualidade."""
+    model_config = ConfigDict(strict=True, extra="forbid")
+    url: str = Field(min_length=1, max_length=2048)
+    titulo: str = Field(min_length=1, max_length=512)
+    autor: str | None = Field(default=None, max_length=512)
+    miniatura: str | None = Field(default=None, max_length=2048)
+    total: int | None = Field(default=None, ge=0)
+    # Melhor qualidade até o limite, ou MP3. Uma qualidade exata não faz
+    # sentido numa playlist com vídeos de resoluções diferentes.
+    formato_id: str = Field(pattern=r"^(?:mp4-ate-(?:2160|1440|1080|720|480|360)|mp3-320)$")
+    itens: list[ItemSelecionado] = Field(min_length=1, max_length=1000)
+    # Vídeos já baixados no mesmo formato: pular ou baixar de novo.
+    ignorar_existentes: bool = True
+
+
+class VerificarExistentes(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    ids: list[str] = Field(max_length=1000)
+    formato_id: str = Field(pattern=r"^(?:mp4-ate-[1-9][0-9]{0,4}|mp3-320)$")
+
+
+class GrupoDownload(BaseModel):
+    id: UUID
+    origem: str
+    titulo: str
+    url: str
+    autor: str | None
+    miniatura: str | None
+    formato_id: str
+    total_origem: int | None
+    # Tentativas atuais por estado; somadas dão a quantidade selecionada.
+    contagem: dict[str, int]
+    selecionados: int
+
+
+class ProgressoDownload(BaseModel):
+    bytes_transferidos: int
+    bytes_totais: int | None
+    total_estimado: bool
+    percentual: float | None
+    velocidade_bytes_s: float | None
+    eta_transferencia_s: float | None
+
+
+class DownloadPublico(BaseModel):
+    id: UUID
+    url: str
+    titulo: str | None
+    miniatura: str | None
+    formato_id: str
+    estado: EstadoTarefa
+    criado_em: datetime
+    atualizado_em: datetime
+    iniciado_em: datetime | None
+    finalizado_em: datetime | None
+    tamanho_bytes: int | None
+    erro: str | None
+    progresso: ProgressoDownload | None
+    arquivo_url: str | None
+    nome_arquivo: str | None = None
+    arquivado: bool = False
+    duracao: float | None = None
+    origem: str | None = None
+    grupo_id: UUID | None = None
+    grupo_titulo: str | None = None
+    posicao: int | None = None
+    formato_efetivo: str | None = None
+    trecho_inicio: int | None = None
+    trecho_fim: int | None = None
+    # Na fila: vezes que o mesmo pedido já falhou nas últimas 24 horas.
+    falhas: int = 0
+
+
+class PaginaDownloads(BaseModel):
+    itens: list[DownloadPublico]
+    total: int
+    pagina: int
+    paginas: int
+
+
+class FilaDownloads(PaginaDownloads):
+    ha_concluidos: bool
+    # Em execução, mesmo fora da página: alimenta o título da aba.
+    ativa: DownloadPublico | None = None
+    # Resumo das playlists que aparecem na página.
+    grupos: list[GrupoDownload] = []
+
+
+class TotaisFila(BaseModel):
+    ativas: int
+    # Esperando, inclusive as de playlists.
+    pendentes: int
+    # Esperando e fora de playlists (seção "Na fila").
+    fila: int
+    problemas: int
+    # Dos problemas, os que "Tentar todos" repete (as canceladas não).
+    repetiveis: int
+    total: int
+
+
+class SecoesDaFila(BaseModel):
+    andamento: list[DownloadPublico]
+    fila: list[DownloadPublico]
+    grupos: list[GrupoDownload]
+    # Itens que faltam ou falharam, só das playlists abertas na interface.
+    itens_grupos: dict[UUID, list[DownloadPublico]]
+    problemas: list[DownloadPublico]
+    # Avisadas uma vez pela interface, mesmo que tenham falhado entre duas consultas.
+    falhas_recentes: list[DownloadPublico]
+    totais: TotaisFila
+
+
+class RemoverProblemas(BaseModel):
+    """Até quando foram encerradas: o que falhar depois não some sem ser visto."""
+    model_config = ConfigDict(extra="forbid")
+    ate: AwareDatetime
+
+
+class LoteTarefas(BaseModel):
+    """Tarefas escolhidas na interface (seleção da biblioteca, remoção da fila, desfazer um arquivamento)."""
+    model_config = ConfigDict(extra="forbid")
+    ids: list[UUID] = Field(min_length=1, max_length=100)
+
+
+class ConfigurarDestino(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    destino: str = Field(min_length=1, max_length=4096)
+
+
+class Aviso(BaseModel):
+    codigo: str
+    mensagem: str
+    comando: str | None = None
+
+
+class Versoes(BaseModel):
+    mediaflow: str
+    yt_dlp: str
+
+
+class EstadoConfiguracoes(BaseModel):
+    """Mesmo contrato no GET e no POST: a interface nunca perde avisos ao salvar."""
+    destino: str
+    problemas: list[str]
+    avisos: list[Aviso]
+    registro: str
+    versoes: Versoes
+
+
+class AtividadeRecente(BaseModel):
+    itens: list[DownloadPublico]
+    avisos: list[Aviso]

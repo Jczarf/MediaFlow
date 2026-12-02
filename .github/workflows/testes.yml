@@ -1,0 +1,38 @@
+# Testes do computador e do adaptador Android em Linux. Não publica nada.
+# Fora daqui (rodam localmente, ver docs/desenvolvimento.md): o build e os
+# testes Kotlin do Android (exigem o motor nativo compilado com o NDK), os
+# testes de navegador (MEDIAFLOW_BROWSER), os de Windows (Job Objects e NTFS)
+# e a geração dos pacotes.
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: FFmpeg para os testes de integração do motor
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Dependências
+        run: python -m pip install -r requirements-dev.txt && python -m pip install -e . --no-deps
+      - name: Conferir os documentos embarcados
+        run: python packaging/gerar-documentos.py --conferir
+      - name: Testes Python
+        run: python -m pytest -q -rs
+      - name: Testes do adaptador Android
+        run: python -m pytest -q android/tests
+      - name: Testes JavaScript
+        run: node --test tests/frontend/test_*.mjs

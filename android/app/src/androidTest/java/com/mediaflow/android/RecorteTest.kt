@@ -1,0 +1,175 @@
+package com.mediaflow.android
+
+import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Recorte de trecho com o FFmpeg do APK e as situações de interrupção.
+ *
+ * Mídias sintéticas de 20 s (`sintetico-20s.*`, quadro-chave a cada 2 s no
+ * MP4). A biblioteca e as preferências são próprias, em `cache/`; o que é
+ * publicado na pasta do MediaFlow é apagado pelo próprio teste.
+ */
+@RunWith(AndroidJUnit4::class)
+class RecorteTest {
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
+    private val ativos = InstrumentationRegistry.getInstrumentation().context.assets
+    private lateinit var raiz: File
+    private lateinit var nomePreferencias: String
+    private lateinit var preferencias: SharedPreferences
+    private val publicadas = mutableListOf<Midia>()
+
+    @Before
+    fun preparar() {
+        raiz = File(app.cacheDir, "recorte-${System.nanoTime()}").apply { mkdirs() }
+        nomePreferencias = "recorte-${System.nanoTime()}"
+        preferencias = app.getSharedPreferences(nomePreferencias, Context.MODE_PRIVATE)
+    }
+
+    @After
+    fun limpar() {
+        // Só o que este teste publicou na pasta do MediaFlow.
+        publicadas.forEach { midia -> runCatching { ArmazemProjeto(app.contentResolver).apagar(midia.local) } }
+        raiz.deleteRecursively()
+        app.deleteSharedPreferences(nomePreferencias)
+    }
+
+    private fun copiarAtivo(nome: String, destino: File): File {
+        destino.parentFile?.mkdirs()
+        ativos.open(nome).use { entrada -> destino.outputStream().use { entrada.copyTo(it) } }
+        return destino
+    }
+
+    private fun aguardar(condicao: () -> Boolean) {
+        val limite = System.currentTimeMillis() + 15_000
+        while (!condicao()) {
+            check(System.currentTimeMillis() < limite) { "tempo esgotado" }
+            Thread.sleep(50)
+        }
+    }
+
+    private fun abrir(vararg midias: Midia): Biblioteca {
+        Registros(File(raiz, "registros.json")).gravar(midias.toList(), emptyList())
+        return Biblioteca(app, raiz, apresentacao = aceiteDeTeste(app, raiz), preferencias = preferencias).also { aguardar { it.inicializada.value } }
+    }
+
+    private fun tarefa(formato: String, trecho: Trecho, estado: Estado = Estado.Interrompido) = UUID.randomUUID().toString().let { id ->
+        Midia(
+            id = id, titulo = "Sintético", origem = "https://www.youtube.com/watch?v=abcdefghijk", estado = estado,
+            formato = formato, opcao = if (formato == "mp3") "mp3" else "1080", audio = formato == "mp3", plataforma = "youtube",
+            trechoInicio = trecho.inicio, trechoFim = trecho.fim, fonte = "$id$SufixoInteiro$formato",
+        )
+    }
+
+    @Test
+    fun mp3RecortaNoSegundoExato() = runBlocking {
+        val fonte = copiarAtivo("sintetico-20s.mp3", File(raiz, "fonte.mp3"))
+        val saida = File(raiz, "trecho.mp3")
+        val plano = planejarRecorte(Trecho(5, 12), duracaoMs(fonte))
+        Motor(app).recortar(fonte, saida, plano, "mp3", raiz, Diagnostico(File(raiz, "diag")))
+        assertTrue(validarMidia(saida, Esperado.Audio))
+        val obtido = duracaoMs(saida)
+        assertTrue("duração $obtido", recorteConfere(plano, obtido, video = false))
+        assertTrue(fonte.isFile)
+    }
+
+    @Test
+    fun mp4RecortaDoQuadroChaveAnteriorSemFaltarNada() = runBlocking {
+        val fonte = copiarAtivo("sintetico-20s.mp4", File(raiz, "fonte.mp4"))
+        val saida = File(raiz, "trecho.mp4")
+        // Início em 5 s: o quadro-chave anterior é o de 4 s; o trecho pedido (8 s) vem inteiro.
+        val plano = planejarRecorte(Trecho(5, 13), duracaoMs(fonte))
+        Motor(app).recortar(fonte, saida, plano, "mp4", raiz, Diagnostico(File(raiz, "diag")))
+        assertFalse(validarMidia(saida, Esperado.VideoComAudio, exigirMp4H264 = true))
+        val obtido = duracaoMs(saida)
+        assertTrue("duração $obtido", obtido in 8_000L..10_500L)
+        assertTrue(recorteConfere(plano, obtido, video = true))
+    }
+
+    @Test
+    fun recorteInterrompidoRecomecaSemBaixarDeNovoEApagaOInteiro() {
+        val midia = tarefa("mp4", Trecho(5, 13))
+        copiarAtivo("sintetico-20s.mp4", File(raiz, "pendentes/${midia.fonte}"))
+        val b = abrir(midia)
+        // Ao abrir: a tarefa interrompida com o inteiro guardado volta para a fila.
+        assertEquals(Estado.Pendente, b.midias.value.single().estado)
+        runBlocking { b.executarFila() }
+        val pronta = b.midias.value.single().also { publicadas += it }
+        assertEquals(pronta.erro, Estado.Disponivel, pronta.estado)
+        assertEquals("", pronta.fonte)
+        assertFalse(File(raiz, "pendentes/${midia.fonte}").exists())
+        assertTrue(pronta.arquivo.startsWith("Sintético (0m05s–0m13s)"))
+        assertTrue(pronta.duracao in 8L..11L)
+        assertTrue(b.acessivel(pronta))
+    }
+
+    @Test
+    fun trechoForaDaMidiaFalhaComMotivoEApagaOInteiro() {
+        // A origem anunciou mais duração do que o arquivo tem (20 s).
+        val midia = tarefa("mp3", Trecho(25, 30))
+        copiarAtivo("sintetico-20s.mp3", File(raiz, "pendentes/${midia.fonte}"))
+        val b = abrir(midia)
+        runBlocking { b.executarFila() }
+        val falha = b.midias.value.single()
+        assertEquals(Estado.Falhou, falha.estado)
+        assertTrue(falha.erro, falha.erro.startsWith("A mídia baixada tem 0:20; o trecho começa em 0:25."))
+        assertEquals("", falha.fonte)
+        assertFalse(File(raiz, "pendentes/${midia.fonte}").exists())
+        assertTrue(File(raiz, "pendentes").listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun aberturaApagaInteirosQueNaoServemMais() {
+        // Concluída na pasta do MediaFlow (o app desligou entre publicar e apagar o inteiro).
+        val concluida = tarefa("mp3", Trecho(1, 2), Estado.Disponivel).copy(arquivo = "a.mp3", documento = "content://media/external/downloads/999999999")
+        val cancelada = tarefa("mp3", Trecho(1, 2), Estado.Cancelado)
+        val semArquivo = tarefa("mp3", Trecho(1, 2), Estado.Falhou)
+        val falhaPorEspaco = tarefa("mp3", Trecho(1, 2), Estado.Falhou)
+        for (m in listOf(concluida, cancelada, falhaPorEspaco)) copiarAtivo("sintetico.mp3", File(raiz, "pendentes/${m.fonte}"))
+        val orfao = copiarAtivo("sintetico.mp3", File(raiz, "pendentes/${UUID.randomUUID()}${SufixoInteiro}mp3"))
+        val b = abrir(concluida, cancelada, semArquivo, falhaPorEspaco)
+        val porId = b.midias.value.associateBy { it.id }
+        assertEquals("", porId.getValue(concluida.id).fonte)
+        assertEquals("", porId.getValue(cancelada.id).fonte)
+        assertEquals("", porId.getValue(semArquivo.id).fonte)
+        // Falhou com o inteiro guardado (ex.: falta de espaço): fica para "Tentar novamente".
+        assertEquals(falhaPorEspaco.fonte, porId.getValue(falhaPorEspaco.id).fonte)
+        assertEquals(setOf(falhaPorEspaco.fonte), File(raiz, "pendentes").list().orEmpty().toSet())
+        assertFalse(orfao.exists())
+        // Tirar a tarefa do histórico apaga o inteiro: nada fica para o usuário limpar.
+        b.limparHistorico()
+        assertTrue(File(raiz, "pendentes").list().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun adicionarConfereOTrechoDeNovo() {
+        val b = abrir()
+        val video = Opcao("1080", "mp4", altura = 1080)
+        val consulta = Consulta("https://www.youtube.com/watch?v=abcdefghijk", "A", "YouTube", duracao = 600, opcoes = listOf(video), idOrigem = "youtube")
+        b.adicionar(consulta, video, Trecho(150, 540))
+        val criada = b.midias.value.single()
+        assertEquals(Trecho(150, 540), criada.trecho)
+        assertEquals(390L, criada.duracao)
+        // Do início ao fim é a mídia inteira; além da duração, recusado.
+        b.adicionar(consulta, video, Trecho(0, 600))
+        assertEquals(null, b.midias.value.last().trecho)
+        val erro = runCatching { b.adicionar(consulta, video, Trecho(0, 601)) }.exceptionOrNull()
+        assertTrue(erro is ErroMidia)
+        val direto = Consulta("https://exemplo.org/a.mp4", "A", "Link direto", duracao = 60, opcoes = emptyList())
+        assertTrue(runCatching { b.adicionar(direto, Opcao("original", "mp4"), Trecho(1, 2)) }.exceptionOrNull() is ErroMidia)
+        assertEquals(2, b.midias.value.size)
+    }
+}

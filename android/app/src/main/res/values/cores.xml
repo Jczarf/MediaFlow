@@ -1,0 +1,5 @@
+<resources>
+    <!-- Abertura: o fundo do app (tema claro) e o granada da marca atrás do símbolo. -->
+    <color name="abertura_fundo">#F2F2F0</color>
+    <color name="abertura_marca">#8E1C2A</color>
+</resources>

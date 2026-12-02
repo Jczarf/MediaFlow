@@ -1,0 +1,473 @@
+package com.mediaflow.android
+
+import android.content.Context
+import androidx.annotation.Keep
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
+import java.io.File
+import java.io.IOException
+import java.io.Serializable
+import java.net.URI
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal data class Opcao(
+    val id: String,
+    val formato: String,
+    val audio: Boolean = false,
+    val altura: Int = 0,
+    val larguraPixels: Int = 0,
+    val alturaPixels: Int = 0,
+    val tamanho: Long = 0,
+    /** A origem não tem trilha de áudio (ex.: Reel sem som). */
+    val semAudio: Boolean = false,
+    /** Falso quando a origem não declarou os codecs; o arquivo é conferido depois do download. */
+    val codecsConfirmados: Boolean = true,
+) : Serializable {
+    val qualidade: String
+        get() = when {
+            id == "mp3" -> "320 kbps"
+            altura > 0 -> "${altura}p"
+            else -> ""
+        }
+
+    val rotulo: String
+        get() = when {
+            id == "mp3" -> "MP3 — 320 kbps"
+            altura == 1080 -> "1080p — Full HD"
+            altura == 720 -> "720p — HD"
+            altura > 0 -> "${altura}p"
+            else -> formato.uppercase()
+        } + if (semAudio) " · sem áudio" else ""
+}
+
+internal data class Consulta(
+    val origem: String,
+    val titulo: String,
+    val plataforma: String,
+    val miniatura: String = "",
+    val duracao: Long = 0,
+    val autor: String = "",
+    val publicacao: String = "",
+    val visualizacoes: Long = -1,
+    val opcoes: List<Opcao>,
+    /** Uma das cinco origens, ou vazio para link HTTPS direto. */
+    val idOrigem: String = "",
+    val largura: Int = 0,
+    val altura: Int = 0,
+) : Serializable {
+    val vertical get() = altura > largura && largura > 0
+}
+
+internal data class ItemPlaylist(
+    val posicao: Int,
+    val id: String,
+    val titulo: String,
+    val duracao: Long,
+    val miniatura: String,
+    val disponivel: Boolean,
+) : Serializable {
+    val url get() = "https://www.youtube.com/watch?v=$id"
+}
+
+internal data class ConsultaPlaylist(
+    val url: String,
+    val titulo: String,
+    val autor: String,
+    /** Quantidade informada pelo YouTube; -1 quando desconhecida. */
+    val total: Int,
+    val parcial: Boolean,
+    val itens: List<ItemPlaylist>,
+) : Serializable
+
+/** O que a consulta encontrou: uma mídia, uma playlist ou um link que tem os dois. */
+internal sealed interface Resultado : Serializable {
+    data class Unica(val consulta: Consulta) : Resultado
+    data class Lista(val playlist: ConsultaPlaylist) : Resultado
+    data class Escolha(val urlVideo: String, val urlPlaylist: String) : Resultado
+}
+
+/** Opção efetivamente produzida pelo motor (a pedida ou a escolhida por "ate-N"). */
+internal data class Produzido(val opcao: String, val semAudio: Boolean, val codecsConfirmados: Boolean)
+
+internal open class ErroMidia(mensagem: String) : IOException(mensagem)
+
+/** O armazenamento do aparelho encheu durante o processamento; liberar espaço e tentar de novo resolve. */
+internal class SemEspacoLocal : ErroMidia("Espaço insuficiente no aparelho para terminar. Libere espaço e toque em Tentar novamente.")
+
+/** Milissegundos no formato de tempo do FFmpeg ("150.000"), sem depender do idioma do aparelho. */
+internal fun segundosFfmpeg(ms: Long): String = "${ms / 1_000}.${(ms % 1_000).toString().padStart(3, '0')}"
+
+@Keep
+class ObservadorTransferencia internal constructor(private val progresso: (Long, Long, Boolean) -> Unit) {
+    private val interrompido = AtomicBoolean()
+
+    fun cancelado(): Boolean = interrompido.get()
+    fun informar(recebido: Long, total: Long, estimado: Boolean) = progresso(recebido, total, estimado)
+    internal fun cancelar() { interrompido.set(true) }
+}
+
+internal class Motor(private val contexto: Context) {
+    private val nativos = File(contexto.applicationInfo.nativeLibraryDir)
+    private val qjs = File(nativos, "libmf_qjs.so")
+    private val ffmpeg = File(nativos, "libmf_ffmpeg.so")
+    private val cache = File(contexto.cacheDir, "extrator")
+    val temQuickJs get() = qjs.canExecute()
+    val temFFmpeg get() = ffmpeg.canExecute()
+
+    private fun python() = synchronized(Python::class.java) {
+        if (!Python.isStarted()) Python.start(AndroidPlatform(contexto))
+        Python.getInstance().getModule("motor_android")
+    }
+
+    fun versao(): String = python().callAttr("versao").toString()
+
+    /**
+     * Consulta pela origem escolhida. Hosts fora das cinco origens seguem como
+     * link HTTPS direto; um link de outra origem suportada levanta [OrigemDivergente].
+     */
+    fun consultar(valor: String, esperada: Origem?, modo: String? = null, diagnostico: Diagnostico? = null): Resultado {
+        val endereco = identificarOrigem(valor, esperada)
+            ?: return Resultado.Unica(consultarArquivo(enderecoHttps(valor), diagnostico))
+        verificar()
+        return when {
+            endereco.tipo == TipoEndereco.VideoEmPlaylist && modo == null ->
+                Resultado.Escolha(endereco.url, endereco.urlPlaylist!!)
+            endereco.tipo == TipoEndereco.Playlist || modo == "playlist" ->
+                Resultado.Lista(consultarPlaylist(endereco.urlPlaylist ?: endereco.url, diagnostico))
+            else -> Resultado.Unica(consultarMidia(endereco, diagnostico))
+        }
+    }
+
+    private fun consultarMidia(endereco: Endereco, diagnostico: Diagnostico?): Consulta {
+        val origem = endereco.origem
+        val dados = JSONObject(python().callAttr("consultar", endereco.url, origem.id, qjs.path, cache.path).toString())
+        verificarErro(dados, diagnostico)
+        val sondagens = inspecionarFluxos(dados.optJSONArray("sondar"))
+        val catalogo = JSONObject(python().callAttr("catalogar", endereco.url, origem.id, sondagens.toString()).toString())
+        verificarErro(catalogo, diagnostico)
+        val opcoes = catalogo.getJSONArray("opcoes")
+        return Consulta(
+            origem = endereco.url,
+            titulo = dados.getString("titulo").take(240),
+            plataforma = origem.nome,
+            miniatura = dados.texto("miniatura").takeIf { it.startsWith("https://") }.orEmpty(),
+            duracao = dados.optLong("duracao"),
+            autor = dados.texto("autor"),
+            publicacao = dados.texto("publicacao"),
+            visualizacoes = dados.optLong("visualizacoes", -1),
+            idOrigem = origem.id,
+            largura = dados.optInt("largura"),
+            altura = dados.optInt("altura"),
+            opcoes = List(opcoes.length()) { i ->
+                val opcao = opcoes.getJSONObject(i)
+                Opcao(
+                    id = opcao.getString("id"),
+                    formato = opcao.getString("formato"),
+                    audio = opcao.optBoolean("audio"),
+                    altura = opcao.optInt("altura"),
+                    larguraPixels = opcao.optInt("largura"),
+                    alturaPixels = opcao.optInt("pixels_altura"),
+                    tamanho = opcao.optLong("tamanho"),
+                    semAudio = opcao.optBoolean("sem_audio"),
+                    codecsConfirmados = opcao.optBoolean("codecs_confirmados", true),
+                )
+            },
+        )
+    }
+
+    private fun consultarPlaylist(url: String, diagnostico: Diagnostico?): ConsultaPlaylist {
+        val dados = JSONObject(python().callAttr("consultar_playlist", url, qjs.path, cache.path).toString())
+        verificarErro(dados, diagnostico)
+        val itens = dados.getJSONArray("itens")
+        return ConsultaPlaylist(
+            url = url, titulo = dados.getString("titulo"), autor = dados.texto("autor"),
+            total = dados.optInt("total", -1), parcial = dados.optBoolean("parcial"),
+            itens = List(itens.length()) { i ->
+                val item = itens.getJSONObject(i)
+                ItemPlaylist(
+                    posicao = item.getInt("posicao"), id = item.getString("id"), titulo = item.getString("titulo"),
+                    duracao = item.optLong("duracao"),
+                    miniatura = item.texto("miniatura").takeIf { it.startsWith("https://") }.orEmpty(),
+                    disponivel = item.optBoolean("disponivel"),
+                )
+            },
+        )
+    }
+
+    /** Inspeciona, com o MediaExtractor, os progressivos que a origem entregou sem codec declarado. */
+    private fun inspecionarFluxos(lista: JSONArray?): JSONObject {
+        val resultado = JSONObject()
+        if (lista == null) return resultado
+        for (i in 0 until lista.length()) {
+            val fluxo = lista.getJSONObject(i)
+            val cabecalhos = fluxo.optJSONObject("cabecalhos")?.let { c -> c.keys().asSequence().associateWith { c.getString(it) } }.orEmpty()
+            inspecionarRemoto(fluxo.getString("url"), cabecalhos, contexto.cacheDir)?.let { resultado.put(fluxo.getString("id"), it) }
+        }
+        return resultado
+    }
+
+    /**
+     * Resultado da verificação feita em Configurações: o Python importa o
+     * yt-dlp e os dois executáveis nativos rodam neste aparelho.
+     */
+    data class Situacao(val extrator: String?, val quickJs: Boolean, val ffmpeg: Boolean) {
+        val operacional get() = !extrator.isNullOrBlank() && quickJs && ffmpeg
+    }
+
+    fun diagnosticar(): Situacao = Situacao(
+        extrator = runCatching { versao() }.getOrNull(),
+        quickJs = executa(qjs, "-e", "0"),
+        ffmpeg = executa(ffmpeg, "-hide_banner", "-loglevel", "error", "-version"),
+    )
+
+    private fun executa(programa: File, vararg argumentos: String): Boolean {
+        if (!programa.canExecute()) return false
+        val processo = runCatching {
+            ProcessBuilder(listOf(programa.path) + argumentos).redirectErrorStream(true)
+                .redirectOutput(File("/dev/null")).start()
+        }.getOrNull() ?: return false
+        return try {
+            processo.waitFor(5, TimeUnit.SECONDS) && processo.exitValue() == 0
+        } finally {
+            if (processo.isAlive && !encerrar(processo)) remanescentes += processo
+        }
+    }
+
+    /** Processos que não confirmaram o encerramento. A fila não avança enquanto houver algum vivo. */
+    private val remanescentes = java.util.concurrent.CopyOnWriteArrayList<Process>()
+
+    /** Espera até [limiteMs] pelos remanescentes. Devolve `false` se algum continua em execução. */
+    fun aguardarProcessos(limiteMs: Long = 5_000): Boolean {
+        val prazo = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(limiteMs)
+        for (processo in remanescentes) {
+            val restante = prazo - System.nanoTime()
+            if (restante > 0) processo.waitFor(restante, TimeUnit.NANOSECONDS)
+            if (!processo.isAlive) remanescentes.remove(processo)
+        }
+        return remanescentes.isEmpty()
+    }
+
+    /**
+     * Baixa as trilhas pelo adaptador e, se preciso, junta ou converte com o
+     * FFmpeg. Antes do download, a mesma inspeção da consulta é repetida para
+     * que o plano seja reencontrado. Devolve a opção efetivamente produzida.
+     */
+    suspend fun transferir(
+        midia: Midia,
+        pasta: File,
+        saida: File,
+        observador: ObservadorTransferencia,
+        diagnostico: Diagnostico,
+        processando: () -> Unit,
+    ): Produzido {
+        verificar()
+        val origem = Origem.porId(midia.plataforma) ?: throw ErroMidia("Origem da tarefa desconhecida.")
+        val preparo = JSONObject(python().callAttr("preparar", midia.origem, origem.id, qjs.path, cache.path).toString())
+        currentCoroutineContext().ensureActive()
+        verificarErro(preparo, diagnostico)
+        val sondagens = inspecionarFluxos(preparo.optJSONArray("sondar"))
+        currentCoroutineContext().ensureActive()
+        val trilhas = List(2) { File(pasta, "trilha-$it") }
+        val caminhos = JSONArray(trilhas.map { it.path }).toString()
+        // Bloqueia até o yt-dlp terminar. O cancelamento chega ao Python pelo
+        // observador, verificado a cada atualização de progresso.
+        val dados = JSONObject(
+            python().callAttr(
+                "baixar", midia.origem, origem.id, qjs.path, cache.path, midia.opcao, sondagens.toString(),
+                caminhos, observador,
+            ).toString()
+        )
+        currentCoroutineContext().ensureActive()
+        verificarErro(dados, diagnostico)
+        val produzido = Produzido(
+            opcao = dados.optString("opcao", midia.opcao),
+            semAudio = dados.optBoolean("sem_audio"),
+            codecsConfirmados = dados.optBoolean("codecs_confirmados", true),
+        )
+        val total = dados.getInt("trilhas")
+        if (total == 1 && midia.formato == "mp4") {
+            if (!trilhas[0].renameTo(saida)) throw IOException("Falha ao mover a trilha")
+            return produzido
+        }
+
+        processando()
+        val argumentos = when (midia.formato) {
+            "mp3" -> listOf("-i", trilhas[0].path, "-map", "0:a:0", "-c:a", "libmp3lame", "-b:a", "320k", "-f", "mp3")
+            "mp4" -> listOf("-i", trilhas[0].path, "-i", trilhas[1].path, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", "-f", "mp4")
+            else -> throw ErroMidia("Formato de saída indisponível.")
+        }
+        executarFfmpeg(argumentos, pasta, saida, diagnostico)
+        return produzido
+    }
+
+    /**
+     * Recorta [fonte] (MP4 ou MP3 já baixado e validado) em [saida], sem
+     * recodificar: MP3 com precisão de quadro; MP4 a partir do quadro-chave
+     * anterior ao início ([Trecho]).
+     */
+    suspend fun recortar(fonte: File, saida: File, plano: PlanoRecorte, formato: String, pasta: File, diagnostico: Diagnostico) {
+        verificar()
+        val inicio = segundosFfmpeg(plano.inicioMs)
+        val duracao = segundosFfmpeg(plano.duracaoMs)
+        val argumentos = when (formato) {
+            "mp4" -> listOf(
+                "-ss", inicio, "-i", fonte.path, "-t", duracao, "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
+                "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", "-f", "mp4",
+            )
+            "mp3" -> listOf("-ss", inicio, "-i", fonte.path, "-t", duracao, "-map", "0:a:0", "-c", "copy", "-f", "mp3")
+            else -> throw ErroMidia("Este formato não pode ser recortado.")
+        }
+        saida.delete()
+        executarFfmpeg(argumentos, pasta, saida, diagnostico, "Não foi possível recortar o trecho.")
+    }
+
+    private suspend fun executarFfmpeg(
+        argumentos: List<String>, pasta: File, saida: File, diagnostico: Diagnostico,
+        falha: String = "O processamento local não conseguiu finalizar a mídia.",
+    ) {
+        val registro = File(pasta, "processamento.log")
+        val processo = ProcessBuilder(
+            listOf(ffmpeg.path, "-hide_banner", "-nostdin", "-loglevel", "error", "-y") + argumentos + saida.path
+        ).redirectErrorStream(true).redirectOutput(registro).start()
+        try {
+            while (!processo.waitFor(200, TimeUnit.MILLISECONDS)) currentCoroutineContext().ensureActive()
+            val codigo = processo.exitValue()
+            if (codigo != 0 || saida.length() == 0L) {
+                val detalhe = runCatching { registro.readText().takeLast(1_500).trim() }.getOrDefault("")
+                diagnostico.registrar("ffmpeg", "código $codigo: $detalhe")
+                if (detalhe.contains("No space left", ignoreCase = true)) throw SemEspacoLocal()
+                throw ErroMidia(falha)
+            }
+        } finally {
+            // Na saída por cancelamento, a pasta de trabalho só é apagada depois
+            // que o processo terminou de fato. Se ele não terminar, a fila não avança.
+            if (processo.isAlive && !encerrar(processo)) {
+                remanescentes += processo
+                diagnostico.registrar("ffmpeg", "processo não terminou após SIGKILL")
+            }
+        }
+    }
+
+    private fun verificar() {
+        if (!temQuickJs || !temFFmpeg) throw ErroMidia("O motor de mídia está incompleto neste APK.")
+    }
+
+    private fun verificarErro(dados: JSONObject, diagnostico: Diagnostico? = null) {
+        if (!dados.has("erro")) return
+        dados.optJSONArray("detalhe")?.let { linhas ->
+            if (linhas.length() > 0) diagnostico?.registrar("yt-dlp", (0 until linhas.length()).joinToString(" | ") { linhas.getString(it) })
+        }
+        throw ErroMidia(dados.getString("erro"))
+    }
+}
+
+/**
+ * Pede o encerramento (SIGTERM) e espera; se o processo não sair, força com
+ * SIGKILL e espera de novo. Bloqueia a thread chamadora por até alguns segundos
+ * e devolve se o processo de fato terminou.
+ */
+internal fun encerrar(processo: Process): Boolean {
+    processo.destroy()
+    if (processo.waitFor(2, TimeUnit.SECONDS)) return true
+    processo.destroyForcibly()
+    return processo.waitFor(5, TimeUnit.SECONDS)
+}
+
+private fun JSONObject.texto(chave: String) = if (isNull(chave)) "" else optString(chave)
+
+internal fun enderecoHttps(valor: String): URI {
+    val uri = runCatching { URI(valor.trim()) }.getOrNull()
+    if (uri?.scheme != "https" || uri.host == null || uri.userInfo != null) {
+        throw ErroMidia("Informe um endereço HTTPS válido.")
+    }
+    if (enderecoLocal(uri.host)) throw EnderecoRecusado()
+    return uri
+}
+
+/**
+ * IP literal de loopback, rede privada ou link-local, e nomes locais. Nomes
+ * públicos que resolvem para a rede local não são detectados aqui (sem DNS).
+ */
+internal fun enderecoLocal(host: String): Boolean {
+    val h = host.lowercase().trim('[', ']').trimEnd('.')
+    if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) return true
+    val ipv4 = Regex("""(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})""").matchEntire(h)
+    if (ipv4 != null) {
+        val (a, b) = ipv4.destructured.toList().map { it.toInt() }
+        return a == 10 || a == 127 || a == 0 || (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+            (a == 169 && b == 254) || (a == 100 && b in 64..127)
+    }
+    if (':' in h) return h == "::1" || h == "::" || h.startsWith("fe80") || h.startsWith("fc") || h.startsWith("fd")
+    return false
+}
+
+internal class EnderecoRecusado : ErroMidia("Endereços da rede local não são aceitos.")
+
+internal fun pedidoHttps(uri: URI, metodo: String = "GET", faixa: String? = null): Request =
+    Request.Builder().url(uri.toASCIIString()).method(metodo, null)
+        .header("Accept-Encoding", "identity")
+        .apply { if (faixa != null) header("Range", faixa) }
+        .build()
+
+/** Erro de rede de um link direto, com a causa registrada no diagnóstico. */
+internal fun falhaDeRede(erro: IOException, host: String, diagnostico: Diagnostico?): ErroMidia {
+    if (erro is EnderecoBloqueado) {
+        diagnostico?.registrar("rede", "endereço fora da internet pública: $host")
+        return EnderecoRecusado()
+    }
+    diagnostico?.registrar("rede", "${erro.javaClass.simpleName} em $host")
+    return ErroMidia("Não foi possível conectar. Verifique a internet e tente de novo.")
+}
+
+private fun consultarArquivo(uri: URI, diagnostico: Diagnostico?): Consulta {
+    val titulo = uri.path.orEmpty().substringAfterLast('/').ifBlank { uri.host }
+    fun consultar(metodo: String): Opcao {
+        val pedido = pedidoHttps(uri, metodo, faixa = if (metodo == "GET") "bytes=0-0" else null)
+        val resposta = try {
+            clienteHttp.newCall(pedido).execute()
+        } catch (erro: IOException) {
+            throw falhaDeRede(erro, uri.host, diagnostico)
+        }
+        resposta.use {
+            val codigo = it.code
+            if (codigo !in 200..206) {
+                diagnostico?.registrar("consulta", "$metodo respondeu HTTP $codigo em ${it.request.url.host}")
+                throw ErroMidia("O endereço não disponibilizou o arquivo.")
+            }
+            val tipo = it.header("Content-Type")
+            val extensao = extensao(tipo, titulo)
+            val total = it.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
+                ?: it.header("Content-Length")?.toLongOrNull() ?: -1L
+            return Opcao("original", extensao, audio(tipo, extensao), tamanho = total)
+        }
+    }
+
+    val opcao = try {
+        consultar("HEAD")
+    } catch (erro: EnderecoRecusado) {
+        throw erro
+    } catch (_: ErroMidia) {
+        consultar("GET")
+    }
+    return Consulta(uri.toASCIIString(), titulo.take(240), "Link direto", opcoes = listOf(opcao))
+}
+
+internal fun extensao(tipo: String?, nome: String): String {
+    return when (tipo?.substringBefore(';')?.trim()?.lowercase()) {
+        "video/mp4" -> "mp4"
+        "audio/mpeg", "audio/mp3" -> "mp3"
+        "audio/mp4", "audio/x-m4a" -> "m4a"
+        "video/webm", "audio/webm" -> "webm"
+        "audio/ogg", "application/ogg" -> "ogg"
+        "audio/wav", "audio/x-wav" -> "wav"
+        "application/octet-stream", null -> nome.substringAfterLast('.', "").lowercase()
+            .takeIf { it in FormatosAceitos }
+        else -> null
+    } ?: throw ErroMidia("Escolha um arquivo MP4, MP3, M4A, WebM, OGG ou WAV.")
+}

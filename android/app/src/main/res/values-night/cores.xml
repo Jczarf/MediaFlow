@@ -1,0 +1,4 @@
+<resources>
+    <!-- Abertura no tema escuro: o fundo escuro do app. -->
+    <color name="abertura_fundo">#191918</color>
+</resources>

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+raiz=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# O worker reusa sys.executable. Seus módulos vêm do mesmo Python embarcado.
+unset PYTHONHOME PYTHONPATH
+export PYTHONNOUSERSITE=1 PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1 MEDIAFLOW_APPIMAGE=1
+export PATH="$raiz/usr/bin:${PATH:-/usr/bin:/bin}"
+exec "$raiz/usr/python/bin/python3" -m mediaflow "$@"

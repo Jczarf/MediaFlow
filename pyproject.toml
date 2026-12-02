@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mediaflow"
+dynamic = ["version"]
+description = "Gerenciador local de mídia com interface web."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+# sqlite3.connect(autocommit=...) exige Python 3.12.
+requires-python = ">=3.12"
+classifiers = [
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Environment :: Web Environment",
+]
+dependencies = [
+    "fastapi==0.165.0",
+    "pydantic==2.14.4",
+    "uvicorn==0.54.0",
+    # Limite mínimo, não fixo: o yt-dlp precisa ser atualizado com frequência.
+    # Sem o extra [default]: as mesmas dependências, menos o mutagen (GPL-2.0),
+    # usado só para embutir capas nos arquivos, o que o MediaFlow não faz.
+    "yt-dlp>=2026.11.23",
+    "yt-dlp-ejs==0.8.0",
+    "brotli",
+    "certifi",
+    "pycryptodomex",
+    "requests>=2.32.2,<3",
+    "urllib3>=2.0.2,<3",
+    "websockets>=13.0",
+    "pywin32==312; sys_platform == 'win32'",
+]
+
+[project.urls]
+Homepage = "https://github.com/Jczarf/MediaFlow"
+Issues = "https://github.com/Jczarf/MediaFlow/issues"
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "httpx2==2.16.2",
+    "websockets==17.4",
+]
+
+[project.scripts]
+mediaflow = "mediaflow.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "mediaflow.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["mediaflow*"]
+
+[tool.setuptools.package-data]
+mediaflow = ["static/*", "static/css/*.css", "static/js/*.js", "documentos/*.json", "documentos/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

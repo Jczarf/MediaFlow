@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+    <!-- MediaFlow: um "m" de traço contínuo cuja última perna vira uma seta de download. -->
+    <rect x="1.333" y="1.333" width="29.333" height="29.333" rx="8.667" fill="#8e1c2a"/>
+    <path d="M7.5 21.75V13.417A3.5 3.5 0 0 1 14.5 13.417V19.75M14.5 13.417A3.5 3.5 0 0 1 21.5 13.417V22.083M18.5 19.083L21.5 22.083L24.5 19.083" fill="none" stroke="#ffffff" stroke-width="2.667" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

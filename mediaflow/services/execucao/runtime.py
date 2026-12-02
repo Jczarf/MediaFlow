@@ -1,0 +1,118 @@
+"""Ciclo de vida do supervisor integrado ao servidor web."""
+
+import logging
+import os
+import time
+from pathlib import Path
+from threading import Event, Lock, Thread
+
+from mediaflow.repositories.tarefas import RepositorioTarefas
+from mediaflow.services.infraestrutura.privado import preparar_diretorio
+from mediaflow.services.infraestrutura.prontidao import aviso_espaco, avisos, diagnosticar
+from mediaflow.services.execucao.supervisor import SupervisorDownloads
+
+logger = logging.getLogger(__name__)
+
+# Reinício com espera exponencial; um período estável zera a espera.
+REINICIO_INICIAL_S = 1.0
+REINICIO_MAXIMO_S = 60.0
+PERIODO_ESTAVEL_S = 60.0
+
+
+class RuntimeDownloads:
+    def __init__(self, dados: Path, fabrica=SupervisorDownloads, *, autorizado):
+        preparar_diretorio(dados)
+        self.repositorio = RepositorioTarefas(dados / "tarefas.sqlite3")
+        self._fabrica = fabrica
+        self._autorizado = autorizado
+        self._destino_padrao = dados / "downloads"
+        # Falha na inicialização é imediata e visível: o servidor não sobe.
+        self.supervisor = fabrica(self.repositorio, self._destino_padrao)
+        self._diagnostico_lock = Lock()
+        self._problemas = []
+        self._validade = 0.0
+        self._parar = Event()
+        self._reiniciando = Event()
+        self.reinicios = 0
+        self._thread = Thread(target=self._executar, name="mediaflow-supervisor")
+        self._thread.start()
+
+    def _ciclos(self):
+        while not self._parar.is_set():
+            self.supervisor.ciclo(reservar=self._autorizado() and not self.problemas())
+            self._parar.wait(0.1)
+
+    def _descartar(self):
+        try:
+            self.supervisor.abandonar()
+        except Exception:
+            logger.exception("Supervisor anterior não pôde ser descartado; reinício aguardará o bloqueio.")
+
+    def _reiniciar(self, espera):
+        """Tenta criar um supervisor novo até conseguir ou receber o pedido de parada."""
+        while not self._parar.wait(espera):
+            try:
+                self.supervisor = self._fabrica(self.repositorio, self._destino_padrao)
+                logger.warning("Supervisor reiniciado (reinício %d).", self.reinicios)
+                return espera
+            except Exception:
+                logger.exception("Falha ao reiniciar o supervisor; nova tentativa em %.0f s.", espera)
+                espera = min(espera * 2, REINICIO_MAXIMO_S)
+        return espera
+
+    def _executar(self):
+        espera = REINICIO_INICIAL_S
+        try:
+            while not self._parar.is_set():
+                inicio = time.monotonic()
+                try:
+                    self._ciclos()
+                    return
+                except Exception:
+                    logger.exception("Supervisor interrompido por falha interna; reiniciando.")
+                if time.monotonic() - inicio >= PERIODO_ESTAVEL_S:
+                    espera = REINICIO_INICIAL_S
+                self.reinicios += 1
+                self._reiniciando.set()
+                try:
+                    self._descartar()
+                    espera = min(self._reiniciar(espera) * 2, REINICIO_MAXIMO_S)
+                finally:
+                    self._reiniciando.clear()
+        finally:
+            self._parar.set()
+            try:
+                self.supervisor.encerrar()
+            except Exception:
+                logger.exception("Falha ao encerrar o supervisor.")
+                self._descartar()
+
+    def ativo(self):
+        return self._thread.is_alive() and not self._parar.is_set() and not self._reiniciando.is_set()
+
+    def reiniciando(self):
+        return self._reiniciando.is_set() and not self._parar.is_set()
+
+    def problemas(self):
+        with self._diagnostico_lock:
+            if time.monotonic() >= self._validade:
+                self._problemas = diagnosticar()
+                self._validade = time.monotonic() + 30
+            problemas = list(self._problemas)
+        destino = self.supervisor.destino
+        if not destino.is_dir() or not os.access(destino, os.W_OK | os.X_OK):
+            problemas.append("Diretório de downloads indisponível para escrita.")
+        return problemas
+
+    def avisos(self):
+        """Não bloqueiam downloads; calculados localmente, sem rede."""
+        return avisos() + aviso_espaco(self.supervisor.destino)
+
+    def pronto(self):
+        return self._autorizado() and self.ativo() and not self.problemas()
+
+    def encerrar(self):
+        self._parar.set()
+        self._thread.join(timeout=20)
+        if self._thread.is_alive():
+            raise RuntimeError("Supervisor não encerrou.")

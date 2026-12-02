@@ -1,0 +1,130 @@
+# Distribuição e versões
+
+Como as versões são numeradas, onde os pacotes rodam, como conferir um
+arquivo baixado e como uma versão é publicada. As receitas estão em
+[compilacao.md](compilacao.md).
+
+## Versionamento
+
+Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
+
+| Plataforma | Fonte do número | Versão |
+| --- | --- | --- |
+| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.7.0 |
+| Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 0.7.3 (18) |
+
+- **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
+  outro componente incluído.
+- **MENOR** sobe em recurso novo, mudança visível ou migração de dados.
+- Um número nunca é reaproveitado para um artefato diferente.
+- O `versionCode` sobe em toda versão do Android distribuída.
+- Nos pacotes Linux, o sufixo `-N` (`0.7.0-1`) é a revisão do empacotamento.
+
+Cada release tem a tag do commit que a gerou: `computador-v0.7.0` ou
+`android-v0.7.3`.
+
+## O que vai em cada pacote
+
+| Componente | Linux (AppImage, RPM, DEB) | Windows | Android |
+| --- | --- | --- | --- |
+| Python | 3.14.10 (python-build-standalone) | 3.14.10 (embeddable) | 3.15.0 (Chaquopy 17.2.0) |
+| yt-dlp / yt-dlp-ejs | 2026.11.23 / 0.8.0 | 2026.11.23 / 0.8.0 | 2026.11.23 / 0.8.0 |
+| FFmpeg, FFprobe | 9.1, bibliotecas compartilhadas LGPL, sem TLS | 9.1, DLLs LGPL, TLS pelo Schannel | 9.1, executável próprio, só FFmpeg |
+| LAME | 3.100 | 3.100 | 3.100 (estático no FFmpeg) |
+| Runtime JavaScript | Node.js 22.23.5 | Node.js 22.23.5 | QuickJS-NG 0.12.0 |
+
+Requisitos: Linux x86_64 com glibc 2.35 ou mais recente; Windows 10 1809
+(build 17763) ou Windows 11, de 64 bits (em ARM, só o Windows 11); Android
+8.0 (API 26) ou mais recente.
+
+## Matriz de homologação
+
+Onde os pacotes rodaram de fato. Ter sido compilado para uma arquitetura não
+comprova que funciona nela.
+
+| Plataforma | Executado em | Versão |
+| --- | --- | --- |
+| AppImage | Fedora 45, com FUSE e extraído | 0.5.0 |
+| RPM | Fedora 45 | 0.5.0 |
+| DEB | Debian 12 e Ubuntu 22.04 | 0.5.0 |
+| Windows 11 x64 | VM: instalação, atualização, interface e remoção | 0.5.0 |
+| Windows x64 | Teste manual do mantenedor | 0.6.2 |
+| Android x86_64 | Emuladores Android 9 e 15 (páginas de 16 KB) | 0.6.0 |
+
+A 0.7.0 e a 0.7.3 passaram pelas suítes de teste e pela conferência dos
+arquivos (checksums, licenças, configuração do FFmpeg, caminhos da máquina
+de build e, no Android, a assinatura). Ainda não há teste registrado em
+Android ARM64 físico, em Windows ARM nem de atualização do Windows 0.6.x.
+
+## Reprodução dos builds
+
+As receitas fixam versões e conferem o SHA-256 de cada insumo. A mesma
+receita no mesmo commit produz um artefato funcionalmente equivalente, mas
+não idêntico bit a bit: datas, ordem de arquivos e otimizações mudam o hash.
+
+## Integridade e assinatura
+
+- O **checksum** (SHA-256) mostra que o arquivo é idêntico ao publicado. Não
+  prova quem o publicou.
+- A **assinatura digital** vincula o arquivo a uma chave do autor.
+
+| Artefato | Assinatura |
+| --- | --- |
+| APK | Chave definitiva do MediaFlow, esquema v2 ou mais recente; impressão digital abaixo |
+| Instalador Windows | Nenhuma (Authenticode); o SmartScreen avisa |
+| AppImage, RPM, DEB | Nenhuma; confira o SHA-256 |
+
+Impressão SHA-256 do certificado do APK (`apksigner verify --print-certs`):
+
+```text
+d3ad6ea011d963462907b622b0dbeda1863a45861fcdcee81863260ec56bcfa9
+```
+
+No Windows, o aviso "O Windows protegeu o computador" tem a opção **Mais
+informações → Executar assim mesmo**. Não desative o SmartScreen, o Play
+Protect nem o antivírus.
+
+## Assinatura do Android
+
+O Android só instala uma atualização com a mesma assinatura da versão
+instalada. Perder a chave impede qualquer atualização futura: as pessoas
+teriam de desinstalar e perderiam a biblioteca privada do app. Guarde a
+chave e a senha em dois lugares independentes, fora do repositório.
+
+A chave fica num `.jks` descrito por um `assinatura.properties`:
+
+```properties
+storeFile=/caminho/absoluto/mediaflow-release.jks
+storePassword=...
+keyAlias=mediaflow
+keyPassword=...
+```
+
+```bash
+cd android
+MEDIAFLOW_ASSINATURA=/caminho/assinatura.properties ./gradlew :app:assembleRelease
+$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
+
+Sem `MEDIAFLOW_ASSINATURA`, o APK sai sem assinatura e não instala. Um fork
+deve usar chave e `applicationId` próprios.
+
+## Atualizações
+
+Não há atualização automática. Cada versão é um pacote completo, que também
+leva o yt-dlp. O banco migra sozinho para a versão nova; uma versão antiga
+recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
+[uso.md](uso.md#atualização-e-desinstalação).
+
+## Procedimento de publicação
+
+1. Commit limpo, testes aprovados, CHANGELOG e versões atualizados.
+2. Artefatos gerados pelas receitas a partir desse commit, com os fontes
+   correspondentes de FFmpeg, LAME e QuickJS-NG.
+3. `.sha256` conferidos; APK verificado com `apksigner`.
+4. Busca por caminhos e dados pessoais nos artefatos extraídos.
+5. Licenças presentes no artefato, não só no repositório.
+6. Release com a tag no commit, os pacotes, os `.sha256`, os arquivos de
+   fontes (**obrigatórios pela LGPL, na mesma página**) e as limitações
+   conhecidas.
+7. Baixar os arquivos do rascunho e conferir os hashes antes de publicar.

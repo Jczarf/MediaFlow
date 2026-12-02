@@ -1,0 +1,60 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Só Android 8 e 9: gravar em Download/MediaFlow. No Android 10+, o MediaStore dispensa permissão. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- O ExoPlayer declara o estado da rede para estimar banda de streaming; o
+         MediaFlow só toca arquivos locais. WAKE_LOCK (também do ExoPlayer) fica:
+         mantém a música tocando com a tela apagada. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <application
+        android:name=".MediaFlowApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/regras_backup"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/icone_mediaflow"
+        android:roundIcon="@mipmap/icone_mediaflow"
+        android:label="MediaFlow"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:usesCleartextTraffic="false">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Tema.MediaFlow.Abertura"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".ServicoFila"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- Exportado porque a sessão de mídia recebe comandos do sistema (notificação,
+             tela de bloqueio, Bluetooth); ServicoMusica.onConnect recusa os demais apps. -->
+        <service
+            android:name=".ServicoMusica"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.arquivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/arquivos_compartilhados" />
+        </provider>
+    </application>
+</manifest>

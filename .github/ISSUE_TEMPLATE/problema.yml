@@ -1,0 +1,33 @@
+name: Relatar um problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Não publique links privados, cookies, tokens ou dados pessoais. Falhas de segurança: use a aba **Security**."
+  - type: dropdown
+    id: plataforma
+    attributes:
+      label: Plataforma
+      options: [Windows 11, Windows 10, Fedora (RPM), Ubuntu ou Debian (DEB), Linux (AppImage), Android]
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do MediaFlow
+      description: "Em Sobre o MediaFlow"
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: O que aconteceu e como repetir
+      description: "Passos, resultado esperado e resultado observado. Cite a origem (YouTube, Instagram etc.)."
+    validations:
+      required: true
+  - type: textarea
+    id: relatorio
+    attributes:
+      label: Relatório (computador)
+      description: "Ajuda → Gerar relatório de problema. Leia antes de anexar."

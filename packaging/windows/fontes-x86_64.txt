@@ -1,0 +1,5 @@
+b553e7dac884469b40e0740bb527271c3378f700b427e0485835f1bb6424361c python.zip https://www.python.org/ftp/python/3.14.10/python-3.14.10-embeddable-amd64.zip
+4a191082e9706866830379d577d2cc8a50c776fcd9436a8d061b063ed0d9a0e3 node.zip https://nodejs.org/dist/v22.23.5/node-v22.23.5-win-x64.zip
+e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701 llvm-mingw.tar.xz https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz
+12a93aea3d2ee7f54c6c6449cc0b72ed7fbf7de8f53b639974a0a983175c5f06 nsis.deb https://deb.debian.org/debian/pool/main/n/nsis/nsis_3.13-1_amd64.deb
+5d66cf54a09214dd7874a038a94af42894066d1fb136d662619528b0c7ed1c8c nsis-common.deb https://deb.debian.org/debian/pool/main/n/nsis/nsis-common_3.13-1_all.deb

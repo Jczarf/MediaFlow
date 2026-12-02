@@ -1,0 +1,187 @@
+/* Fila de downloads e biblioteca: listas de itens com miniatura e ações. */
+
+.fila-status { margin: 0 0 var(--espacamento-sm); font-size: var(--fonte-tamanho-sm); color: var(--cor-texto-secundario); }
+.fila-status:empty { display: none; }
+
+.lista-itens { margin: 0; padding: 0; list-style: none; }
+.item {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+    gap: var(--espacamento-md); padding-block: var(--espacamento-sm);
+}
+.item + .item { border-top: 1px solid var(--cor-borda); }
+.item-info { display: grid; gap: 3px; min-width: 0; }
+.item-titulo {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    margin: 0; font-weight: var(--fonte-peso-semibold); line-height: var(--linha-compacta); overflow-wrap: anywhere;
+}
+.item-meta, .item-estado { margin: 0; font-size: var(--fonte-tamanho-sm); color: var(--cor-texto-secundario); font-variant-numeric: tabular-nums; }
+.item-acoes { display: flex; align-items: center; gap: var(--espacamento-2xs); }
+
+/* Fila: barra com percentual à direita e estado abaixo. */
+.item-progresso { display: grid; grid-template-columns: minmax(0, 1fr) 5ch; align-items: center; gap: var(--espacamento-sm); margin-top: 4px; }
+.item-percentual { font-size: var(--fonte-tamanho-sm); font-variant-numeric: tabular-nums; text-align: end; }
+/* Texto corrido (não flex): quebra natural da linha de estado em telas estreitas. */
+.item-estado .icone { display: inline-block; width: 18px; height: 18px; margin-inline-end: 6px; vertical-align: -4px; }
+.item[data-estado="concluido"] .item-estado { color: var(--cor-sucesso); }
+.item[data-estado="falhou"] .item-estado { color: var(--cor-erro); }
+.item-pergunta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacamento-2xs) var(--espacamento-xs); margin-top: var(--espacamento-2xs); font-size: var(--fonte-tamanho-sm); }
+.item-pergunta[hidden] { display: none; }
+.item-pergunta p { flex: 1 1 100%; margin: 0; }
+
+/* Seções da fila e da biblioteca: título com contagem, ações à direita e "Mostrar mais" no fim. */
+.fila-secoes, #biblioteca-secoes { display: grid; gap: var(--espacamento-md); }
+.fila-secao, .biblioteca-secao { min-width: 0; }
+/* Rolar até uma seção: ela para abaixo do cabeçalho preso. */
+.fila-secao, .biblioteca { scroll-margin-top: 96px; }
+.secao-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacamento-2xs) var(--espacamento-xs); min-height: 36px; margin-bottom: var(--espacamento-2xs); }
+.secao-titulo { display: flex; align-items: center; gap: var(--espacamento-xs); margin: 0; margin-inline-end: auto; font-size: var(--fonte-tamanho-md); font-weight: var(--fonte-peso-semibold); }
+.secao-titulo .icone { width: 20px; height: 20px; color: var(--cor-texto-secundario); }
+.secao-titulo .contador { min-width: 22px; height: 22px; padding-inline: 6px; }
+.secao-mais { margin-top: var(--espacamento-2xs); }
+#fila-lista-playlists { display: grid; gap: var(--espacamento-2xs); }
+#fila-lista-playlists .grupo-fila { grid-template-columns: auto minmax(0, 1fr); }
+#fila-lista-playlists .grupo-acoes { grid-column: 2; flex-wrap: wrap; }
+.grupo-mais { margin-inline-start: var(--espacamento-lg); list-style: none; }
+
+/* Biblioteca: botão de tocar em destaque. */
+.botao-tocar {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0;
+    border: 0; border-radius: 50%;
+    background: var(--cor-primaria-suave); color: var(--cor-primaria-texto); cursor: pointer;
+}
+.botao-tocar .icone { width: 20px; height: 20px; fill: currentColor; stroke: none; margin-inline-start: 2px; }
+.botao-tocar:focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 2px; }
+.botao-tocar:disabled { opacity: .45; cursor: not-allowed; }
+
+@media (hover: hover) and (pointer: fine) {
+    .botao-tocar:hover:not(:disabled) { background: var(--cor-primaria-borda); }
+}
+
+@media (max-width: 480px) {
+    .item { gap: var(--espacamento-sm); align-items: start; }
+    .miniatura, .biblioteca .miniatura { width: 88px; }
+}
+
+/* Biblioteca na coluna principal: ferramentas presas ao topo e lista segmentada (ou grade). */
+.biblioteca-ferramentas {
+    position: sticky; top: 77px; z-index: 3;
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacamento-xs);
+    margin-inline: calc(-1 * var(--espacamento-sm)); margin-bottom: var(--espacamento-sm);
+    padding: var(--espacamento-xs) var(--espacamento-sm);
+    border-radius: var(--radius-lg); background: var(--cor-superficie);
+}
+.biblioteca-ferramentas[data-solta] { box-shadow: var(--sombra-cartao); }
+.biblioteca-ferramentas .campo-busca { flex: 1 1 140px; margin: 0; }
+.biblioteca-ferramentas .campo-busca .campo { border-radius: var(--radius-pilula); min-height: 40px; }
+
+/* Lista: cada item numa superfície própria, 2 px entre eles, cantos externos arredondados. */
+.biblioteca-lista { display: grid; gap: 2px; }
+.biblioteca-lista .item {
+    position: relative; grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: var(--espacamento-sm); border-radius: var(--radius-segmento); background: var(--cor-segmento);
+}
+.biblioteca-lista .item + .item { border-top: 0; }
+.biblioteca-lista .item:first-child { border-start-start-radius: var(--radius-lg); border-start-end-radius: var(--radius-lg); }
+.biblioteca-lista .item:last-child { border-end-start-radius: var(--radius-lg); border-end-end-radius: var(--radius-lg); }
+.biblioteca-lista .item[aria-selected="true"] { background: var(--cor-primaria-suave); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--cor-primaria-borda); }
+.biblioteca .miniatura { width: 112px; }
+/* Cada item tem nome próprio na transição de vista: troca de filtro, ordem ou exibição desliza no lugar. */
+.biblioteca-lista .item { view-transition-name: match-element; }
+.item-quando { white-space: nowrap; }
+
+/* Marcar para selecionar: no canto da miniatura; aparece ao passar o ponteiro, ao focar ou com uma seleção em curso. */
+.item-marcar {
+    position: absolute; z-index: 1; top: calc(var(--espacamento-sm) + 6px); inset-inline-start: calc(var(--espacamento-sm) + 6px);
+    display: inline-grid; place-items: center; width: 26px; height: 26px; margin: 0; padding: 0;
+    border: 1.8px solid var(--cor-borda-campo); border-radius: 50%; background: var(--cor-superficie);
+    color: var(--cor-texto-sobre-primaria); cursor: pointer; opacity: 0;
+}
+.item-marcar .icone { width: 16px; height: 16px; stroke-width: 2.6; opacity: 0; }
+.item-marcar:focus-visible { opacity: 1; outline: 2px solid var(--cor-foco); outline-offset: 2px; }
+.biblioteca[data-selecionando] .item-marcar { opacity: 1; }
+.item-marcar[aria-checked="true"] { border-color: var(--cor-primaria); background: var(--cor-primaria); opacity: 1; }
+.item-marcar[aria-checked="true"] .icone { opacity: 1; }
+
+/* Grade: cartões verticais com a miniatura em destaque. */
+.biblioteca-lista[data-modo="grade"] { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--espacamento-sm); }
+.biblioteca-lista[data-modo="grade"] .item {
+    grid-template-columns: minmax(0, 1fr); align-items: start;
+    gap: var(--espacamento-xs); padding: var(--espacamento-xs) var(--espacamento-xs) var(--espacamento-sm);
+    border-radius: var(--radius-lg);
+}
+.biblioteca-lista[data-modo="grade"] .miniatura { width: 100%; }
+.biblioteca-lista[data-modo="grade"] .item-info { padding-inline: 4px; }
+/* Na grade, tocar e o menu ficam no canto da capa, numa cápsula da cor da superfície. */
+.biblioteca-lista[data-modo="grade"] .item-acoes {
+    position: absolute; top: calc(var(--espacamento-xs) + 6px); inset-inline-end: calc(var(--espacamento-xs) + 6px);
+    padding: 2px; border-radius: var(--radius-pilula); background: var(--cor-superficie); box-shadow: var(--sombra-botao);
+}
+.biblioteca-lista[data-modo="grade"] .botao-tocar { width: 34px; height: 34px; }
+.biblioteca-lista[data-modo="grade"] .item-marcar { top: calc(var(--espacamento-xs) + 8px); inset-inline-start: calc(var(--espacamento-xs) + 8px); }
+
+/* Miniatura sem imagem: o tipo se reconhece pelo ícone; áudio com a capa da marca. */
+.miniatura-icone { position: absolute; inset: 0; margin: auto; width: 34%; height: 34%; color: var(--cor-texto-secundario); stroke-width: 1.6; }
+.miniatura[data-tipo="audio"] { background: var(--cor-audio-fundo); }
+.miniatura[data-tipo="audio"] .miniatura-icone { color: var(--cor-audio-icone); }
+
+.biblioteca-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacamento-sm); margin: var(--espacamento-md) 0 0; }
+.biblioteca-rodape .botao-secundario { margin-inline: auto; }
+.biblioteca-dica { font-size: var(--fonte-tamanho-xs); }
+.biblioteca-rodape .biblioteca-dica:only-child, .biblioteca-mais[hidden] + .biblioteca-dica { margin-inline-start: auto; }
+
+/* Fila: a linha recém-concluída ganha o fundo verde por alguns segundos, e o visto se desenha. */
+.fila .item { margin-inline: calc(-1 * var(--espacamento-xs)); padding-inline: var(--espacamento-xs); border-radius: var(--radius-md); }
+.fila .item.recem-concluido { background: var(--cor-sucesso-fundo); border-top-color: transparent; }
+.fila .item.recem-concluido + .item { border-top-color: transparent; }
+.fila .item.saindo { opacity: 0; }
+.item.recem-concluido .item-estado .icone path { stroke-dasharray: 20; stroke-dashoffset: 0; }
+
+@media (hover: hover) and (pointer: fine) {
+    .biblioteca-lista .item:hover:not([aria-selected="true"]) { background: var(--cor-segmento-hover); }
+    .biblioteca-lista .item:hover .item-marcar { opacity: 1; }
+    .item-marcar:hover:not([aria-checked="true"]) { border-color: var(--cor-primaria); }
+}
+
+@media (max-width: 760px) {
+    .biblioteca-ferramentas { position: static; }
+    .biblioteca-dica { display: none; }
+    .item-marcar { opacity: 1; }
+}
+
+/* Telas estreitas: o marcador vai para o canto da miniatura e o filtro de tipo ocupa a linha. */
+@media (max-width: 480px) {
+    .biblioteca .miniatura { width: 88px; }
+    .biblioteca-lista .item { gap: var(--espacamento-sm); }
+    /* Tocar sobre o menu: o título fica com a largura que sobra. */
+    .biblioteca-lista[data-modo="lista"] .item-acoes { flex-direction: column; }
+    .biblioteca .cartao-cabecalho { flex-wrap: wrap; }
+    .biblioteca .cartao-cabecalho > div:not(.cartao-acoes) { flex-basis: 200px; }
+    .biblioteca .cartao-acoes { margin-inline-start: 0; }
+    .biblioteca-ferramentas .segmentado { flex: 1 1 100%; }
+    .segmentado button { flex: 1; justify-content: center; padding-inline: 6px; }
+    .segmentado .icone { display: none; }
+    .barra-flutuante { flex-wrap: wrap; justify-content: center; border-radius: var(--radius-xl); }
+}
+
+/* Movimento da biblioteca e da comemoração (transições interrompíveis, nenhum keyframe novo). */
+.biblioteca-lista .item { transition: background-color var(--duracao-cor) ease, border-radius var(--duracao-conteudo) var(--ease-out), box-shadow var(--duracao-cor) ease; }
+.item-marcar { transition: opacity var(--duracao-cor) ease, background-color var(--duracao-cor) ease, border-color var(--duracao-cor) ease, transform var(--duracao-retorno) var(--ease-out); }
+.item-marcar .icone { transition: opacity var(--duracao-cor) ease; }
+.item-marcar:active { transform: scale(.97); }
+.biblioteca-ferramentas { transition: box-shadow var(--duracao-cor) ease; }
+.fila .item { transition: background-color var(--duracao-comemoracao) ease, border-top-color var(--duracao-comemoracao) ease, opacity var(--duracao-conteudo) var(--ease-out); }
+.item.recem-concluido .item-estado .icone { transform: none; transition: transform var(--duracao-comemoracao) var(--ease-out); }
+.item.recem-concluido .item-estado .icone path { transition: stroke-dashoffset var(--duracao-comemoracao) var(--ease-out) 80ms; }
+@starting-style {
+    .item.recem-concluido .item-estado .icone { transform: scale(.85); }
+    .item.recem-concluido .item-estado .icone path { stroke-dashoffset: 20; }
+}
+::view-transition-group(*) { animation-duration: var(--duracao-conteudo); animation-timing-function: var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+    .item.recem-concluido .item-estado .icone { transform: none; transition-property: none; }
+    .item.recem-concluido .item-estado .icone path { transition-property: none; stroke-dashoffset: 0; }
+    .item-marcar:active { transform: none; }
+    .item-marcar { transition-property: opacity, background-color, border-color; }
+    .biblioteca-lista .item { transition-property: background-color, box-shadow; }
+}

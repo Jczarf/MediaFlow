@@ -1,0 +1,108 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {apresentarProgresso, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento} from "../../mediaflow/static/js/downloads.js";
+import {formatarBytes, formatarETA, formatarContagem} from "../../mediaflow/static/js/formatacao.js";
+import {formatarTamanho} from "../../mediaflow/static/js/formatos.js";
+import {criarDownload, cancelarDownload, repetirDownload} from "../../mediaflow/static/js/api.js";
+import {respostaJSON} from "./helpers.mjs";
+
+test("métricas desconhecidas não inventam progresso", () => {
+    assert.deepEqual(apresentarProgresso({estado:"baixando", progresso:null}),
+        {texto:"Baixando", percentual:null, velocidade:"—", eta:"—", cancelavel:true, repetivel:false});
+});
+test("progresso estimado distingue tamanho aproximado", () => {
+    const p = apresentarProgresso({estado:"baixando", progresso:{percentual:62,total_estimado:true,velocidade_bytes_s:18400000,eta_transferencia_s:26}});
+    assert.equal(p.texto,"≈\u00A062%");
+    assert.equal(p.velocidade,"18,4\u00A0MB/s");
+    assert.equal(p.eta,"00:00:26");
+});
+test("processamento e conclusão distinguem transferência e tarefa", () => {
+    assert.equal(apresentarProgresso({estado:"processando"}).percentual,null);
+    assert.equal(apresentarProgresso({estado:"concluido"}).percentual,100);
+    assert.equal(apresentarProgresso({estado:"cancelando"}).cancelavel,false);
+    assert.equal(apresentarProgresso({estado:"falhou"}).cancelavel,false);
+});
+test("formatação estável", () => {
+    assert.equal(formatarBytes(null),"—");
+    assert.equal(formatarBytes(0),"0\u00A0B");
+    assert.equal(formatarETA(null),"—");
+    assert.equal(formatarETA(3661),"01:01:01");
+});
+test("criação e cancelamento usam cabeçalho de proteção", async t => {
+    const f=t.mock.method(globalThis,"fetch",async()=>respostaJSON({id:"teste"}));
+    await criarDownload({url:"x",formato_id:"mp3-320"});
+    await cancelarDownload("a/b");
+    assert.equal(f.mock.calls[0].arguments[1].headers["X-MediaFlow"],"1");
+    assert.equal(f.mock.calls[1].arguments[0],"/api/downloads/a%2Fb/cancelar");
+    assert.equal(f.mock.calls[1].arguments[1].headers["X-MediaFlow"],"1");
+});
+
+// Casos extremos (break-ui): valores reais que quebravam a apresentação.
+test("unidade escolhida após o arredondamento", () => {
+    assert.equal(formatarBytes(999), "999\u00A0B");
+    assert.equal(formatarBytes(999_999), "1\u00A0MB");
+    assert.equal(formatarBytes(999_949), "999,9\u00A0KB");
+    assert.equal(formatarBytes(1e15), "1\u00A0PB");
+    assert.equal(formatarTamanho(999_999), "≈\u00A01\u00A0MB");
+    assert.equal(formatarTamanho(999_994), "≈\u00A0999,99\u00A0KB");
+});
+test("ETA longo não cresce sem limite", () => {
+    assert.equal(formatarETA(359_999), "99:59:59");
+    assert.equal(formatarETA(360_000), "> 99 h");
+    assert.equal(formatarETA(9e8), "> 99 h");
+    assert.equal(formatarETA(0.4), "00:00:01");
+});
+test("transferência em andamento nunca exibe 100%", () => {
+    const baixando = percentual => apresentarProgresso({estado:"baixando", progresso:{percentual}});
+    assert.equal(baixando(99.96).texto, "99,9%");
+    assert.equal(baixando(99.96).percentual, 99.9);
+    assert.equal(baixando(100).texto, "100%");
+    assert.equal(baixando(142).percentual, 100);
+    assert.equal(baixando(-3).texto, "0%");
+});
+test("contagens usam separador de milhar", () => {
+    assert.equal(formatarContagem(1), "1");
+    assert.equal(formatarContagem(1284), "1.284");
+    assert.equal(formatarContagem(1_000_000), "1.000.000");
+});
+
+test("pergunta a remoção só depois da segunda falha do link", () => {
+    assert.equal(perguntaRemocao({estado: "falhou", falhas: 1}), "");
+    assert.equal(perguntaRemocao({estado: "falhou"}), "");
+    assert.equal(perguntaRemocao({estado: "falhou", falhas: 2}), "Este link já falhou 2 vezes. Remover da fila? Na próxima falha, ele sai sozinho.");
+    assert.equal(perguntaRemocao({estado: "pendente", falhas: 3}), "");
+});
+
+test("resume a fila, com os problemas só quando há", () => {
+    assert.equal(resumirFila({ativas: 1, pendentes: 1200, problemas: 0}), "1 em andamento · 1.200 na fila");
+    assert.equal(resumirFila({ativas: 0, pendentes: 3, problemas: 2}), "0 em andamento · 3 na fila · 2 com problema");
+});
+
+test("somente terminais sem sucesso e não arquivados podem ser repetidos", () => {
+    for (const estado of ["falhou", "cancelado", "interrompido"])
+        assert.equal(apresentarProgresso({estado}).repetivel, true, estado);
+    for (const estado of ["pendente", "preparando", "baixando", "processando", "cancelando", "concluido"])
+        assert.equal(apresentarProgresso({estado}).repetivel, false, estado);
+    assert.equal(apresentarProgresso({estado:"falhou", arquivado:true}).repetivel, false);
+});
+test("repetição usa cabeçalho de proteção e o identificador codificado", async t => {
+    const f = t.mock.method(globalThis, "fetch", async () => respostaJSON({id:"nova"}));
+    assert.deepEqual(await repetirDownload("a/b"), {id:"nova"});
+    const [url, opcoes] = f.mock.calls[0].arguments;
+    assert.equal(url, "/api/downloads/a%2Fb/repetir");
+    assert.equal(opcoes.method, "POST");
+    assert.equal(opcoes.headers["X-MediaFlow"], "1");
+});
+
+test("aviso do motor tem rótulo curto e acionável", () => {
+    assert.equal(rotuloAviso([{codigo:"ytdlp_desatualizado", mensagem:"x"}]), "Motor ativo · atualize o yt-dlp");
+    assert.equal(rotuloAviso([{codigo:"outro", mensagem:"x"}]), "Motor ativo · ver Configurações");
+});
+
+test("título da aba acompanha a tarefa ativa", () => {
+    assert.equal(tituloDocumento(null), "MediaFlow");
+    assert.equal(tituloDocumento({estado:"preparando"}), "Preparando · MediaFlow");
+    assert.equal(tituloDocumento({estado:"baixando", progresso:{percentual:62.4}}), "62,4% · MediaFlow");
+    assert.equal(tituloDocumento({estado:"baixando", progresso:{percentual:62, total_estimado:true}}), "≈\u00A062% · MediaFlow");
+    assert.equal(tituloDocumento({estado:"processando"}), "Processando · MediaFlow");
+});
