@@ -41,6 +41,12 @@ por hash e o horário de aceite, com alcance limitado ao dispositivo.
   OkHttp (links diretos, miniaturas e inspeção de codecs). Na inspeção
   de codecs, o FFprobe (computador) e o MediaExtractor (Android) só leem
   arquivo local; os bytes vêm pelo cliente filtrado.
+- **Aviso de versão nova:** no máximo uma consulta automática por dia à API
+  pública do GitHub, sem conta nem identificador; pode ser desativada. Uma
+  resposta vinda de outro endereço é recusada, e a resposta, limitada a 4 MB,
+  é tratada como dado não confiável: só versões no formato esperado são
+  aceitas, e o endereço do download é montado a partir do repositório
+  oficial. O MediaFlow não baixa nem instala atualizações.
 - **Android:** além da tela principal, só o serviço de música é
   exportado (e uma atividade invisível do Media3 que só o Bluetooth do
   sistema pode abrir, por exigir `BLUETOOTH_PRIVILEGED`), porque a sessão de mídia recebe comandos do sistema

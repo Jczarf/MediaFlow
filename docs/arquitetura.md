@@ -48,13 +48,13 @@ pacotes estão em [distribuicao.md](distribuicao.md); a compilação, em
 | `app.py` | Composição da aplicação FastAPI e ciclo de vida do runtime. |
 | `desktop_windows.py` | Ícone da bandeja do Windows, abertura da interface e encerramento do servidor nas instalações gráficas. |
 | `api/middleware.py`, `dependencias.py`, `apresentacao.py` | Proteção HTTP, dependências de rotas e representação pública das tarefas. |
-| `api/rotas/pagina.py`, `sistema.py`, `midia.py`, `downloads.py`, `playlists.py` | Página e arquivos estáticos, diagnóstico e configurações, consulta de mídia, fila e arquivos, playlists. |
+| `api/rotas/pagina.py`, `sistema.py`, `atualizacao.py`, `midia.py`, `downloads.py`, `playlists.py` | Página e arquivos estáticos, diagnóstico e configurações, aviso de versão nova, consulta de mídia, fila e arquivos, playlists. |
 | `schemas/` | Contratos Pydantic de mídia, formatos e downloads. |
 | `domain/tarefas.py`, `eventos.py` | Identidade, invariantes e estados da tarefa, eventos e agregação de telemetria. |
 | `repositories/tarefas.py` | Persistência, reserva FIFO e recuperação transacional. |
 | `services/motor/` | Origens em `origens.py`, consulta em `media.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py` e classificação em `falhas.py`. |
 | `services/execucao/` | `supervisor.py` reserva, cancela, publica e recupera tarefas. `worker.py` roda o motor em processo isolado. `runtime.py` integra o loop à API. `processos_windows.py` gerencia o bloqueio de arquivo, os Job Objects e o pipe no Windows. |
-| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
+| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
 | `static/` | HTML, folhas CSS e módulos JavaScript nativos para origens, consulta, trecho, playlists, fila, Biblioteca, notificações, configurações e player. |
 
 ## Contratos e invariantes
@@ -344,6 +344,14 @@ anonimizado: pasta pessoal como `~`, nome do usuário, token e parâmetros
 de URLs omitidos. O índice serve os ícones com `?v=<versão>`, para o
 navegador não manter o ícone de uma versão anterior.
 
+O aviso de versão nova usa `GET /api/atualizacao` (o que já se sabe, sem
+rede), `POST /api/atualizacao/verificar` (só com os termos aceitos) e
+`POST /api/atualizacao` (adiar, ignorar, baixar, ativar ou desativar). A
+consulta automática ocorre a cada 24 h, ou 6 h depois de uma falha, e nunca
+mostra erro; a pedida responde 503 com o motivo. O adiamento vale 7 dias, e
+quem baixou e continua na versão antiga é lembrado depois de 1 dia. O Android
+segue as mesmas regras em `Atualizacao.kt`.
+
 Configuração do destino em configuracao.json, ao lado do banco, lida
 após adquirir o lock exclusivo do supervisor. Alterações são serializadas
 com a criação/reserva de tarefas, exigem fila ociosa e área temporária
@@ -493,6 +501,7 @@ MainActivity (Compose)            ServicoFila (foreground, dataSync)
 | `Validacao.kt` | Conferência da mídia (MediaExtractor) e miniatura |
 | `Motor.kt` | Consulta, chamada ao Python, FFmpeg (juntar, converter e recortar), verificação do motor |
 | `ServicoFila.kt` | Serviço em primeiro plano e notificação |
+| `Atualizacao.kt`, `AtualizacaoTela.kt` | Aviso de versão nova: consulta, prazos, decisão da pessoa e tela |
 | `Diagnostico.kt` | Registro local de falhas, sanitizado |
 | `motor_android.py` | Catálogo de formatos, download das trilhas, mensagens |
 
