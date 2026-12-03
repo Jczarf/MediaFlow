@@ -272,8 +272,10 @@ def test_encerramento_preserva_pendentes(repo, destino):
     with SupervisorTeste(repo, destino) as s:
         s.modo = "lento"
         ate(s, lambda: s.ultimo_evento(a.tarefa.id) is not None)
-    assert repo.obter(a.tarefa.id).tarefa.estado == E.CANCELADO
+    # Fechar o MediaFlow (ou desligar o computador) não é cancelar: dá para repetir.
+    assert repo.obter(a.tarefa.id).tarefa.estado == E.INTERROMPIDO
     assert repo.obter(b.tarefa.id).tarefa.estado == E.PENDENTE
+    assert not list((destino / ".mediaflow-work").iterdir())
 
 
 def test_recuperacao_arquivo_publicado_sem_commit(repo, destino):
@@ -435,3 +437,88 @@ def test_recuperacao_preserva_arquivo_preexistente(repo, destino):
     assert repo.obter(r.tarefa.id).tarefa.estado == E.INTERROMPIDO
     assert final.read_bytes() == b"original"
     assert not pasta.exists()
+
+
+def _interrompida_com_marcador(repo, destino, conteudo):
+    r = nova(repo)
+    repo.assumir_proxima()
+    pasta = destino / ".mediaflow-work" / r.tarefa.id.hex
+    (pasta / r.tarefa.id.hex).mkdir(parents=True)
+    (pasta / r.tarefa.id.hex / "media.mp4").write_bytes(b"parcial")
+    if conteudo is not None:
+        (pasta / "execucao.json").write_bytes(conteudo)
+    return r, pasta
+
+
+@pytest.mark.parametrize("conteudo", [None, b"", b"\0" * 80, b'{"banco": "/x', b"\xff\xfe"])
+def test_queda_de_energia_nao_impede_de_abrir(repo, destino, conteudo):
+    # O marcador pode não chegar inteiro ao disco quando a energia cai.
+    r, pasta = _interrompida_com_marcador(repo, destino, conteudo)
+    with SupervisorTeste(repo, destino):
+        pass
+    assert repo.obter(r.tarefa.id).tarefa.estado == E.INTERROMPIDO
+    assert not pasta.exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="No Windows o Job encerra os descendentes.")
+def test_marcador_ilegivel_com_processo_vivo_nao_assume(repo, destino):
+    r, pasta = _interrompida_com_marcador(repo, destino, b"")
+    orfao = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", str(pasta)])
+    try:
+        with pytest.raises(ErroSupervisor, match="processos vivos"):
+            SupervisorTeste(repo, destino)
+        assert pasta.exists()
+    finally:
+        orfao.kill()
+        orfao.wait()
+
+
+def test_area_sem_tarefa_conhecida_nao_impede_de_abrir(repo, destino):
+    # A lista foi refeita: as áreas antigas não têm mais tarefa.
+    trabalho = destino / ".mediaflow-work"
+    desconhecida, minha = trabalho / ("a" * 32), trabalho / ("b" * 32)
+    for pasta in (desconhecida, minha):
+        pasta.mkdir(parents=True)
+        (pasta / "media.part").write_bytes(b"x")
+    (minha / "execucao.json").write_text(json.dumps({
+        "banco": str(repo.caminho), "boot": "00000000-0000-0000-0000-000000000000", "pgid": 999999,
+    }))
+    with SupervisorTeste(repo, destino) as s:
+        s.ciclo()
+    assert desconhecida.exists()  # sem marcador, pode ser de outro MediaFlow: fica onde está
+    assert not minha.exists()
+
+
+def test_conversao_longa_e_silenciosa_nao_e_travamento(repo, destino, monkeypatch):
+    import mediaflow.services.execucao.supervisor as modulo
+    r = nova(repo)
+    with SupervisorTeste(repo, destino) as s:
+        s.modo = "lento"
+        ate(s, lambda: s.ultimo_evento(r.tarefa.id) is not None)
+        monkeypatch.setattr(modulo, "TEMPO_INATIVIDADE_S", 0.4)
+        saida = destino / ".mediaflow-work" / r.tarefa.id.hex / "audio.mp3"
+        fim = time.monotonic() + 2.5
+        while time.monotonic() < fim:
+            # O FFmpeg não fala com o supervisor, mas o arquivo cresce.
+            with saida.open("ab") as f:
+                f.write(b"x")
+            s.ciclo()
+            time.sleep(0.02)
+        assert repo.obter(r.tarefa.id).tarefa.estado == E.BAIXANDO
+        ate(s, lambda: repo.obter(r.tarefa.id).tarefa.estado == E.FALHOU)
+
+
+def test_computador_que_dormiu_nao_perde_o_download(repo, destino, monkeypatch):
+    import mediaflow.services.execucao.supervisor as modulo
+    r = nova(repo)
+    with SupervisorTeste(repo, destino) as s:
+        s.modo = "lento"
+        ate(s, lambda: s.ultimo_evento(r.tarefa.id) is not None)
+        salto, real = [0.0], time.monotonic
+        monkeypatch.setattr(modulo.time, "monotonic", lambda: real() + salto[0])
+        s.ciclo()
+        # Windows: o relógio monotônico conta o tempo com o computador dormindo.
+        salto[0] = 8 * 3600
+        s.ciclo()
+        assert repo.obter(r.tarefa.id).tarefa.estado == E.BAIXANDO
+        monkeypatch.undo()

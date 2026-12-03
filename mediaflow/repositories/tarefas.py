@@ -1,5 +1,6 @@
 """Persistência transacional do domínio de tarefas em SQLite."""
 
+import logging
 import sqlite3
 import unicodedata
 from collections.abc import Iterator
@@ -13,6 +14,8 @@ from mediaflow.domain.tarefas import EstadoTarefa, TarefaDownload
 from mediaflow.exceptions import MediaFlowError
 from mediaflow.services.infraestrutura.privado import proteger_arquivo
 from mediaflow.services.motor.recorte import Trecho, trecho_do_registro
+
+logger = logging.getLogger(__name__)
 
 
 VERSAO_SCHEMA = 6
@@ -825,3 +828,42 @@ class RepositorioTarefas:
                 )
                 recuperadas.append(self._atualizar(c, registro, nova))
             return recuperadas
+
+
+# Nada é apagado: a lista danificada fica ao lado, com este sufixo.
+SUFIXO_ILEGIVEL = ".ilegivel-"
+DIAS_AVISO_LISTA = 7
+
+
+def _danificado(caminho: Path) -> bool:
+    if not caminho.exists():
+        return False
+    try:
+        conexao = sqlite3.connect(caminho, timeout=5.0, autocommit=True)
+        try:
+            return conexao.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok"
+        finally:
+            conexao.close()
+    except sqlite3.DatabaseError as erro:
+        # Só o que o SQLite afirma ser dano no conteúdo; banco ocupado ou sem permissão não é dano.
+        return erro.sqlite_errorcode & 0xFF in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
+
+
+def abrir_repositorio(caminho: Path) -> RepositorioTarefas:
+    """Abre a lista; se o arquivo estiver danificado (queda de energia, disco), guarda-o à parte e começa outra."""
+    caminho = Path(caminho).resolve()
+    if _danificado(caminho):
+        sufixo = SUFIXO_ILEGIVEL + datetime.now().strftime("%Y%m%d-%H%M%S")
+        for extra in ("", "-journal", "-wal", "-shm"):
+            arquivo = Path(str(caminho) + extra)
+            if arquivo.exists():
+                arquivo.rename(str(caminho) + sufixo + extra)
+        logger.error("Lista de downloads danificada; guardada à parte e recomeçada.")
+    return RepositorioTarefas(caminho)
+
+
+def listas_isoladas(caminho: Path) -> list[Path]:
+    """Listas danificadas guardadas há pouco tempo, para o aviso na interface."""
+    limite = datetime.now().timestamp() - DIAS_AVISO_LISTA * 86400
+    return sorted(p for p in caminho.parent.glob(caminho.name + SUFIXO_ILEGIVEL + "*")
+                  if p.name.count("-", len(caminho.name)) == 2 and p.stat().st_ctime >= limite)

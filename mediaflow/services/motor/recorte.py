@@ -22,6 +22,11 @@ from pathlib import Path
 from mediaflow.exceptions import ErroDownload
 from mediaflow.services.motor.falhas import MENSAGENS, CodigoFalha
 
+# Tetos de segurança, com folga para discos e processadores lentos. Um FFmpeg
+# parado de verdade é encerrado antes pelo supervisor (arquivos sem mudança).
+LIMITE_SONDAGEM_S = 300
+LIMITE_RECORTE_S = 6 * 3600
+
 # Até 99:59:59, o máximo que os campos aceitam.
 LIMITE_S = 360_000
 # Diferença tolerada entre a duração anunciada (segundos inteiros) e a do arquivo.
@@ -107,7 +112,7 @@ def duracao_real(arquivo: Path) -> float:
     try:
         resposta = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(arquivo)],
-            capture_output=True, text=True, check=True, timeout=30,
+            capture_output=True, text=True, check=True, timeout=LIMITE_SONDAGEM_S,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return float(json.loads(resposta.stdout)["format"]["duration"])
@@ -130,7 +135,7 @@ def recortar(arquivo: Path, formato: str, trecho: Trecho, verificar) -> None:
     try:
         resposta = subprocess.run(
             ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-n", *tempos, *mapas, str(saida)],
-            capture_output=True, text=True, timeout=600,
+            capture_output=True, text=True, timeout=LIMITE_RECORTE_S,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.SubprocessError) as erro:

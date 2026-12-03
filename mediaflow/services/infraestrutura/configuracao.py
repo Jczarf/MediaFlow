@@ -8,16 +8,31 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from mediaflow.services.infraestrutura.privado import caminho_redirecionado, pertence_ao_usuario
 
 
+class DestinoIndisponivel(ValueError):
+    """A pasta salva não está acessível agora (disco desconectado) ou não pôde ser lida."""
+
+    def __init__(self, caminho: str):
+        super().__init__("Destino salvo indisponível.")
+        self.caminho = caminho
+
+
 def ler_destino(banco: Path, padrao: Path) -> Path:
     config = banco.with_name("configuracao.json")
     if not config.exists():
         return padrao.resolve()
-    dados = json.loads(config.read_text(encoding="utf-8"))
-    if not isinstance(dados, dict) or set(dados) != {"destino"}:
-        raise ValueError("Configuração local inválida.")
+    try:
+        dados = json.loads(config.read_text(encoding="utf-8"))
+    except ValueError:
+        raise DestinoIndisponivel("") from None
+    if not isinstance(dados, dict) or set(dados) != {"destino"} or not isinstance(dados["destino"], str):
+        raise DestinoIndisponivel("")
     caminho = Path(dados["destino"])
-    if not caminho.is_absolute() or not caminho.is_dir() or caminho.resolve() != caminho:
-        raise ValueError("Destino salvo indisponível; restaure o diretório antes de iniciar.")
+    try:
+        disponivel = caminho.is_absolute() and caminho.is_dir() and caminho.resolve() == caminho
+    except (OSError, ValueError):
+        disponivel = False
+    if not disponivel:
+        raise DestinoIndisponivel(str(caminho))
     return caminho
 
 

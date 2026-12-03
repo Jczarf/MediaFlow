@@ -33,7 +33,7 @@ ARQUIVOS_JS = [
     "origens",
     "playlist",
     "trecho",
-    "avisos", "mensagens",
+    "avisos", "mensagens", "navegador",
 ]
 
 
@@ -94,6 +94,8 @@ def test_referencias_html(client):
 
     assert recursos.js == [
         ("module", "/static/js/app.js"),
+        # Sem módulos: avisa em navegadores que não rodam o restante.
+        (None, "/static/js/navegador.js"),
     ]
 
 

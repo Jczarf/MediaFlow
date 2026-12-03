@@ -6,9 +6,9 @@ import time
 from pathlib import Path
 from threading import Event, Lock, Thread
 
-from mediaflow.repositories.tarefas import RepositorioTarefas
+from mediaflow.repositories.tarefas import abrir_repositorio, listas_isoladas
 from mediaflow.services.infraestrutura.privado import preparar_diretorio
-from mediaflow.services.infraestrutura.prontidao import aviso_espaco, avisos, diagnosticar
+from mediaflow.services.infraestrutura.prontidao import aviso_espaco, aviso_lista, avisos, diagnosticar
 from mediaflow.services.execucao.supervisor import SupervisorDownloads
 
 logger = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ PERIODO_ESTAVEL_S = 60.0
 class RuntimeDownloads:
     def __init__(self, dados: Path, fabrica=SupervisorDownloads, *, autorizado):
         preparar_diretorio(dados)
-        self.repositorio = RepositorioTarefas(dados / "tarefas.sqlite3")
+        self.repositorio = abrir_repositorio(dados / "tarefas.sqlite3")
         self._fabrica = fabrica
         self._autorizado = autorizado
         self._destino_padrao = dados / "downloads"
@@ -39,8 +39,16 @@ class RuntimeDownloads:
 
     def _ciclos(self):
         while not self._parar.is_set():
+            self._retomar_destino()
             self.supervisor.ciclo(reservar=self._autorizado() and not self.problemas())
             self._parar.wait(0.1)
+
+    def _retomar_destino(self):
+        """O disco da pasta escolhida voltou: usa-a de novo, sem precisar reabrir o MediaFlow."""
+        caminho = self.supervisor.destino_indisponivel
+        if caminho and Path(caminho).is_dir():
+            self.supervisor.encerrar()
+            self.supervisor = self._fabrica(self.repositorio, self._destino_padrao)
 
     def _descartar(self):
         try:
@@ -99,6 +107,12 @@ class RuntimeDownloads:
                 self._problemas = diagnosticar()
                 self._validade = time.monotonic() + 30
             problemas = list(self._problemas)
+        salvo = self.supervisor.destino_indisponivel
+        if salvo is not None:
+            problemas.append(
+                f"A pasta de downloads escolhida não está disponível: {salvo}. Conecte o disco ou escolha outra pasta em Configurações."
+                if salvo else "A pasta de downloads salva não pôde ser lida. Escolha a pasta de novo em Configurações.")
+            return problemas
         destino = self.supervisor.destino
         if not destino.is_dir() or not os.access(destino, os.W_OK | os.X_OK):
             problemas.append("Diretório de downloads indisponível para escrita.")
@@ -106,7 +120,8 @@ class RuntimeDownloads:
 
     def avisos(self):
         """Não bloqueiam downloads; calculados localmente, sem rede."""
-        return avisos() + aviso_espaco(self.supervisor.destino)
+        return avisos() + aviso_espaco(self.supervisor.destino) + aviso_lista(
+            listas_isoladas(self.repositorio.caminho), self.supervisor.destino)
 
     def pronto(self):
         return self._autorizado() and self.ativo() and not self.problemas()

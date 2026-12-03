@@ -10,18 +10,18 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
-| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.8.0 |
-| Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 0.8.0 (19) |
+| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.8.1 |
+| Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 0.8.1 (20) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
   outro componente incluído.
 - **MENOR** sobe em recurso novo, mudança visível ou migração de dados.
 - Um número nunca é reaproveitado para um artefato diferente.
 - O `versionCode` sobe em toda versão do Android distribuída.
-- Nos pacotes Linux, o sufixo `-N` (`0.8.0-1`) é a revisão do empacotamento.
+- Nos pacotes Linux, o sufixo `-N` (`0.8.1-1`) é a revisão do empacotamento.
 
-Cada release tem a tag do commit que a gerou: `computador-v0.8.0` ou
-`android-v0.8.0`.
+Cada release tem a tag do commit que a gerou: `computador-v0.8.1` ou
+`android-v0.8.1`.
 
 ## O que vai em cada pacote
 
@@ -51,7 +51,7 @@ comprova que funciona nela.
 | Windows x64 | Teste manual do mantenedor | 0.6.2 |
 | Android x86_64 | Emuladores Android 9 e 15 (páginas de 16 KB) | 0.6.0 |
 
-A 0.8.0 passou pelas suítes de teste e pela conferência dos
+A 0.8.1 passou pelas suítes de teste e pela conferência dos
 arquivos (checksums, licenças, configuração do FFmpeg, caminhos da máquina
 de build e, no Android, a assinatura). Ainda não há teste registrado em
 Android ARM64 físico, em Windows ARM nem de atualização do Windows 0.6.x.

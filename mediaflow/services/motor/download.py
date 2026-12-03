@@ -19,7 +19,7 @@ from mediaflow.services.motor.falhas import MENSAGENS, CodigoFalha, classificar
 from mediaflow.services.motor.formatos import PlanoFormato, listar_planos_formatos
 from mediaflow.services.motor.media import opcoes_extrator
 from mediaflow.services.motor.origens import confirmar_destino, identificar
-from mediaflow.services.motor.recorte import Trecho, recortar
+from mediaflow.services.motor.recorte import LIMITE_SONDAGEM_S, Trecho, recortar
 from mediaflow.services.motor.rede import somente_internet
 from mediaflow.services.motor.sondagem import completar_formatos
 from mediaflow.services.motor.telemetria import TelemetriaDownload
@@ -95,7 +95,7 @@ def verificar_arquivo(arquivo: Path, plano: PlanoFormato) -> None:
                 "ffprobe", "-v", "error", "-show_streams", "-show_format",
                 "-of", "json", str(arquivo),
             ],
-            capture_output=True, text=True, check=True, timeout=30,
+            capture_output=True, text=True, check=True, timeout=LIMITE_SONDAGEM_S,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         dados = json.loads(resposta.stdout)

@@ -4,7 +4,7 @@ App Android do MediaFlow, em Kotlin com Jetpack Compose e Material 3. O
 motor usa o yt-dlp em Python (via Chaquopy) e dois executáveis nativos
 próprios, FFmpeg com LAME e QuickJS-NG, chamados como subprocessos.
 
-Versão 0.8.0 (`versionCode 19`), com Android 8.0 como mínimo e SDK alvo 36.
+Versão 0.8.1 (`versionCode 20`), com Android 8.0 como mínimo e SDK alvo 36.
 O APK inclui código para arm64-v8a e x86_64.
 
 - Instalação: [docs/instalar-android.md](../docs/instalar-android.md)

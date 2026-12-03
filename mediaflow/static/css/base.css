@@ -225,3 +225,10 @@ code { font-family: var(--fonte-mono); font-size: 0.9em; overflow-wrap: anywhere
 }
 .pular-conteudo:focus-visible { transform: none; outline: none; }
 main:focus { outline: none; }
+
+/* Antes de tudo na página: o navegador não roda o MediaFlow. */
+.aviso-navegador { margin: 0; padding: var(--espacamento-md); background: var(--cor-aviso-fundo); color: var(--cor-texto); text-align: center; }
+.aviso-navegador[hidden] { display: none; }
+
+/* Programa encerrado pela interface: só a mensagem final. */
+:root[data-encerrado] body > :not(#encerrado) { display: none; }

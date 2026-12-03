@@ -21,9 +21,9 @@ Celulares e tablets com Android 8 ou mais recente
 
 ### 1. Baixe pelo celular
 
-Toque em [**baixar o MediaFlow para Android**](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.8.0/MediaFlow-0.8.0-android.apk).
+Toque em [**baixar o MediaFlow para Android**](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.8.1/MediaFlow-0.8.1-android.apk).
 Se o navegador avisar que esse tipo de arquivo pode ser prejudicial, confira o
-nome (`MediaFlow-0.8.0-android.apk`) e toque em **Baixar mesmo assim** ou **OK**.
+nome (`MediaFlow-0.8.1-android.apk`) e toque em **Baixar mesmo assim** ou **OK**.
 
 ### 2. Abra o arquivo
 
@@ -273,7 +273,7 @@ detalha cada marca.
 
 > [!WARNING]
 > Versões até a 0.5.2 guardavam arquivos dentro do app, e desinstalar os apaga. Use
-> **Exportar para pasta…** antes. Um APK de teste, anterior à 0.8.0, não é
+> **Exportar para pasta…** antes. Um APK de teste, anterior à primeira versão pública, não é
 > atualizado pela versão publicada: exporte, desinstale e instale de novo.
 
 ## O que o app pode acessar
@@ -298,8 +298,8 @@ O APK contém código para `arm64-v8a` e `x86_64` (API 26 ou mais recente). Com 
 ferramentas do Android:
 
 ```bash
-sha256sum -c MediaFlow-0.8.0-android.apk.sha256
-apksigner verify --print-certs MediaFlow-0.8.0-android.apk
+sha256sum -c MediaFlow-0.8.1-android.apk.sha256
+apksigner verify --print-certs MediaFlow-0.8.1-android.apk
 ```
 
 Compare com a [impressão digital do certificado](distribuicao.md#integridade-e-assinatura).

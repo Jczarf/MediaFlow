@@ -17,7 +17,9 @@ from uuid import UUID
 
 from mediaflow.services.infraestrutura.arquivos import nome_saida
 from mediaflow.services.motor.recorte import trecho_do_registro
-from mediaflow.services.infraestrutura.configuracao import ler_destino, salvar_destino, validar_destino
+from mediaflow.services.infraestrutura.configuracao import (
+    DestinoIndisponivel, ler_destino, salvar_destino, validar_destino,
+)
 from mediaflow.services.infraestrutura.privado import caminho_redirecionado
 from mediaflow.domain.eventos import EventoExecucao, ProgressoTransferencia
 from mediaflow.domain.tarefas import EstadoTarefa as E, estado_terminal
@@ -28,7 +30,7 @@ from mediaflow.services.motor.falhas import (
     CodigoFalha, falha_do_link, mensagem, nome_com_artigo,
 )
 from mediaflow.services.motor.origens import identificar
-from mediaflow.repositories.tarefas import RegistroTarefa, RepositorioTarefas
+from mediaflow.repositories.tarefas import RegistroTarefa, RepositorioTarefas, TarefaNaoEncontrada
 
 logger = logging.getLogger(__name__)
 
@@ -44,8 +46,27 @@ class ErroSupervisor(MediaFlowError):
 
 # Sem nenhuma mensagem do worker por este tempo, a tarefa é considerada travada.
 # Durante a transferência o progresso chega várias vezes por segundo; a fase
-# silenciosa mais longa legítima é a conversão pelo FFmpeg (segundos a minutos).
+# silenciosa mais longa legítima é a conversão pelo FFmpeg. Num computador lento
+# ela pode passar deste limite: enquanto os arquivos da tarefa continuarem
+# mudando no disco, o silêncio não conta como travamento.
 TEMPO_INATIVIDADE_S = 600.0
+
+# Intervalo entre dois ciclos (0,1 s em uso normal) que indica que o computador
+# dormiu: no Windows o relógio monotônico conta a suspensão.
+PAUSA_SUSPENSAO_S = 30.0
+
+
+def _assinatura(pasta: Path):
+    """Estado dos arquivos da tarefa: muda enquanto alguém escreve neles."""
+    itens = []
+    for raiz, _, nomes in os.walk(pasta):
+        for nome in nomes:
+            try:
+                dados = os.stat(os.path.join(raiz, nome), follow_symlinks=False)
+            except OSError:
+                continue
+            itens.append((raiz, nome, dados.st_size, dados.st_mtime_ns))
+    return sorted(itens)
 
 
 def _boot():
@@ -82,7 +103,11 @@ class _Execucao:
     parar_em: float | None = None
     # Última mensagem recebida do worker (watchdog de inatividade).
     atividade: float = field(default_factory=time.monotonic)
+    # Arquivos da tarefa no meio do período de silêncio, para comparar no fim dele.
+    referencia: list | None = None
     interrompida: bool = False
+    # MediaFlow fechando: a tarefa não foi cancelada por ninguém, só interrompida.
+    encerrando: bool = False
 
 
 def formato_efetivo_valido(pedido: str, efetivo: object) -> bool:
@@ -117,12 +142,20 @@ class SupervisorDownloads:
         self._mutex = RLock()
         self._ativa = None
         self._fechado = False
+        self._ultimo_ciclo = None
         self._windows = sys.platform == "win32"
         self._boot = None if self._windows else _boot()
         lock = Path(str(repositorio.caminho) + ".lock")
         self._lock = self._bloquear(lock)
         try:
-            self.destino = ler_destino(repositorio.caminho, self.destino)
+            # A pasta escolhida pode estar num disco desconectado. O MediaFlow abre
+            # mesmo assim, sem baixar: `runtime.problemas` explica o que fazer.
+            self.destino_indisponivel = None
+            try:
+                self.destino = ler_destino(repositorio.caminho, self.destino)
+            except DestinoIndisponivel as erro:
+                self.destino_indisponivel = erro.caminho
+                logger.warning("Pasta de downloads salva indisponível; downloads parados.")
             self.destino.mkdir(parents=True, exist_ok=True)
             self._trabalho = self.destino / ".mediaflow-work"
             self._trabalho.mkdir(mode=0o700, exist_ok=True)
@@ -160,7 +193,11 @@ class SupervisorDownloads:
         else:
             dados["job"] = job.id.hex
         temporario = pasta / "execucao.tmp"
-        temporario.write_text(json.dumps(dados), encoding="utf-8")
+        # Gravar no disco antes de renomear: uma queda de energia não pode deixar o marcador vazio.
+        with temporario.open("w", encoding="utf-8") as arquivo:
+            arquivo.write(json.dumps(dados))
+            arquivo.flush()
+            os.fsync(arquivo.fileno())
         temporario.replace(pasta / "execucao.json")
 
     def _limpar(self, registro, pasta):
@@ -182,6 +219,32 @@ class SupervisorDownloads:
                         pass
         shutil.rmtree(pasta)
 
+    @staticmethod
+    def _ler_marcador(marcador):
+        """Conteúdo do marcador, ou None se ele não existe ou não chegou inteiro ao disco."""
+        try:
+            return json.loads(marcador.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return None
+        except ValueError:
+            return None
+
+    def _em_uso(self, pasta):
+        if self._windows:
+            # Os processos da tarefa pertencem a um Job que termina junto com o MediaFlow.
+            return False
+        alvo = pasta.name.encode()
+        for processo in Path("/proc").iterdir():
+            if not processo.name.isdecimal() or int(processo.name) == os.getpid():
+                continue
+            try:
+                # FFmpeg recebe caminhos da área de trabalho; o worker recebe a própria pasta.
+                if alvo in (processo / "cmdline").read_bytes():
+                    return True
+            except OSError:
+                continue
+        return False
+
     def _recuperar(self):
         pendentes = []
         # Verificar todas as sessões antes de alterar qualquer estado.
@@ -190,17 +253,27 @@ class SupervisorDownloads:
                 continue
             if caminho_redirecionado(pasta) or not pasta.is_dir():
                 raise ErroSupervisor("Área de trabalho inválida.")
-            registro = self.repositorio.obter(UUID(hex=pasta.name))
+            try:
+                registro = self.repositorio.obter(UUID(hex=pasta.name))
+            except TarefaNaoEncontrada:
+                registro = None
             marcador = pasta / "execucao.json"
             if caminho_redirecionado(marcador):
                 raise ErroSupervisor("Marcador inválido.")
-            if not marcador.exists():
-                # Queda anterior ao gate: somente um diretório vazio ou marcador temporário.
-                if any(x.name != "execucao.tmp" for x in pasta.iterdir()):
-                    raise ErroSupervisor("Área de trabalho sem identificação segura.")
+            conteudo = self._ler_marcador(marcador)
+            if conteudo is None:
+                # Queda de energia (marcador ausente, vazio ou cortado) ou saída antes do gate.
+                # O bloqueio já provou que não há worker; falta conferir processos órfãos.
+                if self._em_uso(pasta):
+                    raise ErroSupervisor("Execução anterior ainda possui processos vivos.")
+                if registro is None:
+                    # Sem tarefa e sem marcador não dá para saber de quem é: fica onde está.
+                    logger.warning("Área de trabalho sem identificação mantida; não será usada.")
+                    continue
+                logger.warning("Tarefa %s: marcador de execução ilegível; tratada como interrompida.", registro.tarefa.id)
             else:
                 try:
-                    dados = json.loads(marcador.read_text(encoding="utf-8"))
+                    dados = conteudo
                     campos = {"banco", "job"} if self._windows else {"banco", "boot", "pgid"}
                     if not isinstance(dados, dict) or set(dados) != campos:
                         raise ValueError("Campos inválidos.")
@@ -217,11 +290,15 @@ class SupervisorDownloads:
                         raise ErroSupervisor("Grupo de processo inválido.")
                     if dados.get("boot") == self._boot and _grupo_vivo(pgid):
                         raise ErroSupervisor("Execução anterior ainda possui processos vivos.")
-            pendentes.append((registro.tarefa.id, pasta))
+            pendentes.append((registro and registro.tarefa.id, pasta))
         recuperadas = self.repositorio.recuperar_interrompidas()
         for r in recuperadas:
             logger.warning("Tarefa %s (%s) interrompida por encerramento anterior.", r.tarefa.id, r.tarefa.formato_id)
         for tarefa_id, pasta in pendentes:
+            if tarefa_id is None:
+                # Marcador deste banco, tarefa que não existe mais (lista refeita): só restos parciais.
+                shutil.rmtree(pasta)
+                continue
             self._limpar(self.repositorio.obter(tarefa_id), pasta)
 
     def _comando(self, registro, pasta, escrita):
@@ -389,6 +466,7 @@ class SupervisorDownloads:
             except BlockingIOError:
                 break
             a.atividade = time.monotonic()
+            a.referencia = None
             if not bloco:
                 a.eof = True
                 if a.buffer and a.registro.tarefa.estado != E.CANCELANDO:
@@ -439,6 +517,8 @@ class SupervisorDownloads:
     def _finalizar(self, a, codigo):
         if a.registro.tarefa.estado == E.CANCELANDO:
             registro = self._transicionar(a.registro, E.CANCELADO)
+        elif a.encerrando and not (codigo == 0 and a.resultado is not None):
+            registro = self._transicionar(a.registro, E.INTERROMPIDO)
         elif codigo == 0 and a.resultado is not None and a.erro is None:
             try:
                 registro = self._publicar(a)
@@ -520,6 +600,7 @@ class SupervisorDownloads:
             trabalho.mkdir(mode=0o700, exist_ok=True)
             salvar_destino(self.repositorio.caminho, destino)
             self.destino, self._trabalho = destino, trabalho
+            self.destino_indisponivel = None
             return destino
 
     def ciclo(self, *, reservar=True):
@@ -527,6 +608,9 @@ class SupervisorDownloads:
         with self._mutex:
             if self._fechado:
                 raise ErroSupervisor("Supervisor encerrado.")
+            agora = time.monotonic()
+            suspenso = self._ultimo_ciclo is not None and agora - self._ultimo_ciclo > PAUSA_SUSPENSAO_S
+            self._ultimo_ciclo = agora
             a = self._ativa
             if a is None:
                 if not reservar:
@@ -538,8 +622,11 @@ class SupervisorDownloads:
                     self._iniciar(registro)
                 return
             self._drenar(a)
-            if (not a.interrompida and a.parar_em is None
-                    and time.monotonic() - a.atividade > TEMPO_INATIVIDADE_S):
+            if suspenso:
+                # O worker também esteve parado: o tempo dormindo não é inatividade dele.
+                a.atividade = agora
+                a.referencia = None
+            if not a.interrompida and a.parar_em is None and self._travada(a):
                 logger.warning("Tarefa %s sem atividade por %.0f s; encerrando o grupo.",
                                a.registro.tarefa.id, TEMPO_INATIVIDADE_S)
                 a.interrompida = True
@@ -557,6 +644,18 @@ class SupervisorDownloads:
                     return
                 if a.eof:
                     self._finalizar(a, codigo)
+
+    def _travada(self, a):
+        silencio = time.monotonic() - a.atividade
+        if silencio > TEMPO_INATIVIDADE_S:
+            if a.referencia is not None and _assinatura(a.pasta) == a.referencia:
+                return True
+            # Conversão longa: o worker não fala, mas o arquivo cresce.
+            a.atividade = time.monotonic()
+            a.referencia = None
+        elif a.referencia is None and silencio > TEMPO_INATIVIDADE_S / 2:
+            a.referencia = _assinatura(a.pasta)
+        return False
 
     def ultimo_evento(self, tarefa_id):
         with self._mutex:
@@ -630,8 +729,13 @@ class SupervisorDownloads:
         with self._mutex:
             if self._fechado:
                 return
-            if self._ativa is not None:
-                self.cancelar(self._ativa.registro.tarefa.id)
+            a = self._ativa
+            if a is not None:
+                # Fechar o programa não é cancelar: a tarefa fica "interrompida", pronta para repetir.
+                if a.registro.tarefa.estado != E.CANCELANDO and a.parar_em is None:
+                    a.encerrando = a.interrompida = True
+                    self._sinalizar(a, forcar=False)
+                    a.parar_em = time.monotonic() + 1.0
                 prazo = time.monotonic() + 10
                 while self._ativa is not None:
                     self.ciclo()

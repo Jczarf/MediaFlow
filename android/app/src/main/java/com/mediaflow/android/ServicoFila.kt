@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -31,6 +32,15 @@ class ServicoFila : Service() {
     private val notificacoes get() = getSystemService(NotificationManager::class.java)
     private var fila: Job? = null
     private var ultimoInicio = 0
+
+    /**
+     * O serviço em primeiro plano não impede o processador de dormir com a tela apagada, e a conversão é só
+     * processador: sem isto ela pararia até alguém ligar a tela. Vale só com a fila rodando.
+     */
+    private val acordado by lazy {
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MediaFlow:fila")
+            .apply { setReferenceCounted(false) }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -77,8 +87,10 @@ class ServicoFila : Service() {
                     }
                 }
                 try {
+                    acordado.acquire(LimiteAcordadoMs)
                     biblioteca.executarFila()
                 } finally {
+                    if (acordado.isHeld) acordado.release()
                     acompanhamento.cancel()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     // Um pedido de início que chegou depois deste não é descartado.
@@ -169,5 +181,8 @@ class ServicoFila : Service() {
         const val IdConcluido = 0x10000
         const val CANAL = CanalDownloads
         const val ID = 21
+
+        /** O mesmo teto que o Android 15 dá ao serviço (6 h por dia): nunca fica preso se algo falhar. */
+        const val LimiteAcordadoMs = 6 * 60 * 60 * 1000L
     }
 }

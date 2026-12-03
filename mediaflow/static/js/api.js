@@ -33,8 +33,8 @@ export async function requisitar(caminho, opcoes = {}) {
         throw erro;
     }
 
-    // 204: operação concluída sem conteúdo (ex.: abrir a pasta).
-    if (resposta.status === 204) {
+    // 204, ou 202 sem corpo: operação aceita sem conteúdo (ex.: abrir a pasta, encerrar).
+    if (resposta.status === 204 || (resposta.status === 202 && dados === null)) {
         return null;
     }
     if (dados === null) {
@@ -189,6 +189,14 @@ export function removerDaFila(ids, {keepalive = false} = {}) {
 
 export function obterAtividade(limite = 10) {
     return requisitar(`/api/atividade?${new URLSearchParams({limite: String(limite)})}`);
+}
+
+/** Encerra o programa (não só a página). O servidor responde antes de sair. */
+export function encerrarMediaFlow() {
+    return requisitar("/api/encerrar", {
+        method: "POST", headers: {"Content-Type": "application/json", "X-MediaFlow": "1"},
+        body: "{}",
+    });
 }
 
 export function abrirDestino() {

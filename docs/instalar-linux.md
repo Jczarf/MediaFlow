@@ -12,9 +12,9 @@ Computadores de 64 bits (x86_64)
 
 | Sua distribuição | Arquivo |
 | --- | --- |
-| Fedora 36 ou mais recente | [RPM](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow-0.8.0-1.x86_64.rpm) |
-| Ubuntu 22.04, Debian 12 ou mais recentes, e derivados como o Mint | [DEB](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow_0.8.0-1_amd64.deb) |
-| Outra distribuição, ou sem instalar nada no sistema | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-linux-x86_64.AppImage) |
+| Fedora 36 ou mais recente | [RPM](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.1/mediaflow-0.8.1-1.x86_64.rpm) |
+| Ubuntu 22.04, Debian 12 ou mais recentes, e derivados como o Mint | [DEB](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.1/mediaflow_0.8.1-1_amd64.deb) |
+| Outra distribuição, ou sem instalar nada no sistema | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.1/MediaFlow-0.8.1-linux-x86_64.AppImage) |
 
 É preciso glibc 2.35 ou mais recente. ARM64 e distribuições com musl (como o
 Alpine) não são compatíveis.
@@ -45,15 +45,15 @@ Baixe também o `.sha256` e rode na pasta do download.
 
 ```bash
 # Fedora
-sha256sum -c mediaflow-0.8.0-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.8.0-1.x86_64.rpm
+sha256sum -c mediaflow-0.8.1-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.8.1-1.x86_64.rpm
 
 # Ubuntu e Debian
-sha256sum -c mediaflow_0.8.0-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.8.0-1_amd64.deb
+sha256sum -c mediaflow_0.8.1-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.8.1-1_amd64.deb
 
 # AppImage
-sha256sum -c MediaFlow-0.8.0-linux-x86_64.AppImage.sha256
-chmod +x MediaFlow-0.8.0-linux-x86_64.AppImage
-./MediaFlow-0.8.0-linux-x86_64.AppImage
+sha256sum -c MediaFlow-0.8.1-linux-x86_64.AppImage.sha256
+chmod +x MediaFlow-0.8.1-linux-x86_64.AppImage
+./MediaFlow-0.8.1-linux-x86_64.AppImage
 ```
 
 Depois, rode `mediaflow` como usuário comum, sem `sudo`.
@@ -77,7 +77,7 @@ que você escolheu).
 <summary><strong>O AppImage mostra um erro sobre FUSE</strong></summary>
 
 ```bash
-./MediaFlow-0.8.0-linux-x86_64.AppImage --appimage-extract-and-run
+./MediaFlow-0.8.1-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 </details>

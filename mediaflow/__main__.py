@@ -216,6 +216,10 @@ def main(argv=None, *, executar_servidor=None):
             raise
     if not servidor.started:
         print("Não foi possível iniciar o MediaFlow. Veja a mensagem acima.", file=sys.stderr)
+        if os.name == "nt":
+            return 1  # A abertura do Windows mostra a causa em uma janela.
+        avisar("Não foi possível iniciar o MediaFlow. Reinicie o computador e tente de novo. Se continuar, o arquivo "
+               f"{dados / 'logs' / 'mediaflow.log'} traz o motivo.", dados, abrir_pagina=abrir_pagina)
         return 1
     return 0
 

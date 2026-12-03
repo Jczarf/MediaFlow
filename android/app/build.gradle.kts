@@ -34,8 +34,8 @@ android {
         applicationId = "com.mediaflow.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.8.0"
+        versionCode = 20
+        versionName = "0.8.1"
         ndk { abiFilters += abisMediaFlow }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

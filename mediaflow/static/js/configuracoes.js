@@ -1,6 +1,6 @@
 // Painel de configurações: armazenamento, aparência, comportamento e dependências.
 import { mostrarErro } from "./mensagens.js";
-import { obterConfiguracoes, salvarConfiguracoes, abrirDestino } from "./api.js";
+import { obterConfiguracoes, salvarConfiguracoes, abrirDestino, encerrarMediaFlow, obterSecoesDaFila } from "./api.js";
 import { descreverPadrao, gravarPadrao, lerPadrao } from "./formatos.js";
 import { criarPainel } from "./paineis.js";
 
@@ -72,7 +72,48 @@ export function inicializarConfiguracoes() {
         } catch (erro) { status.textContent = erro.message; }
     }
 
-    criarPainel($("abrir-configuracoes"), $("configuracoes"), {aoAbrir: () => { carregar(); mostrarPadrao(); }});
+    // Encerrar: um clique; com download em andamento, o segundo clique confirma.
+    const encerrar = $("encerrar-mediaflow");
+    const estadoEncerrar = $("encerrar-estado");
+    let confirmado = false;
+
+    function reiniciarEncerrar() {
+        confirmado = false;
+        encerrar.disabled = false;
+        encerrar.textContent = "Encerrar o MediaFlow";
+        estadoEncerrar.textContent = "";
+    }
+
+    encerrar.addEventListener("click", async () => {
+        encerrar.disabled = true;
+        try {
+            if (!confirmado) {
+                const {andamento = []} = await obterSecoesDaFila();
+                if (andamento.length) {
+                    confirmado = true;
+                    estadoEncerrar.textContent = "Há um download em andamento. Ele será interrompido; depois, use “Tentar novamente” na fila.";
+                    encerrar.textContent = "Encerrar assim mesmo";
+                    encerrar.disabled = false;
+                    encerrar.focus();
+                    return;
+                }
+            }
+            await encerrarMediaFlow();
+            $("configuracoes").hidePopover?.();
+            const fim = $("encerrado");
+            // Nada mais funciona nesta página: o aviso não fecha com Esc.
+            fim.addEventListener("cancel", evento => evento.preventDefault());
+            // Sem o servidor, a fila mostraria "sem resposta" atrás da mensagem: só ela fica.
+            document.documentElement.dataset.encerrado = "";
+            fim.showModal();
+            $("titulo-encerrado").focus();
+        } catch (erro) {
+            reiniciarEncerrar();
+            estadoEncerrar.textContent = erro.message;
+        }
+    });
+
+    criarPainel($("abrir-configuracoes"), $("configuracoes"), {aoAbrir: () => { carregar(); mostrarPadrao(); reiniciarEncerrar(); }});
 
     $("form-configuracoes").addEventListener("submit", async evento => {
         evento.preventDefault();

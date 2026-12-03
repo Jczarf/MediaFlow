@@ -17,7 +17,7 @@ def _do_mediaflow(nome: str) -> bool:
     return (nome.startswith(NOME_BANCO) or nome.startswith(".configuracao-")
             or nome.startswith(".apresentacao-")
             or nome in {"configuracao.json", "sessao.token", "logs", "downloads",
-                        "aceite-termos.json", "preferencia-sobre.json",
+                        "aceite-termos.json", "preferencia-sobre.json", "atualizacao.json",
                         # Gravado na raiz pela 0.6.1; hoje os avisos ficam em logs/.
                         "aviso.html"})
 
@@ -55,9 +55,12 @@ def preparar_diretorio(dados: Path) -> None:
         if os.name == "nt":
             raise ValueError("Use um diretório próprio e dedicado aos dados do MediaFlow.")
         return
-    dedicado = all(_do_mediaflow(item.name) for item in dados.iterdir())
+    nomes = [item.name for item in dados.iterdir()]
+    dedicado = all(_do_mediaflow(nome) for nome in nomes)
     if os.name == "nt":
-        if not dedicado:
+        # Com a lista de downloads ali, a pasta já é a do MediaFlow: um arquivo a mais
+        # (cópia do usuário, versão futura) não pode impedir o programa de abrir.
+        if not dedicado and NOME_BANCO not in nomes:
             raise ValueError("Use um diretório próprio e dedicado aos dados do MediaFlow.")
         restringir_diretorio(dados)
     elif dedicado and stat.S_IMODE(dados.stat().st_mode) != MODO_DIRETORIO:

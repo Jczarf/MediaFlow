@@ -4,7 +4,9 @@ import json
 import os
 import socket
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -209,3 +211,93 @@ def test_mensagem_de_abertura_mostra_a_causa():
              "Não foi possível iniciar o MediaFlow. Veja a mensagem acima.\n")
     assert resumir(saida) == "ValueError: Destino inválido."
     assert resumir("") == "Não foi possível iniciar o MediaFlow."
+
+
+def test_pasta_de_dados_reconhece_tudo_que_o_mediaflow_grava(tmp_path):
+    # No Windows, um arquivo não reconhecido fazia a pasta ser recusada e o app não abria (atualizacao.json, 0.8.0).
+    from mediaflow.services.infraestrutura.apresentacao import ApresentacaoLocal
+    from mediaflow.services.infraestrutura.atualizacao import Atualizacoes
+    from mediaflow.services.infraestrutura.privado import _do_mediaflow
+    ApresentacaoLocal(tmp_path)
+    Atualizacoes(tmp_path, buscar=lambda _: b"[]").verificar()
+    assert (tmp_path / "atualizacao.json").exists()
+    assert [i.name for i in tmp_path.iterdir() if not _do_mediaflow(i.name)] == []
+
+
+def _windows_simulado(monkeypatch):
+    from mediaflow.services.infraestrutura import privado
+    monkeypatch.setattr(privado, "os", SimpleNamespace(name="nt", chmod=os.chmod))
+    monkeypatch.setattr(privado, "pertence_ao_usuario", lambda _: True)
+    monkeypatch.setattr(privado, "restringir_diretorio", lambda _: None)
+    return privado
+
+
+def test_arquivo_a_mais_na_pasta_do_mediaflow_nao_impede_de_abrir_no_windows(tmp_path, monkeypatch):
+    privado = _windows_simulado(monkeypatch)
+    (tmp_path / "tarefas.sqlite3").touch()
+    (tmp_path / "copia de seguranca.zip").touch()
+    privado.preparar_diretorio(tmp_path)
+
+
+def test_pasta_alheia_continua_recusada_no_windows(tmp_path, monkeypatch):
+    privado = _windows_simulado(monkeypatch)
+    (tmp_path / "planilha.xlsx").touch()
+    with pytest.raises(ValueError, match="dedicado"):
+        privado.preparar_diretorio(tmp_path)
+
+
+@pytest.mark.parametrize("conteudo", [b"\0" * 4096, b"nao e um banco" * 100])
+def test_lista_danificada_e_guardada_e_o_mediaflow_abre(tmp_path, conteudo):
+    from mediaflow.repositories.tarefas import abrir_repositorio, listas_isoladas
+    from mediaflow.services.infraestrutura.prontidao import aviso_lista
+    banco = tmp_path / "tarefas.sqlite3"
+    banco.write_bytes(conteudo)
+    repo = abrir_repositorio(banco)
+    assert repo.listar() == []
+    (guardada,) = listas_isoladas(banco)
+    assert guardada.read_bytes() == conteudo
+    assert "Nenhum vídeo ou áudio foi apagado" in aviso_lista([guardada], tmp_path)[0]["mensagem"]
+
+
+def test_lista_cortada_no_meio_e_guardada(tmp_path):
+    from mediaflow.domain.tarefas import TarefaDownload
+    from mediaflow.repositories.tarefas import RepositorioTarefas, abrir_repositorio, listas_isoladas
+    banco = tmp_path / "tarefas.sqlite3"
+    repo = RepositorioTarefas(banco)
+    for _ in range(200):
+        repo.criar(TarefaDownload.criar("https://youtu.be/jNQXAC9IVRw", "mp4-240"))
+    inteiro = banco.read_bytes()
+    banco.write_bytes(inteiro[:len(inteiro) // 2])
+    assert abrir_repositorio(banco).listar() == []
+    assert len(listas_isoladas(banco)) == 1
+
+
+def test_lista_boa_nao_e_tocada(tmp_path):
+    from mediaflow.domain.tarefas import TarefaDownload
+    from mediaflow.repositories.tarefas import abrir_repositorio, listas_isoladas
+    banco = tmp_path / "tarefas.sqlite3"
+    abrir_repositorio(banco).criar(TarefaDownload.criar("https://youtu.be/jNQXAC9IVRw", "mp4-240"))
+    assert len(abrir_repositorio(banco).listar()) == 1
+    assert listas_isoladas(banco) == []
+
+
+@pytest.mark.parametrize("config", ['{"destino": "AUSENTE"}', "", "{{{", '{"destino": 3}'])
+def test_pasta_de_downloads_desconectada_nao_impede_de_abrir(tmp_path, config):
+    from mediaflow.services.execucao.runtime import RuntimeDownloads
+    externo = tmp_path / "pendrive"
+    (tmp_path / "dados").mkdir()
+    (tmp_path / "dados" / "configuracao.json").write_text(config.replace("AUSENTE", str(externo)))
+    runtime = RuntimeDownloads(tmp_path / "dados", autorizado=lambda: True)
+    try:
+        assert any("Configurações" in p for p in runtime.problemas())
+        assert not runtime.pronto()
+        assert not externo.exists()  # nunca criar a pasta no lugar do disco ausente
+        if "AUSENTE" in config:
+            externo.mkdir()
+            prazo = time.monotonic() + 10
+            while runtime.supervisor.destino != externo.resolve() and time.monotonic() < prazo:
+                time.sleep(0.05)
+            assert runtime.supervisor.destino == externo.resolve()
+            assert not any("Configurações" in p for p in runtime.problemas())
+    finally:
+        runtime.encerrar()

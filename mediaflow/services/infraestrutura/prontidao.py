@@ -6,6 +6,8 @@ from datetime import date
 import subprocess
 
 NODE_MINIMO = 22
+# Folga para a primeira execução num disco lento: estourar o limite pararia os downloads à toa.
+LIMITE_VERIFICACAO_S = 30
 
 
 def diagnosticar() -> list[str]:
@@ -18,7 +20,7 @@ def diagnosticar() -> list[str]:
         try:
             args = ["-hide_banner", "-encoders"] if nome == "ffmpeg" else (["--version"] if nome == "node" else ["-version"])
             r = subprocess.run(
-                [executavel, *args], capture_output=True, text=True, timeout=5, check=True,
+                [executavel, *args], capture_output=True, text=True, timeout=LIMITE_VERIFICACAO_S, check=True,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
             if nome == "ffmpeg" and "libmp3lame" not in r.stdout:
@@ -99,4 +101,14 @@ def aviso_espaco(destino) -> list[dict]:
     return [{"codigo": "espaco_baixo",
              "mensagem": f"Restam {_formatar_bytes(livre)} livres na pasta de downloads. "
                          "Libere espaço ou escolha outra pasta em Configurações.",
+             "comando": None}]
+
+
+def aviso_lista(isoladas: list, destino) -> list[dict]:
+    """A lista de downloads estava danificada e foi guardada à parte ao abrir."""
+    if not isoladas:
+        return []
+    return [{"codigo": "lista_refeita",
+             "mensagem": "A lista de downloads estava danificada e começou de novo. Nenhum vídeo ou áudio foi apagado: "
+                         f"os arquivos continuam em {destino}. A lista antiga foi guardada como {isoladas[-1].name}.",
              "comando": None}]

@@ -20,8 +20,12 @@
     <link rel="stylesheet" href="/static/css/origens.css">
 
     <script type="module" src="/static/js/app.js"></script>
+    <!-- Sem módulos de propósito: precisa rodar no navegador antigo que não roda o resto. -->
+    <script defer src="/static/js/navegador.js"></script>
 </head>
 <body>
+    <p id="navegador-antigo" class="aviso-navegador" role="alert" hidden>Este navegador é antigo demais para o MediaFlow. Abra este endereço no Chrome, Edge ou Firefox atualizado.</p>
+    <noscript><p class="aviso-navegador">O MediaFlow precisa de JavaScript. Ative-o para este endereço e recarregue a página.</p></noscript>
     <!-- Ícones reutilizados pelo HTML e pelo JavaScript (<use href="#i-…">). -->
     <svg class="sprite" aria-hidden="true" focusable="false">
         <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2"/><path d="M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></symbol>
@@ -552,6 +556,15 @@
             </div>
         </section>
 
+        <section class="painel-secao" aria-labelledby="titulo-encerrar">
+            <h3 id="titulo-encerrar">Encerrar</h3>
+            <p class="texto-auxiliar">Fechar a aba não para o MediaFlow: os downloads continuam. Para parar o programa, encerre por aqui.</p>
+            <p id="encerrar-estado" class="texto-auxiliar" role="status"></p>
+            <div class="acoes-linha">
+                <button id="encerrar-mediaflow" class="botao-secundario botao-compacto" type="button">Encerrar o MediaFlow</button>
+            </div>
+        </section>
+
         <details class="painel-secao painel-dobra diagnostico-motor">
             <summary id="titulo-dependencias">Detalhes técnicos</summary>
             <ul id="dependencias-motor" class="lista-simples"></ul>
@@ -631,6 +644,12 @@
             </div>
         </section>
     </div>
+
+    <dialog id="encerrado" class="painel-dialogo confirmacao" aria-labelledby="titulo-encerrado">
+        <h2 id="titulo-encerrado" tabindex="-1">MediaFlow encerrado</h2>
+        <p>Pode fechar esta aba. Para usar de novo, abra o MediaFlow pelo menu de aplicativos.</p>
+        <p>Seus arquivos e a fila ficaram guardados.</p>
+    </dialog>
 
     <dialog id="player" class="painel-dialogo player-dialogo" aria-labelledby="titulo-player">
         <header class="dialogo-cabecalho"><h2 id="titulo-player" dir="auto"></h2>

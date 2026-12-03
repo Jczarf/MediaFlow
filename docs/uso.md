@@ -492,7 +492,7 @@ ficam.
 
 > [!WARNING]
 > O Android só aceita uma atualização com a mesma assinatura. Um APK de teste,
-> anterior à 0.8.0, não é atualizado pela versão publicada: exporte as mídias,
+> anterior à primeira versão pública, não é atualizado pela versão publicada: exporte as mídias,
 > desinstale e instale a versão nova.
 
 O banco de dados é migrado automaticamente para a versão nova. Uma versão
