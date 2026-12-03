@@ -167,9 +167,9 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         }
         r.titulo.title = tarefa.nome_arquivo || nome;
         const playlist = tarefa.grupo_titulo ? ` · Playlist: ${tarefa.grupo_titulo}` : "";
-        r.metaTexto.textContent = `${[descreverFormatoId(tarefa.formato_id, tarefa.formato_efetivo), rotuloTrecho(tarefa)].filter(Boolean).join(" · ")} · ${formatarBytes(tarefa.tamanho_bytes)}${playlist}`;
+        r.metaTexto.textContent = `${[descreverFormatoId(tarefa.formato_id, tarefa.formato_efetivo), rotuloTrecho(tarefa)].filter(Boolean).join(" · ")} · ${formatarBytes(tarefa.tamanho_bytes)}${playlist}`.replaceAll(" · ", "\u00a0· ").replace("Full HD", "Full\u00a0HD");
         const relativo = tarefa.finalizado_em ? formatarRelativo(tarefa.finalizado_em) : "";
-        r.quando.textContent = relativo ? ` · ${relativo}` : "";
+        r.quando.textContent = relativo;
         if (tarefa.origem && r.origem.dataset.origem !== tarefa.origem) {
             r.origem.dataset.origem = tarefa.origem;
             r.origem.replaceChildren(criarIconeOrigem(tarefa.origem));
@@ -274,6 +274,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
             : origem ? "Nenhum arquivo desta origem."
             : tipo ? `Nenhum ${tipo === "audio" ? "áudio" : "vídeo"} na biblioteca.`
             : "Nenhum download concluído ainda.";
+        if (totalVisivel === 0 && !termo && !origem && !tipo) secao.dataset.vazia = ""; else delete secao.dataset.vazia;
         const contagem = $("biblioteca-contagem");
         contagem.hidden = totalVisivel === 0;
         contagem.textContent = formatarContagem(totalVisivel);

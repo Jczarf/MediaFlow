@@ -163,7 +163,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         // Confirmação explícita antes de enfileirar vários downloads de uma vez.
         return new Promise(resolver => {
             const dialogo = document.createElement("dialog");
-            dialogo.className = "painel-dialogo";
+            dialogo.className = "painel-dialogo confirmacao";
             dialogo.setAttribute("aria-labelledby", "confirmar-playlist-titulo");
             const resumo = resumirPlaylist(dados, ids.length);
             const linhas = [
@@ -172,7 +172,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
                 ["Selecionados", formatarContagem(ids.length)],
                 ["Indisponíveis", formatarContagem(resumo.indisponiveis)],
                 ["Formato", QUALIDADES[formatoEscolhido()]],
-                ["Tamanho estimado", "Não estimado: os formatos de cada vídeo só são consultados no download"],
+                ["Tamanho estimado", "Só se sabe durante o download, vídeo por vídeo"],
             ];
             const titulo = document.createElement("h2");
             titulo.id = "confirmar-playlist-titulo";
@@ -185,6 +185,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
                 tabela.append(dt, dd);
             }
             const repetir = document.createElement("label");
+            repetir.className = "opcao-apresentacao";
             const caixa = document.createElement("input");
             caixa.type = "checkbox";
             if (existentes > 0) {

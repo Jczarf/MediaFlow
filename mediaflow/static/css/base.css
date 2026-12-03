@@ -201,6 +201,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 img { max-width: 100%; }
 h1, h2, h3 { margin: 0; line-height: var(--linha-compacta); letter-spacing: -0.015em; text-wrap: balance; }
 p { text-wrap: pretty; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--cor-primaria); }
 [id] { scroll-margin-top: var(--espacamento-lg); }
 [hidden] { display: none !important; }
 a, button, input, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

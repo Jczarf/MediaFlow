@@ -72,9 +72,10 @@ export async function inicializarApresentacao(iniciarInterface) {
 
     exibirTexto(documento.texto);
     $("versao-termos").textContent = `Versão ${documento.versao}`;
-    $("versao-sobre").textContent = `MediaFlow ${dados.versao}`;
+    $("versao-sobre").textContent = `Versão ${dados.versao}`;
     for (const [id, url] of [
         ["desenvolvedor-oficial", dados.desenvolvedor], ["repositorio-oficial", dados.repositorio],
+        ["guia-oficial", dados.repositorio && `${dados.repositorio}/blob/main/docs/README.md`],
         ["relatar-problema", dados.repositorio && `${dados.repositorio}/issues`], ["apoio-oficial", dados.apoio],
     ]) {
         if (url) {
@@ -98,6 +99,7 @@ export async function inicializarApresentacao(iniciarInterface) {
         $("ocultar-sobre").checked = false;
         $("erro-sobre").textContent = "";
         sobre.showModal();
+        sobre.scrollTop = 0;
     }
     function aposAceite() {
         if (dados.ocultar || sobreConcluido()) prosseguir();
@@ -122,7 +124,7 @@ export async function inicializarApresentacao(iniciarInterface) {
         aceitar.disabled = true;
         if (!leitura) $("acesso-local").hidden = true;
         termos.showModal();
-        $("texto-termos").scrollTop = 0;
+        termos.scrollTop = 0;
     }
     function recusar() {
         if (gravando) return;

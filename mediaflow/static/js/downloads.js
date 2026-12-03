@@ -603,6 +603,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         // Vazia: mensagem com o próximo passo, em vez de uma lista sem itens.
         vazia.hidden = total > 0;
         lista.hidden = total === 0;
+        contagem.hidden = total === 0;
         texto($("fila-resumo"), total > 0 ? resumirFila({...totais, problemas: totalProblemas}) : "O que está baixando e o que falta.");
         const foco = document.activeElement;
         const ids = new Set();

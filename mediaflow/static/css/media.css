@@ -2,6 +2,8 @@
 
 .status-media { margin: 0; font-size: var(--fonte-tamanho-sm); color: var(--cor-texto-secundario); }
 .status-media:empty, .status-media[data-estado="sucesso"] { display: none; }
+/* Já dito por um cartão na tela: só para leitores de tela. */
+.status-media[data-estado="leitor"] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .status-media[data-estado="erro"] {
     padding: var(--espacamento-sm) var(--espacamento-md);
     border: 1px solid var(--cor-primaria-borda); border-radius: var(--radius-md);
@@ -12,6 +14,11 @@
 .inicio { display: grid; justify-items: center; gap: var(--espacamento-xs); padding-block: var(--espacamento-xl); text-align: center; }
 .inicio h1 { font-size: var(--fonte-tamanho-xl); }
 .inicio .texto-auxiliar { max-width: 52ch; }
+.inicio-passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacamento-sm); width: 100%; max-width: 46rem; margin: var(--espacamento-sm) 0 0; padding: 0; list-style: none; text-align: start; }
+.inicio-passos li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--espacamento-sm); padding: var(--espacamento-sm); border-radius: var(--radius-lg); background: var(--cor-segmento); font-size: var(--fonte-tamanho-sm); }
+@media (max-width: 760px) { .inicio-passos { grid-template-columns: minmax(0, 1fr); } }
+/* Com algo na biblioteca, a pessoa já conhece o caminho: o início encolhe. */
+.coluna-principal:has(> .biblioteca:not([data-vazia])) .inicio-passos { display: none; }
 .inicio-icone { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--cor-primaria-suave); color: var(--cor-primaria-texto); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; box-sizing: content-box; }
 
 /* Cartão da mídia */
@@ -55,7 +62,7 @@
 .formatos-tabela { overflow-x: auto; }
 .formatos-tabela table { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-variant-numeric: tabular-nums; }
 .formatos-tabela th { padding: 4px 12px; text-align: start; font-size: var(--fonte-tamanho-sm); font-weight: var(--fonte-peso-semibold); color: var(--cor-texto-secundario); }
-.formatos-tabela th:first-child { width: 52px; }
+.formatos-tabela :is(th, td):first-child { width: 44px; padding-inline-end: 0; }
 .formatos-tabela td { padding: 10px 12px; border-block: 1px solid transparent; }
 .formatos-tabela td:first-child { border-inline-start: 1px solid transparent; border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .formatos-tabela td:last-child { border-inline-end: 1px solid transparent; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
@@ -66,9 +73,15 @@
 .formatos-tabela input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--cor-primaria); cursor: pointer; }
 .formato-qualidade { display: inline-flex; align-items: center; gap: var(--espacamento-xs); font-weight: var(--fonte-peso-semibold); }
 .formato-qualidade .selo-qualidade { min-width: 34px; text-align: center; }
-.formato-qualidade:not(:has(.selo-qualidade)) { padding-inline-start: 42px; }
+table:has(.selo-qualidade) .formato-qualidade:not(:has(.selo-qualidade)) { padding-inline-start: 42px; }
 
-.opcoes-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacamento-sm) var(--espacamento-lg); margin-top: var(--espacamento-md); }
+/* A ação principal acompanha a rolagem: com muitas qualidades, continua à vista. */
+.opcoes-rodape {
+    position: sticky; inset-block-end: 0; z-index: 2;
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacamento-sm) var(--espacamento-lg);
+    margin: var(--espacamento-md) calc(-1 * var(--espacamento-sm)) calc(-1 * var(--espacamento-sm)); padding: var(--espacamento-sm);
+    border-top: 1px solid var(--cor-borda); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--cor-superficie);
+}
 .opcoes-aviso { flex: 1; margin: 0; min-width: 12ch; color: var(--cor-texto-secundario); font-size: var(--fonte-tamanho-sm); text-align: end; }
 .opcoes-aviso:empty { visibility: hidden; }
 #adicionar-fila { min-width: 240px; }

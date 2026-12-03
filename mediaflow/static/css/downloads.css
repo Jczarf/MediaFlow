@@ -88,6 +88,9 @@
 /* Cada item tem nome próprio na transição de vista: troca de filtro, ordem ou exibição desliza no lugar. */
 .biblioteca-lista .item { view-transition-name: match-element; }
 .item-quando { white-space: nowrap; }
+.item-quando:not(:empty)::before { content: " · "; }
+.biblioteca-lista[data-modo="grade"] .item-quando { display: block; }
+.biblioteca-lista[data-modo="grade"] .item-quando::before { content: none; }
 
 /* Marcar para selecionar: no canto da miniatura; aparece ao passar o ponteiro, ao focar ou com uma seleção em curso. */
 .item-marcar {
@@ -106,7 +109,7 @@
 .biblioteca-lista[data-modo="grade"] { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--espacamento-sm); }
 .biblioteca-lista[data-modo="grade"] .item {
     grid-template-columns: minmax(0, 1fr); align-items: start;
-    gap: var(--espacamento-xs); padding: var(--espacamento-xs) var(--espacamento-xs) var(--espacamento-sm);
+    align-content: start; gap: var(--espacamento-xs); padding: var(--espacamento-xs) var(--espacamento-xs) var(--espacamento-sm);
     border-radius: var(--radius-lg);
 }
 .biblioteca-lista[data-modo="grade"] .miniatura { width: 100%; }
@@ -127,6 +130,17 @@
 .biblioteca-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacamento-sm); margin: var(--espacamento-md) 0 0; }
 .biblioteca-rodape .botao-secundario { margin-inline: auto; }
 .biblioteca-dica { font-size: var(--fonte-tamanho-xs); }
+/* Nada baixado ainda: sem filtros nem atalhos para uma lista que não existe. */
+.biblioteca:not([data-vazia]) .biblioteca-vazia { display: none; }
+.biblioteca[data-vazia] :is(.biblioteca-ferramentas, .biblioteca-rodape, .alternador, #biblioteca-status) { display: none; }
+.biblioteca-vazia .icone { width: 36px; height: 36px; margin: 0 auto var(--espacamento-xs); color: var(--cor-texto-secundario); }
+.biblioteca-vazia .texto-auxiliar { margin: 0; }
+@media (max-width: 480px) {
+    .biblioteca-ferramentas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .biblioteca-ferramentas > :is(.campo-busca, .segmentado) { grid-column: 1 / -1; }
+    .biblioteca-ferramentas .segmentado button { flex: 1 1 0; justify-content: center; }
+    .biblioteca-ferramentas .seletor select { width: 100%; text-overflow: ellipsis; }
+}
 .biblioteca-rodape .biblioteca-dica:only-child, .biblioteca-mais[hidden] + .biblioteca-dica { margin-inline-start: auto; }
 
 /* Fila: a linha recém-concluída ganha o fundo verde por alguns segundos, e o visto se desenha. */

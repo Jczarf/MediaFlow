@@ -38,7 +38,7 @@
         <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
         <symbol id="i-menu" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></symbol>
         <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
-        <symbol id="i-biblioteca" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></symbol>
+        <symbol id="i-biblioteca" viewBox="0 0 24 24"><path d="M6.5 3.5h11M4.5 7h15"/><rect x="3" y="10.5" width="18" height="10.5" rx="2.5"/><path d="m10.4 13.2 4 2.55-4 2.55z"/></symbol>
         <symbol id="i-tocar" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
         <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></symbol>
         <symbol id="i-erro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
@@ -63,10 +63,14 @@
         <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5A1.5 1.5 0 0 0 8 21h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
         <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+        <symbol id="i-documento" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+        <symbol id="i-codigo" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></symbol>
+        <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
         <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
     </svg>
 
     <section id="acesso-local" class="pagina apresentacao-bloqueada" aria-labelledby="titulo-acesso">
+        <img class="apresentacao-marca" src="/static/favicon.svg" width="72" height="72" alt="">
         <h1 id="titulo-acesso">MediaFlow</h1>
         <p id="estado-acesso" role="status">Carregando os termos de uso…</p>
         <div class="acoes-linha">
@@ -94,7 +98,7 @@
                 </svg>
                 <span class="marca-texto">
                     <span class="marca-nome" translate="no">MediaFlow</span>
-                    <span class="marca-descricao">Gerenciador de Mídia Local</span>
+                    <span class="marca-descricao">Gerenciador de mídia local</span>
                 </span>
             </a>
 
@@ -161,8 +165,13 @@
 
             <section id="media-inicio" class="cartao inicio" aria-labelledby="titulo-inicio">
                 <svg class="inicio-icone" aria-hidden="true"><use href="#i-link"/></svg>
-                <h1 id="titulo-inicio">Cole o endereço de um vídeo para começar</h1>
-                <p id="inicio-texto" class="texto-auxiliar">Escolha a origem acima, cole o link e consulte. Você escolhe o formato e o MediaFlow baixa para a sua pasta local.</p>
+                <h1 id="titulo-inicio">Cole o link de um vídeo para começar</h1>
+                <p id="inicio-texto" class="texto-auxiliar">Use o campo lá em cima, aperte Ctrl+V ou arraste o link para esta janela.</p>
+                <ol class="inicio-passos">
+                    <li><span class="destaque-disco" aria-hidden="true">1</span><span><strong>Escolha a plataforma</strong> e cole o link.</span></li>
+                    <li><span class="destaque-disco" aria-hidden="true">2</span><span><strong>Consulte</strong> e escolha vídeo ou áudio.</span></li>
+                    <li><span class="destaque-disco" aria-hidden="true">3</span><span><strong>Adicione à fila.</strong> O arquivo pronto vai para a Biblioteca.</span></li>
+                </ol>
             </section>
 
             <div id="media-carregando" class="cartao media-cartao esqueleto" aria-hidden="true" hidden>
@@ -325,7 +334,7 @@
                     <svg class="icone cartao-icone cartao-icone-neutro" aria-hidden="true"><use href="#i-biblioteca"/></svg>
                     <div>
                         <h2 id="titulo-biblioteca">Biblioteca <span id="biblioteca-contagem" class="contador contador-neutro" hidden>0</span></h2>
-                        <p id="biblioteca-resumo" class="cartao-subtitulo">Seus downloads concluídos e salvos localmente.</p>
+                        <p id="biblioteca-resumo" class="cartao-subtitulo">O que você já baixou, guardado neste computador.</p>
                     </div>
                     <div class="cartao-acoes">
                         <div class="alternador" role="group" aria-label="Exibição da biblioteca">
@@ -366,6 +375,11 @@
                     </label>
                 </div>
                 <p id="biblioteca-status" class="fila-status" role="status"></p>
+                <div class="vazio biblioteca-vazia">
+                    <svg class="icone" aria-hidden="true"><use href="#i-biblioteca"/></svg>
+                    <p class="vazio-titulo">Sua biblioteca começa aqui</p>
+                    <p class="texto-auxiliar">Cada download pronto aparece nesta lista, para assistir, ouvir ou abrir na pasta.</p>
+                </div>
                 <div id="biblioteca-secoes" hidden>
                     <section id="biblioteca-secao-video" class="biblioteca-secao" aria-labelledby="biblioteca-titulo-video">
                         <header class="secao-cabecalho">
@@ -409,8 +423,8 @@
                 </div>
                 <div id="fila-vazia" class="vazio" hidden>
                     <p class="vazio-titulo">Nenhum download na fila</p>
-                    <p class="texto-auxiliar">Cole o endereço de um vídeo, escolha o formato e adicione à fila.</p>
-                    <button id="fila-comecar" class="botao-secundario" type="button">Adicionar um vídeo</button>
+                    <p class="texto-auxiliar">O progresso de cada download aparece aqui.</p>
+                    <button id="fila-comecar" class="botao-secundario" type="button">Colar um link</button>
                 </div>
                 <div id="fila-tabela" class="fila-secoes" hidden>
                     <section id="fila-secao-andamento" class="fila-secao" aria-labelledby="fila-titulo-andamento" hidden>
@@ -498,7 +512,7 @@
             <form id="form-configuracoes">
                 <label for="destino-downloads">Pasta de downloads</label>
                 <input id="destino-downloads" class="campo" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" translate="no">
-                <p class="texto-auxiliar">Pasta absoluta existente. Vale para novos downloads e exige a fila ociosa; os arquivos anteriores ficam onde estão.</p>
+                <p class="texto-auxiliar">Informe o caminho completo de uma pasta que já existe. Vale para os próximos downloads, com a fila parada. Os arquivos já baixados ficam onde estão.</p>
                 <p id="configuracoes-status" role="status"></p>
                 <div class="acoes-linha">
                     <button id="salvar-configuracoes" class="botao botao-compacto-primario" type="submit">Salvar pasta</button>
@@ -519,10 +533,10 @@
         </section>
 
         <section class="painel-secao" aria-labelledby="titulo-comportamento">
-            <h3 id="titulo-comportamento">Comportamento</h3>
-            <p class="linha-config"><span>Formato padrão: <strong id="formato-padrao-atual">nenhum</strong></span>
+            <h3 id="titulo-comportamento">Formato preferido</h3>
+            <p class="linha-config"><span>Padrão: <strong id="formato-padrao-atual">nenhum</strong></span>
                 <button id="limpar-formato-padrao" class="botao-secundario botao-compacto" type="button" hidden>Remover</button></p>
-            <p class="texto-auxiliar">Defina o padrão marcando “Salvar como padrão” nas opções de download. Sem padrão, a melhor qualidade até 1080p é sugerida.</p>
+            <p class="texto-auxiliar">Para definir, marque “Salvar como padrão” ao escolher a qualidade. Sem padrão, o MediaFlow sugere a melhor até 1080p.</p>
         </section>
 
         <section class="painel-secao" aria-labelledby="titulo-atualizacoes">
@@ -538,15 +552,15 @@
             </div>
         </section>
 
-        <section class="painel-secao diagnostico-motor" aria-labelledby="titulo-dependencias">
-            <h3 id="titulo-dependencias">Dependências</h3>
-            <ul id="dependencias-motor"></ul>
-            <div id="avisos-motor" class="avisos-motor" hidden></div>
+        <details class="painel-secao painel-dobra diagnostico-motor">
+            <summary id="titulo-dependencias">Detalhes técnicos</summary>
+            <ul id="dependencias-motor" class="lista-simples"></ul>
             <dl class="detalhes-motor">
                 <dt>Versões</dt><dd id="versoes-motor">—</dd>
                 <dt>Registros</dt><dd><code id="registro-motor" translate="no">—</code></dd>
             </dl>
-        </section>
+        </details>
+        <div id="avisos-motor" class="avisos-motor" hidden></div>
     </div>
 
     <div id="ajuda" class="painel-flutuante painel-largo" popover role="dialog" aria-labelledby="titulo-ajuda">
@@ -556,41 +570,18 @@
                 <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
         </header>
 
-        <section class="painel-secao" aria-labelledby="titulo-como-usar">
-            <h3 id="titulo-como-usar">Como usar</h3>
+        <details class="painel-secao painel-dobra" name="ajuda" open>
+            <summary id="titulo-como-usar">Como usar</summary>
             <ol class="passos">
-                <li>Cole o endereço de um vídeo no campo do topo e clique em <strong>Consultar</strong>.</li>
-                <li>Escolha vídeo MP4 na qualidade desejada ou áudio MP3 a 320&nbsp;kbps.</li>
-                <li><strong>Adicione à fila.</strong> Um download por vez; o arquivo é salvo automaticamente na sua pasta.</li>
+                <li>Escolha a plataforma, cole o link no campo do topo e clique em <strong>Consultar</strong>.</li>
+                <li>Escolha vídeo (MP4) ou áudio (MP3) e a qualidade. Se quiser, baixe só um trecho.</li>
+                <li><strong>Adicione à fila.</strong> É um download por vez, e o arquivo vai sozinho para a sua pasta.</li>
                 <li>Ouça ou assista pela <strong>Biblioteca</strong>, ou abra a pasta de downloads.</li>
             </ol>
-        </section>
+        </details>
 
-        <section class="painel-secao" aria-labelledby="titulo-atalhos">
-            <h3 id="titulo-atalhos">Atalhos de teclado</h3>
-            <dl class="atalhos">
-                <dt><kbd>/</kbd> ou <kbd>Ctrl</kbd>&nbsp;<kbd>K</kbd></dt><dd>Ir para o campo de endereço</dd>
-                <dt><kbd>?</kbd></dt><dd>Abrir esta ajuda</dd>
-                <dt><kbd>Esc</kbd></dt><dd>Fechar painel ou menu</dd>
-                <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Navegar nos menus de ações</dd>
-            </dl>
-        </section>
-
-        <section class="painel-secao" aria-labelledby="titulo-plataformas">
-            <h3 id="titulo-plataformas">Plataformas suportadas</h3>
-            <ul class="lista-simples">
-                <li><strong>YouTube</strong>: vídeos, Shorts e playlists (até 1.000 vídeos por consulta). Transmissões ao vivo não são suportadas.</li>
-                <li><strong>Instagram</strong>: Reels e publicações com um único vídeo.</li>
-                <li><strong>TikTok</strong>: vídeos individuais, inclusive links vm.tiktok.com.</li>
-                <li><strong>Facebook</strong>: vídeos públicos e Reels. Links fb.watch e de compartilhamento não são aceitos.</li>
-                <li><strong>X</strong>: publicações com vídeo.</li>
-                <li>Conteúdo que exige login, privado ou protegido por DRM não é baixado. O MP4 é sempre H.264 com AAC; quando a origem só oferece outro codec, use o MP3.</li>
-                <li><strong>Sistema:</strong> Linux, Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits.</li>
-            </ul>
-        </section>
-
-        <section class="painel-secao" aria-labelledby="titulo-problemas">
-            <h3 id="titulo-problemas">Algo não funciona?</h3>
+        <details class="painel-secao painel-dobra" name="ajuda">
+            <summary id="titulo-problemas">Algo não funciona?</summary>
             <ol class="passos">
                 <li>Feche o MediaFlow e abra de novo pelo menu de aplicativos. Uma versão antiga que tenha ficado aberta é encerrada e a instalada assume.</li>
                 <li>Se continuar, gere o relatório, leia e anexe a um relato no GitHub. Ele traz versão, sistema, dependências e o registro de erros, sem dados pessoais (nem a pasta pessoal, nem os endereços consultados).</li>
@@ -602,7 +593,30 @@
                     <svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>Gerar relatório de problema
                 </button>
             </div>
-        </section>
+        </details>
+
+        <details class="painel-secao painel-dobra" name="ajuda">
+            <summary id="titulo-plataformas">O que dá para baixar</summary>
+            <ul class="lista-simples">
+                <li><strong>YouTube</strong>: vídeos, Shorts e playlists (até 1.000 vídeos por consulta). Transmissões ao vivo não são suportadas.</li>
+                <li><strong>Instagram</strong>: Reels e publicações com um único vídeo.</li>
+                <li><strong>TikTok</strong>: vídeos individuais, inclusive links vm.tiktok.com.</li>
+                <li><strong>Facebook</strong>: vídeos públicos e Reels. Links fb.watch e de compartilhamento não são aceitos.</li>
+                <li><strong>X</strong>: publicações com vídeo.</li>
+                <li>Conteúdo que exige login, privado ou protegido por DRM não é baixado. O MP4 é sempre H.264 com AAC; quando a origem só oferece outro codec, use o MP3.</li>
+                <li><strong>Sistema:</strong> Linux, Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits.</li>
+            </ul>
+        </details>
+
+        <details class="painel-secao painel-dobra" name="ajuda">
+            <summary id="titulo-atalhos">Atalhos de teclado</summary>
+            <dl class="atalhos">
+                <dt><kbd>/</kbd> ou <kbd>Ctrl</kbd>&nbsp;<kbd>K</kbd></dt><dd>Ir para o campo de endereço</dd>
+                <dt><kbd>?</kbd></dt><dd>Abrir esta ajuda</dd>
+                <dt><kbd>Esc</kbd></dt><dd>Fechar painel ou menu</dd>
+                <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Navegar nos menus de ações</dd>
+            </dl>
+        </details>
 
         <section class="painel-secao informacoes-aplicacao" aria-labelledby="titulo-informacoes">
             <h3 id="titulo-informacoes">Sobre o MediaFlow</h3>
@@ -611,6 +625,7 @@
             </dl>
             <p id="resultado-api" class="texto-auxiliar" aria-live="polite"></p>
             <div class="acoes-linha">
+                <a id="guia-oficial" class="botao-secundario botao-compacto" target="_blank" rel="noopener noreferrer" hidden>Guia completo</a>
                 <button id="abrir-sobre" class="botao-secundario botao-compacto" type="button">Sobre o MediaFlow</button>
                 <button id="consultar-info" class="botao-secundario botao-compacto" type="button">Verificar conexão</button>
             </div>
@@ -626,66 +641,85 @@
     </dialog>
     </div>
 
-    <dialog id="termos" class="painel-dialogo dialogo-apresentacao termos-dialogo" aria-labelledby="titulo-termos">
-        <header class="dialogo-cabecalho">
+    <dialog id="termos" class="painel-dialogo dialogo-apresentacao dialogo-cartoes termos-dialogo" aria-labelledby="titulo-termos">
+        <header class="apresentacao-cabecalho">
+            <img class="apresentacao-marca" src="/static/favicon.svg" width="72" height="72" alt="">
             <h2 id="titulo-termos" tabindex="-1" autofocus>Termos de uso e privacidade</h2>
+            <p id="introducao-termos" class="apresentacao-texto">Antes de usar o MediaFlow, leia as condições de uso e como seus dados são tratados.</p>
+            <ul class="pilulas">
+                <li id="versao-termos"></li>
+                <li>Sem conta</li>
+                <li>Sem telemetria</li>
+            </ul>
         </header>
-        <p id="introducao-termos">Antes de utilizar o MediaFlow, leia as condições de uso e as informações sobre privacidade.</p>
-        <p id="versao-termos" class="texto-auxiliar"></p>
-        <div id="texto-termos" class="texto-termos" role="region" aria-label="Documento integral" tabindex="0"></div>
-        <div id="decisao-termos">
-            <label class="opcao-apresentacao">
-                <input id="confirmar-termos" type="checkbox" autocomplete="off">
-                <span>Li os Termos de Uso e as informações de privacidade, estou ciente das condições apresentadas e concordo em utilizar o MediaFlow de forma responsável.</span>
-            </label>
-            <p id="erro-termos" role="alert"></p>
+        <div id="texto-termos" class="cartao-apresentacao texto-termos" role="region" aria-label="Documento integral" tabindex="0"></div>
+        <div class="apresentacao-rodape">
+            <div id="decisao-termos">
+                <label class="opcao-apresentacao">
+                    <input id="confirmar-termos" type="checkbox" autocomplete="off">
+                    <span>Li os Termos de Uso e as informações de privacidade, estou ciente das condições apresentadas e concordo em utilizar o MediaFlow de forma responsável.</span>
+                </label>
+                <p id="erro-termos" role="alert"></p>
+                <div class="apresentacao-acoes">
+                    <button id="recusar-termos" class="botao-texto" type="button">Não aceitar</button>
+                    <button id="aceitar-termos" class="botao botao-primario" type="button" disabled>Aceitar e continuar</button>
+                </div>
+            </div>
+            <button id="fechar-termos" class="botao botao-primario" type="button" hidden>Voltar</button>
+        </div>
+    </dialog>
+
+    <dialog id="sobre" class="painel-dialogo dialogo-apresentacao dialogo-cartoes" aria-labelledby="titulo-sobre">
+        <header class="apresentacao-cabecalho">
+            <img class="apresentacao-marca" src="/static/favicon.svg" width="84" height="84" alt="">
+            <h2 id="titulo-sobre" tabindex="-1" autofocus>Sobre o MediaFlow</h2>
+            <p class="apresentacao-texto">Baixe, recorte e organize vídeos e áudios no seu computador.</p>
+            <ul class="pilulas">
+                <li id="versao-sobre"></li>
+                <li>Gratuito</li>
+                <li>Código aberto</li>
+            </ul>
+        </header>
+        <p class="cartao-apresentacao cartao-tonal">
+            <svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg>
+            <span>Sem anúncios, contas ou telemetria de uso. O MediaFlow é independente das plataformas de origem.</span>
+        </p>
+        <ul class="cartao-apresentacao lista-links">
+            <li><button id="ler-termos" class="linha-link" type="button"><svg class="icone" aria-hidden="true"><use href="#i-documento"/></svg><span><strong>Termos e privacidade</strong><small>O que você aceitou e como seus dados são tratados</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></button></li>
+            <li><a id="licenca-mit" class="linha-link" href="/api/licencas/mediaflow" target="_blank" rel="noopener noreferrer"><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span><strong>Licença MIT</strong><small>O código do MediaFlow</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+            <li><a id="licencas-terceiros" class="linha-link" href="/api/licencas/terceiros" target="_blank" rel="noopener noreferrer"><svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg><span><strong>Licenças de terceiros</strong><small>Cada componente mantém a sua</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+            <li><a id="repositorio-oficial" class="linha-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icone" aria-hidden="true"><use href="#i-codigo"/></svg><span><strong>Código no GitHub</strong><small>Veja como foi feito ou contribua</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+        </ul>
+        <section class="cartao-apresentacao" aria-labelledby="titulo-apoio">
+            <h3 id="titulo-apoio">Apoie o desenvolvedor</h3>
+            <p class="texto-auxiliar">O apoio é voluntário: ajuda na manutenção e em novos softwares gratuitos. Todas as funções continuam gratuitas.</p>
             <div class="acoes-linha">
-                <button id="aceitar-termos" class="botao botao-primario" type="button" disabled>Aceitar e continuar</button>
-                <button id="recusar-termos" class="botao-secundario" type="button">Não aceitar</button>
+                <a id="desenvolvedor-oficial" class="botao-secundario" target="_blank" rel="noopener noreferrer" hidden>GitHub do desenvolvedor</a>
+                <a id="apoio-oficial" class="botao-secundario" target="_blank" rel="noopener noreferrer" hidden>Apoiar o desenvolvimento</a>
+            </div>
+        </section>
+        <div class="apresentacao-rodape">
+            <p id="erro-sobre" role="alert"></p>
+            <div class="apresentacao-acoes">
+                <label id="opcao-ocultar-sobre" class="opcao-apresentacao">
+                    <input id="ocultar-sobre" type="checkbox" autocomplete="off">
+                    <span>Não mostrar novamente</span>
+                </label>
+                <button id="reativar-sobre" class="botao-texto" type="button" hidden>Mostrar na abertura</button>
+                <button id="continuar-sobre" class="botao botao-primario" type="button">Continuar</button>
             </div>
         </div>
-        <button id="fechar-termos" class="botao-secundario" type="button" hidden>Voltar</button>
     </dialog>
 
-    <dialog id="sobre" class="painel-dialogo dialogo-apresentacao" aria-labelledby="titulo-sobre">
-        <header class="dialogo-cabecalho">
-            <h2 id="titulo-sobre" tabindex="-1" autofocus>Sobre o MediaFlow</h2>
-            <img src="/static/favicon.svg" width="40" height="40" alt="">
-        </header>
-        <p id="versao-sobre" class="texto-auxiliar"></p>
-        <p>Software independente de código aberto para gerenciar e processar vídeos e áudios no seu dispositivo. A distribuição oficial é gratuita, sem anúncios, contas ou telemetria de uso.</p>
-        <p>O MediaFlow é independente das plataformas de origem.</p>
-        <p>O código próprio usa a licença MIT. Os componentes de terceiros mantêm suas respectivas licenças.</p>
-        <div class="acoes-linha">
-            <button id="ler-termos" class="botao-secundario" type="button">Termos e privacidade</button>
-            <a class="botao-secundario" href="/api/licencas/mediaflow" target="_blank" rel="noopener noreferrer">Licença MIT</a>
-            <a class="botao-secundario" href="/api/licencas/terceiros" target="_blank" rel="noopener noreferrer">Licenças de terceiros</a>
-            <a id="repositorio-oficial" class="botao-secundario" target="_blank" rel="noopener noreferrer" hidden>Código no GitHub</a>
-        </div>
-        <section class="painel-secao">
-            <h3>Apoie o desenvolvedor</h3>
-            <p>Se o MediaFlow é útil para você, considere apoiar sua manutenção e a criação de novos softwares gratuitos. O apoio é voluntário e todas as funcionalidades permanecem gratuitas.</p>
-            <a id="desenvolvedor-oficial" class="botao-secundario" target="_blank" rel="noopener noreferrer" hidden>GitHub do desenvolvedor</a>
-            <a id="apoio-oficial" class="botao-secundario" target="_blank" rel="noopener noreferrer" hidden>Apoiar o desenvolvimento</a>
-        </section>
-        <label id="opcao-ocultar-sobre" class="opcao-apresentacao">
-            <input id="ocultar-sobre" type="checkbox" autocomplete="off">
-            <span>Não mostrar novamente</span>
-        </label>
-        <button id="reativar-sobre" class="botao-secundario" type="button" hidden>Mostrar o Sobre na abertura</button>
-        <p id="erro-sobre" role="alert"></p>
-        <button id="continuar-sobre" class="botao botao-primario" type="button">Continuar</button>
-    </dialog>
-
-    <dialog id="atualizacao" class="painel-dialogo dialogo-apresentacao atualizacao-dialogo" aria-labelledby="titulo-atualizacao">
+    <dialog id="atualizacao" class="painel-dialogo dialogo-apresentacao dialogo-cartoes atualizacao-dialogo" aria-labelledby="titulo-atualizacao">
         <button id="fechar-atualizacao" class="botao-icone botao-icone-pequeno atualizacao-fechar" type="button" aria-label="Fechar">
             <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
-        <header class="atualizacao-cabecalho">
+        <header class="apresentacao-cabecalho">
             <img src="/static/favicon.svg" width="84" height="84" alt="">
             <p id="selo-atualizacao" class="atualizacao-selo"></p>
             <h2 id="titulo-atualizacao" tabindex="-1" autofocus></h2>
             <ul id="pilulas-atualizacao" class="pilulas"></ul>
-            <p id="texto-atualizacao" class="atualizacao-texto" role="status"></p>
+            <p id="texto-atualizacao" class="apresentacao-texto" role="status"></p>
         </header>
         <section id="novidades-atualizacao" class="cartao-apresentacao" aria-labelledby="titulo-novidades" hidden>
             <h3 id="titulo-novidades">O que há de novo</h3>
@@ -699,7 +733,7 @@
             <svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg>
             <span>Seus arquivos, a fila e as preferências continuam no lugar.</span>
         </p>
-        <div class="atualizacao-rodape">
+        <div class="apresentacao-rodape">
             <a id="baixar-atualizacao" class="botao botao-primario" target="_blank" rel="noopener noreferrer" hidden></a>
             <button id="tentar-atualizacao" class="botao botao-primario" type="button" hidden>Tentar novamente</button>
             <button id="concluir-atualizacao" class="botao botao-primario" type="button" hidden>Continuar</button>

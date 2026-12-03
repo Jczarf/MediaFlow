@@ -348,7 +348,7 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
             if (minha !== sequencia) return;
             if (dados.tipo === "escolha") {
                 mostrar("escolha");
-                atualizarStatus("O link tem um vídeo e uma playlist. Escolha o que consultar.", "");
+                atualizarStatus("O link tem um vídeo e uma playlist. Escolha o que consultar.", "leitor");
                 $("escolher-video").onclick = () => consultar({modo: "video"});
                 $("escolher-playlist").onclick = () => consultar({modo: "playlist"});
                 $("escolher-video").focus();

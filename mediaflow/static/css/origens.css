@@ -62,6 +62,13 @@
     .origens { flex: none; overflow-x: auto; scrollbar-width: thin; grid-template-columns: repeat(5, minmax(92px, 1fr)); }
 }
 
+/* No celular, as cinco à vista: símbolo sobre o nome. Se a fonte ampliada não couber, voltam a rolar. */
+@media (max-width: 480px) {
+    .origens { grid-template-columns: repeat(5, minmax(max-content, 1fr)); gap: 2px; }
+    .origem { flex-direction: column; gap: 3px; min-height: 52px; padding: 6px 2px; font-size: .6875rem; }
+    .origem .icone-origem { width: 20px; height: 20px; }
+}
+
 /* Link de outra origem: mensagem com a ação de troca. */
 .aviso-acao {
     display: flex;
@@ -77,6 +84,7 @@
 .aviso-acao p { margin: 0; }
 
 .escolha h2 { margin: 0 0 var(--espacamento-xs); font-size: var(--fonte-tamanho-lg); }
+.escolha .acoes-linha > * { min-height: 44px; font-size: var(--fonte-tamanho-md); }
 .escolha .acoes-linha { display: flex; flex-wrap: wrap; gap: var(--espacamento-sm); margin-top: var(--espacamento-md); }
 
 /* Miniatura vertical (Shorts, Reels, TikTok): proporção real, sem esticar nem ocupar a tela. */
@@ -105,6 +113,7 @@
 .playlist-qualidade[hidden] { display: none; }
 .playlist-qualidade select { min-width: 170px; }
 .playlist-nota { margin-top: var(--espacamento-xs); }
+.playlist-item input, .selecionar-todos input { width: 18px; height: 18px; margin: 0; }
 .selecionar-todos { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fonte-tamanho-sm); }
 .playlist-itens {
     max-height: 460px;

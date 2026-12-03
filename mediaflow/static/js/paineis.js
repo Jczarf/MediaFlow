@@ -7,8 +7,10 @@ export function criarPainel(botao, painel, {aoAbrir = () => {}, aoFechar = () =>
         const largura = painel.offsetWidth;
         const esquerda = Math.max(12, Math.min(r.right - largura, innerWidth - largura - 12));
         painel.style.left = `${esquerda}px`;
-        painel.style.top = `${r.bottom + 8}px`;
-        painel.style.maxHeight = `${Math.max(240, innerHeight - r.bottom - 20)}px`;
+        // Com o cabeçalho fora da tela (rolado, em janelas estreitas), o painel não vai junto.
+        const topo = Math.max(12, r.bottom + 8);
+        painel.style.top = `${topo}px`;
+        painel.style.maxHeight = `${Math.max(240, innerHeight - topo - 12)}px`;
     }
 
     function abrir() {
@@ -19,8 +21,10 @@ export function criarPainel(botao, painel, {aoAbrir = () => {}, aoFechar = () =>
         // Foco no primeiro controle; sem controles, no próprio painel (leitor de tela anuncia o título).
         // Desabilitados não recebem foco (ex.: campo ainda carregando): o foco ficaria fora do painel.
         const alvo = painel.querySelector(
-            ":is(input:not([type=hidden]), button:not(.fechar-painel), a[href]):not(:disabled)");
-        (alvo ?? painel).focus();
+            ":is(summary, input:not([type=hidden]), button:not(.fechar-painel), a[href]):not(:disabled):not([hidden])");
+        // Sempre do começo: sem rolar até o controle nem guardar a rolagem da última vez.
+        (alvo ?? painel).focus({preventScroll: true});
+        painel.scrollTop = 0;
     }
 
     function fechar() {
