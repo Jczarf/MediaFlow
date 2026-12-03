@@ -30,6 +30,7 @@ private val Passos = listOf(
     "Se houver um download em andamento no MediaFlow, espere terminar.",
     "Abra o APK pela notificação do navegador ou pela pasta Download.",
     "Se o Android pedir, permita que o navegador instale apps e confirme a atualização.",
+    "Não instalou? Na Samsung, desligue o bloqueador automático e ligue de novo depois. Em outras marcas, procure \"instalar apps desconhecidos\" nas configurações.",
 )
 
 @Composable

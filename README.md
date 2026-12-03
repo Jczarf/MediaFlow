@@ -13,6 +13,7 @@ Gratuito, de código aberto, sem anúncios, contas ou telemetria.
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-5c5c57)](LICENSE)
 
 [**Baixar**](#baixar) ·
+[**Instalar**](docs/instalacao.md) ·
 [Recursos](#recursos) ·
 [Como usar](#como-usar) ·
 [Documentação](docs/README.md) ·
@@ -29,20 +30,20 @@ Gratuito, de código aberto, sem anúncios, contas ou telemetria.
 
 ## Baixar
 
-| Sistema | Arquivo | Requisito |
-| --- | --- | --- |
-| **Windows** | [Instalador (.exe)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-windows-x86_64-Setup.exe) | Windows 10 (1809) ou 11, 64 bits |
-| **Fedora** | [RPM](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow-0.8.0-1.x86_64.rpm) | x86_64 |
-| **Ubuntu, Debian** | [DEB](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow_0.8.0-1_amd64.deb) | Ubuntu 22.04, Debian 12 ou mais recente |
-| **Outros Linux** | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-linux-x86_64.AppImage) | x86_64, glibc 2.35 ou mais recente |
-| **Android** | [APK](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.8.0/MediaFlow-0.8.0-android.apk) | Android 8.0 ou mais recente |
+| Sistema | Arquivo | Requisito | Passo a passo |
+| --- | --- | --- | --- |
+| **Windows** | [Instalador (.exe)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-windows-x86_64-Setup.exe) | Windows 10 (1809) ou 11, 64 bits | [Ver](docs/instalar-windows.md) |
+| **Fedora** | [RPM](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow-0.8.0-1.x86_64.rpm) | x86_64 | [Ver](docs/instalar-linux.md) |
+| **Ubuntu, Debian** | [DEB](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/mediaflow_0.8.0-1_amd64.deb) | Ubuntu 22.04, Debian 12 ou mais recente | [Ver](docs/instalar-linux.md) |
+| **Outros Linux** | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-linux-x86_64.AppImage) | x86_64, glibc 2.35 ou mais recente | [Ver](docs/instalar-linux.md) |
+| **Android** | [APK](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.8.0/MediaFlow-0.8.0-android.apk) | Android 8.0 ou mais recente | [**Por marca**](docs/instalar-android.md) |
 
 Tudo vem incluído: não é preciso instalar Python, FFmpeg nem Node.js.
 
 > [!NOTE]
 > O instalador do Windows não tem assinatura digital, e o APK não vem de uma
-> loja: o sistema pode mostrar um aviso. Baixe só desta página e
-> [confira o arquivo](docs/uso.md#instalação) antes de abrir.
+> loja: o sistema pode mostrar um aviso. O [guia de instalação](docs/instalacao.md)
+> mostra cada tela. Baixe só desta página.
 
 ## Recursos
 
@@ -119,13 +120,17 @@ sem conta e sem DRM.
 
 ## Como usar
 
+<div align="center">
+  <img src="docs/ilustracoes/como-usar.svg" width="860" alt="Cole o link, escolha o formato, adicione à fila e aproveite na Biblioteca">
+</div>
+
 1. Abra o MediaFlow e leia os termos na primeira vez.
 2. Escolha a plataforma, cole o link e clique em **Consultar**.
 3. Escolha o formato e, se quiser, um trecho.
 4. Clique em **Adicionar à fila**. O arquivo pronto aparece na **Biblioteca**.
 
 O [guia de uso](docs/uso.md) explica o restante, com
-[solução de problemas](docs/uso.md#solução-de-problemas).
+[solução de problemas](docs/solucao-de-problemas.md).
 
 ## Privacidade e uso responsável
 

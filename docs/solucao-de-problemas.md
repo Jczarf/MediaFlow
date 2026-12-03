@@ -1,0 +1,87 @@
+<div align="center">
+
+# Solução de problemas
+
+Procure a mensagem que apareceu. Use <kbd>Ctrl</kbd>+<kbd>F</kbd>, ou a busca do navegador no celular.
+
+[O link não é aceito](#o-link-não-é-aceito) ·
+[O download falha](#o-download-falha) ·
+[Não abre no computador](#o-mediaflow-não-abre-no-computador) ·
+[No Android](#no-android) ·
+[Relatar um problema](#relatar-um-problema)
+
+</div>
+
+> [!TIP]
+> Antes de tudo: confira a internet, veja se o vídeo abre no navegador **sem entrar
+> na conta** e atualize o MediaFlow. Isso resolve a maioria dos casos.
+
+Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errado),
+[Android](instalar-android.md#se-algo-der-errado) ou
+[Linux](instalar-linux.md#se-algo-der-errado).
+
+## O link não é aceito
+
+| O que apareceu | O que fazer |
+| --- | --- |
+| "Este link pertence ao …" | O link é de outra origem suportada. Use o botão "Consultar no …" ou troque a origem no seletor. |
+| "Este link corresponde a um Mix automático do YouTube" | Mixes (listas `RD…` geradas pelo YouTube) ainda não são suportados. Use uma playlist convencional ou o link de um vídeo; um link de vídeo aberto dentro de um Mix baixa só esse vídeo. |
+| "Este link corresponde a uma lista pessoal do YouTube" | "Gostei" e "Assistir mais tarde" só abrem com login, que o MediaFlow não usa. |
+| "Este link corresponde a um canal…" ou "…a um perfil…" | Canais e perfis inteiros não são baixados. Use o link de um vídeo, Reel ou publicação, ou uma playlist convencional. |
+| "Informe o link de…" | O endereço não foi reconhecido como vídeo, Reel, publicação ou playlist da origem (uma foto, uma página de busca, um link incompleto). Copie o link de um único conteúdo. |
+| Links fb.watch ou t.co | Não são aceitos porque só um redirecionamento revelaria o destino. Abra o vídeo no navegador e copie o endereço completo. |
+| "… só libera este conteúdo com login" | A origem exige uma conta para mostrar o vídeo. O MediaFlow não usa contas nem cookies. |
+| "… bloqueou o acesso a partir da sua rede" | A origem recusou a sua rede (já visto no TikTok). Tente mais tarde ou em outra rede. |
+| "O conteúdo está indisponível ou tem acesso restrito" | Privado, removido, restrito por idade, região ou exclusivo para membros. O MediaFlow não contorna essas restrições. |
+| "Esta publicação tem vários itens" | Carrosséis com várias fotos ou vídeos não são suportados. |
+| "Endereços da rede local não são aceitos" | O link (ou o endereço para onde ele leva) aponta para a sua rede local ou para o próprio computador. O MediaFlow só baixa da internet pública. |
+
+## O download falha
+
+| O que apareceu | O que fazer |
+| --- | --- |
+| Só aparece a opção MP3 | A origem publica o vídeo só em VP9 ou outro codec que não é H.264. O MediaFlow não converte vídeo; o áudio pode ser baixado. |
+| "…codec incompatível com o MP4 do MediaFlow" | A origem não informava o codec e entregou outro. Tente outra qualidade ou o MP3. |
+| "Nenhuma qualidade compatível até …p" | Na playlist, o vídeo não tem nenhuma versão em H.264 até o limite escolhido. Escolha um limite maior. |
+| "Não foi possível conectar…" | Confira a internet. Se outros sites abrem, a origem pode estar fora do ar. |
+| "…o extrator pode estar desatualizado" | A plataforma mudou e o yt-dlp incluído precisa de atualização. Instale a versão mais recente do MediaFlow; na instalação por Python, atualize o yt-dlp. |
+| "Espaço insuficiente" | Libere espaço e use **Tentar novamente**. No computador, também é possível trocar a pasta de downloads. |
+| Download interrompido | Aparece como "Interrompido" no histórico. Use **Tentar novamente**; a transferência recomeça do início. |
+| "O arquivo recebido não é uma mídia compatível" | O servidor entregou outra coisa (uma página, por exemplo) ou um arquivo corrompido. Nada é adicionado à biblioteca. |
+
+## O MediaFlow não abre no computador
+
+| O que apareceu | O que fazer |
+| --- | --- |
+| O computador não abre a interface | Feche e abra de novo pelo menu: uma versão antiga que tenha ficado aberta é encerrada e a instalada assume (um download em andamento nela não é interrompido; o aviso diz para reabrir depois). Se a porta 8000 estiver com outro programa, o MediaFlow usa uma das seguintes. Persistindo, rode `mediaflow --diagnostico` (ou o AppImage com `--diagnostico`). Com `--sem-navegador`, o endereço autorizado aparece no terminal. |
+| "Algo deu errado no MediaFlow" no navegador | A página diz o que fazer: feche e abra o MediaFlow de novo; se continuar, gere o relatório de problema. |
+| A aba mostra o ícone antigo depois de atualizar | Recarregue a página com **Ctrl+Shift+R**. |
+| "Sessão não autorizada" no navegador | Abra o MediaFlow pelo atalho ou pelo comando `mediaflow`, que já abre a sessão autorizada. |
+
+## No Android
+
+| O que apareceu | O que fazer |
+| --- | --- |
+| "O endereço não disponibilizou o arquivo" | No Android, o link direto retornou erro (por exemplo, 404) ou exige login. |
+| Android 8 e 9: "Não foi possível iniciar o download. Permita o acesso ao armazenamento para continuar." | Toque de novo em **Adicionar à fila** (ou em **Permitir**) e permita na janela do Android. A consulta e a seleção continuam na tela. |
+| a janela de notificações ou de armazenamento não aparece mais | Depois de duas recusas, o Android não mostra mais a janela. Use **Abrir configurações** e ative a permissão do MediaFlow. |
+| "A pasta MediaFlow ainda não existe" | Ela é criada em Download no primeiro download. |
+| "Nenhum app instalado abre este tipo de arquivo" | O aparelho não tem player de vídeo para o formato. Instale um player ou use **Compartilhar** ou **Exportar para pasta…**. |
+| "O MediaFlow não possui mais acesso à pasta de downloads selecionada…" | Veja [Pasta de downloads no Android](uso.md#pasta-de-downloads-no-android). |
+| item "Indisponível" na biblioteca | O arquivo foi apagado, renomeado ou movido fora do MediaFlow, ou a pasta ficou inacessível. **Informações do arquivo** mostra o motivo. |
+| a música para ao desconectar os fones | É o comportamento esperado; toque em reproduzir para continuar no alto-falante. |
+
+## Relatar um problema
+
+Para relatar um problema no Android, use **Configurações → Diagnóstico →
+Compartilhar registro de falhas**. No computador, use **Ajuda → Gerar
+relatório de problema**, que baixa um arquivo de texto com a versão, o
+sistema, as dependências do motor e o fim do registro, sem dados pessoais
+(a pasta pessoal vira `~`, e o token de sessão e os endereços consultados
+são omitidos). Se a interface não abrir, o mesmo relatório sai no
+terminal com `mediaflow --relatorio`. O registro completo fica em
+`<pasta de dados>/logs/mediaflow.log`, e o caminho aparece em
+Configurações. O MediaFlow não envia nada sozinho: o relatório só sai do
+computador se você o enviar.
+
+[Abrir um relato](https://github.com/Jczarf/MediaFlow/issues/new/choose)

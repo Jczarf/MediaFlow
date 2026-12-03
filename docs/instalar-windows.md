@@ -1,0 +1,116 @@
+<div align="center">
+
+# Instalar no Windows
+
+Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits
+
+<img src="ilustracoes/windows-passos.svg" width="860" alt="Três passos: baixar, confirmar o aviso se aparecer e instalar">
+
+<sub>Ilustração: os textos e as cores mudam um pouco conforme a versão do Windows.</sub>
+
+</div>
+
+## Passo a passo
+
+### 1. Baixe
+
+Baixe o [instalador do MediaFlow](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.0/MediaFlow-0.8.0-windows-x86_64-Setup.exe).
+Se o navegador disser que o arquivo não é baixado com frequência, escolha
+**Manter**.
+
+### 2. Abra o arquivo
+
+Ele está na pasta **Downloads**. Se aparecer **O Windows protegeu o computador**:
+
+1. Clique em **Mais informações**.
+2. Confira se o nome é `MediaFlow-0.8.0-windows-x86_64-Setup.exe`.
+3. Clique em **Executar assim mesmo**.
+
+> [!NOTE]
+> O aviso aparece porque o instalador não tem assinatura digital paga. Continue
+> só se o arquivo veio da página oficial.
+
+### 3. Siga o assistente
+
+Clique em **Avançar** até concluir. A instalação vale só para a sua conta e não
+pede senha de administrador.
+
+### 4. Abra o MediaFlow
+
+Procure **MediaFlow** no menu Iniciar. A janela abre no seu navegador, e um ícone
+fica perto do relógio. Para fechar de vez, clique nele com o botão direito e
+escolha **Encerrar MediaFlow**.
+
+## Atualizar e desinstalar
+
+| Quero | Como fazer | O que acontece com meus arquivos |
+| --- | --- | --- |
+| Atualizar | Encerre pelo ícone perto do relógio e abra o instalador novo | Continuam no lugar |
+| Desinstalar | **Configurações → Aplicativos → MediaFlow → Desinstalar** | Histórico e downloads ficam |
+
+## Se algo der errado
+
+<details>
+<summary><strong>Não aparece "Executar assim mesmo"</strong></summary>
+
+Clique antes em **Mais informações**. Em computadores de empresa ou escola, o
+administrador pode ter removido a opção; nesse caso, fale com ele.
+
+</details>
+
+<details>
+<summary><strong>O antivírus apagou o arquivo</strong></summary>
+
+Não desligue o antivírus. Confira a impressão digital do arquivo (abaixo). Se ela
+for igual à publicada, [avise-nos](https://github.com/Jczarf/MediaFlow/issues/new/choose)
+com o nome do antivírus.
+
+</details>
+
+<details>
+<summary><strong>O instalador diz que meu Windows não serve</strong></summary>
+
+É preciso Windows 10 versão 1809 ou mais recente, ou Windows 11, de 64 bits. Em
+computadores com processador ARM, só o Windows 11.
+
+</details>
+
+<details>
+<summary><strong>Instalou, mas não abre</strong></summary>
+
+A mensagem na tela mostra a causa. O registro fica em
+`%LOCALAPPDATA%\MediaFlow\logs\abertura.log` (cole esse endereço no Explorador de
+Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
+
+</details>
+
+<details>
+<summary><strong>Para quem usa o terminal: conferir o arquivo e instalar sem janelas</strong></summary>
+
+Baixe também o `.sha256`, rode na pasta do download e compare:
+
+```powershell
+Get-FileHash .\MediaFlow-0.8.0-windows-x86_64-Setup.exe -Algorithm SHA256
+```
+
+Instalação silenciosa e comando do aplicativo:
+
+```powershell
+Start-Process .\MediaFlow-0.8.0-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
+$mediaflow = Join-Path $env:LOCALAPPDATA 'Programs\MediaFlow\mediaflow.cmd'
+& $mediaflow --diagnostico
+& $mediaflow --sem-navegador
+```
+
+O último comando mostra o endereço autorizado no terminal, em vez de abrir o
+navegador. Ctrl+C encerra o servidor.
+
+</details>
+
+---
+
+<div align="center">
+
+[Outros aparelhos](instalacao.md) · **Próximo: [como usar](uso.md)** · [Solução de problemas](solucao-de-problemas.md)
+
+</div>

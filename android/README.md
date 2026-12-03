@@ -7,7 +7,8 @@ próprios, FFmpeg com LAME e QuickJS-NG, chamados como subprocessos.
 Versão 0.8.0 (`versionCode 19`), com Android 8.0 como mínimo e SDK alvo 36.
 O APK inclui código para arm64-v8a e x86_64.
 
-- Uso e instalação: [docs/uso.md](../docs/uso.md)
+- Instalação: [docs/instalar-android.md](../docs/instalar-android.md)
+- Uso: [docs/uso.md](../docs/uso.md)
 - Compilação do APK e do motor nativo: [docs/compilacao.md](../docs/compilacao.md#android-apk)
 - Testes: [docs/desenvolvimento.md](../docs/desenvolvimento.md#testes-do-android)
 - Arquitetura: [docs/arquitetura.md](../docs/arquitetura.md#android)
