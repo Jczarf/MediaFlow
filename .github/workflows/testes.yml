@@ -1,8 +1,5 @@
-# Testes do computador e do adaptador Android em Linux. Não publica nada.
-# Fora daqui (rodam localmente, ver docs/engenharia/desenvolvimento.md): o build e os
-# testes Kotlin do Android (exigem o motor nativo compilado com o NDK), os
-# testes de navegador (MEDIAFLOW_BROWSER), os de Windows (Job Objects e NTFS)
-# e a geração dos pacotes.
+# Testes do computador, navegador e adaptador Android em Linux.
+# Build e testes Kotlin, Windows e geração dos pacotes são validados à parte.
 name: CI (Linux)
 
 on:
@@ -33,7 +30,14 @@ jobs:
         run: python packaging/conferir-documentacao.py
       - name: Conferir os documentos embarcados
         run: python packaging/gerar-documentos.py --conferir
-      - name: Testes Python
+      - name: Localizar Chromium para os testes de interface
+        shell: bash
+        run: |
+          navegador="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$navegador"
+          "$navegador" --version
+          echo "MEDIAFLOW_BROWSER=$navegador" >> "$GITHUB_ENV"
+      - name: Testes Python (inclui navegador)
         run: python -m pytest -q -rs
       - name: Testes do adaptador Android
         run: python -m pytest -q android/tests

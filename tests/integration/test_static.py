@@ -1,5 +1,7 @@
+import re
 import struct
 from html.parser import HTMLParser
+from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
@@ -15,26 +17,8 @@ ARQUIVOS_CSS = [
     "origens",
 ]
 
-ARQUIVOS_JS = [
-    "atualizacao", "app",
-    "api",
-    "apresentacao",
-    "info",
-    "media",
-    "formatos",
-    "formatacao",
-    "downloads",
-    "biblioteca", "biblioteca-item", "fila-apresentacao", "miniatura",
-    "menu",
-    "paineis",
-    "notificacoes",
-    "configuracoes",
-    "player",
-    "origens",
-    "playlist",
-    "trecho",
-    "avisos", "mensagens", "navegador",
-]
+PASTA_STATIC = Path(__file__).resolve().parents[2] / "mediaflow" / "static"
+ARQUIVOS_JS = sorted(p.stem for p in (PASTA_STATIC / "js").glob("*.js"))
 
 
 class RecursosHTML(HTMLParser):
@@ -87,10 +71,9 @@ def test_referencias_html(client):
     recursos = RecursosHTML()
     recursos.feed(resposta.text)
 
-    assert recursos.css == [
-        f"/static/css/{arquivo}.css"
-        for arquivo in ARQUIVOS_CSS
-    ]
+    assert recursos.css == [f"/static/css/{arquivo}.css" for arquivo in ARQUIVOS_CSS]
+    assert set(ARQUIVOS_CSS) == {p.stem for p in (PASTA_STATIC / "css").glob("*.css")}
+    assert {"app", "navegador"} <= set(ARQUIVOS_JS)
 
     assert recursos.js == [
         ("module", "/static/js/app.js"),
@@ -142,17 +125,15 @@ def test_favicons_declarados_e_servidos(client):
 
 def test_modulos_importados_existem(client):
     """Todo import relativo entre módulos JS aponta para um arquivo servido."""
-    import re
     for arquivo in ARQUIVOS_JS:
         codigo = client.get(f"/static/js/{arquivo}.js").text
         for alvo in re.findall(r'from "\./([\w-]+)\.js"', codigo):
-            assert alvo in ARQUIVOS_JS, f"{arquivo}.js importa {alvo}.js, ausente da lista"
+            assert alvo in ARQUIVOS_JS, f"{arquivo}.js importa {alvo}.js, ausente dos módulos estáticos"
             assert client.get(f"/static/js/{alvo}.js").status_code == 200
 
 
 def test_icones_usados_existem_no_sprite(client):
     """Ícones referenciados no HTML e no JS (<use href="#i-…">, icone("…")) existem no sprite."""
-    import re
     html = client.get("/").text
     definidos = set(re.findall(r'<symbol id="i-([\w-]+)"', html))
     usados = set(re.findall(r'href="#i-([\w-]+)"', html))

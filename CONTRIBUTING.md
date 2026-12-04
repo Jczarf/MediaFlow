@@ -39,6 +39,10 @@ persistidos. Mantenha a indentação existente (quatro espaços) e evite renomea
 interfaces públicas sem uma razão técnica e um plano de compatibilidade.
 
 Mudanças visuais seguem a marca, as cores e os componentes existentes.
+Prefira transições curtas e interrompíveis, com propriedades explícitas,
+sem crescimento a partir de escala zero. Respeite movimento reduzido e
+dispositivos de toque. Para mudanças na interface, execute também os
+[testes de navegador](docs/engenharia/desenvolvimento.md#testes-do-computador).
 Não são aceitas mudanças para contornar DRM, login ou conteúdo pago,
 nem telemetria ou anúncios.
 
