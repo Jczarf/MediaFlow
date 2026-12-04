@@ -30,6 +30,12 @@ e os [testes Android](desenvolvimento.md#testes-do-android).
 Os resultados da CI validam o código do commit executado; não substituem
 a homologação dos pacotes distribuíveis.
 
+Em 4 de dezembro de 2026, o Android refatorado (`336d1f4`) compilou o APK
+debug, passou nos 93 testes JVM e registrou 39 avisos de lint, sem erros.
+A revisão de privacidade posterior (PR #12) compilou outro APK debug e passou
+nos 95 testes JVM. Não houve nova execução instrumentada nessa sequência:
+a criação do emulador falhou. Esses resultados não homologam uma nova release.
+
 ## Como foi testado
 
 | Sistema | Ambiente | Limites aplicados |
@@ -41,8 +47,7 @@ a homologação dos pacotes distribuíveis.
 | Android | Emuladores com Android 8, 9, 12, 15 e 16 | De 1 a 4 GB de RAM; de um quarto de núcleo a 4 núcleos |
 | Interface web | Chromium | Processador até 20 vezes mais lento; até 20.000 itens |
 
-As medidas de Linux e as do Android 8 e 9 foram feitas com a 0.8.0, que tem o
-mesmo motor; as de Windows e as do Android 12, 15 e 16, com a 0.8.1. A loja do
+As medidas de Linux e as do Android 8 e 9 foram feitas com a 0.8.0; as de Windows e as do Android 12, 15 e 16, com a 0.8.1. A loja do
 Fedora foi conferida com a 0.8.2, que só acrescenta a ficha das lojas. Os vídeos
 são do filme livre Big Buck Bunny.
 
@@ -60,6 +65,11 @@ são do filme livre Big Buck Bunny.
 | Encerrar pela interface | ✅ | ✅ pelo ícone perto do relógio, com confirmação durante um download | — |
 
 ## Desempenho
+
+Resultados históricos dos ambientes descritos acima. Não são requisitos mínimos,
+limites garantidos ou benchmarks da branch atual. Os registros disponíveis não
+informam repetição, dispersão e metodologia completa de todas as medidas;
+tempos de rede também dependem da origem.
 
 ### Computador
 
@@ -93,8 +103,9 @@ são do filme livre Big Buck Bunny.
 | Android 16, 4 núcleos, 4 GB, 1600 × 2560 | 1,0 a 1,4 s | 1,0 a 1,1 s | 47 MB |
 | 1 GB, com um quarto de núcleo | 5 a 8 s | — | — |
 
-Baixar 288 MB em 1080p levou cerca de 1 minuto num núcleo. Com 1 GB de RAM, a
-consulta e o download funcionam, mas o preparo leva alguns minutos. O emulador
+No ensaio, baixar 288 MB em 1080p levou cerca de 1 minuto num núcleo.
+No emulador limitado a 1 GB de RAM, consulta e download funcionaram, com
+preparo de alguns minutos. O emulador
 desenha a tela por software, então a fluidez medida nele não vale para um
 aparelho.
 
@@ -149,15 +160,15 @@ a última, achada na 0.8.1.
 
 ```bash
 python -m pytest -q tests android/tests
-node --test tests/frontend/test_*.mjs
-cd android && ./gradlew testDebugUnitTest lintDebug
+npm test
+# Para incluir o navegador, configure MEDIAFLOW_BROWSER conforme Desenvolvimento.
 ```
 
 Os limites de memória e processador do Linux usam `systemd-run --user --scope -p
 MemoryMax=512M -p CPUQuota=25%`. No emulador, o Doze usa `dumpsys deviceidle
 force-idle`, e o limite de 6 horas, `device_config put activity_manager
-data_sync_fgs_timeout_duration 60000`. A preparação está em
-[desenvolvimento](desenvolvimento.md).
+data_sync_fgs_timeout_duration 60000`. A preparação, os comandos Kotlin e as opções de navegador estão em
+[Desenvolvimento](desenvolvimento.md).
 
 </details>
 

@@ -11,10 +11,6 @@ Para quem vai manter o MediaFlow: código, execução, testes, diagnóstico e de
 [Dependências](#manutenção-das-dependências) ·
 [Termos e endereços](#manutenção-dos-termos-e-endereços-oficiais)
 
-> **Visão geral:** crie um ambiente com Python 3.12 ou mais recente, instale com
-> `pip install -e ".[dev]"` e rode `mediaflow`. As decisões estão em
-> [Arquitetura](arquitetura.md); os pacotes, em [Compilação](compilacao.md).
-
 ## Estrutura do projeto
 
 | Área | Diretório |
@@ -116,11 +112,13 @@ MediaFlow. O destino dos downloads deve oferecer hard links.
 | `--dados DIR` | Diretório de dados (padrão `MEDIAFLOW_DATA_DIR`, `~/.local/share/mediaflow` ou `%LOCALAPPDATA%\MediaFlow`) |
 | `--sem-navegador` | Mostra o endereço autorizado no terminal sem abrir o navegador |
 | `--diagnostico` | Verifica FFmpeg, FFprobe, o encoder MP3 e o Node.js sem iniciar o servidor |
+| `--relatorio` | Gera o relatório de problema no terminal |
 | `--versao` | Mostra a versão |
 
 O servidor escuta só em `127.0.0.1`. Se o MediaFlow já estiver ativo na
-porta, uma nova execução só abre o navegador nele; se a porta for de
-outro programa, o comando explica e sai com código 2. Depois de alterar
+porta e for uma instância compatível e saudável, uma nova execução abre
+o navegador nela. Sem porta explícita, o lançador procura uma alternativa
+livre; com porta explícita ocupada por outro programa, sai com erro. Depois de alterar
 o código Python, reinicie o servidor.
 
 ### Dados locais
@@ -135,9 +133,9 @@ aceita com a fila ociosa, e os arquivos antigos continuam onde estavam.
 
 O registro `logs/mediaflow.log` gira a cada 1 MiB, com cinco arquivos
 anteriores. Contém início e fim com versões, transições de tarefas,
-falhas classificadas e reinícios do supervisor. Não contém URLs, títulos
-nem caminhos de arquivos baixados; exceções são gravadas pelo tipo e
-pela pilha, sem a mensagem.
+falhas classificadas e reinícios do supervisor. O registro evita incluir URLs, títulos e caminhos de mídias; a formatação
+de exceções omite a mensagem. Isso não garante anonimização integral:
+revise o relatório antes de compartilhá-lo.
 
 ### API local
 
@@ -147,6 +145,10 @@ pela pilha, sem a mensagem.
 | GET | `/api/health` | Verificação de vida (não indica prontidão do motor) |
 | GET | `/api/info` | Nome e versão |
 | GET | `/api/motor` | Supervisor, dependências, encoder MP3 e acesso ao destino |
+| GET | `/api/diagnostico` | Relatório de problema |
+| POST | `/api/encerrar` | Solicita encerramento do servidor (202) |
+| GET, POST | `/api/atualizacao` | Estado e preferências de atualização |
+| POST | `/api/atualizacao/verificar` | Verificação de versão, com aceite vigente |
 | GET, POST | `/api/configuracoes` | Ler ou alterar o destino (fila ociosa) |
 | POST | `/api/destino/abrir` | Abre o destino no gerenciador de arquivos |
 | GET, POST | `/api/termos` | Documento e situação do aceite; aceite explícito com versão, hash e confirmação |
@@ -162,13 +164,19 @@ pela pilha, sem a mensagem.
 | POST | `/api/downloads` | Cria uma tarefa (202; 507 sem espaço mínimo) |
 | GET | `/api/downloads` | Histórico completo, sem paginação |
 | GET | `/api/fila` | Fila paginada, ordem de chegada (`pagina`, `limite` ≤ 100) |
-| GET | `/api/biblioteca` | Concluídos, mais recentes primeiro (`busca`, `origem`, `pagina`, `limite` ≤ 100) |
+| GET | `/api/fila/secoes` | Resumo e itens das seções da fila |
+| POST | `/api/fila/problemas/remover` | Arquiva problemas encerrados até o instante informado |
+| POST | `/api/fila/problemas/repetir` | Repete falhas e interrupções fora de playlists |
+| GET | `/api/biblioteca` | Concluídos (`busca`, `origem`, `tipo`, `ordem`, `pagina`, `limite` ≤ 100) |
 | GET | `/api/atividade` | Concluídos, falhas e interrupções recentes, com avisos do motor |
 | GET | `/api/downloads/{id}` | Tarefa e progresso |
 | POST | `/api/downloads/{id}/cancelar` | Pede o cancelamento |
 | POST | `/api/downloads/{id}/repetir` | Nova tentativa (202); arquiva a original |
 | POST | `/api/downloads/{id}/arquivar` | Arquiva um concluído (204; 409 nos demais estados) |
 | POST | `/api/downloads/arquivar-concluidos` | Arquiva todos os concluídos, sem excluir arquivos |
+| POST | `/api/downloads/desarquivar` | Desarquiva concluídos por ID |
+| POST | `/api/downloads/remover` | Arquiva tarefas com problema por ID |
+| POST | `/api/biblioteca/excluir` | Exclui registros concluídos e os arquivos reconhecidos |
 | GET | `/api/downloads/{id}/arquivo` | Arquivo final; `?reproduzir=true` para o player |
 | GET | `/openapi.json` | Especificação OpenAPI (as páginas `/docs` e `/redoc` do FastAPI ficam desligadas porque carregam scripts de uma CDN) |
 
@@ -202,14 +210,14 @@ não há imposição de formatador automático ou limite de comprimento de linha
 
 ```bash
 python -m pytest -q
-node --test --test-isolation=none tests/frontend/test_*.mjs
+npm test
 ```
 
 A CI Linux executa a suíte Python com Chromium, os testes JavaScript e
 o adaptador Android. Localmente, sem `MEDIAFLOW_BROWSER`, os três testes
 de navegador são ignorados. Os seis testes específicos de Windows exigem
 Job Objects e NTFS. O teste de recuperação local cobre a página de erro,
-o relatório anonimizado, o encerramento e as decisões do lançador.
+o relatório com redução de dados identificáveis, o encerramento e as decisões do lançador.
 O recorte é coberto por testes de regras, API, worker e FFmpeg com mídia
 sintética.
 
@@ -265,11 +273,8 @@ os dados locais. Use um emulador ou aparelho dedicado, sem biblioteca pessoal.
 | Instrumentados (`app/src/androidTest`) | MediaExtractor, recorte com FFmpeg, armazenamento e permissões, migração e sessão de mídia. |
 | Lint Android | Diagnósticos do Gradle/Android, incluindo compatibilidade e acessibilidade. |
 
-Na revisão de 4 de dezembro de 2026, o commit `336d1f4` compilou o APK
-debug, passou nos 93 testes JVM e terminou com 39 avisos de lint, sem erros.
-Os testes instrumentados dessa revisão não foram executados: o inicializador
-do SDK falhou ao criar o emulador. Os resultados históricos das versões
-distribuídas estão em [Testes e desempenho](testes.md).
+Os resultados por versão e as limitações da validação estão em
+[Testes e desempenho](testes.md#validação-contínua).
 
 Para criar um emulador descartável (a imagem x86_64 precisa de KVM):
 
@@ -290,8 +295,8 @@ funcionou.
 | Interface não abre no computador | `mediaflow --relatorio`; `mediaflow --diagnostico`; `<dados>/logs/aviso.html`; no Windows, `<dados>/logs/abertura.log`; `<dados>/logs/mediaflow.log` | Dependência ausente, outra instância que não pôde ser encerrada, portas ocupadas, banco de versão mais nova. |
 | Consulta falha numa origem | Log do servidor (terminal com `--sem-navegador`) | Mensagem `ERROR: [extrator]` do yt-dlp; `falhas.py` decide a mensagem. Login exigido, bloqueio de IP e extrator desatualizado são os casos comuns. |
 | Origem só oferece MP3 | Rode `sondagem.inspecionar` sobre os formatos (ver abaixo) | Se o fluxo for VP9 é esperado; se a inspeção falhar, a CDN pode ter mudado cabeçalhos ou recusado `Range`. |
-| Download falha no meio | `mediaflow.log` (transições e código de falha) | Código `REDE`, `DISCO`, `CODEC`, `LIMITE`, `LOGIN`, `BLOQUEIO`. URLs não vão ao log. |
-| Android: falha numa tarefa | Configurações → Diagnóstico (compartilhável) | Só o host das URLs é registrado; credenciais e cabeçalhos são omitidos. |
+| Download falha no meio | `mediaflow.log` (transições e código de falha) | Código `REDE`, `DISCO`, `CODEC`, `LIMITE`, `LOGIN`, `BLOQUEIO`. Revise o registro antes de compartilhá-lo. |
+| Android: falha numa tarefa | Configurações → Diagnóstico (compartilhável) | O diagnóstico limita o registro de URLs a hosts; revise o arquivo antes de compartilhá-lo. |
 | "Endereços da rede local não são aceitos" | Diagnóstico | Esperado para IP privado ou nome que resolve para a rede local. |
 
 Para reproduzir uma consulta fora da interface, com o mesmo código:
@@ -367,7 +372,7 @@ recusam um insumo cujo hash não confira.
 
 Troque URL e hash em `fontes-x86_64.txt`, reconstrua e rode
 `packaging/linux/validar.py` nos três sistemas e a matriz do Windows.
-Mudança de versão menor do Python (3.14 → 3.15) exige regenerar os locks
+Mudança da versão minor do Python (3.14 → 3.15) exige regenerar os locks
 (as wheels compiladas mudam).
 
 ### Dependências Android
