@@ -47,10 +47,8 @@ comprova que funciona nela.
 | AppImage | Fedora 45, com limites de memória e processador | 0.8.0 |
 | RPM e DEB | Fedora 45 (DNF), Ubuntu 22.04 e Debian 12 (APT), em VM, com a primeira abertura | 0.8.0 |
 | AppImage, extraído | Ubuntu 22.04 e 24.04, Debian 12 e 13, Fedora 43, AlmaLinux 10, openSUSE Leap 15.6, Arch | 0.8.0 |
-| RPM | Fedora 45 | 0.5.0 |
-| DEB | Debian 12 e Ubuntu 22.04 | 0.5.0 |
 | Windows 11 x64 | VM com 2 e 4 GB: instalação, atualização, downloads, queda de energia e segundo plano | 0.8.1 |
-| Windows x64 | Teste manual do mantenedor | 0.6.2 |
+| Windows 11 x64 | VM, conta sem administrador: assistente de instalação, primeira abertura no Edge e encerramento pelo ícone perto do relógio, com e sem download | 0.8.1 |
 | Android x86_64 | Emuladores Android 8 e 9; instalação pelo app Arquivos no Android 15 | 0.8.0 |
 | Android x86_64 | Emuladores Android 12, 15 e 16 | 0.8.1 |
 | Android x86_64 | Emulador Android 15 com páginas de 16 KB | 0.6.0 |

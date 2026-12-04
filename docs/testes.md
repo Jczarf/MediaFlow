@@ -39,14 +39,14 @@ são do filme livre Big Buck Bunny.
 
 | Fluxo | Linux | Windows | Android |
 | --- | --- | --- | --- |
-| Instalar e abrir | ✅ RPM, DEB e AppImage | ✅ 13 a 15 s para instalar | ✅ pelo app Arquivos |
+| Instalar e abrir | ✅ RPM, DEB e AppImage | ✅ pelo assistente, numa conta sem administrador; 13 a 15 s | ✅ pelo app Arquivos |
 | Ler os termos e começar | ✅ | ✅ | ✅ |
 | Consultar, baixar MP4 | ✅ | ✅ | ✅ |
 | Converter para MP3 | ✅ | ✅ | ✅ pelas suítes |
 | Biblioteca com milhares de itens | ✅ | — | ✅ |
 | Fechar e reabrir | ✅ | ✅ | ✅ |
 | Atualizar por cima | — | ✅ da 0.8.0 | — |
-| Encerrar pela interface | ✅ | ✅ pela API | — |
+| Encerrar pela interface | ✅ | ✅ pelo ícone perto do relógio, com confirmação durante um download | — |
 
 ## Desempenho
 
@@ -124,6 +124,9 @@ Todas estavam na 0.8.0, que não foi distribuída, ou em versões de teste.
 | Fechar o programa mostrava "Cancelado" | Estado errado ao encerrar | "Interrompido", com **Tentar novamente** |
 | **Linux:** falha ao abrir pelo menu era invisível | A mensagem só saía no terminal | Abre uma página com a explicação |
 | **Linux:** não havia como encerrar pela interface (o Windows já tinha o ícone perto do relógio) | Recurso ausente | **Configurações → Encerrar o MediaFlow** |
+| **Windows:** o instalador tinha o texto e a imagem padrão do NSIS, com "Avançar" no guia e "Instalar" na tela | Páginas sem personalizar | Marca, texto próprio e guia igual às telas |
+| **Windows:** a última linha da tela final ficava atrás da caixa "Abrir o MediaFlow" | Texto maior que a área | Área maior e texto mais curto |
+| **Windows:** encerrar pelo ícone interrompia um download sem perguntar | Só Configurações confirmava | O ícone pergunta, com o mesmo aviso |
 | Navegador antigo mostrava uma tela quebrada | Recursos ausentes no navegador | Aviso no topo da página |
 | **Android:** o realce do botão de origem vazava dos cantos | Faltava recortar o toque na forma do botão | Recorte aplicado |
 | **Android:** a conversão podia parar com a tela apagada (achada na revisão, não reproduzida) | Faltava manter o processador acordado | `PARTIAL_WAKE_LOCK` durante a fila |
