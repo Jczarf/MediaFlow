@@ -32,7 +32,9 @@ Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 
 ### 3. Permita a instalação
 
-Na primeira vez, o Android diz que o navegador não pode instalar apps:
+Na primeira vez, o Android diz que o app que abriu o arquivo não pode instalar
+apps. O nome muda conforme o caminho: o navegador, **Arquivos** ou
+**Gerenciador de downloads**.
 
 1. Toque em **Configurações** no aviso.
 2. Ligue **Permitir desta fonte**.
@@ -43,9 +45,12 @@ O Android já abre a tela certa. Se não abrir, veja o
 
 ### 4. Instale e abra
 
-Toque em **Instalar** e, depois, em **Abrir**. Na primeira abertura, leia os
-termos. O Android pode perguntar sobre notificações (opcional, do 13 em diante) ou
-armazenamento (só no 8 e no 9).
+Se o Android voltar à pasta, toque de novo no arquivo. Toque em **Instalar** e,
+quando aparecer **App instalado**, em **Abrir**.
+
+Na primeira abertura, marque a caixa dos termos e toque em **Aceitar e
+continuar**; na apresentação, toque em **Continuar**. O Android pode perguntar
+sobre notificações (opcional, do 13 em diante) ou armazenamento (só no 8 e no 9).
 
 > [!TIP]
 > Depois de instalar, volte à tela do passo 3 e desligue **Permitir desta fonte**.

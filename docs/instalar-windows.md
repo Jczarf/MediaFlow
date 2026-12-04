@@ -30,16 +30,25 @@ Ele está na pasta **Downloads**. Se aparecer **O Windows protegeu o computador*
 > O aviso aparece porque o instalador não tem assinatura digital paga. Continue
 > só se o arquivo veio da página oficial.
 
-### 3. Siga o assistente
+### 3. Instale
 
-Clique em **Avançar** até concluir. A instalação vale só para a sua conta e não
-pede senha de administrador.
+Na janela **Instalação do MediaFlow**, clique em **Instalar**. No fim, deixe
+**Abrir MediaFlow** marcado e clique em **Concluir**. A instalação vale só para a
+sua conta e não pede senha de administrador.
 
 ### 4. Abra o MediaFlow
 
-Procure **MediaFlow** no menu Iniciar. A janela abre no seu navegador, e um ícone
-fica perto do relógio. Para fechar de vez, clique nele com o botão direito e
-escolha **Encerrar MediaFlow**.
+O MediaFlow abre no seu navegador. Nas outras vezes, procure **MediaFlow** no menu
+Iniciar. Se o navegador estiver abrindo pela primeira vez, conclua a configuração
+dele antes.
+
+Na primeira abertura, leia os termos, marque a caixa e clique em **Aceitar e
+continuar**. Em **Sobre o MediaFlow**, clique em **Continuar**.
+
+Um ícone do MediaFlow fica perto do relógio. Se não o vir, clique na seta **^** da
+área de notificação. Com o botão direito, ele oferece **Abrir no navegador** e
+**Encerrar MediaFlow**. Fechar o navegador não encerra o programa: veja
+[o que acontece quando você fecha](segundo-plano.md).
 
 ## Atualizar e desinstalar
 

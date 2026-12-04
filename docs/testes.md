@@ -39,7 +39,7 @@ são do filme livre Big Buck Bunny.
 
 | Fluxo | Linux | Windows | Android |
 | --- | --- | --- | --- |
-| Instalar e abrir | ✅ | ✅ 15 s para instalar | ✅ |
+| Instalar e abrir | ✅ RPM, DEB e AppImage | ✅ 13 a 15 s para instalar | ✅ pelo app Arquivos |
 | Ler os termos e começar | ✅ | ✅ | ✅ |
 | Consultar, baixar MP4 | ✅ | ✅ | ✅ |
 | Converter para MP3 | ✅ | ✅ | ✅ pelas suítes |
@@ -123,7 +123,7 @@ Todas estavam na 0.8.0, que não foi distribuída, ou em versões de teste.
 | **Windows:** depois de o computador dormir, o download caía | O tempo dormindo contava como inatividade | A suspensão zera a contagem |
 | Fechar o programa mostrava "Cancelado" | Estado errado ao encerrar | "Interrompido", com **Tentar novamente** |
 | **Linux:** falha ao abrir pelo menu era invisível | A mensagem só saía no terminal | Abre uma página com a explicação |
-| Não havia como encerrar pela interface | Recurso ausente | **Configurações → Encerrar o MediaFlow** |
+| **Linux:** não havia como encerrar pela interface (o Windows já tinha o ícone perto do relógio) | Recurso ausente | **Configurações → Encerrar o MediaFlow** |
 | Navegador antigo mostrava uma tela quebrada | Recursos ausentes no navegador | Aviso no topo da página |
 | **Android:** o realce do botão de origem vazava dos cantos | Faltava recortar o toque na forma do botão | Recorte aplicado |
 | **Android:** a conversão podia parar com a tela apagada (achada na revisão, não reproduzida) | Faltava manter o processador acordado | `PARTIAL_WAKE_LOCK` durante a fila |

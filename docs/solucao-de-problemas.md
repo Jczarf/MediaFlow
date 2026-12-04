@@ -64,7 +64,7 @@ Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errad
 | "Destino inválido, inacessível ou sem suporte a hard links" | A pasta está num disco exFAT ou FAT32, comum em pendrives. Escolha uma pasta do computador e copie depois. |
 | "ffprobe não pôde ser executado", ou nada abre no Linux | O sistema é mais antigo que o aceito (glibc 2.35), ou usa musl. Veja [onde roda](compatibilidade.md#linux). |
 | Aviso de navegador antigo no topo | Atualize o navegador ou abra em outro. Veja as [versões mínimas](compatibilidade.md#navegador). |
-| Fechei, mas continua rodando | É assim mesmo: use **Configurações → Encerrar o MediaFlow**. Veja [Segundo plano](segundo-plano.md#no-computador). |
+| Fechei, mas continua rodando | É assim mesmo: use **Configurações → Encerrar o MediaFlow** ou, no Windows, o ícone perto do relógio. Veja [Segundo plano](segundo-plano.md#no-computador). |
 | "Sessão não autorizada" no navegador | Abra o MediaFlow pelo atalho ou pelo comando `mediaflow`, que já abre a sessão autorizada. |
 
 ## No Android

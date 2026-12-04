@@ -55,8 +55,8 @@ link do YouTube com vídeo e playlist pergunta qual dos dois você quer.
 ### Na primeira abertura
 
 O MediaFlow mostra os **termos de uso e privacidade** e, depois, o **Sobre**.
-Leia, marque a declaração e escolha **Aceitar e continuar**. Funciona sem internet,
-e o aceite fica só no seu aparelho.
+Leia, marque a declaração e escolha **Aceitar e continuar**; no Sobre, escolha
+**Continuar**. Funciona sem internet, e o aceite fica só no seu aparelho.
 
 <img src="capturas/desktop/termos.webp" width="720" alt="Computador: termos com o documento e a caixa de aceite desmarcada">
 
