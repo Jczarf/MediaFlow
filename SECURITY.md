@@ -13,8 +13,9 @@ plataforma recebe correções.
 ## Dados locais de aceite
 
 O aceite e a preferência do Sobre ficam no perfil local. A API do
-computador aplica as verificações de sessão e CSRF aos endpoints de aceite. No Android, a Biblioteca e o serviço da fila conferem o
-aceite antes de iniciar operações. O registro tem o texto identificado
+computador aplica as verificações de sessão e CSRF aos endpoints de aceite.
+No Android, a Biblioteca e o serviço da fila conferem o aceite antes de iniciar
+operações. O registro tem o texto identificado
 por hash e o horário de aceite, com alcance limitado ao dispositivo.
 
 ## O que o MediaFlow protege
@@ -34,9 +35,9 @@ por hash e o horário de aceite, com alcance limitado ao dispositivo.
   específicos do yt-dlp. O endereço inicial dos fluxos é validado pelas
   regras da origem. No Android, também são aceitos links HTTPS diretos
   de arquivos de mídia em servidores públicos. Durante a consulta e o
-  download, as conexões diretas a loopback,
-  rede privada, link-local, CGNAT, multicast ou IPv6 que embuta esses
-  endereços é recusada no momento da conexão, pelo IP já resolvido, o que
+  download, as conexões diretas a loopback, rede privada, link-local, CGNAT,
+  multicast ou IPv6 que embuta esses endereços são recusadas pelo IP
+  resolvido no momento da conexão, o que
   cobre redirecionamentos e DNS rebinding. No computador isso é um audit
   hook do Python; no Android, o mesmo hook no yt-dlp e um DNS filtrado no
   OkHttp (links diretos, miniaturas e inspeção de codecs). Na inspeção
