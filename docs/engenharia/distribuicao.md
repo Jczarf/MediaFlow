@@ -136,8 +136,8 @@ deve usar chave e `applicationId` próprios.
 ## Atualizações
 
 O aplicativo avisa quando há versão nova, mas não baixa nem instala: o
-download abre no navegador. Ele lê a lista pública de releases uma vez por dia
-e procura a maior tag `computador-vX.Y.Z` ou `android-vX.Y.Z` que não seja
+download abre no navegador. O código em desenvolvimento consulta a lista
+pública de releases com intervalo de 24 h, mesmo após falha, e procura a maior tag `computador-vX.Y.Z` ou `android-vX.Y.Z` que não seja
 rascunho nem pré-lançamento. Para o aviso funcionar:
 
 - use exatamente esse formato de tag e os nomes de arquivo gerados;

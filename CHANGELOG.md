@@ -12,6 +12,8 @@ Cada plataforma tem sua própria versão; veja
 - Testes de navegador na CI e consolidação das verificações de integração.
 - Análise estática com Ruff e ESLint na CI, sem novas dependências de produção.
 - Revisão da documentação e dos comentários do código.
+- Verificação automática de atualizações limitada a um intervalo de 24 horas,
+  inclusive após falhas; sem registro local do prazo, a consulta automática não começa.
 
 Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.
 

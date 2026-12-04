@@ -387,8 +387,9 @@ navegador não manter o ícone de uma versão anterior.
 O aviso de versão nova usa `GET /api/atualizacao` (o que já se sabe, sem
 rede), `POST /api/atualizacao/verificar` (só com os termos aceitos) e
 `POST /api/atualizacao` (adiar, ignorar, baixar, ativar ou desativar). A
-consulta automática ocorre a cada 24 h, ou 6 h depois de uma falha, e nunca
-mostra erro; a pedida responde 503 com o motivo. O adiamento vale 7 dias, e
+consulta automática respeita 24 h mesmo após falha e só começa quando o
+horário da tentativa foi gravado. A consulta automática não exibe erro;
+a manual responde 503 com o motivo. O adiamento vale 7 dias, e
 quem baixou e continua na versão antiga é lembrado depois de 1 dia. O Android
 segue as mesmas regras em `Atualizacao.kt`.
 
