@@ -248,7 +248,9 @@ mídia do teclado podem ser usadas com o player aberto. Na versão em
 desenvolvimento, o player permanece disponível durante outras consultas.
 **Minimizar** recolhe os controles nativos sem encerrar a mídia; **Expandir**
 os traz de volta. **Encerrar reprodução** libera o arquivo. Uma falha
-oferece **Tentar novamente**. Excluir uma mídia em reprodução nesta aba
+oferece **Tentar novamente**. Em telas estreitas, os comandos usam ícones
+com nomes acessíveis, e o título recolhido ocupa uma única linha. Excluir
+uma mídia em reprodução nesta aba
 pede confirmação e encerra a sessão quando a exclusão for efetivada.
 
 - **Selecionar vários:** o círculo no canto da miniatura, Ctrl+clique

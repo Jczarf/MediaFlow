@@ -197,6 +197,22 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert js("return document.querySelector('#player-midia > *').currentSrc").endswith("/arquivo?reproduzir=true")
             js("window.midiaOriginal = document.querySelector('#player-midia > *'); document.querySelector('#player-minimizar').click()")
             assert js("return document.querySelector('#player').hasAttribute('data-minimizado') && document.querySelector('#player-midia > *') === midiaOriginal")
+            # Título longo e comandos de toque em telas estreitas.
+            js("window.tituloOriginalPlayer = document.querySelector('#titulo-player').textContent; document.querySelector('#titulo-player').textContent = 'Título de mídia ' + 'X'.repeat(480)")
+            for largura, altura in ((390, 844), (320, 700)):
+                cdp("Emulation.setDeviceMetricsOverride", {"width": largura, "height": altura, "deviceScaleFactor": 1, "mobile": False})
+                assert js("return document.querySelector('#player').getBoundingClientRect().height <= 96")
+                assert js("return document.documentElement.scrollWidth <= innerWidth + 1")
+                assert js("""return [...document.querySelectorAll('#player .player-acoes button:not([hidden])')].every(b => {
+                    const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && !!b.getAttribute('aria-label');
+                })""")
+                assert js("return document.querySelector('#player-midia > *') === midiaOriginal")
+                js("document.querySelector('#player-minimizar').click()")
+                assert js("return document.querySelector('#player-minimizar').getAttribute('aria-expanded') === 'true'")
+                assert js("return document.querySelector('#player').getBoundingClientRect().height <= innerHeight * .48 + 1")
+                js("document.querySelector('#player-minimizar').click()")
+            js("document.querySelector('#titulo-player').textContent = tituloOriginalPlayer")
+            cdp("Emulation.setDeviceMetricsOverride", {"width": 1536, "height": 1024, "deviceScaleFactor": 1, "mobile": False})
             js("document.querySelector('#url-media').focus()")
             assert js("return document.activeElement.id") == "url-media"
             js("document.querySelector('#player-minimizar').click()")
@@ -206,6 +222,14 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert js("return midiaOriginal.paused && !midiaOriginal.hasAttribute('src')")
             js("document.querySelector('#player-midia > *').dispatchEvent(new Event('error'))")
             assert js("return !document.querySelector('#player-repetir').hidden && document.querySelector('#player-estado').textContent.includes('Não foi possível reproduzir')")
+            cdp("Emulation.setDeviceMetricsOverride", {"width": 320, "height": 700, "deviceScaleFactor": 1, "mobile": False})
+            assert js("return document.querySelector('#player-midia').hidden && !document.querySelector('#player-erro').hidden")
+            assert js("return document.querySelector('#player').getBoundingClientRect().height <= 175")
+            js("document.querySelector('#player-minimizar').click()")
+            assert js("return document.querySelector('#player').getBoundingClientRect().height <= 96")
+            assert js("return document.querySelector('#player-repetir').getBoundingClientRect().width >= 44")
+            js("document.querySelector('#player-minimizar').click()")
+            cdp("Emulation.setDeviceMetricsOverride", {"width": 1536, "height": 1024, "deviceScaleFactor": 1, "mobile": False})
             js("window.midiaFalha = document.querySelector('#player-midia > *'); document.querySelector('#player-repetir').click()")
             esperar(lambda: js("const m = document.querySelector('#player-midia > *'); return m !== midiaFalha && m.readyState >= 1"))
             assert js("return !midiaFalha.hasAttribute('src')")
