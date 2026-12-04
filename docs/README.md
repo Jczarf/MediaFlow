@@ -1,21 +1,17 @@
-<div align="center">
-
-<img src="assets/marca/logo.svg" width="80" alt="Logo do MediaFlow">
-
 # Documentação
 
-Guias de instalação e uso, referência de engenharia e políticas do projeto.
+Documentação do MediaFlow, organizada por finalidade.
 
-[MediaFlow](../README.md) · [Baixar](../README.md#baixar) · [Relatar problema](https://github.com/Jczarf/MediaFlow/issues/new/choose)
-
-</div>
+[MediaFlow](../README.md) · [Baixar](../README.md#baixar)
 
 ## Usuários
 
 | Guia | Conteúdo |
 | --- | --- |
-| [Instalação](usuario/instalacao.md) | Escolha do pacote, instalação e avisos do sistema |
-| [Windows](usuario/instalar-windows.md) · [Linux](usuario/instalar-linux.md) · [Android](usuario/instalar-android.md) | Passos específicos de cada sistema |
+| [Instalação](usuario/instalacao.md) | Escolha do pacote e verificação de integridade |
+| [Windows](usuario/instalar-windows.md) | Instalador, avisos e desinstalação |
+| [Linux](usuario/instalar-linux.md) | RPM, DEB e AppImage |
+| [Android](usuario/instalar-android.md) | APK e permissões de instalação |
 | [Compatibilidade](usuario/compatibilidade.md) | Requisitos, plataformas e limitações |
 | [Guia de uso](usuario/uso.md) | Downloads, trechos, playlists, biblioteca e configurações |
 | [Execução em segundo plano](usuario/segundo-plano.md) | O que acontece ao fechar, suspender ou desligar |
@@ -40,3 +36,4 @@ Guias de instalação e uso, referência de engenharia e políticas do projeto.
 | [Segurança](../SECURITY.md) | Modelo de proteção e relato privado de vulnerabilidades |
 | [Histórico de mudanças](../CHANGELOG.md) | Alterações por versão |
 | [Contribuição](../CONTRIBUTING.md) | Relatos, sugestões e envio de código |
+| [Código de conduta](../CODE_OF_CONDUCT.md) | Regras de participação |
