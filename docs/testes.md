@@ -39,7 +39,7 @@ são do filme livre Big Buck Bunny.
 
 | Fluxo | Linux | Windows | Android |
 | --- | --- | --- | --- |
-| Instalar e abrir | ✅ RPM, DEB e AppImage | ✅ pelo assistente, numa conta sem administrador; 13 a 15 s | ✅ pelo app Arquivos |
+| Instalar e abrir | ✅ RPM, DEB e AppImage; RPM pela loja do Fedora 45 | ✅ pelo assistente, numa conta sem administrador; 13 a 15 s | ✅ pelo app Arquivos, no Android 15 em português |
 | Ler os termos e começar | ✅ | ✅ | ✅ |
 | Consultar, baixar MP4 | ✅ | ✅ | ✅ |
 | Converter para MP3 | ✅ | ✅ | ✅ pelas suítes |

@@ -6,7 +6,8 @@ Celulares e tablets com Android 8 ou mais recente
 
 <img src="ilustracoes/android-passos.svg" width="860" alt="Quatro passos: baixar, permitir a fonte, instalar e abrir">
 
-<sub>Ilustração: os nomes mudam um pouco em cada marca e versão.</sub>
+<sub>Ilustração: os nomes mudam um pouco em cada marca e versão. As capturas abaixo
+são do Android 15.</sub>
 
 [Passo a passo](#passo-a-passo) ·
 [Guia por marca](#guia-por-marca) ·
@@ -34,6 +35,10 @@ nome (`MediaFlow-0.8.1-android.apk`) e toque em **Baixar mesmo assim** ou **OK**
 Toque na notificação do download. Se ela sumiu, abra o app **Arquivos** (ou **Meus
 Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 
+<p align="center">
+<img src="capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o arquivo MediaFlow-0.8.1-android.apk">
+</p>
+
 ### 3. Permita a instalação
 
 Na primeira vez, o Android diz que o app que abriu o arquivo não pode instalar
@@ -47,10 +52,20 @@ apps. O nome muda conforme o caminho: o navegador, **Arquivos** ou
 O Android já abre a tela certa. Se não abrir, veja o
 [guia por marca](#guia-por-marca).
 
+<p align="center">
+<img src="capturas/android/instalar/02-bloqueio.webp" width="260" alt="Aviso: o Gerenciador de downloads não tem permissão para instalar apps desconhecidos, com o botão Configurações">
+<img src="capturas/android/instalar/03-fonte.webp" width="260" alt="Tela Instalar apps desconhecidos com Permitir desta fonte ligado">
+</p>
+
 ### 4. Instale e abra
 
 Se o Android voltar à pasta, toque de novo no arquivo. Toque em **Instalar** e,
 quando aparecer **App instalado**, em **Abrir**.
+
+<p align="center">
+<img src="capturas/android/instalar/04-instalar.webp" width="260" alt="Pergunta Quer instalar esse app?, com o botão Instalar">
+<img src="capturas/android/instalar/05-instalado.webp" width="260" alt="Mensagem App instalado, com o botão Abrir">
+</p>
 
 Na primeira abertura, marque a caixa dos termos e toque em **Aceitar e
 continuar**; na apresentação, toque em **Continuar**. O Android pode perguntar
