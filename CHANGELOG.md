@@ -33,6 +33,9 @@ Cada plataforma tem sua própria versão; veja
 
 - Player desktop não modal, com minimização, encerramento explícito,
   troca de mídia e nova tentativa após erro de reprodução.
+- Aviso automático de versão não bloqueante, verificação manual disponível
+  mesmo com uma versão conhecida e indicação de instalação não confirmada
+  após abrir o link do pacote.
 
 Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.
 

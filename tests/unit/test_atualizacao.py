@@ -249,3 +249,12 @@ def test_pacote_nativo_pela_familia_do_sistema(monkeypatch, sistema, esperado):
 def test_frase_que_leva_a_sugerir_a_atualizacao_e_a_mesma_na_interface():
     js = (Path(__file__).resolve().parents[2] / "mediaflow/static/js/atualizacao.js").read_text(encoding="utf-8")
     assert "versão mais nova do MediaFlow" in MENSAGENS[CodigoFalha.EXTRATOR] and "versão mais nova do MediaFlow" in js
+
+
+def test_pagina_sem_pacote_nao_registra_tentativa_de_download(tmp_path):
+    cenario = Cenario(tmp_path, formato="fonte")
+    assert cenario.a.verificar()["novidade"]["arquivo"] is None
+    estado = cenario.a.decidir("baixar", "0.9.0")
+    assert not estado["novidade"]["baixada"]
+    assert not estado["mostrar"]
+    assert not cenario.reabrir().estado()["novidade"]["baixada"]

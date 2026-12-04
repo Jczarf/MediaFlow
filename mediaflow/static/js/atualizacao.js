@@ -8,7 +8,7 @@ const CHAVE = "atualizacao";
 const ESPERA_ABERTURA_MS = 1_200;
 const REVER_MS = 6 * 3_600_000;
 
-const ESPERE = "Se houver um download em andamento, espere terminar.";
+const ESPERE = "Conclua as tarefas ativas e encerre o MediaFlow antes de instalar.";
 const PASSOS = {
     windows: [`${ESPERE} Feche o MediaFlow pelo ícone da bandeja.`, "Abra o arquivo Setup.exe baixado. O Windows pode avisar que não conhece o editor.", "Siga o instalador e abra o MediaFlow de novo."],
     rpm: [ESPERE, "Abra o arquivo .rpm baixado com a loja de aplicativos, ou use “sudo dnf install” com o caminho dele.", "Abra o MediaFlow de novo."],
@@ -42,19 +42,21 @@ export function descrever(estado, situacao, motivo = "") {
         return {selo: "Atualizações", titulo: "Você está em dia", concluir: true, rotuloConcluir: "Continuar",
                 pilulas: [`Versão ${estado.atual}`], texto: "Esta é a versão mais recente do MediaFlow."};
     }
-    const baixada = situacao === "baixada" || (situacao === "nova" && n.baixada);
+    // Campo legado: registra a tentativa de abrir o pacote, não o download concluído.
+    const baixada = situacao === "baixada" || (situacao === "nova" && n.baixada && !!n.arquivo);
     return {
-        selo: situacao === "baixada" ? "Download iniciado" : baixada ? "Falta instalar" : "Versão nova disponível",
+        selo: baixada ? "Instalação não confirmada" : "Versão nova disponível",
         titulo: `MediaFlow ${n.versao}`,
         pilulas: [`Você usa a ${estado.atual}`, n.bytes ? formatarBytes(n.bytes) : "", formatarData(n.publicada)].filter(Boolean),
-        texto: situacao === "baixada" ? "O download abriu no navegador. Quando terminar, siga os passos abaixo."
-            : baixada ? `Você já baixou esta versão, mas ainda está usando a ${estado.atual}. Se o arquivo se perdeu, baixe de novo.`
+        texto: situacao === "baixada" ? "O link do pacote foi acionado. Confirme no navegador se o arquivo foi baixado antes de instalar."
+            : baixada ? `O link do pacote foi acionado anteriormente. Você ainda está usando a ${estado.atual}. Confira o download ou abra o link novamente.`
             : "Baixe e instale quando quiser. Até lá, o MediaFlow continua funcionando.",
-        novidades: baixada ? [] : n.destaques,
-        passos: baixada ? PASSOS[estado.formato] ?? PASSOS.fonte : [],
+        novidades: n.destaques,
+        passos: PASSOS[estado.formato] ?? PASSOS.fonte,
+        tentar: true,
         garantia: true,
         baixar: enderecoOficial(n.arquivo) ?? enderecoOficial(n.pagina),
-        rotuloBaixar: !n.arquivo ? "Abrir a página da versão" : baixada ? "Baixar de novo" : "Baixar atualização",
+        rotuloBaixar: !n.arquivo ? "Abrir a página da versão" : baixada ? "Abrir link novamente" : "Baixar atualização",
         pagina: enderecoOficial(n.arquivo) ? enderecoOficial(n.pagina) : null,
         adiar: true, rotuloAdiar: baixada ? "Fechar" : "Agora não", ignorar: !baixada && !n.ignorada,
     };
@@ -112,6 +114,8 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
         }
         $("baixar-atualizacao").textContent = d.rotuloBaixar ?? "";
         $("tentar-atualizacao").hidden = !d.tentar;
+        $("tentar-atualizacao").textContent = situacao === "erro" ? "Tentar novamente" : "Verificar agora";
+        $("tentar-atualizacao").className = situacao === "erro" ? "botao botao-primario" : "botao-secundario";
         $("concluir-atualizacao").hidden = !d.concluir;
         $("concluir-atualizacao").textContent = d.rotuloConcluir ?? "";
         $("concluir-atualizacao").className = d.tentar ? "botao-secundario" : "botao botao-primario";
@@ -127,7 +131,8 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
         const quando = estado.verificado_em ? `Última consulta: ${formatarData(estado.verificado_em)}.` : "";
         $("estado-atualizacao").textContent = [n ? `MediaFlow ${n.versao} disponível. Você usa a ${estado.atual}.`
             : estado.verificado_em ? `A ${estado.atual} é a versão mais recente conhecida.` : `Você usa a ${estado.atual}.`, quando].filter(Boolean).join(" ");
-        $("verificar-atualizacao").textContent = n ? "Ver novidades" : "Verificar agora";
+        $("ver-novidades-atualizacao").hidden = !n;
+        $("verificar-atualizacao").disabled = false;
         aoMudar(n ? {versao: n.versao, atual: estado.atual, abrir} : null);
     }
 
@@ -156,7 +161,7 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
     function adiar() {
         const decide = situacao === "nova" && estado?.novidade && !estado.novidade.ignorada;
         fechar();
-        if (decide) decidir(estado.novidade.baixada ? "baixar" : "adiar");
+        if (decide) decidir("adiar");
     }
 
     async function verificarAgora() {
@@ -171,26 +176,22 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
         }
     }
 
-    const ocupado = () => document.hidden || document.querySelector("dialog[open], [popover]:popover-open:not(#mensagens)")
-        || $("url-media").value || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
-
-    /** Abre o diálogo somente com a interface ociosa; caso contrário, exibe um aviso. */
-    function anunciar(podeAbrir) {
+    /** A verificação automática nunca abre um diálogo nem rouba o foco. */
+    function anunciar() {
         const n = estado?.novidade;
         if (!estado?.mostrar || !n || avisada === n.versao) return;
         avisada = n.versao;
-        if (podeAbrir && !ocupado()) { abrir("nova"); return; }
         mostrarMensagem({
             chave: CHAVE, tipo: "aviso", titulo: `MediaFlow ${n.versao} disponível`,
-            texto: n.baixada ? "Você já baixou esta versão; falta instalar." : `Você usa a ${estado.atual}.`,
+            texto: n.baixada && n.arquivo ? "O link foi acionado anteriormente; a instalação ainda não foi confirmada." : `Você usa a ${estado.atual}.`,
             acoes: [{rotulo: "Ver novidades", aoEscolher: () => abrir("nova")}, {rotulo: "Agora não", aoEscolher: () => decidir("adiar")}],
         });
     }
 
-    async function verificarEmSilencio(podeAbrir) {
+    async function verificarEmSilencio() {
         try {
             receber(await enviar("/api/atualizacao/verificar", {}));
-            anunciar(podeAbrir);
+            anunciar();
         } catch { /* sem resposta, segue o que já se sabia */ }
     }
 
@@ -203,15 +204,23 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
     $("concluir-atualizacao").addEventListener("click", fechar);
     $("tentar-atualizacao").addEventListener("click", verificarAgora);
     $("ignorar-atualizacao").addEventListener("click", () => { fechar(); decidir("ignorar"); });
-    // O link abre o download no navegador; a tela passa a explicar a instalação.
+    // Abrir a página de uma release não equivale a acionar um pacote.
     $("baixar-atualizacao").addEventListener("click", () => {
+        if (!estado?.novidade) return;
+        if (!enderecoOficial(estado.novidade.arquivo)) { decidir("adiar"); return; }
+        const versao = estado.novidade.versao;
         decidir("baixar");
-        setTimeout(() => { if (tela.open) abrir("baixada"); }, 0);
+        setTimeout(() => { if (tela.open && estado?.novidade?.versao === versao) abrir("baixada"); }, 0);
     });
     $("verificar-atualizacao").addEventListener("click", () => {
         $("configuracoes").hidePopover?.();
+        if (estado) verificarAgora();
+        else requisitar("/api/atualizacao").then(novo => { receber(novo); return verificarAgora(); })
+            .catch(erro => mostrarErro("Não foi possível consultar atualizações", erro));
+    });
+    $("ver-novidades-atualizacao").addEventListener("click", () => {
+        $("configuracoes").hidePopover?.();
         if (estado?.novidade) abrir("nova");
-        else if (estado) verificarAgora();
     });
     $("avisar-atualizacao").addEventListener("change", async () => {
         const caixa = $("avisar-atualizacao");
@@ -224,12 +233,13 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
     });
 
     async function iniciar() {
-        try { receber(await requisitar("/api/atualizacao")); } catch { return; }
+        try { receber(await requisitar("/api/atualizacao")); }
+        catch { $("verificar-atualizacao").disabled = false; return; }
         await new Promise(pronto => setTimeout(pronto, ESPERA_ABERTURA_MS));
-        anunciar(true);
-        await verificarEmSilencio(true);
+        anunciar();
+        await verificarEmSilencio();
         // A aba pode ficar aberta por dias; o servidor limita a uma consulta por dia.
-        setInterval(() => verificarEmSilencio(false), REVER_MS);
+        setInterval(verificarEmSilencio, REVER_MS);
     }
     return iniciar();
 }

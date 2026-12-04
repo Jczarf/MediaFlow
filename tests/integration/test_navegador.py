@@ -268,14 +268,21 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             # Configurações: painel flutuante; fila ociosa; alteração pelo formulário real.
             novo_destino = tmp_path / "novo-destino"
             novo_destino.mkdir()
-            # Clique real: o botão recebe o foco antes de abrir o painel.
-            js("document.querySelector('#abrir-configuracoes').focus(); document.querySelector('#abrir-configuracoes').click()")
+            # Retém a leitura para verificar que uma resposta tardia não rouba o foco.
+            js("""window.fetchConfigOriginal = window.fetch;
+                window.fetch = (url, opcoes) => String(url) === '/api/configuracoes' && (!opcoes?.method || opcoes.method === 'GET')
+                    ? new Promise(resolve => { window.liberarConfig = () => resolve(fetchConfigOriginal(url, opcoes)); })
+                    : fetchConfigOriginal(url, opcoes);
+                document.querySelector('#abrir-configuracoes').focus();
+                document.querySelector('#abrir-configuracoes').click();""")
+            esperar(lambda: js("return typeof window.liberarConfig === 'function'"))
+            js("document.querySelector('#configuracoes .fechar-painel').focus(); window.liberarConfig(); window.fetch = window.fetchConfigOriginal")
             assert "opacity" in js("return getComputedStyle(document.querySelector('#configuracoes')).transitionProperty")
             esperar(lambda: js("const s=getComputedStyle(document.querySelector('#configuracoes')); return s.opacity === '1' && s.transform === 'none'"))
             assert js("return document.querySelector('#abrir-configuracoes').getAttribute('aria-expanded')") == "true"
             esperar(lambda: js("return !document.querySelector('#salvar-configuracoes').disabled"))
-            # Foco dentro do painel: no campo da pasta assim que ele carrega.
-            esperar(lambda: js("return document.activeElement.id === 'destino-downloads'"))
+            # A resposta não desloca o foco que o usuário escolheu.
+            assert js("return document.activeElement === document.querySelector('#configuracoes .fechar-painel')")
             assert js("return document.querySelector('#versoes-motor').textContent").startswith("MediaFlow ")
             assert js("return document.querySelector('#registro-motor').textContent").endswith("logs/mediaflow.log")
             assert js("return document.querySelector('#avisos-motor').hidden") is True

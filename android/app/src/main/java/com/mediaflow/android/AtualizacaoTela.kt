@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 /** O que a tela de atualização mostra agora. */
 internal sealed interface SituacaoAtualizacao {
     data object Nova : SituacaoAtualizacao
-    /** O download acabou de abrir no navegador. */
+    /** O link do pacote foi entregue ao navegador. */
     data object Baixando : SituacaoAtualizacao
     data object Verificando : SituacaoAtualizacao
     data class Erro(val motivo: String) : SituacaoAtualizacao
@@ -30,7 +30,7 @@ private val Passos = listOf(
     "Se houver um download em andamento no MediaFlow, espere terminar.",
     "Abra o APK pela notificação do navegador ou pela pasta Download.",
     "Se o Android pedir, permita que o navegador instale apps e confirme a atualização.",
-    "Não instalou? Na Samsung, desligue o bloqueador automático e ligue de novo depois. Em outras marcas, procure \"instalar apps desconhecidos\" nas configurações.",
+    "Confira a assinatura e a compatibilidade do APK. Se a instalação for bloqueada, consulte o guia do Android no repositório oficial.",
 )
 
 @Composable
@@ -67,7 +67,7 @@ internal fun TelaAtualizacao(
     val cores = MaterialTheme.colorScheme
     val novidade = estado.novidade
     val oferecendo = novidade != null && (situacao == SituacaoAtualizacao.Nova || situacao == SituacaoAtualizacao.Baixando)
-    val baixada = situacao == SituacaoAtualizacao.Baixando || estado.baixada
+    val baixada = novidade?.apk != null && (situacao == SituacaoAtualizacao.Baixando || estado.baixada)
     val versao = BuildConfig.VERSION_NAME
     TelaApresentacao(
         voltar = adiar, titulo = "Atualização", iconeVoltar = Icons.Outlined.Close,
@@ -76,13 +76,14 @@ internal fun TelaAtualizacao(
             when {
                 oferecendo -> {
                     BotaoPrincipal(
-                        when { novidade?.apk == null -> "Abrir a página da versão"; baixada -> "Baixar de novo"; else -> "Baixar atualização" },
+                        when { novidade?.apk == null -> "Abrir a página da versão"; baixada -> "Abrir link novamente"; else -> "Baixar atualização" },
                         Simbolo.Baixar, baixar,
                     )
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = adiar) { Text(if (baixada) "Fechar" else "Agora não", color = cores.onSurfaceVariant) }
                         if (!baixada && !estado.ignorada) TextButton(onClick = ignorar) { Text("Ignorar esta versão", color = cores.onSurfaceVariant) }
-                        else if (novidade?.apk != null) TextButton(onClick = abrirPagina) { Text("Ver no GitHub") }
+                        if (novidade?.apk != null) TextButton(onClick = abrirPagina) { Text("Ver no GitHub") }
+                        TextButton(onClick = tentar) { Text("Verificar agora") }
                     }
                 }
                 situacao is SituacaoAtualizacao.Erro -> {
@@ -101,8 +102,7 @@ internal fun TelaAtualizacao(
             Text(
                 when {
                     !oferecendo -> "Atualizações"
-                    situacao == SituacaoAtualizacao.Baixando -> "Download iniciado"
-                    baixada -> "Falta instalar"
+                    baixada -> "Instalação não confirmada"
                     else -> "Versão nova disponível"
                 },
                 style = MaterialTheme.typography.labelLarge, color = cores.primary,
@@ -133,8 +133,8 @@ internal fun TelaAtualizacao(
                     situacao == SituacaoAtualizacao.Verificando -> "Consultando a versão mais recente no GitHub."
                     situacao is SituacaoAtualizacao.Erro -> "${situacao.motivo} Você pode continuar usando a versão $versao."
                     !oferecendo -> "Esta é a versão mais recente do MediaFlow."
-                    situacao == SituacaoAtualizacao.Baixando -> "O download abriu no navegador. Quando terminar, siga os passos abaixo."
-                    baixada -> "Você já baixou esta versão, mas ainda está usando a $versao. Se o arquivo se perdeu, baixe de novo."
+                    situacao == SituacaoAtualizacao.Baixando && baixada -> "O link do APK foi acionado. Confirme no navegador se o arquivo foi baixado antes de instalar."
+                    baixada -> "O link do APK foi acionado anteriormente. Você ainda está usando a $versao. Confira o download ou abra o link novamente."
                     else -> "Baixe e instale quando quiser. Até lá, o MediaFlow continua funcionando."
                 },
                 style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant, textAlign = TextAlign.Center,
@@ -142,13 +142,13 @@ internal fun TelaAtualizacao(
             )
         }
         if (oferecendo && novidade != null) {
-            if (baixada) CartaoLista("Como instalar", Passos, null)
-            else if (novidade.destaques.isNotEmpty()) CartaoLista("O que há de novo", novidade.destaques, Simbolo.Confirmado)
+            if (novidade.destaques.isNotEmpty()) CartaoLista("O que há de novo", novidade.destaques, Simbolo.Confirmado)
+            if (novidade.apk != null) CartaoLista("Como instalar", Passos, null)
             Surface(color = cores.primaryContainer, shape = FormaCartao, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Simbolo.Escudo, null, Modifier.size(22.dp), tint = cores.onPrimaryContainer)
                     Text(
-                        "Seus arquivos, a fila e as preferências continuam no lugar. Instale por cima, sem desinstalar.",
+                        "Instale por cima, sem desinstalar, com um APK de assinatura compatível. Preserve seus dados e consulte o guia antes de atualizar.",
                         style = MaterialTheme.typography.bodyMedium, color = cores.onPrimaryContainer,
                     )
                 }

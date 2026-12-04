@@ -30,6 +30,7 @@ export function inicializarConfiguracoes() {
     const status = $("configuracoes-status");
     const dependencias = $("dependencias-motor");
     let salvando = false;
+    let consulta = 0;
 
     function diagnostico(problemas, avisos = []) {
         const itens = problemas.length ? problemas : ["FFmpeg, FFprobe e Node.js disponíveis; encoder MP3 verificado."];
@@ -59,17 +60,18 @@ export function inicializarConfiguracoes() {
     }
 
     async function carregar() {
+        if (salvando) return;
+        const atual = ++consulta;
         salvar.disabled = true; campo.disabled = true; status.textContent = "Consultando…";
         try {
             const dados = await obterConfiguracoes();
+            if (atual !== consulta) return;
             campo.value = dados.destino;
             diagnostico(dados.problemas, dados.avisos);
             detalhes(dados);
             status.textContent = "";
             salvar.disabled = false; campo.disabled = false;
-            // Campo pronto: o foco vai para ele, se o usuário ainda estiver no painel.
-            if ($("configuracoes").contains(document.activeElement)) campo.focus();
-        } catch (erro) { status.textContent = erro.message; }
+        } catch (erro) { if (atual === consulta) status.textContent = erro.message; }
     }
 
     // Encerrar: um clique; com download em andamento, o segundo clique confirma.
@@ -118,7 +120,7 @@ export function inicializarConfiguracoes() {
     $("form-configuracoes").addEventListener("submit", async evento => {
         evento.preventDefault();
         if (salvando || salvar.disabled) return;
-        salvando = true; salvar.disabled = true; salvar.ariaBusy = "true"; status.textContent = "Salvando…";
+        salvando = true; ++consulta; salvar.disabled = true; campo.disabled = true; salvar.ariaBusy = "true"; status.textContent = "Salvando…";
         try {
             const dados = await salvarConfiguracoes(campo.value);
             campo.value = dados.destino;
@@ -126,7 +128,7 @@ export function inicializarConfiguracoes() {
             detalhes(dados);
             status.textContent = "Pasta salva.";
         } catch (erro) { status.textContent = erro.message; }
-        finally { salvando = false; salvar.disabled = false; salvar.ariaBusy = "false"; }
+        finally { salvando = false; salvar.disabled = false; campo.disabled = false; salvar.ariaBusy = "false"; }
     });
     $("configuracoes-abrir-pasta").addEventListener("click", async () => {
         try { await abrirDestino(); } catch (erro) { mostrarErro("Não foi possível abrir a pasta", erro); }
