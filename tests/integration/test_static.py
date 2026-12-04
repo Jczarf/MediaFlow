@@ -110,7 +110,6 @@ def test_arquivos_obsoletos(client, caminho):
     assert resposta.status_code == 404
 
 
-
 def test_favicons_declarados_e_servidos(client):
     recursos = RecursosHTML()
     recursos.feed(client.get("/").text)
@@ -139,7 +138,6 @@ def test_favicons_declarados_e_servidos(client):
         assert tamanho > 0
         assert offset + tamanho <= len(ico.content)
     assert tamanhos == {(16, 16), (32, 32), (48, 48)}
-
 
 
 def test_modulos_importados_existem(client):

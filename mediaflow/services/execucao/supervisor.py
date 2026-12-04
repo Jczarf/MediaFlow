@@ -71,7 +71,7 @@ def _assinatura(pasta: Path):
     return sorted(itens)
 
 
-def _boot():
+def _id_inicializacao():
     return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
 
 
@@ -146,7 +146,7 @@ class SupervisorDownloads:
         self._fechado = False
         self._ultimo_ciclo = None
         self._windows = sys.platform == "win32"
-        self._boot = None if self._windows else _boot()
+        self._id_inicializacao = None if self._windows else _id_inicializacao()
         lock = Path(str(repositorio.caminho) + ".lock")
         self._lock = self._bloquear(lock)
         try:
@@ -210,7 +210,7 @@ class SupervisorDownloads:
     def _marcar(self, pasta, pgid, job=None):
         dados = {"banco": str(self.repositorio.caminho)}
         if job is None:
-            dados.update(boot=self._boot, pgid=pgid)
+            dados.update(boot=self._id_inicializacao, pgid=pgid)
         else:
             dados["job"] = job.id.hex
         temporario = pasta / "execucao.tmp"
@@ -309,7 +309,7 @@ class SupervisorDownloads:
                 elif (pgid := dados.get("pgid")) is not None:
                     if type(pgid) is not int or pgid <= 1:
                         raise ErroSupervisor("Grupo de processo inválido.")
-                    if dados.get("boot") == self._boot and _grupo_vivo(pgid):
+                    if dados.get("boot") == self._id_inicializacao and _grupo_vivo(pgid):
                         raise ErroSupervisor("Execução anterior ainda possui processos vivos.")
             pendentes.append((registro and registro.tarefa.id, pasta))
         recuperadas = self.repositorio.recuperar_interrompidas()

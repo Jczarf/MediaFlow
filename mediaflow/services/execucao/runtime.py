@@ -28,14 +28,14 @@ class RuntimeDownloads:
         self._destino_padrao = dados / "downloads"
         # Falha na inicialização é imediata e visível: o servidor não sobe.
         self.supervisor = fabrica(self.repositorio, self._destino_padrao)
-        self._diagnostico_lock = Lock()
+        self._trava_diagnostico = Lock()
         self._problemas = []
-        self._validade = 0.0
+        self._validade_diagnostico = 0.0
         self._parar = Event()
         self._reiniciando = Event()
         self.reinicios = 0
-        self._thread = Thread(target=self._executar, name="mediaflow-supervisor")
-        self._thread.start()
+        self._thread_supervisor = Thread(target=self._executar, name="mediaflow-supervisor")
+        self._thread_supervisor.start()
 
     def _ciclos(self):
         while not self._parar.is_set():
@@ -64,8 +64,8 @@ class RuntimeDownloads:
                 logger.warning("Supervisor reiniciado (reinício %d).", self.reinicios)
                 return espera
             except Exception:
-                logger.exception("Falha ao reiniciar o supervisor; nova tentativa em %.0f s.", espera)
                 espera = min(espera * 2, REINICIO_MAXIMO_S)
+                logger.exception("Falha ao reiniciar o supervisor; nova tentativa em %g s.", espera)
         return espera
 
     def _executar(self):
@@ -96,16 +96,16 @@ class RuntimeDownloads:
                 self._descartar()
 
     def ativo(self):
-        return self._thread.is_alive() and not self._parar.is_set() and not self._reiniciando.is_set()
+        return self._thread_supervisor.is_alive() and not self._parar.is_set() and not self._reiniciando.is_set()
 
     def reiniciando(self):
         return self._reiniciando.is_set() and not self._parar.is_set()
 
     def problemas(self):
-        with self._diagnostico_lock:
-            if time.monotonic() >= self._validade:
+        with self._trava_diagnostico:
+            if time.monotonic() >= self._validade_diagnostico:
                 self._problemas = diagnosticar()
-                self._validade = time.monotonic() + 30
+                self._validade_diagnostico = time.monotonic() + 30
             problemas = list(self._problemas)
         salvo = self.supervisor.destino_indisponivel
         if salvo is not None:
@@ -128,6 +128,6 @@ class RuntimeDownloads:
 
     def encerrar(self):
         self._parar.set()
-        self._thread.join(timeout=20)
-        if self._thread.is_alive():
+        self._thread_supervisor.join(timeout=20)
+        if self._thread_supervisor.is_alive():
             raise RuntimeError("Supervisor não encerrou.")

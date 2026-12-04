@@ -9,6 +9,7 @@ class MediaFlowError(Exception):
 class URLInvalidaError(MediaFlowError):
     pass
 
+
 class ErroExtracao(MediaFlowError):
     pass
 
