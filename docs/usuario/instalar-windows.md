@@ -38,12 +38,10 @@ Na janela **Instalação do MediaFlow**, clique em **Instalar**. No fim, deixe
 **Abrir o MediaFlow** marcado e clique em **Concluir**. A instalação vale só para a
 sua conta e não pede senha de administrador.
 
-<table>
-<tr>
-<td width="50%"><img src="../assets/capturas/windows/instalador-inicio.webp" alt="Primeira tela do instalador, com o botão Instalar"></td>
-<td width="50%"><img src="../assets/capturas/windows/instalador-fim.webp" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir"></td>
-</tr>
-</table>
+<p align="center">
+<img src="../assets/capturas/windows/instalador-inicio.webp" width="350" alt="Primeira tela do instalador, com o botão Instalar">
+<img src="../assets/capturas/windows/instalador-fim.webp" width="350" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir">
+</p>
 
 <sub>Capturas da versão anterior. No instalador atual, só muda o número da versão.</sub>
 

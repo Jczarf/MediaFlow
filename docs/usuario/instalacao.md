@@ -6,7 +6,6 @@
 
 Escolha o seu aparelho. O guia mostra cada tela e o que fazer se aparecer um aviso.
 
-
 </div>
 
 ## Qual arquivo baixar?

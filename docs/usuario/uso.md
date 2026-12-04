@@ -4,7 +4,6 @@
 
 Do primeiro link à sua biblioteca.
 
-
 </div>
 
 > **Essencial:** escolha a origem, cole o link e clique em **Consultar**.
@@ -52,7 +51,7 @@ MediaFlow** no Android.
 <details>
 <summary><strong>As permissões que o Android pergunta</strong></summary>
 
-<img src="../assets/capturas/android/permissao-notificacoes.png" width="200" align="right" alt="Android: janela do sistema perguntando se o MediaFlow pode enviar notificações">
+<img src="../assets/capturas/android/permissao-notificacoes.png" width="200" alt="Android: janela do sistema perguntando se o MediaFlow pode enviar notificações">
 
 Depois dos termos e do Sobre, a versão do Android determina se o sistema mostra uma permissão:
 
@@ -90,6 +89,10 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 </details>
 
 ## Primeiro download
+
+<p align="center">
+<img src="../assets/ilustracoes/como-usar.svg" width="860" alt="Cole o link, escolha o formato, adicione à fila e encontre o arquivo na biblioteca">
+</p>
 
 <img src="../assets/capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco origens e os três passos">
 
@@ -299,7 +302,7 @@ Os dois têm o botão de reproduzir, e tocar na linha faz o mesmo.
 
 <br clear="right">
 
-<img src="../assets/capturas/android/player.png" width="260" align="right" alt="Android: player expandido com a faixa atual, posição, anterior, pausar, próxima, aleatório e repetição">
+<img src="../assets/capturas/android/player.png" width="260" alt="Android: player expandido com a faixa atual, posição, anterior, pausar, próxima, aleatório e repetição">
 
 A música em reprodução aparece num miniplayer acima da navegação; tocar
 nele abre o player, com posição, anterior e próxima, aleatório e
@@ -371,7 +374,7 @@ de downloads, e a remoção do programa não apaga nada disso.
 <details>
 <summary><strong>Escolher, trocar e recuperar a pasta</strong></summary>
 
-<img src="../assets/capturas/android/armazenamento.png" width="260" align="right" alt="Android: Configurações com a pasta de downloads, o espaço disponível e a seção Permissões e acessos">
+<img src="../assets/capturas/android/armazenamento.png" width="260" alt="Android: Configurações com a pasta de downloads, o espaço disponível e a seção Permissões e acessos">
 
 Em **Configurações → Armazenamento** aparecem a pasta de downloads (de
 início, **Pasta do MediaFlow**, em Download › MediaFlow), a localização
@@ -399,7 +402,7 @@ guarda só temporários e registros; ela nunca recebe downloads.
 
 <br clear="right">
 
-<img src="../assets/capturas/android/pasta.png" width="260" align="right" alt="Android: confirmação da troca de pasta com a pasta atual, a nova, a quantidade e o tamanho dos arquivos">
+<img src="../assets/capturas/android/pasta.png" width="260" alt="Android: confirmação da troca de pasta com a pasta atual, a nova, a quantidade e o tamanho dos arquivos">
 
 Se já há mídias na biblioteca, a confirmação mostra a pasta atual, a
 nova, quantos arquivos e quanto espaço (ao trazer arquivos para a pasta
@@ -422,7 +425,7 @@ pasta e conferido.
 
 <br clear="right">
 
-<img src="../assets/capturas/android/permissoes.png" width="260" align="right" alt="Android: seção Permissões e acessos com acesso ao armazenamento não necessário, disponibilidade da pasta e notificações autorizadas">
+<img src="../assets/capturas/android/permissoes.png" width="260" alt="Android: seção Permissões e acessos com acesso ao armazenamento não necessário, disponibilidade da pasta e notificações autorizadas">
 
 Em **Configurações → Permissões e acessos**, cada item mostra o estado
 real, lido de novo ao voltar das configurações do Android:
