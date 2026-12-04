@@ -120,7 +120,7 @@ export function obterBiblioteca({busca = "", pagina = 0, limite = 20, origem = "
     if (origem) parametros.set("origem", origem);
     if (tipo) parametros.set("tipo", tipo);
     if (ordem !== "recentes") parametros.set("ordem", ordem);
-    return requisitar(`/api/biblioteca?${parametros}`);
+    return requisitar(`/api/biblioteca?${parametros}`, {signal: AbortSignal.timeout(15_000)});
 }
 
 /** Relatório de problema (texto), sem dados pessoais. */

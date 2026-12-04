@@ -111,7 +111,7 @@
 .item-marcar[aria-checked="true"] .icone { opacity: 1; }
 
 /* Grade: cartões verticais com a miniatura em destaque. */
-.biblioteca-lista[data-modo="grade"] { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--espacamento-sm); }
+.biblioteca-lista[data-modo="grade"] { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--espacamento-sm); }
 .biblioteca-lista[data-modo="grade"] .item {
     grid-template-columns: minmax(0, 1fr); align-items: start;
     align-content: start; gap: var(--espacamento-xs); padding: var(--espacamento-xs) var(--espacamento-xs) var(--espacamento-sm);
@@ -203,4 +203,11 @@
     .item-marcar:active { transform: none; }
     .item-marcar { transition-property: opacity, background-color, border-color; }
     .biblioteca-lista .item { transition-property: background-color, box-shadow; }
+}
+
+/* A disponibilidade deve ser legível sem passar o ponteiro sobre o botão. */
+.item-disponibilidade { margin: 0; font-size: var(--fonte-tamanho-sm); color: var(--cor-texto-secundario); overflow-wrap: anywhere; }
+.biblioteca[aria-busy="true"] .biblioteca-lista { pointer-events: none; }
+@media (pointer: coarse) {
+    .biblioteca-lista .item-marcar { opacity: 1; width: 44px; height: 44px; }
 }

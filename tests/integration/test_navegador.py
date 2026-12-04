@@ -395,4 +395,62 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             js("document.documentElement.style.fontSize='200%'")
             assert js("return document.documentElement.scrollWidth <= innerWidth + 1")
             js("document.documentElement.style.fontSize=''")
+
+            # Seleção antiga não pode excluir itens durante a mudança de busca.
+            esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 2 && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'"))
+            js("document.querySelector('.biblioteca-lista .item-marcar').click()")
+            assert js("return document.querySelector('#selecao-contagem').textContent") == "1 selecionado"
+            js("""window.fetchBibliotecaOriginal = window.fetch; window.buscasRetidas = [];
+                window.fetch = (url, opcoes) => String(url).startsWith('/api/biblioteca?') && String(url).includes('busca=mp3')
+                    ? new Promise(resolve => buscasRetidas.push(() => resolve(fetchBibliotecaOriginal(url, opcoes))))
+                    : fetchBibliotecaOriginal(url, opcoes);
+                const campo = document.querySelector('#buscar-biblioteca');
+                campo.value = 'mp3'; campo.dispatchEvent(new Event('input'));""")
+            assert js("return document.querySelector('#barra-selecao').inert && [...document.querySelectorAll('.biblioteca-lista')].every(l => l.inert)")
+            esperar(lambda: js("return buscasRetidas.length === 1"))
+            js("""const campo = document.querySelector('#buscar-biblioteca');
+                campo.value = 'inexistente'; campo.dispatchEvent(new Event('input'));""")
+            esperar(lambda: js("return document.querySelector('#biblioteca-status').textContent === 'Nenhum arquivo corresponde à busca.'"))
+            js("buscasRetidas[0](); window.fetch = window.fetchBibliotecaOriginal")
+            time.sleep(.3)
+            assert js("return document.querySelector('#biblioteca-status').textContent") == "Nenhum arquivo corresponde à busca."
+            js("""const campo = document.querySelector('#buscar-biblioteca');
+                campo.value = ''; campo.dispatchEvent(new Event('input'));""")
+            esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 2 && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'"))
+
+            # Excluir dois arquivos exige confirmação; desfazer mantém os dois no disco.
+            arquivos_biblioteca = [r.tarefa.arquivo for r in repo.listar() if r.tarefa.estado is EstadoTarefa.CONCLUIDO]
+            assert len(arquivos_biblioteca) == 2 and all(p.is_file() for p in arquivos_biblioteca)
+            js("document.querySelector('.biblioteca-lista .item-marcar').click(); document.querySelector('#selecao-todos').click()")
+            assert js("return document.querySelector('#selecao-contagem').textContent") == "2 selecionados"
+            js("document.querySelector('#selecao-excluir').click()")
+            esperar(lambda: js("return document.querySelector('#confirmar-exclusao-titulo')?.textContent === 'Excluir 2 arquivos?'"))
+            js("document.querySelector('#confirmar-exclusao-titulo').closest('dialog').querySelector('.botao-secundario').click()")
+            assert js("return document.querySelectorAll('.biblioteca-lista > li').length") == 2
+            js("document.querySelector('#selecao-excluir').click()")
+            js("document.querySelector('#confirmar-exclusao-titulo').closest('dialog').querySelector('.botao-perigo').click()")
+            esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 0"))
+            assert all(p.is_file() for p in arquivos_biblioteca)
+            js("document.querySelector('#aviso-desfazer-acao').click()")
+            esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 2"))
+            assert all(p.is_file() for p in arquivos_biblioteca)
+
+            # Mudança externa: arquivo indisponível aparece em texto e não pode ser reproduzido.
+            arquivos_biblioteca[0].unlink()
+            # Avança somente o relógio da página: a revalidação periódica deve
+            # detectar a alteração sem editar a busca ou mudar tarefas.
+            js("window.agoraOriginal = Date.now; Date.now = () => agoraOriginal() + 16000")
+            esperar(lambda: js("return [...document.querySelectorAll('.item-disponibilidade:not([hidden])')].some(e => e.textContent.includes('Arquivo indisponível'))"))
+            js("Date.now = window.agoraOriginal")
+            assert js("return document.querySelector('.item-disponibilidade:not([hidden])').closest('li').querySelector('.botao-tocar').disabled")
+            js("document.querySelector('#biblioteca-modo-grade').click()")
+            esperar(lambda: js("return [...document.querySelectorAll('.biblioteca-lista')].every(l => l.dataset.modo === 'grade')"))
+            cdp("Emulation.setDeviceMetricsOverride", {"width":320,"height":700,"deviceScaleFactor":1,"mobile":False})
+            assert js("return document.documentElement.scrollWidth <= innerWidth + 1")
+            # A exclusão efetivada só remove a mídia escolhida, após a janela de recuperação.
+            js("document.querySelector('.biblioteca-lista .botao-tocar:not(:disabled)').closest('li').querySelector('.item-marcar').click(); document.querySelector('#selecao-excluir').click()")
+            esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 1"))
+            assert arquivos_biblioteca[1].is_file()
+            esperar(lambda: not arquivos_biblioteca[1].exists(), timeout=12)
+            assert len([r for r in repo.listar() if r.tarefa.estado is EstadoTarefa.CONCLUIDO]) == 1
             assert js("return window.violacoesCsp") == []

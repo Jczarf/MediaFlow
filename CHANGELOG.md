@@ -11,6 +11,9 @@ Cada plataforma tem sua própria versão; veja
 - Verificação de mídias inteiras já baixadas, sem confundir recortes com
   arquivos completos. Proteção de operações de grupo durante atualização da fila.
 - Indicação de fila desatualizada e bloqueio de alterações até reconectar.
+- Seleção da biblioteca restrita ao contexto exibido; confirmação de
+  exclusões coletivas, proteção durante buscas e indicação de arquivos
+  indisponíveis no computador.
 - Registro do próximo intervalo de reinício do supervisor.
 - Verificação automática de atualizações: intervalo mínimo de 24 horas,
   inclusive após falhas; a consulta automática exige o registro local do horário.

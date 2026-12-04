@@ -146,15 +146,15 @@ internal fun BibliotecaTela(
     val videosVisiveis = visiveis(videos)
     val audiosVisiveis = visiveis(todosAudios)
 
-    // Descarta IDs ausentes e encerra seleções vazias.
-    val ids = remember(salvos) { salvos.mapTo(HashSet()) { it.id } }
+    // A seleção só inclui os itens apresentados pelo filtro e pela prévia.
+    val visiveisAgora = videosVisiveis + audiosVisiveis
+    val ids = remember(visiveisAgora) { visiveisAgora.mapTo(HashSet()) { it.id } }
     val marcados = selecionados.filter { it in ids }
     val selecionando = marcados.isNotEmpty()
-    val marcadasMidias = remember(marcados, encontrados, salvos) {
-        val porId = salvos.associateBy { it.id }
-        // Na ordem da tela; marcados fora do filtro atual vêm depois.
-        (encontrados.filter { it.id in marcados } + marcados.mapNotNull(porId::get)).distinctBy { it.id }
+    val marcadasMidias = remember(marcados, visiveisAgora) {
+        visiveisAgora.filter { it.id in marcados }
     }
+    LaunchedEffect(ids) { selecionados = selecionados.filter { it in ids } }
     BackHandler(enabled = selecionando) { selecionados = emptyList() }
 
     fun alternarSelecao(midia: Midia) {
@@ -163,6 +163,7 @@ internal fun BibliotecaTela(
     }
 
     fun verTodos(novo: Filtro) {
+        selecionados = emptyList()
         filtro = novo
         escopo.launch { lista.animateScrollToItem(0) }
     }
@@ -315,10 +316,10 @@ internal fun BibliotecaTela(
                         }
                     }
                     OutlinedTextField(
-                        value = busca, onValueChange = { busca = it }, modifier = Modifier.fillMaxWidth(),
+                        value = busca, onValueChange = { selecionados = emptyList(); busca = it }, modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Buscar na biblioteca…", style = MaterialTheme.typography.bodyMedium) },
                         leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                        trailingIcon = if (busca.isNotBlank()) ({ AcaoFechar("Limpar busca") { busca = "" } }) else null,
+                        trailingIcon = if (busca.isNotBlank()) ({ AcaoFechar("Limpar busca") { selecionados = emptyList(); busca = "" } }) else null,
                         singleLine = true, shape = FormaCapsula, colors = coresDoCampo(), textStyle = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -334,8 +335,8 @@ internal fun BibliotecaTela(
                     else -> null
                 }
                 BarraFiltros(
-                    filtro, { filtro = it }, Origem.porId(origemFiltro), { origemFiltro = it?.id.orEmpty() },
-                    ordem, { ordem = it }, elevada = solto,
+                    filtro, { selecionados = emptyList(); filtro = it }, Origem.porId(origemFiltro), { selecionados = emptyList(); origemFiltro = it?.id.orEmpty() },
+                    ordem, { selecionados = emptyList(); ordem = it }, elevada = solto,
                     secao = secao, contagem = if (secao == Filtro.Audios) todosAudios.size else videos.size,
                     aoReproduzirTudo = if (secao == Filtro.Audios && audios.isNotEmpty() && !selecionando) ({ aoTocarAudios(audios, 0, acompanhar) }) else null,
                 )
@@ -439,23 +440,23 @@ internal fun BibliotecaTela(
             enter = slideInVertically(tween(Movimento.Media, easing = Movimento.Entrada)) { it } + fadeIn(tween(Movimento.Media)),
             exit = slideOutVertically(tween(Movimento.Curta, easing = Movimento.Saida)) { it } + fadeOut(tween(Movimento.Curta)),
         ) {
-            val audiosMarcados = ultimas.filter { it.audio && it.id !in indisponiveis }
-            val acessiveis = ultimas.filter { it.id !in indisponiveis }
+            val audiosMarcados = marcadasMidias.filter { it.audio && it.id !in indisponiveis }
+            val acessiveis = marcadasMidias.filter { it.id !in indisponiveis }
             BarraSelecao(
-                ultimas.size, todosSelecionados = encontrados.isNotEmpty() && encontrados.all { it.id in marcados },
+                ultimas.size, todosSelecionados = visiveisAgora.isNotEmpty() && visiveisAgora.all { it.id in marcados },
                 audios = audiosMarcados.size, compartilhaveis = acessiveis.size, filaAtiva = filaAtiva,
                 aoTocarASeguir = { aoTocarASeguir(audiosMarcados); selecionados = emptyList() },
                 aoAdicionarAFila = { aoAdicionarAFila(audiosMarcados); selecionados = emptyList() },
                 aoFechar = { selecionados = emptyList() },
                 aoAlternarTodos = {
-                    selecionados = if (encontrados.all { it.id in marcados }) emptyList() else (marcados + encontrados.map { it.id }).distinct()
+                    selecionados = if (visiveisAgora.all { it.id in marcados }) emptyList() else visiveisAgora.map { it.id }
                 },
                 aoTocar = {
                     aoTocarAudios(audiosMarcados, 0, false)
                     selecionados = emptyList()
                 },
                 aoCompartilhar = { aoCompartilhar(acessiveis) },
-                aoExcluir = { aoExcluir(ultimas) },
+                aoExcluir = { if (marcadasMidias.isNotEmpty()) aoExcluir(marcadasMidias) },
             )
         }
     }
@@ -681,7 +682,7 @@ private fun BarraSelecao(
             // Menos usados no menu: marcar todos e, com uma fila tocando, as ações de fila.
             CompositionLocalProvider(LocalContentColor provides cores.inverseOnSurface) {
                 MenuAcoes("Mais ações da seleção", listOfNotNull(
-                    ItemMenu(if (todosSelecionados) "Desmarcar todos" else "Selecionar todos", Simbolo.Selecionar, acao = aoAlternarTodos),
+                    ItemMenu(if (todosSelecionados) "Desmarcar todos" else "Selecionar exibidos", Simbolo.Selecionar, acao = aoAlternarTodos),
                     ItemMenu("Tocar a seguir", Simbolo.TocarASeguir, acao = aoTocarASeguir).takeIf { filaAtiva && audios > 0 },
                     ItemMenu("Adicionar à fila de reprodução", Simbolo.AdicionarFila, acao = aoAdicionarAFila).takeIf { filaAtiva && audios > 0 },
                 ), corIcone = cores.inverseOnSurface)
