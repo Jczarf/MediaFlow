@@ -99,3 +99,8 @@ export function resumirGrupo(grupo) {
     if (c.pendente) partes.push(`${formatarContagem(c.pendente)} aguardando`);
     return partes.join(" · ");
 }
+
+// Itens ainda exibíveis sob o cabeçalho do grupo; ativos ficam em outra seção.
+export function itensRestantesGrupo(contagem, recebidos) {
+    return ["pendente", ...REPETIVEIS].reduce((n, estado) => n + (contagem[estado] ?? 0), 0) - recebidos;
+}

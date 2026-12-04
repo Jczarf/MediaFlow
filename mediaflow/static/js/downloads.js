@@ -14,7 +14,7 @@ import { criarMenu, icone } from "./menu.js";
 import { rotuloTrecho } from "./trecho.js";
 import { criarMiniatura } from "./miniatura.js";
 import { ATIVOS, ANDAMENTO, rotulosDaFila, apresentarProgresso, resumirFila,
-    perguntaRemocao, detalharEstado, tituloDocumento, rotuloAviso, resumirGrupo } from "./fila-apresentacao.js";
+    perguntaRemocao, detalharEstado, tituloDocumento, rotuloAviso, resumirGrupo, itensRestantesGrupo } from "./fila-apresentacao.js";
 
 // Limites iniciais e incrementos da paginação.
 const POR_SECAO = {fila: 20, problemas: 20, playlist: 50};
@@ -508,7 +508,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
                 const itens = aberto ? resposta.itens_grupos[grupo.id] ?? [] : [];
                 for (const t of itens.filter(visivel)) colocarTarefa(colocar, t, true);
                 const c = grupo.contagem;
-                const faltam = ["pendente", ...repetiveis].reduce((n, e) => n + (c[e] ?? 0), 0) - itens.length;
+                const faltam = itensRestantesGrupo(c, itens.length);
                 rotularMais(cab.botaoMais, cab.maisItens, aberto && itens.length ? faltam : 0, limites.playlist);
                 colocar(cab.maisItens);
             }
