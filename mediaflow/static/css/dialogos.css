@@ -48,7 +48,7 @@
 .player-midia audio { display: block; width: 100%; }
 .player-painel[data-minimizado] .player-midia { display: none; }
 #interface-mediaflow:has(.player-painel:not([hidden])) { padding-block-end: var(--altura-player, 0px); }
-:root { scroll-padding-block-end: var(--altura-player, 0px); }
+:root { --altura-player: 0px; scroll-padding-block-end: var(--altura-player); }
 #interface-mediaflow .opcoes-rodape { inset-block-end: var(--altura-player, 0px); }
 #interface-mediaflow .barra-flutuante { bottom: calc(var(--espacamento-lg) + var(--altura-player, 0px)); }
 #interface-mediaflow .barra-selecao[data-visivel] ~ .aviso-desfazer { bottom: calc(var(--espacamento-lg) + 64px + var(--altura-player, 0px)); }
