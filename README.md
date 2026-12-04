@@ -25,6 +25,7 @@ Gratuito, de código aberto, sem anúncios, contas ou telemetria.
 ## Baixar
 
 Pacotes disponíveis nas releases publicadas. Cada release inclui os arquivos de verificação SHA-256.
+O código da branch `main` pode conter mudanças ainda não distribuídas; consulte o [histórico de mudanças](CHANGELOG.md).
 
 | Sistema e requisitos | Arquivo | Instalação |
 | --- | --- | --- |
