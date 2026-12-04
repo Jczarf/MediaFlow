@@ -24,7 +24,7 @@ ARQUIVOS_JS = [
     "formatos",
     "formatacao",
     "downloads",
-    "biblioteca",
+    "biblioteca", "biblioteca-item", "fila-apresentacao", "miniatura",
     "menu",
     "paineis",
     "notificacoes",

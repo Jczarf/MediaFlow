@@ -4,7 +4,7 @@ import test from "node:test";
 import { descreverFormato } from "../../mediaflow/static/js/formatos.js";
 import { descreverFormatoId } from "../../mediaflow/static/js/formatacao.js";
 import { marcarRepetidos, resumirPlaylist } from "../../mediaflow/static/js/playlist.js";
-import { resumirGrupo } from "../../mediaflow/static/js/downloads.js";
+import { resumirGrupo } from "../../mediaflow/static/js/fila-apresentacao.js";
 import { noNome } from "../../mediaflow/static/js/origens.js";
 
 const NBSP = " ";

@@ -9,31 +9,18 @@ import {
 import { acaoAtualizar } from "./atualizacao.js";
 import { fecharMensagem, mensagemAberta, mostrarErro, mostrarMensagem } from "./mensagens.js";
 import { criarIconeOrigem } from "./origens.js";
-import { descreverFormatoId, formatarBytes, formatarContagem, formatarETA, formatarRelogio } from "./formatacao.js";
+import { descreverFormatoId, formatarBytes, formatarContagem } from "./formatacao.js";
 import { criarMenu, icone } from "./menu.js";
 import { rotuloTrecho } from "./trecho.js";
+import { criarMiniatura } from "./miniatura.js";
+import { ATIVOS, ANDAMENTO, rotulosDaFila, apresentarProgresso, resumirFila,
+    perguntaRemocao, detalharEstado, tituloDocumento, rotuloAviso, resumirGrupo, itensRestantesGrupo } from "./fila-apresentacao.js";
 
-const estados = {
-    pendente: "Aguardando", preparando: "Preparando", baixando: "Baixando",
-    processando: "Processando", concluido: "Concluído", falhou: "Falhou",
-    cancelando: "Cancelando", cancelado: "Cancelado", interrompido: "Interrompido",
-};
-// Reticências indicam estados ativos.
-const rotulosDaFila = {
-    pendente: "Na fila", preparando: "Preparando…", baixando: "Baixando…",
-    processando: "Processando…", concluido: "Concluído", falhou: "Falhou",
-    cancelando: "Cancelando…", cancelado: "Cancelado", interrompido: "Interrompido",
-};
-const CANCELAVEIS = new Set(["pendente", "preparando", "baixando", "processando"]);
-const REPETIVEIS = new Set(["falhou", "cancelado", "interrompido"]);
-const ATIVOS = new Set(["preparando", "baixando", "processando"]);
 // Limites iniciais e incrementos da paginação.
 const POR_SECAO = {fila: 20, problemas: 20, playlist: 50};
 const LIMITE_SECAO = 1000;
 const LIMITE_ABERTAS = 50;
-// A partir desta falha do mesmo link, a fila pergunta se ele deve sair.
-const FALHAS_PARA_PERGUNTAR = 2;
-// Nesta, o servidor o tira sozinho (FALHAS_PARA_REMOVER, em falhas.py).
+// A terceira falha remove o link automaticamente (falhas.py).
 const FALHAS_PARA_REMOVER = 3;
 const CONFIRMACAO_MS = 4000;
 // O concluído fica verde por este tempo e sai da fila: continua na biblioteca.
@@ -42,137 +29,11 @@ export const PERMANENCIA_MS = 5000;
 const SAIDA_MS = 250;
 // Com a aba oculta e downloads em andamento, uma consulta leve para o aviso do sistema.
 const INTERVALO_OCULTA_MS = 5000;
-const numero = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 1});
-
-// Transferência em andamento nunca exibe 100%: o arredondamento não conclui a tarefa.
-function limitarPercentual(valor) {
-    const limitado = Math.max(0, Math.min(100, valor));
-    return limitado < 100 ? Math.min(Math.floor(limitado * 10) / 10, 99.9) : 100;
-}
-
-export function apresentarProgresso(tarefa) {
-    const p = tarefa.progresso;
-    const percentual = tarefa.estado === "baixando" && Number.isFinite(p?.percentual)
-        ? limitarPercentual(p.percentual) : null;
-    return {
-        texto: percentual === null ? (estados[tarefa.estado] ?? "Estado desconhecido")
-            : `${p.total_estimado ? "≈ " : ""}${numero.format(percentual)}%`,
-        percentual: tarefa.estado === "concluido" ? 100 : percentual,
-        velocidade: tarefa.estado === "baixando" && Number.isFinite(p?.velocidade_bytes_s)
-            ? `${formatarBytes(p.velocidade_bytes_s)}/s` : "—",
-        eta: tarefa.estado === "baixando" ? formatarETA(p?.eta_transferencia_s) : "—",
-        cancelavel: CANCELAVEIS.has(tarefa.estado),
-        repetivel: REPETIVEIS.has(tarefa.estado) && !tarefa.arquivado,
-    };
-}
-
-/** "1 em andamento · 3 na fila · 2 com problema", com as playlists incluídas nas duas primeiras. */
-export function resumirFila(totais) {
-    const partes = [`${formatarContagem(totais.ativas)} em andamento`, `${formatarContagem(totais.pendentes)} na fila`];
-    if (totais.problemas) partes.push(`${formatarContagem(totais.problemas)} com problema`);
-    return partes.join(" · ");
-}
-
-/** Pergunta de remoção de um link que já falhou mais de uma vez; vazia quando não cabe. */
-export function perguntaRemocao(tarefa) {
-    return tarefa.estado === "falhou" && (tarefa.falhas ?? 0) >= FALHAS_PARA_PERGUNTAR
-        ? `Este link já falhou ${formatarContagem(tarefa.falhas)} vezes. Remover da fila? Na próxima falha, ele sai sozinho.` : "";
-}
-
-/** Linha de estado do item: "870 MB de 1,2 GB · 18,4 MB/s · 0:26 restantes". */
-export function detalharEstado(tarefa) {
-    const p = tarefa.progresso;
-    if (tarefa.estado === "baixando" && p) {
-        const partes = [];
-        if (Number.isFinite(p.bytes_transferidos)) {
-            partes.push(Number.isFinite(p.bytes_totais)
-                ? `${formatarBytes(p.bytes_transferidos)} de ${p.total_estimado ? "≈ " : ""}${formatarBytes(p.bytes_totais)}`
-                : formatarBytes(p.bytes_transferidos));
-        }
-        if (Number.isFinite(p.velocidade_bytes_s)) partes.push(`${formatarBytes(p.velocidade_bytes_s)}/s`);
-        if (Number.isFinite(p.eta_transferencia_s) && p.eta_transferencia_s < 100 * 3600) {
-            partes.push(`${formatarRelogio(p.eta_transferencia_s)} restantes`);
-        }
-        return partes.join(" · ");
-    }
-    if (tarefa.estado === "concluido") return formatarBytes(tarefa.tamanho_bytes);
-    if (tarefa.estado === "falhou") return tarefa.erro ?? "";
-    return "";
-}
-
-// Aba em segundo plano mostra o andamento: "62% · MediaFlow".
-export function tituloDocumento(ativa) {
-    return ativa ? `${apresentarProgresso(ativa).texto} · MediaFlow` : "MediaFlow";
-}
-
-export function rotuloAviso(avisos) {
-    return avisos.some(a => a.codigo?.startsWith("ytdlp_"))
-        ? "Motor ativo · atualize o yt-dlp" : "Motor ativo · ver Configurações";
-}
 
 function elemento(tag, classe) {
     const el = document.createElement(tag);
     if (classe) el.className = classe;
     return el;
-}
-
-/** O backend só entrega miniaturas dos domínios de imagem da origem; aqui, HTTPS sem credenciais. */
-export function miniaturaSegura(valor) {
-    try {
-        const u = new URL(valor);
-        return u.protocol === "https:" && !u.username && !u.password && !u.port ? u.href : null;
-    } catch { return null; }
-}
-
-const ANDAMENTO = new Set(["preparando", "baixando", "processando", "cancelando"]);
-
-/** "8 de 24 concluídos · 1 em andamento · 2 com falha · 13 aguardando": contagem de itens, não de bytes. */
-export function resumirGrupo(grupo) {
-    const c = grupo.contagem ?? {};
-    const soma = estados => estados.reduce((total, e) => total + (c[e] ?? 0), 0);
-    const partes = [`${formatarContagem(c.concluido ?? 0)} de ${formatarContagem(grupo.selecionados)} concluídos`];
-    const andamento = soma([...ANDAMENTO]);
-    const falhas = soma(["falhou", "interrompido"]);
-    if (andamento) partes.push(`${formatarContagem(andamento)} em andamento`);
-    if (falhas) partes.push(`${formatarContagem(falhas)} com falha`);
-    if (c.cancelado) partes.push(`${formatarContagem(c.cancelado)} ${c.cancelado === 1 ? "cancelado" : "cancelados"}`);
-    if (c.pendente) partes.push(`${formatarContagem(c.pendente)} aguardando`);
-    return partes.join(" · ");
-}
-
-/** Miniatura 16:9 com selo de duração, compartilhada pela fila e pela biblioteca. */
-export function criarMiniatura() {
-    const caixa = elemento("div", "miniatura");
-    // Sem imagem, o tipo se reconhece pelo ícone (filme ou nota); o áudio usa a capa da marca.
-    const marcador = icone("filme");
-    marcador.classList.add("miniatura-icone");
-    // SVG não tem a propriedade `hidden`: só o atributo esconde.
-    const mostrarMarcador = visivel => marcador.toggleAttribute("hidden", !visivel);
-    const img = elemento("img");
-    img.alt = ""; img.referrerPolicy = "no-referrer"; img.loading = "lazy"; img.hidden = true;
-    img.addEventListener("error", () => { img.hidden = true; mostrarMarcador(true); });
-    img.addEventListener("load", () => mostrarMarcador(false));
-    const selo = elemento("span", "selo-duracao");
-    selo.hidden = true;
-    caixa.append(marcador, img, selo);
-    return {
-        caixa,
-        atualizar(tarefa) {
-            const audio = tarefa.formato_id?.startsWith("mp3-") ?? false;
-            const tipo = audio ? "audio" : "video";
-            if (caixa.dataset.tipo !== tipo) {
-                caixa.dataset.tipo = tipo;
-                marcador.querySelector("use")?.setAttribute("href", audio ? "#i-musica" : "#i-filme");
-            }
-            // Áudio: sempre a capa da marca, mesmo que a origem tenha miniatura de vídeo.
-            const url = audio ? null : miniaturaSegura(tarefa.miniatura);
-            if (url && img.getAttribute("src") !== url) { img.src = url; img.hidden = false; }
-            else if (!url) { img.hidden = true; img.removeAttribute("src"); mostrarMarcador(true); }
-            const relogio = formatarRelogio(tarefa.duracao);
-            selo.hidden = relogio === null;
-            if (selo.textContent !== (relogio ?? "")) selo.textContent = relogio ?? "";
-        },
-    };
 }
 
 export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, tocar = () => {}} = {}) {
@@ -647,7 +508,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
                 const itens = aberto ? resposta.itens_grupos[grupo.id] ?? [] : [];
                 for (const t of itens.filter(visivel)) colocarTarefa(colocar, t, true);
                 const c = grupo.contagem;
-                const faltam = ["pendente", ...repetiveis].reduce((n, e) => n + (c[e] ?? 0), 0) - itens.length;
+                const faltam = itensRestantesGrupo(c, itens.length);
                 rotularMais(cab.botaoMais, cab.maisItens, aberto && itens.length ? faltam : 0, limites.playlist);
                 colocar(cab.maisItens);
             }

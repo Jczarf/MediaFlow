@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {descreverFormatoId, formatarCompacto, formatarDataCurta, formatarRelativo, formatarRelogio, iniciais, rotuloQualidade}
     from "../../mediaflow/static/js/formatacao.js";
 import {descreverFormato, descreverPadrao, escolherInicial} from "../../mediaflow/static/js/formatos.js";
-import {detalharEstado} from "../../mediaflow/static/js/downloads.js";
+import {detalharEstado} from "../../mediaflow/static/js/fila-apresentacao.js";
 import {montarNotificacoes} from "../../mediaflow/static/js/notificacoes.js";
 
 const NBSP = " ";

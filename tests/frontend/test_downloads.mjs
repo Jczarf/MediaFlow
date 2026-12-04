@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {apresentarProgresso, criarMiniatura, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento} from "../../mediaflow/static/js/downloads.js";
+import {apresentarProgresso, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento, itensRestantesGrupo} from "../../mediaflow/static/js/fila-apresentacao.js";
+import {criarMiniatura} from "../../mediaflow/static/js/miniatura.js";
 import {formatarBytes, formatarETA, formatarContagem} from "../../mediaflow/static/js/formatacao.js";
 import {formatarTamanho} from "../../mediaflow/static/js/formatos.js";
 import {criarDownload, cancelarDownload, repetirDownload} from "../../mediaflow/static/js/api.js";
@@ -132,4 +133,12 @@ test("o ícone do tipo some quando a miniatura carrega e volta se ela falhar", (
         atualizar({formato_id: "mp3-320", miniatura: "https://i.ytimg.com/vi/x/1.jpg", duracao: 10});
         assert.equal(marcador.getAttribute("hidden"), null);
     } finally { globalThis.document = anterior; }
+});
+
+test("paginação de playlist conta pendentes e terminais repetíveis, exclui ativos e concluídos", () => {
+    const contagem = {pendente: 5, falhou: 2, cancelado: 1, interrompido: 2,
+        baixando: 1, preparando: 1, processando: 1, cancelando: 1, concluido: 20};
+    assert.equal(itensRestantesGrupo(contagem, 4), 6);
+    assert.equal(itensRestantesGrupo(contagem, 10), 0);
+    assert.equal(itensRestantesGrupo({}, 0), 0);
 });
