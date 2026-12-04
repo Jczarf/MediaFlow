@@ -10,10 +10,6 @@ Como as versões são numeradas, conferidas e publicadas.
 [Atualizações](#atualizações) ·
 [Publicação](#procedimento-de-publicação)
 
-> **Visão geral:** computador e Android têm números próprios, e um número nunca é
-> reaproveitado. Cada pacote sai com o `.sha256` e os arquivos de fontes na
-> mesma página. As receitas estão em [Compilação](compilacao.md).
-
 ## Versionamento
 
 Os números abaixo identificam as versões de referência do código. A branch
@@ -52,7 +48,9 @@ Cada release tem a tag do commit que a gerou: `computador-v0.8.2` ou
 
 Requisitos: Linux x86_64 com glibc 2.35 ou mais recente; Windows 10 1809
 (build 17763) ou Windows 11, de 64 bits (em ARM, só o Windows 11); Android
-8.0 (API 26) ou mais recente.
+8.0 (API 26) ou mais recente, com sistema ARM64 ou x86_64.
+Consulte os [ambientes testados](#matriz-de-homologação) e a
+[compatibilidade](../usuario/compatibilidade.md).
 
 ## Matriz de homologação
 
@@ -79,9 +77,9 @@ Android ARM64 físico, em Windows ARM nem de atualização do Windows 0.6.x.
 
 ## Reprodução dos builds
 
-As receitas fixam versões e conferem o SHA-256 de cada insumo. A mesma
-receita no mesmo commit produz um artefato funcionalmente equivalente, mas
-não idêntico bit a bit: datas, ordem de arquivos e otimizações mudam o hash.
+As receitas fixam versões e conferem o SHA-256 de cada insumo. O objetivo é obter artefatos funcionalmente equivalentes a partir do mesmo
+commit e dos mesmos insumos. Reprodutibilidade bit a bit não foi demonstrada:
+datas, ordem de arquivos e otimizações podem alterar o hash.
 
 ## Integridade e assinatura
 
@@ -111,9 +109,9 @@ d3ad6ea011d963462907b622b0dbeda1863a45861fcdcee81863260ec56bcfa9
 > Perder a chave é irreversível. Guarde-a com a senha em dois lugares
 > independentes, fora do repositório.
 
-O Android só instala uma atualização com a mesma assinatura da versão
-instalada. Perder a chave impede qualquer atualização futura: as pessoas
-teriam de desinstalar e perderiam a biblioteca privada do app.
+O fluxo atual de distribuição usa a mesma chave para atualizar a instalação.
+Sem a chave e sem mecanismo de rotação de assinatura preparado, não é possível
+distribuir uma atualização compatível; desinstalar remove os registros privados.
 
 A chave fica num `.jks` descrito por um `assinatura.properties`:
 
@@ -145,7 +143,7 @@ rascunho nem pré-lançamento. Para o aviso funcionar:
   tela mostra os seis primeiros);
 - mantenha a release entre as 30 mais recentes do repositório.
 
-Uma release retirada deixa de ser oferecida. Cada versão é um pacote completo, que também
+Uma release retirada deixa de ser oferecida após nova consulta bem-sucedida. Cada versão é um pacote completo, que também
 leva o yt-dlp. O banco migra sozinho para a versão nova; uma versão antiga
 recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
 [uso.md](../usuario/uso.md#atualização-e-desinstalação).

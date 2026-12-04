@@ -52,10 +52,10 @@ consulta e transferência dependem da rede.
 | HTML, CSS e JavaScript nativos | Implementada | Interface utilitária sem dependência de um framework de frontend. |
 | yt-dlp + FFmpeg/FFprobe | Implementada | Reutilização do extrator, processamento e inspeção do arquivo final. |
 | MP4 H.264/AAC, MP3 320 kbps | Implementada | Escopo reduzido e compatibilidade pretendida. |
-| Trecho recortado do arquivo baixado, sem recodificar | Implementada (computador 0.4.0, Android 0.5.6) | O FFmpeg do projeto não acessa a rede nem tem codificador H.264: baixar inteiro reaproveita o download conferido; MP3 sai exato e MP4 começa no quadro-chave anterior. |
+| Recorte local sem recodificação do trecho | Implementada | Reaproveita o arquivo baixado e validado. A duração é conferida com tolerâncias; o MP4 pode começar antes do ponto solicitado. |
 | Entidades e eventos imutáveis | Implementada | Invariantes explícitas e troca de informações por snapshots. |
 | SQLite via sqlite3 | Implementada | Persistência local com transações, sem servidor de banco ou ORM. |
-| Worker supervisionado por processo, inicialmente um ativo | Linux na 0.1 e Windows na 0.2 | Isolamento e cancelamento de subprocessos com os mecanismos de cada sistema. |
+| Um worker supervisionado por vez | Implementada | Isolamento e cancelamento de subprocessos com os mecanismos de cada sistema. |
 | REST + polling | Implementada | Acompanhamento simples da fila, sem WebSocket ou SSE. |
 
 Docker, Redis, Celery e microserviços não são requisitos. Versões e
@@ -380,8 +380,9 @@ próximos passos (mesmo estilo e hash da página de sessão na política de
 conteúdo) e a API, um `detail` em JSON. `GET /api/diagnostico` e
 `mediaflow --relatorio` produzem o relatório de problema (versão, sistema,
 Python, yt-dlp, dependências do motor e até 200 linhas do registro),
-anonimizado: pasta pessoal como `~`, nome do usuário, token e parâmetros
-de URLs omitidos. O índice serve os ícones com `?v=<versão>`, para o
+com redução de dados identificáveis: pasta pessoal como `~`, nome do usuário,
+token e parâmetros de URLs omitidos. Caminhos de URLs e outros dados no
+registro podem permanecer. Revise o relatório antes de compartilhá-lo. O índice serve os ícones com `?v=<versão>`, para o
 navegador não manter o ícone de uma versão anterior.
 
 O aviso de versão nova usa `GET /api/atualizacao` (o que já se sabe, sem
@@ -466,9 +467,8 @@ Isso não comprova disponibilidade de todas as fontes externas.
   equivale à decodificação integral em toda execução.
 - Consulta e motor rejeitam transmissões ao vivo e futuras. As opções
   podem mudar entre consulta e download.
-- O identificador de formato possui validação duplicada no motor e na
-  entidade. Centralizar quando o contrato de criação da tarefa for ligado
-  ao motor.
+- O identificador de formato é validado no motor e na entidade; alterações
+  no contrato precisam manter essas validações coerentes.
 - Hooks sequenciais são suportados; eventos ausentes podem produzir
   métricas incompletas. A execução não deve inventar porcentagem de FFmpeg.
 - O repositório usa revisão inteira e atualização condicional. O supervisor
@@ -767,11 +767,13 @@ progresso e ser cancelada a qualquer momento. Um serviço em primeiro plano
 do tipo `dataSync` atende isso diretamente. O WorkManager agenda o
 trabalho conforme as restrições do sistema e, para tarefas longas,
 também acaba usando um serviço em primeiro plano; não traria vantagem
-aqui. Limites: no Android 15, `dataSync` tem cerca de 6 horas por dia
-(`onTimeout` interrompe a tarefa atual), e o serviço não é reiniciado
+aqui. O Android 15+ limita `dataSync` em segundo plano; ver
+[Segundo plano](../usuario/segundo-plano.md#no-android). `onTimeout`
+interrompe a tarefa atual, e o serviço não é reiniciado
 pelo sistema (`START_NOT_STICKY`); as pendências recomeçam quando o app
 é aberto. Um `PARTIAL_WAKE_LOCK`, só durante a fila e com teto de 6 horas,
-mantém a conversão com a tela apagada.
+reduz a chance de suspensão do processador durante a conversão, mas não
+elimina as restrições de rede ou energia do sistema.
 
 ### Decisão: Chaquopy, QuickJS-NG, FFmpeg e LAME
 
@@ -815,11 +817,11 @@ Por isso:
 | Qualidade máxima | Sem teto além do H.264 da origem | 1080p | Teto herdado do catálogo Android |
 | Validação da saída | FFprobe (codecs, resolução, bitrate) | MediaExtractor (contêiner e trilhas) | FFprobe não vai no APK |
 | Pasta de destino | Configurável | Download › MediaFlow (MediaStore) ou pasta escolhida pelo seletor do Android | Sem permissão de todos os arquivos |
-| Trecho | Recorte na pasta de trabalho do worker; interrupção apaga tudo e a tarefa fica interrompida | Inteiro guardado em `pendentes/` até publicar; interrupção retoma o recorte sem baixar de novo | No computador a pasta de trabalho já é limpa pela recuperação; no celular, desligar no meio é comum e baixar de novo custa dados móveis |
+| Trecho | Recorte na pasta de trabalho do worker; interrupção apaga tudo e a tarefa fica interrompida | Inteiro guardado em `pendentes/` até publicar; interrupção pode retomar o recorte sem baixar de novo, se o intermediário estiver íntegro | No computador a pasta de trabalho já é limpa pela recuperação; no celular, desligar no meio é comum e baixar de novo custa dados móveis |
 | Reprodução | Player embutido na página | Áudio no Media3; vídeo no app do aparelho | Player de vídeo completo é papel do sistema |
 | Cancelamento | Árvore de processos (grupo ou Job Object) | Sinal ao Python e SIGTERM/SIGKILL ao FFmpeg | O Android não tem worker em processo separado |
-| Nova tentativa | Cria nova tarefa e arquiva a original | Reaproveita a tarefa | Sem motivo registrado |
-| Diagnóstico | `logs/mediaflow.log` sem URLs | `diagnostico/registro.log` só com o host | Os dois evitam expor o que foi baixado |
+| Nova tentativa | Cria nova tarefa e arquiva a original | Reaproveita a tarefa | As plataformas têm contratos distintos de nova tentativa |
+| Diagnóstico | `logs/mediaflow.log` | `diagnostico/registro.log` | Redução de dados identificáveis; revisar antes de compartilhar |
 
 ## Origens, extração e playlists
 
@@ -904,10 +906,11 @@ UUID do grupo, com a posição de cada item.
 
 ### Formatos e inspeção de codecs
 
-O MP4 do MediaFlow é sempre H.264 com AAC: é o que os players dos
-sistemas suportados abrem sem depender do aparelho. As receitas de
-FFmpeg são LGPL e não têm codificador H.264, então vídeo em VP9 ou AV1
-não vira MP4; o áudio continua disponível em MP3.
+O MP4 produzido pelo motor de plataformas usa H.264 e, quando presente,
+AAC. A reprodução depende do suporte do player. As receitas de FFmpeg
+não incluem codificador H.264: vídeo em VP9 ou AV1 não é convertido;
+MP3 pode estar disponível se houver áudio compatível. Links HTTPS diretos
+no Android seguem suas próprias regras de validação.
 
 **Decisão: inspecionar progressivos sem codec declarado.** Nos
 testes, o Facebook e o Instagram entregavam o vídeo DASH em VP9 e MP4 progressivos sem codec nem dimensões. A
@@ -926,8 +929,8 @@ devolve a lista `sondar`, o Kotlin inspeciona com o MediaExtractor e chama
 `catalogar`. O download repete a inspeção para reencontrar o mesmo plano.
 O custo medido foi de cerca de 0,2 s por fluxo no
 computador. Depois do download, o FFprobe (computador) e o
-MediaExtractor (Android) ainda conferem o arquivo e recusam o que não for
-H.264 com AAC.
+MediaExtractor (Android) ainda conferem o arquivo segundo as regras do
+formato solicitado, incluindo o caso de vídeo sem áudio.
 
 A qualidade é o menor lado do vídeo: 1080 tanto para 1920×1080 quanto
 para um Short de 1080×1920.

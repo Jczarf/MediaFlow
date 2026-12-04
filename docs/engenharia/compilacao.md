@@ -7,10 +7,6 @@ Como gerar os pacotes de Linux, Windows e Android a partir do código.
 [Windows](#windows-instalador-nsis) ·
 [Android](#android-apk)
 
-> **Visão geral:** cada receita usa versões fixas conferidas por SHA-256 e roda
-> num ambiente descartável, a partir de um commit sem alterações locais. Versões
-> e publicação estão em [Distribuição](distribuicao.md).
-
 ## Princípios comuns
 
 - **Insumos com hash.** Cada receita baixa versões fixas (runtimes,
@@ -41,10 +37,11 @@ usuário:
   com o SHA-256 da camada conferido.
 
 ```bash
-R=/caminho/do/rootfs   # sistema de arquivos raiz extraído
+export R=/caminho/do/rootfs   # sistema de arquivos raiz extraído
+mkdir -p "$R/src" "$R/dev" "$R/proc"
 unshare --map-auto --map-root-user --mount --pid --fork \
   bash -c 'mount --rbind /dev "$R/dev"; mount -t proc proc "$R/proc";
-           mount --bind "$PWD" "$R/src"; chroot "$R" bash'
+           mount --bind "$PWD" "$R/src"; chroot "$R" /bin/bash -c "cd /src && exec bash"'
 ```
 
 (`--map-auto` exige faixas em `/etc/subuid` e `/etc/subgid`.) A rede é a
@@ -92,7 +89,8 @@ Num ambiente com `rpmbuild` e `dpkg-deb` (por exemplo, Fedora com
 `.sha256`:
 
 ```bash
-./packaging/linux/construir-nativos.sh dist/MediaFlow-<versão>-linux-x86_64.AppImage dist/ 1
+versao=$(python3 -c "from mediaflow import __version__; print(__version__)")
+./packaging/linux/construir-nativos.sh "dist/MediaFlow-$versao-linux-x86_64.AppImage" dist/ 1
 (cd dist && sha256sum -c ./*.sha256)
 ```
 
@@ -108,8 +106,9 @@ sessão, a interface e o reinício, com dados temporários. Ele roda com o
 Python do ambiente; o pacote usa o seu próprio.
 
 ```bash
-python3 packaging/linux/validar.py dist/MediaFlow-<versão>-linux-x86_64.AppImage --versao <versão>
-python3 packaging/linux/validar.py /usr/bin/mediaflow --versao <versão> --nativo   # depois de instalar RPM ou DEB
+versao=$(python3 -c "from mediaflow import __version__; print(__version__)")
+python3 packaging/linux/validar.py "dist/MediaFlow-$versao-linux-x86_64.AppImage" --versao "$versao"
+python3 packaging/linux/validar.py /usr/bin/mediaflow --versao "$versao" --nativo   # depois de instalar RPM ou DEB
 ```
 
 Num desktop com FUSE, valide também com `--fuse` e abra o arquivo pelo
@@ -213,9 +212,8 @@ A receita inclui os termos e a MIT em `assets/documentos/`.
 
 O resultado, `app/build/outputs/apk/debug/app-debug.apk`, é de
 **desenvolvimento**: assinado com a chave de depuração de
-`ANDROID_USER_HOME`, que muda a cada ambiente novo, e `debuggable`. Um APK
-de desenvolvimento não atualiza outro gerado em outra máquina, e nenhum
-deles atualiza um APK de distribuição. O APK de distribuição, com a chave
+`ANDROID_USER_HOME`, que muda a cada ambiente novo, e `debuggable`. Um APK de desenvolvimento só atualiza outro com assinatura compatível;
+a chave de depuração normalmente difere da chave de distribuição. O APK de distribuição, com a chave
 definitiva, está descrito em
 [distribuicao.md](distribuicao.md#assinatura-do-android).
 
@@ -240,9 +238,12 @@ $bt/aapt2 dump badging app.apk | grep -E "^package|native-code|debuggable"
 $bt/aapt2 dump permissions app.apk
 $bt/apksigner verify --print-certs app.apk
 $bt/zipalign -c -P 16 -v 4 app.apk | tail -1          # alinhamento do ZIP para páginas de 16 KB
-unzip -q app.apk 'lib/*' -d /tmp/apk && for f in /tmp/apk/lib/*/*.so; do
-  llvm-readelf -lW "$f" | awk '/LOAD/{print $NF}' | sort -u   # deve ser 0x4000
+tmp=$(mktemp -d)
+unzip -q app.apk 'lib/*' -d "$tmp"
+for f in "$tmp"/lib/*/*.so; do
+  llvm-readelf -lW "$f" | awk '/LOAD/{print $NF}' | sort -u   # conferir alinhamento >= 0x4000
 done
+rm -rf -- "$tmp"
 unzip -p app.apk lib/x86_64/libmf_ffmpeg.so | strings -a | grep -c /home/   # deve ser 0
 ```
 
