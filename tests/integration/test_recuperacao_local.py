@@ -1,6 +1,5 @@
 """O que uma pessoa sem terminal precisa: erro explicado, relatório e troca de versão sem intervenção."""
 
-import json
 import os
 import socket
 import sys

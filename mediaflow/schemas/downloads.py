@@ -8,9 +8,6 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from mediaflow.domain.tarefas import EstadoTarefa
 
 
-from mediaflow.schemas.media import IdOrigem
-
-
 class CriarDownload(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     url: str = Field(min_length=1, max_length=2048)

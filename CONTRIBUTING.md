@@ -25,6 +25,9 @@ uma issue pública.
    ```bash
    python packaging/conferir-documentacao.py
    python packaging/gerar-documentos.py --conferir
+   python -m ruff check .
+   npm ci --ignore-scripts
+   npm run lint
    python -m pytest -q
    python -m pytest -q android/tests
    node --test tests/frontend/test_*.mjs

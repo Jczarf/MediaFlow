@@ -76,7 +76,7 @@ def configurar_destino(dados: ConfigurarDestino, request: Request):
     if not runtime.ativo():
         raise HTTPException(503, "Supervisor indisponível.")
     try:
-        destino = runtime.supervisor.alterar_destino(dados.destino)
+        runtime.supervisor.alterar_destino(dados.destino)
     except ErroSupervisor as erro:
         raise HTTPException(409, str(erro)) from erro
     except (ValueError, OSError) as erro:

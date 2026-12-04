@@ -17,8 +17,6 @@ from conftest import AUTORIZACAO, TOKEN
 from navegador import chromium, esperar, servidor_e_navegador
 from mediaflow.services.execucao.supervisor import SupervisorDownloads
 
-# Reutiliza a origem HTTP real e a mídia sintética dos testes do motor.
-from test_download_integracao import origem
 
 
 # Liberação explícita da origem local de teste, como a fixture origem_local (tests/conftest.py).

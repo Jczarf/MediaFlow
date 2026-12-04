@@ -13,7 +13,6 @@ from urllib.request import Request, urlopen
 
 from conftest import AUTORIZACAO, TOKEN
 from navegador import servidor_e_navegador
-from test_download_integracao import origem  # noqa: F401 — fixture da mídia sintética
 from test_navegador import LIBERAR_ORIGEM_LOCAL
 
 from mediaflow.app import criar_app
@@ -114,7 +113,7 @@ def consultar_playlist(p, base):
     p.esperar("return !document.querySelector('#resultado-playlist').hidden && caixas().length === 6")
 
 
-def test_playlist_pela_interface(origem, tmp_path, monkeypatch):  # noqa: F811
+def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
     marcas = tmp_path / "marcas"
     marcas.mkdir()
 

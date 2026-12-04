@@ -22,10 +22,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
+          cache: npm
       - name: FFmpeg para os testes de integração do motor
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Dependências
         run: python -m pip install -r requirements-dev.txt && python -m pip install -e . --no-deps
+      - name: Dependências de análise JavaScript
+        run: npm ci --ignore-scripts
+      - name: Análise estática
+        run: |
+          python -m ruff check .
+          npm run lint
       - name: Conferir links e versões da documentação
         run: python packaging/conferir-documentacao.py
       - name: Conferir os documentos embarcados

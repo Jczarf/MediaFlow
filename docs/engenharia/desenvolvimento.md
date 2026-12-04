@@ -198,6 +198,23 @@ consulta, enfileiramento e nova tentativa devolvem 403 antes do aceite.
 A biblioteca e os arquivos existentes continuam recuperáveis com a
 sessão local.
 
+## Análise estática
+
+Ruff verifica erros de sintaxe, nomes indefinidos e imports ou variáveis
+não utilizados. ESLint aplica verificações equivalentes aos módulos web
+e aos testes JavaScript. As ferramentas são dependências de desenvolvimento;
+não integram os pacotes distribuídos. Para o lint JavaScript, use Node.js
+22.13 ou posterior de uma linha compatível (22.x ou 24+).
+
+```bash
+python -m ruff check .
+npm ci --ignore-scripts
+npm run lint
+```
+
+A CI executa as mesmas verificações. Mantenha a formatação existente;
+não há imposição de formatador automático ou limite de comprimento de linha.
+
 ## Testes do computador
 
 ```bash
