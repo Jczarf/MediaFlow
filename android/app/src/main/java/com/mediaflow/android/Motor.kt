@@ -46,6 +46,16 @@ internal data class Opcao(
         } + if (semAudio) " · sem áudio" else ""
 }
 
+/** Sugestão igual à do computador: melhor qualidade até 1080p; se não houver, a menor. */
+internal fun escolherOpcaoInicial(opcoes: List<Opcao>, audio: Boolean? = null, preferida: String? = null): Opcao? {
+    val candidatas = if (audio != null) opcoes.filter { it.audio == audio }
+        else opcoes.filterNot { it.audio }.ifEmpty { opcoes }
+    candidatas.firstOrNull { it.id == preferida }?.let { return it }
+    val videos = candidatas.filter { !it.audio && it.formato == "mp4" && it.altura > 0 }
+    return videos.filter { it.altura <= 1080 }.maxByOrNull { it.altura }
+        ?: videos.minByOrNull { it.altura } ?: candidatas.firstOrNull()
+}
+
 internal data class Consulta(
     val origem: String,
     val titulo: String,

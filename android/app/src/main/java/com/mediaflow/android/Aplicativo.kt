@@ -253,7 +253,7 @@ internal fun Aplicativo(
                     is Resultado.Unica -> {
                         Origem.porId(resultado.consulta.idOrigem)?.let { origem = it; biblioteca.lembrarOrigem(it) }
                         consulta = resultado.consulta
-                        opcao = resultado.consulta.opcoes.firstOrNull()
+                        opcao = escolherOpcaoInicial(resultado.consulta.opcoes)
                     }
                     is Resultado.Lista -> { origem = Origem.YouTube; biblioteca.lembrarOrigem(origem); playlist = resultado.playlist }
                     is Resultado.Escolha -> { origem = Origem.YouTube; biblioteca.lembrarOrigem(origem); escolha = resultado }

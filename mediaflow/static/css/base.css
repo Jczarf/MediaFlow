@@ -116,7 +116,7 @@
 /* Tema escuro: escolha explícita em Configurações ou preferência do sistema. */
 :root[data-tema="escuro"] {
     color-scheme: dark;
-    --cor-primaria: #d6343d;
+    --cor-primaria: #c52c35;
     --cor-primaria-texto: #ef5a60;
     --cor-primaria-hover: #c22c35;
     --cor-primaria-active: #a8242c;
@@ -147,7 +147,7 @@
     --cor-flutuante-fundo: #ededea;
     --cor-flutuante-texto: #1d1d1b;
     --cor-flutuante-acao: #b4232c;
-    --cor-perigo: #d6343d;
+    --cor-perigo: #c52c35;
     --cor-perigo-hover: #c22c35;
     --sombra-cartao: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 25%);
     --sombra-flutuante: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 45%);
@@ -156,7 +156,7 @@
 @media (prefers-color-scheme: dark) {
     :root:not([data-tema="claro"]) {
         color-scheme: dark;
-        --cor-primaria: #d6343d;
+        --cor-primaria: #c52c35;
         --cor-primaria-texto: #ef5a60;
         --cor-primaria-hover: #c22c35;
         --cor-primaria-active: #a8242c;
@@ -187,7 +187,7 @@
         --cor-flutuante-fundo: #ededea;
         --cor-flutuante-texto: #1d1d1b;
         --cor-flutuante-acao: #b4232c;
-        --cor-perigo: #d6343d;
+        --cor-perigo: #c52c35;
         --cor-perigo-hover: #c22c35;
         --sombra-cartao: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 25%);
         --sombra-flutuante: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 45%);

@@ -61,6 +61,8 @@ internal fun ConsultaTela(
     val foco = LocalFocusManager.current
     val cores = MaterialTheme.colorScheme
     var qualidades by remember(consulta) { mutableStateOf(false) }
+    var ultimoVideo by androidx.compose.runtime.saveable.rememberSaveable(consulta) { mutableStateOf<String?>(null) }
+    var ultimoAudio by androidx.compose.runtime.saveable.rememberSaveable(consulta) { mutableStateOf<String?>(null) }
     val grupoQualidade = remember { BringIntoViewRequester() }
     val campo = remember { FocusRequester() }
     LaunchedEffect(opcao?.id) {
@@ -204,63 +206,73 @@ internal fun ConsultaTela(
             // Formato e qualidade chegam logo depois da prévia, em cascata.
             Text("Formato", Modifier.surgir(atraso = 60), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(6.dp))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().selectableGroup().surgir(atraso = 60)) {
-                listOf("Vídeo (MP4)" to Simbolo.Filme, "Áudio (MP3)" to Simbolo.Nota).forEachIndexed { i, (rotulo, icone) ->
-                    val audio = i == 1
-                    val primeira = consulta.opcoes.firstOrNull { it.audio == audio }
-                    SegmentedButton(
-                        selected = opcao.audio == audio,
-                        onClick = { primeira?.let(aoSelecionar) },
-                        enabled = primeira != null,
-                        shape = SegmentedButtonDefaults.itemShape(i, 2, FormaCampo),
-                        modifier = Modifier.heightIn(min = AlvoMinimo),
-                        icon = { Icon(icone, null, Modifier.size(18.dp)) },
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = cores.primaryContainer,
-                            activeContentColor = cores.onPrimaryContainer,
-                            activeBorderColor = cores.primary,
-                            inactiveContainerColor = cores.surface,
-                            inactiveContentColor = cores.onSurface,
-                            inactiveBorderColor = cores.outlineVariant,
-                        ),
-                    ) { Text(rotulo, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Column(
-                Modifier.bringIntoViewRequester(grupoQualidade).surgir(atraso = 120)
-                    .animateContentSize(tween(Movimento.Media, easing = Movimento.Entrada)),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    if (opcao.audio) "Qualidade do áudio" else "Qualidade do vídeo",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Surface(
-                    onClick = { qualidades = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = AlvoMinimo + 4.dp),
-                    shape = FormaCampo, color = cores.surface, border = BorderStroke(1.dp, cores.outlineVariant),
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TrocaVertical(opcao, Modifier.weight(1f)) { atual ->
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(atual.rotulo, style = MaterialTheme.typography.bodyLarge)
-                                DetalhesOpcao(atual)
-                            }
-                        }
-                        Icon(Simbolo.Expandir, "Escolher qualidade", tint = cores.onSurfaceVariant)
+            if (opcao.id == "original") {
+                Text("Arquivo original · ${opcao.formato.uppercase()}", style = MaterialTheme.typography.bodyLarge)
+                DetalhesOpcao(opcao)
+            } else {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().selectableGroup().surgir(atraso = 60)) {
+                    listOf("Vídeo (MP4)" to Simbolo.Filme, "Áudio (MP3)" to Simbolo.Nota).forEachIndexed { i, (rotulo, icone) ->
+                        val audio = i == 1
+                        val primeira = escolherOpcaoInicial(consulta.opcoes, audio, if (audio) ultimoAudio else ultimoVideo)
+                        SegmentedButton(
+                            selected = opcao.audio == audio,
+                            onClick = {
+                                if (opcao.audio != audio) {
+                                    if (opcao.audio) ultimoAudio = opcao.id else ultimoVideo = opcao.id
+                                    primeira?.let(aoSelecionar)
+                                }
+                            },
+                            enabled = primeira != null,
+                            shape = SegmentedButtonDefaults.itemShape(i, 2, FormaCampo),
+                            modifier = Modifier.heightIn(min = AlvoMinimo),
+                            icon = { Icon(icone, null, Modifier.size(18.dp)) },
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = cores.primaryContainer,
+                                activeContentColor = cores.onPrimaryContainer,
+                                activeBorderColor = cores.primary,
+                                inactiveContainerColor = cores.surface,
+                                inactiveContentColor = cores.onSurface,
+                                inactiveBorderColor = cores.outlineVariant,
+                            ),
+                        ) { Text(rotulo, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
                     }
                 }
-                if (opcao.id == "mp3") {
+                Spacer(Modifier.height(12.dp))
+                Column(
+                    Modifier.bringIntoViewRequester(grupoQualidade).surgir(atraso = 120)
+                        .animateContentSize(tween(Movimento.Media, easing = Movimento.Entrada)),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(
-                        "O bitrate de saída não aumenta a qualidade original.",
-                        style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                        if (opcao.audio) "Qualidade do áudio" else "Qualidade do vídeo",
+                        style = MaterialTheme.typography.titleSmall,
                     )
-                } else if (!opcao.codecsConfirmados) {
-                    Text(
-                        "A origem não informou o codec; o arquivo é conferido depois do download.",
-                        style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
-                    )
+                    Surface(
+                        onClick = { qualidades = true },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = AlvoMinimo + 4.dp),
+                        shape = FormaCampo, color = cores.surface, border = BorderStroke(1.dp, cores.outlineVariant),
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TrocaVertical(opcao, Modifier.weight(1f)) { atual ->
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text(atual.rotulo, style = MaterialTheme.typography.bodyLarge)
+                                    DetalhesOpcao(atual)
+                                }
+                            }
+                            Icon(Simbolo.Expandir, "Escolher qualidade", tint = cores.onSurfaceVariant)
+                        }
+                    }
+                    if (opcao.id == "mp3") {
+                        Text(
+                            "O bitrate de saída não aumenta a qualidade original.",
+                            style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                        )
+                    } else if (!opcao.codecsConfirmados) {
+                        Text(
+                            "A origem não informou o codec; o arquivo é conferido depois do download.",
+                            style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -296,7 +308,10 @@ internal fun ConsultaTela(
                     Row(
                         Modifier.fillMaxWidth().selectable(
                             selected = opcao.id == item.id, role = Role.RadioButton,
-                            onClick = { aoSelecionar(item); qualidades = false },
+                            onClick = {
+                                if (item.audio) ultimoAudio = item.id else ultimoVideo = item.id
+                                aoSelecionar(item); qualidades = false
+                            },
                         ).padding(horizontal = Margem, vertical = 4.dp).heightIn(min = 54.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
