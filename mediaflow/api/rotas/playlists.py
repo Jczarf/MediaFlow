@@ -6,11 +6,12 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException, Request
 
 from mediaflow.api.apresentacao import miniatura_permitida, publicar, publicar_grupo
+from mediaflow.api.idempotencia import operacao_do_pedido, recibo_anterior
 from mediaflow.api.dependencias import obter_runtime, protecao_docs, termos_vigentes
 from mediaflow.api.rotas.downloads import _exigir_espaco
 from mediaflow.domain.tarefas import TarefaDownload
 from mediaflow.exceptions import URLInvalidaError
-from mediaflow.repositories.tarefas import ItemGrupo, RegistroGrupo, TarefaNaoEncontrada
+from mediaflow.repositories.tarefas import ConflitoTarefa, ItemGrupo, RegistroGrupo, TarefaNaoEncontrada
 from mediaflow.schemas.downloads import CriarPlaylist, VerificarExistentes
 from mediaflow.services.execucao.supervisor import ErroSupervisor
 from mediaflow.services.motor.origens import identificar
@@ -41,10 +42,20 @@ def verificar_existentes(dados: VerificarExistentes, request: Request):
     return {"ids": sorted({i for i in dados.ids if _atende(dados.formato_id, existentes.get(_url_video(i), []))})}
 
 
+def _publicar_recibo(runtime, recibo):
+    resumo = runtime.repositorio.resumir_grupos({recibo.id}).get(recibo.id) if recibo.id is not None else None
+    return {"grupo": publicar_grupo(*resumo) if resumo else None,
+            "criadas": recibo.criadas, "ignoradas": recibo.ignoradas}
+
+
 @router.post("/api/playlists", status_code=202, dependencies=[protecao_docs, termos_vigentes],
              responses={507: {"description": "Espaço insuficiente no destino"}})
 def criar_playlist(dados: CriarPlaylist, request: Request):
     runtime = obter_runtime(request)
+    operacao = operacao_do_pedido(request, "playlist", dados)
+    recibo = recibo_anterior(runtime.repositorio, operacao)
+    if recibo is not None:
+        return _publicar_recibo(runtime, recibo)
     if not runtime.pronto():
         raise HTTPException(503, "Motor local indisponível.")
     _exigir_espaco(runtime)
@@ -62,7 +73,7 @@ def criar_playlist(dados: CriarPlaylist, request: Request):
         mantidos = [i for i in itens if not _atende(dados.formato_id, existentes.get(_url_video(i.id), []))]
         ignorados = len(itens) - len(mantidos)
         itens = mantidos
-    if not itens:
+    if not itens and operacao is None:
         return {"grupo": None, "criadas": 0, "ignoradas": ignorados}
 
     agora = datetime.now(UTC)
@@ -73,14 +84,20 @@ def criar_playlist(dados: CriarPlaylist, request: Request):
         total_origem=dados.total, formato_id=dados.formato_id, criado_em=agora,
     )
     try:
-        _, registros = runtime.supervisor.criar_grupo(grupo, [
+        selecionados = [
             ItemGrupo(
                 TarefaDownload.criar(_url_video(i.id), dados.formato_id, instante=agora),
                 posicao=i.posicao, titulo=i.titulo.strip() if i.titulo else None,
                 miniatura=miniatura_permitida(i.miniatura, _url_video(i.id)), duracao=i.duracao,
             )
             for i in sorted(itens, key=lambda i: i.posicao)
-        ])
+        ]
+        if operacao is not None:
+            recibo = runtime.supervisor.criar_grupo_com_recibo(grupo, selecionados, ignorados, operacao)
+            return _publicar_recibo(runtime, recibo)
+        _, registros = runtime.supervisor.criar_grupo(grupo, selecionados)
+    except ConflitoTarefa as erro:
+        raise HTTPException(409, str(erro)) from erro
     except ErroSupervisor as erro:
         raise HTTPException(503, str(erro)) from erro
     except ValueError as erro:

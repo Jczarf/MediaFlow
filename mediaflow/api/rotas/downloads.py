@@ -9,10 +9,11 @@ from fastapi.responses import FileResponse
 from pydantic import AwareDatetime
 
 from mediaflow.api.apresentacao import miniatura_permitida, publicar, publicar_grupo
+from mediaflow.api.idempotencia import download_anterior, operacao_do_pedido, recibo_anterior
 from mediaflow.api.dependencias import obter_runtime, obter_tarefa, protecao_docs, termos_vigentes
 from mediaflow.domain.tarefas import EstadoTarefa, TarefaDownload
 from mediaflow.exceptions import URLInvalidaError
-from mediaflow.repositories.tarefas import LIMITE_PAGINA, LIMITE_SECAO, ConflitoTarefa, TarefaNaoEncontrada
+from mediaflow.repositories.tarefas import LIMITE_PAGINA, LIMITE_SECAO, ConflitoTarefa, OperacaoRemovida, TarefaNaoEncontrada
 from mediaflow.schemas.downloads import (
     AtividadeRecente, CriarDownload, DownloadPublico, FilaDownloads, LoteTarefas, PaginaDownloads,
     RemoverProblemas, SecoesDaFila,
@@ -46,6 +47,10 @@ def _exigir_espaco(runtime):
              responses={507: {"description": "Espaço insuficiente no destino"}})
 def criar_download(dados: CriarDownload, request: Request):
     runtime = obter_runtime(request)
+    operacao = operacao_do_pedido(request, "download", dados)
+    recibo = recibo_anterior(runtime.repositorio, operacao)
+    if recibo is not None:
+        return publicar(runtime, download_anterior(runtime.repositorio, recibo))
     if not runtime.pronto():
         raise HTTPException(503, "Motor local indisponível.")
     _exigir_espaco(runtime)
@@ -61,8 +66,12 @@ def criar_download(dados: CriarDownload, request: Request):
         registro = runtime.supervisor.criar_tarefa(
             tarefa, titulo=dados.titulo.strip() or None if dados.titulo else None,
             miniatura=miniatura_permitida(dados.miniatura, endereco.url),
-            duracao=trecho.duracao if trecho else dados.duracao, trecho=trecho,
+            duracao=trecho.duracao if trecho else dados.duracao, trecho=trecho, operacao=operacao,
         )
+    except ConflitoTarefa as erro:
+        raise HTTPException(409, str(erro)) from erro
+    except OperacaoRemovida as erro:
+        raise HTTPException(410, str(erro)) from erro
     except ErroSupervisor as erro:
         raise HTTPException(503, str(erro)) from erro
     except (URLInvalidaError, ValueError) as erro:

@@ -149,7 +149,28 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert js("return document.querySelector('#media-inicio').hidden && document.querySelector('#media-carregando').hidden")
             # Sugestão: melhor qualidade até 1080p (aqui, 480p); a escolha explícita prevalece.
             assert js("return document.querySelector('input[name=formato-media]:checked').value") == "mp4-480"
-            js("document.querySelector('input[value=mp4-240]').click(); document.querySelector('#adicionar-fila').click()")
+            # A primeira resposta é perdida após o servidor confirmar a criação.
+            js("""window.fetchEnvioOriginal = window.fetch; window.chavesEnvio = [];
+                window.fetch = async (url, opcoes) => {
+                    if (url !== '/api/downloads' || opcoes?.method !== 'POST') return fetchEnvioOriginal(url, opcoes);
+                    chavesEnvio.push(opcoes.headers['Idempotency-Key']);
+                    const r = await fetchEnvioOriginal(url, opcoes);
+                    if (chavesEnvio.length === 1 && r.ok) throw new Error('resposta perdida depois da criação');
+                    return r;
+                };
+                document.querySelector('input[value=mp4-240]').click();
+                document.querySelector('#adicionar-fila').click();""")
+            esperar(lambda: js("return chavesEnvio.length === 1 && !document.querySelector('#adicionar-fila').disabled"))
+            with urlopen(Request(base+"/api/downloads", headers=AUTORIZACAO), timeout=5) as r:
+                primeira_tarefa = json.load(r)
+            assert len(primeira_tarefa) == 1
+            js("document.querySelector('#adicionar-fila').click()")
+            esperar(lambda: js("return chavesEnvio.length === 2 && !document.querySelector('#adicionar-fila').disabled"))
+            assert js("return chavesEnvio[0] === chavesEnvio[1]")
+            with urlopen(Request(base+"/api/downloads", headers=AUTORIZACAO), timeout=5) as r:
+                repetida = json.load(r)
+            assert [i["id"] for i in repetida] == [primeira_tarefa[0]["id"]]
+            js("window.fetch = window.fetchEnvioOriginal")
             # Enfileirado: resultado e endereço continuam disponíveis para outro formato.
             esperar(lambda: js("return document.querySelector('#formatos-aviso').textContent.startsWith('Adicionado à fila:')"))
             assert js("return document.querySelector('#url-media').value") == url

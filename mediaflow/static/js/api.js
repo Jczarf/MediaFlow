@@ -74,20 +74,54 @@ export function enviar(caminho, corpo = {}) {
     });
 }
 
-export const criarPlaylist = dados => enviar("/api/playlists", dados);
+// Uma resposta perdida não confirma nem desfaz uma criação. A mesma carga
+// retém a chave nesta aba até receber uma resposta definitiva.
+function criarEnvio(caminho, confirmar) {
+    const pendentes = new Map();
+    return async dados => {
+        const corpo = JSON.stringify(dados);
+        let tentativa = pendentes.get(corpo);
+        if (!tentativa) {
+            if (pendentes.size >= 100) {
+                throw new Error("Há muitas solicitações sem confirmação. Confira a fila antes de tentar novamente.");
+            }
+            tentativa = {chave: crypto.randomUUID(), enviando: null};
+            pendentes.set(corpo, tentativa);
+        }
+        if (!tentativa.enviando) {
+            tentativa.enviando = (async () => {
+                try {
+                    const resultado = await requisitar(caminho, {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json", "X-MediaFlow": "1", "Idempotency-Key": tentativa.chave},
+                        body: corpo,
+                        signal: AbortSignal.timeout(60_000),
+                    });
+                    if (!confirmar(resultado)) throw new Error("Não foi possível confirmar a criação. Tente novamente.");
+                    pendentes.delete(corpo);
+                    return resultado;
+                } catch (erro) {
+                    // Rejeições explícitas antes da criação permitem uma nova tentativa.
+                    if ([400, 401, 403, 404, 422].includes(erro.status)) pendentes.delete(corpo);
+                    throw erro;
+                } finally {
+                    tentativa.enviando = null;
+                }
+            })();
+        }
+        return tentativa.enviando;
+    };
+}
+
+export const criarPlaylist = criarEnvio("/api/playlists", r =>
+    Number.isSafeInteger(r?.criadas) && Number.isSafeInteger(r?.ignoradas) && (r.criadas === 0 || typeof r.grupo?.id === "string"));
 export const verificarExistentes = (ids, formato_id) => enviar("/api/playlists/existentes", {ids, formato_id});
 export const obterGrupo = id => requisitar(`/api/grupos/${encodeURIComponent(id)}`);
 export const cancelarGrupo = id => enviar(`/api/grupos/${encodeURIComponent(id)}/cancelar`);
 export const repetirGrupo = id => enviar(`/api/grupos/${encodeURIComponent(id)}/repetir`);
 
 
-export function criarDownload(dados) {
-    return requisitar("/api/downloads", {
-        method: "POST",
-        headers: {"Content-Type": "application/json", "X-MediaFlow": "1"},
-        body: JSON.stringify(dados),
-    });
-}
+export const criarDownload = criarEnvio("/api/downloads", r => typeof r?.id === "string");
 
 export function listarDownloads() {
     return requisitar("/api/downloads");
