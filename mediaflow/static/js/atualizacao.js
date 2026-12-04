@@ -215,6 +215,8 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
     $("verificar-atualizacao").addEventListener("click", () => {
         $("configuracoes").hidePopover?.();
         if (estado) verificarAgora();
+        else requisitar("/api/atualizacao").then(novo => { receber(novo); return verificarAgora(); })
+            .catch(erro => mostrarErro("Não foi possível consultar atualizações", erro));
     });
     $("ver-novidades-atualizacao").addEventListener("click", () => {
         $("configuracoes").hidePopover?.();
@@ -231,7 +233,8 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
     });
 
     async function iniciar() {
-        try { receber(await requisitar("/api/atualizacao")); } catch { return; }
+        try { receber(await requisitar("/api/atualizacao")); }
+        catch { $("verificar-atualizacao").disabled = false; return; }
         await new Promise(pronto => setTimeout(pronto, ESPERA_ABERTURA_MS));
         anunciar();
         await verificarEmSilencio();

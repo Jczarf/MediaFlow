@@ -163,7 +163,7 @@ internal class Atualizador(
         val ignorada = novidade != null && dados.opt("ignorada") == novidade.versao
         return EstadoAtualizacao(
             ativada, novidade, instante("verificado_em"), ignorada,
-            baixada = novidade != null && dados.opt("baixada") == novidade.versao,
+            baixada = novidade?.apk != null && dados.opt("baixada") == novidade.versao,
             mostrar = novidade != null && ativada && !ignorada && !calado,
         )
     }
@@ -238,7 +238,7 @@ internal class Atualizador(
     fun ignorar() { fluxo.value.novidade?.let { salvar(*lembrar(Lembrete), "ignorada" to it.versao) } }
 
     /** O link do pacote foi acionado: a versão deixa de estar ignorada. */
-    fun baixar() { fluxo.value.novidade?.let { salvar(*lembrar(LembreteBaixada), "baixada" to it.versao, "ignorada" to null) } }
+    fun baixar() { fluxo.value.novidade?.takeIf { it.apk != null }?.let { salvar(*lembrar(LembreteBaixada), "baixada" to it.versao, "ignorada" to null) } }
 
     fun ativar(ativada: Boolean): Boolean = salvar("ativada" to ativada)
 

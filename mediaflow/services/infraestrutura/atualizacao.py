@@ -287,7 +287,9 @@ class Atualizacoes:
     def decidir(self, acao: str, versao: str | None = None) -> dict:
         with self._lock:
             if acao in ("ativar", "desativar"):
+                anterior = self._dados["ativada"]
                 if not self._salvar(ativada=acao == "ativar"):
+                    self._dados["ativada"] = anterior
                     raise OSError("preferência não gravada")
             elif (novidade := self._novidade()) is not None and novidade["versao"] == versao:
                 agora = self._agora()
