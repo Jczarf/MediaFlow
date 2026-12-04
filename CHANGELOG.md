@@ -1,19 +1,22 @@
 # Histórico de mudanças
 
 Cada plataforma tem sua própria versão; veja
-[docs/engenharia/distribuicao.md](docs/engenharia/distribuicao.md#versionamento).
+[Versionamento e distribuição](docs/engenharia/distribuicao.md#versionamento).
 
 ## Em desenvolvimento — alterações ainda não publicadas
 
-- Reorganização dos componentes da interface web e Android, preservando os
-  contratos e as operações existentes.
-- Correção da contagem dos itens restantes em playlists e do diagnóstico das
-  tentativas de reinício do supervisor.
-- Testes de navegador na CI e consolidação das verificações de integração.
-- Análise estática com Ruff e ESLint na CI, sem novas dependências de produção.
-- Revisão da documentação e dos comentários do código.
-- Verificação automática de atualizações limitada a um intervalo de 24 horas,
-  inclusive após falhas; sem registro local do prazo, a consulta automática não começa.
+### Correções
+
+- Contagem de itens restantes em playlists.
+- Registro do próximo intervalo de reinício do supervisor.
+- Verificação automática de atualizações: intervalo mínimo de 24 horas,
+  inclusive após falhas; a consulta automática exige o registro local do horário.
+
+### Manutenção
+
+- Separação dos componentes da interface web e Android.
+- Testes de navegador, Ruff e ESLint na CI.
+- Revisão da documentação, dos comentários e dos guias de instalação e uso.
 
 Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.
 
@@ -25,10 +28,12 @@ Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.
   ícone, a descrição e o botão **Abrir** depois de instalar. Antes aparecia
   "mediaflow", com um ícone genérico e sem **Abrir**.
 
-Windows e Android não mudam: a 0.8.2 do Windows é a 0.8.1 com outro número, e
-o Android continua na 0.8.1 (20).
+O pacote Windows acompanha a versão 0.8.2, sem mudança funcional específica.
+O Android permanece na 0.8.1 (20).
 
-## Computador 0.8.1 e Android 0.8.1 (20) — primeira versão pública
+## Computador 0.8.1 e Android 0.8.1 (20) — 2026-12-04
+
+Primeiras releases públicas no GitHub.
 
 ### Nas duas plataformas
 
@@ -58,12 +63,11 @@ o Android continua na 0.8.1 (20).
   oferece a remoção e, na terceira em 24 horas, sai sozinho. Falhas de
   internet, de limite temporário da origem, de disco ou do próprio programa
   não contam.
-- Uma versão anterior que tenha ficado aberta é encerrada ao abrir a nova.
+- Ao abrir uma versão nova, o lançador tenta encerrar a anterior se não houver download ativo.
 - **Encerrar o MediaFlow**, em Configurações e, no Windows, no ícone perto do
   relógio. Fechar o navegador não para o programa.
-- Abre mesmo depois de uma queda de energia, com a lista de downloads
-  danificada ou com o disco da pasta de downloads desconectado, e explica o que
-  houve. Um download cortado aparece como **Interrompido**, pronto para repetir.
+- Tratamento de interrupções, registros danificados e destino desconectado,
+  com avisos e possibilidade de nova tentativa.
 - Aviso em navegadores antigos demais para a interface.
 
 ### Android
@@ -71,7 +75,7 @@ o Android continua na 0.8.1 (20).
 - Android 8.0 ou mais recente, `arm64-v8a` e `x86_64`.
 - Player de áudio com fila, miniplayer e controles do sistema.
 - Links HTTPS diretos e exportação de cópias.
-- Downloads e conversões continuam com a tela apagada e com o app em segundo
-  plano.
-- Quem usou um APK de teste precisa exportar a biblioteca, desinstalar e
-  instalar esta versão: a assinatura é outra.
+- Serviço de downloads em primeiro plano, inclusive com tela apagada,
+  sujeito às restrições do Android.
+- APKs de teste com outra assinatura não são atualizados pelo APK oficial.
+  Exporte os arquivos que deseja manter antes de desinstalar.

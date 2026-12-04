@@ -5,6 +5,6 @@ body:
   - type: textarea
     id: ideia
     attributes:
-      label: O que você gostaria de fazer e por quê
+      label: Que problema a melhoria resolveria?
     validations:
       required: true

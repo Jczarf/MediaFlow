@@ -1,6 +1,10 @@
-## O que muda e por quê
+## Alteração
 
-## Como foi testado
+<!-- Descreva o problema e a solução. Vincule a issue, se houver. -->
 
-- [ ] Testes Python, do adaptador e JavaScript
-- [ ] CHANGELOG atualizado, se o comportamento mudou
+## Validação
+
+<!-- Informe os comandos e resultados. Indique verificações não executadas e o motivo. -->
+
+- [ ] Testes e análise estática pertinentes à mudança
+- [ ] Documentação e changelog atualizados, quando aplicável
