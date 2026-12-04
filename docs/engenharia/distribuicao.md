@@ -1,5 +1,3 @@
-<div align="center">
-
 # Distribuição e versões
 
 Como as versões são numeradas, conferidas e publicadas.
@@ -11,8 +9,6 @@ Como as versões são numeradas, conferidas e publicadas.
 [Assinatura do Android](#assinatura-do-android) ·
 [Atualizações](#atualizações) ·
 [Publicação](#procedimento-de-publicação)
-
-</div>
 
 > **Visão geral:** computador e Android têm números próprios, e um número nunca é
 > reaproveitado. Cada pacote sai com o `.sha256` e os arquivos de fontes na
@@ -166,9 +162,10 @@ recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
    fontes (**obrigatórios pela LGPL, na mesma página**) e as limitações
    conhecidas.
 7. Baixar os arquivos do rascunho e conferir os hashes antes de publicar.
+8. Após publicar, atualize os badges e os cinco links de download no README,
+   o CHANGELOG e os exemplos dos guias. Execute a conferência documental e
+   confirme a disponibilidade dos artefatos e dos checksums.
 
 ---
 
 [Documentação](../README.md) · **Próximo: [licenças](../transparencia/licencas.md)** · [Testes e desempenho](testes.md)
-
-Ao publicar, atualize os badges e os cinco links de download no README para as releases efetivamente publicadas, marque a versão no CHANGELOG e rode a conferência documental. Os guias de instalação apontam para a tabela do README; exemplos e capturas identificam a versão utilizada. Antes de divulgar, confirme no GitHub que as releases não estão em rascunho e que cada artefato e seu SHA-256 estão disponíveis.

@@ -14,8 +14,9 @@ Procure a mensagem que apareceu. Use <kbd>Ctrl</kbd>+<kbd>F</kbd>, ou a busca do
 
 </div>
 
-> **Essencial:** confira a internet, veja se o vídeo abre no navegador **sem
-> entrar na conta** e atualize o MediaFlow. Isso resolve a maioria dos casos.
+> Confira a conexão, verifique se o vídeo abre no navegador **sem entrar na
+> conta** e se há uma versão mais recente do MediaFlow. Consulte a tabela
+> abaixo se a falha persistir.
 
 Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errado),
 [Android](instalar-android.md#se-algo-der-errado) ou

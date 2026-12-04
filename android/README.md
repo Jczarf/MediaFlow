@@ -5,7 +5,10 @@ motor usa o yt-dlp em Python (via Chaquopy) e dois executáveis nativos
 próprios, FFmpeg com LAME e QuickJS-NG, chamados como subprocessos.
 
 Versão 0.8.1 (`versionCode 20`), com Android 8.0 como mínimo e SDK alvo 36.
-O APK inclui código para arm64-v8a e x86_64.
+O APK publicado inclui código para arm64-v8a e x86_64. A branch `main` pode
+conter mudanças posteriores à versão distribuída; consulte o [changelog](../CHANGELOG.md).
+
+## Guias
 
 - Instalação: [docs/usuario/instalar-android.md](../docs/usuario/instalar-android.md)
 - Uso: [docs/usuario/uso.md](../docs/usuario/uso.md)

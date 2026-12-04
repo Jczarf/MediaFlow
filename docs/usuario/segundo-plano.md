@@ -2,7 +2,7 @@
 
 # O que acontece quando eu fecho?
 
-Se o MediaFlow continua rodando, se o download segue e como parar de verdade.
+Comportamento dos downloads ao fechar, suspender ou desligar o aparelho.
 
 [Resposta rápida](#resposta-rápida) ·
 [Computador](#no-computador) ·
@@ -22,14 +22,14 @@ Se o MediaFlow continua rodando, se o download segue e como parar de verdade.
 | O que você faz | Computador | Android |
 | --- | --- | --- |
 | Fecha a aba, a janela ou o app | **Continua rodando** e baixando | **Continua baixando**; parado, o sistema o encerra quando quiser |
-| Quer parar de verdade | **Encerrar o MediaFlow**, em Configurações ou, no Windows, no ícone perto do relógio | Cancele o download e feche o app |
+| Quer encerrar o programa | **Encerrar o MediaFlow**, em Configurações ou, no Windows, no ícone perto do relógio | Cancele o download e feche o app |
 | Apaga a tela ou bloqueia | Continua | Continua |
 | O aparelho dorme | Pausa; ao acordar, continua ou dá para repetir | Continua durante o download |
 | Reinicia ou acaba a energia | Para. O download aparece como **Interrompido** | Igual |
 | Liga o aparelho de novo | Não abre sozinho | Não abre sozinho |
 
-**Interrompido** não é erro: use **Tentar novamente**. O que já foi concluído não
-se perde.
+**Interrompido** indica que a execução não terminou. Use **Tentar novamente**.
+Os arquivos já publicados permanecem na biblioteca, desde que o armazenamento esteja íntegro.
 
 ## No computador
 

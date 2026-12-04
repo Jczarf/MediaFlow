@@ -1,9 +1,8 @@
-<div align="center">
-
 # Testes e desempenho
 
-Resultados de homologação da versão 0.8.1, ambientes, desempenho e falhas corrigidas. Para outras versões, consulte a [matriz de homologação](distribuicao.md#matriz-de-homologação).
+Homologação dos pacotes publicados, desempenho e validação do código em desenvolvimento.
 
+[Validação contínua](#validação-contínua) ·
 [Como foi testado](#como-foi-testado) ·
 [Uso real](#uso-real) ·
 [Desempenho](#desempenho) ·
@@ -11,14 +10,25 @@ Resultados de homologação da versão 0.8.1, ambientes, desempenho e falhas cor
 [Falhas corrigidas](#falhas-corrigidas) ·
 [O que não foi testado](#o-que-não-foi-testado)
 
-</div>
-
-> **Visão geral:** Linux, Windows 11 e Android 8 a 16 passaram no uso real, nas
-> medidas e nas situações adversas. O Windows rodou em máquina virtual e o
-> Android em emulador: **aparelhos físicos e o Windows 10 ainda não foram
-> testados** nesta versão.
+> Os resultados de homologação abaixo correspondem às versões indicadas nas
+> tabelas. Windows 11 foi testado em VM; Android 8, 9, 12, 15 e 16, em
+> emuladores x86_64. Os aparelhos Android físicos e Windows 10 não foram
+> homologados. A [matriz de distribuição](distribuicao.md#matriz-de-homologação)
+> registra as versões de cada ensaio.
 
 Quer só saber se roda no seu aparelho? Veja [Compatibilidade](../usuario/compatibilidade.md).
+
+## Validação contínua
+
+A [CI Linux](https://github.com/Jczarf/MediaFlow/actions/workflows/testes.yml)
+executa análise estática com Ruff e ESLint, testes Python e JavaScript,
+integração real com Chromium e o adaptador Python do Android. A compilação,
+os testes JVM e instrumentados Android e os testes específicos do Windows
+são executados à parte. Veja os [comandos](desenvolvimento.md#testes-do-computador)
+e os [testes Android](desenvolvimento.md#testes-do-android).
+
+Os resultados da CI validam o código do commit executado; não substituem
+a homologação dos pacotes distribuíveis.
 
 ## Como foi testado
 

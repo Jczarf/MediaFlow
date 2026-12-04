@@ -1,5 +1,3 @@
-<div align="center">
-
 # Compilação dos pacotes
 
 Como gerar os pacotes de Linux, Windows e Android a partir do código.
@@ -8,8 +6,6 @@ Como gerar os pacotes de Linux, Windows e Android a partir do código.
 [Linux](#linux-appimage-rpm-e-deb) ·
 [Windows](#windows-instalador-nsis) ·
 [Android](#android-apk)
-
-</div>
 
 > **Visão geral:** cada receita usa versões fixas conferidas por SHA-256 e roda
 > num ambiente descartável, a partir de um commit sem alterações locais. Versões

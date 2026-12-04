@@ -10,6 +10,7 @@ Cada plataforma tem sua própria versão; veja
 - Correção da contagem dos itens restantes em playlists e do diagnóstico das
   tentativas de reinício do supervisor.
 - Testes de navegador na CI e consolidação das verificações de integração.
+- Análise estática com Ruff e ESLint na CI, sem novas dependências de produção.
 - Revisão da documentação e dos comentários do código.
 
 Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.

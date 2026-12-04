@@ -1,18 +1,15 @@
-<div align="center">
-
 # Desenvolvimento
 
 Para quem vai manter o MediaFlow: código, execução, testes, diagnóstico e dependências.
 
 [Estrutura](#estrutura-do-projeto) ·
 [Executar](#computador-executar-a-partir-do-código) ·
+[Análise estática](#análise-estática) ·
 [Testes do computador](#testes-do-computador) ·
 [Testes do Android](#testes-do-android) ·
 [Diagnóstico](#diagnóstico) ·
 [Dependências](#manutenção-das-dependências) ·
 [Termos e endereços](#manutenção-dos-termos-e-endereços-oficiais)
-
-</div>
 
 > **Visão geral:** crie um ambiente com Python 3.12 ou mais recente, instale com
 > `pip install -e ".[dev]"` e rode `mediaflow`. As decisões estão em
@@ -20,30 +17,17 @@ Para quem vai manter o MediaFlow: código, execução, testes, diagnóstico e de
 
 ## Estrutura do projeto
 
-| Caminho | O que contém |
+| Área | Diretório |
 | --- | --- |
-| `mediaflow/__main__.py` | Comando `mediaflow`: diagnóstico, porta, abertura do navegador com a sessão. |
-| `mediaflow/app.py` | Montagem do FastAPI: diretório de dados, ciclo de vida, middleware, rotas. |
-| `mediaflow/api/middleware.py` | Proteção da API local: loopback, `Host`, `Origin`, sessão, CSP. |
-| `mediaflow/api/rotas/` | Rotas: `midia` (consulta), `downloads`, `playlists`, `sistema`, `pagina`. |
-| `mediaflow/schemas/` | Contratos da API (Pydantic, `strict`, `extra="forbid"`). |
-| `mediaflow/domain/` | Tarefa, estados e transições permitidas. |
-| `mediaflow/repositories/tarefas.py` | SQLite: schema, migrações, fila, biblioteca, playlists. |
-| `mediaflow/services/execucao/` | Supervisor (fila sequencial, um worker por vez) e worker em subprocesso; Job Objects no Windows. |
-| `mediaflow/services/motor/origens.py` | Registro das cinco origens e validação dos endereços. |
-| `mediaflow/services/motor/media.py` | Consulta de metadados e playlists com o yt-dlp. |
-| `mediaflow/services/motor/formatos.py` | Catálogo de formatos: MP4 H.264+AAC por qualidade, MP3. |
-| `mediaflow/services/motor/sondagem.py` | Inspeção de MP4 sem codec declarado. |
-| `mediaflow/services/motor/download.py` | Download, verificação do arquivo e publicação. |
-| `mediaflow/services/motor/recorte.py` | Trecho: validação, conferência com a duração real e recorte com o FFmpeg. |
-| `mediaflow/services/motor/rede.py` | Bloqueio de conexões à rede local. |
-| `mediaflow/services/motor/falhas.py` | Classificação de erros em mensagens para o usuário. |
-| `mediaflow/static/` | Interface web (HTML, CSS e JavaScript sem build). |
-| `android/app/src/main/java/com/mediaflow/android/` | App Android: `Biblioteca.kt` (fila, registros, publicação e recuperação), `Motor.kt` (ponte com o Python e FFmpeg), `Trecho.kt` (regras do trecho), `Pastas.kt` (pasta do MediaFlow e pastas escolhidas), `Abertura.kt`, `Rede.kt`, `Origens.kt` e as telas Compose. |
-| `android/app/src/main/python/motor_android.py` | Adaptador do yt-dlp no Android (Chaquopy). |
-| `packaging/` | Receitas de Linux, Windows e do motor nativo Android. |
-| `tests/` | Testes Python (unit, integração, navegador) e JavaScript (`tests/frontend`). |
-| `android/tests`, `android/app/src/test`, `android/app/src/androidTest` | Adaptador Python, testes JVM e instrumentados. |
+| Desktop | [mediaflow/](../../mediaflow/) — API, domínio, persistência, motor e frontend nativo. |
+| Android | [android/](../../android/) — Kotlin/Compose, serviços e adaptador Python. |
+| Empacotamento | [packaging/](../../packaging/) — receitas e verificações de artefatos. |
+| Testes | [tests/](../../tests/) e [android/tests/](../../android/tests/) — suítes do computador e adaptador. |
+| Qualidade | `pyproject.toml`, `eslint.config.mjs`, `package.json` e [CI](../../.github/workflows/testes.yml). |
+| Documentação | [docs/](../README.md) — guias, engenharia e transparência. |
+
+O mapa detalhado dos módulos está em [Arquitetura](arquitetura.md#componentes-atuais)
+e na [seção Android](arquitetura.md#android).
 
 ### Fluxo do computador, em uma frase por etapa
 
@@ -59,14 +43,13 @@ Para quem vai manter o MediaFlow: código, execução, testes, diagnóstico e de
 4. O supervisor pega a mais antiga e inicia um worker em subprocesso
    (sessão isolada no Linux, Job Object no Windows); o worker extrai de
    novo, escolhe o plano, baixa em pasta temporária, confere com FFprobe,
-   recorta o trecho, se houver (`recorte.py`), e publica em
-   `<destino>/<uuid>/`.
-5. O supervisor grava o resultado; a interface consulta `/api/fila` e
+   recorta o trecho, se houver (`recorte.py`).
+5. O supervisor publica em `<destino>/<uuid>/` e grava o resultado; a interface consulta `/api/fila` e
    `/api/biblioteca`.
 
 ### Fluxo do Android
 
-1. `MainActivity` consulta pelo `Motor.kt`, que chama o
+1. `Aplicativo.kt` coordena a consulta pelo `Motor.kt`, que chama o
    `motor_android.consultar` (Python) e inspeciona os MP4 sem codec com o
    MediaExtractor.
 2. `Biblioteca.adicionar` grava a tarefa em `registros.json` (gravação
@@ -204,7 +187,7 @@ Ruff verifica erros de sintaxe, nomes indefinidos e imports ou variáveis
 não utilizados. ESLint aplica verificações equivalentes aos módulos web
 e aos testes JavaScript. As ferramentas são dependências de desenvolvimento;
 não integram os pacotes distribuídos. Para o lint JavaScript, use Node.js
-22.13 ou posterior de uma linha compatível (22.x ou 24+).
+22.13 ou mais recente na linha 22.x, ou 24+.
 
 ```bash
 python -m ruff check .
@@ -240,8 +223,8 @@ Com `MEDIAFLOW_SCREENSHOT=/caminho/captura.png`, ele salva uma captura do
 fluxo. O cenário usa catálogo simulado, origem HTTP local e FFmpeg e
 SQLite reais; cobre MP4 e MP3, player, menus por teclado, notificações,
 tema, atalhos, cancelamento, nova tentativa, troca de destino, busca,
-arquivamento, movimento reduzido, zoom de 200% e larguras de 320 a
-1536 px. `test_navegador_playlist.py` percorre a playlist pela interface:
+arquivamento, retorno de foco, paginação com 1.000 registros adicionais,
+movimento reduzido, zoom de 200% e larguras de 320 a 1536 px. `test_navegador_playlist.py` percorre a playlist pela interface:
 escolha entre vídeo e playlist, selecionar e desmarcar todos, seleção
 parcial, qualidade, confirmação, fila agrupada em ordem, repetição da
 falha, expansão do grupo, biblioteca filtrada, player, vídeos já baixados
@@ -273,37 +256,20 @@ cd android
 ```
 
 Os testes instrumentados usam uma pasta própria em `cache/` e mídias
-sintéticas de `app/src/androidTest/assets`. O Gradle desinstala o app ao
-final, o que apaga os dados do app no aparelho de teste: não rode esses
-testes num aparelho com uma biblioteca que você queira manter.
+sintéticas de `app/src/androidTest/assets`. A instalação e a remoção do app durante testes instrumentados podem apagar
+os dados locais. Use um emulador ou aparelho dedicado, sem biblioteca pessoal.
 
-`FilaMusicalTest` (JVM) cobre a fila de reprodução que acompanha a
-biblioteca. `TrechoTest`
-(JVM) cobre a máscara, a leitura, a validação dos campos, a conferência
-com a duração real, o nome do arquivo e o registro; `RecorteTest`
-(instrumentado) recorta MP3 e MP4 com o FFmpeg do APK
-(`sintetico-20s.*`, quadro-chave a cada 2 s), retoma um recorte
-interrompido sem rede e publica, falha com o motivo num trecho fora da
-mídia e confere a limpeza dos arquivos inteiros ao abrir. `PoliticaTest`
-(JVM) cobre a regra de bloqueio (a pasta do MediaFlow libera sem
-permissão no Android 10+ e bloqueia sem ela no 8 e 9; a área interna
-nunca libera), os endereços aceitos nos registros e a conclusão sobre a
-janela de notificações; `PoliticaDownloadTest` (instrumentado) chama a
-Biblioteca diretamente: instalação nova liberada na pasta do MediaFlow,
-nada criado nem transferido sem a permissão do Android 8 e 9 (simulada),
-pasta escolhida sem permissão real, falha ao gravar a pasta escolhida,
-volta à pasta do MediaFlow, atualização da 0.5.3 e gravação real pelo
-MediaStore sem sobrescrever (só arquivos sintéticos do próprio teste). Os testes instrumentados usam
-preferências próprias, nunca as do app. `MigracaoTest` cobre a
-transferência entre pastas. O lint terminou sem erros, com 47 avisos
-revisados e mantidos de propósito: 11 de versões mais novas de
-dependências e do Gradle (atualizar só com motivo; o OkHttp segue a
-versão que o Coil traz), 34 de estilo KTX (`Uri.parse` e
-`SharedPreferences.edit()`, o estilo do resto do código), 1 falso positivo de ABI para
-ChromeOS (as ABIs vêm de uma variável; o APK tem `x86_64`) e o serviço de
-música exportado sem permissão, que é intencional (a sessão de mídia
-recebe comandos do sistema e filtra os controladores em `onConnect`). O ícone da abertura tem 240 dp, o tamanho que o Android define para ele, com `VectorRaster` suprimido no próprio arquivo.
-Nenhum é de segurança, acessibilidade ou compatibilidade.
+| Suíte | Cobertura |
+| --- | --- |
+| JVM (`app/src/test`) | Regras de mídia, trechos, persistência, recuperação, fila musical, atualização e permissões. |
+| Instrumentados (`app/src/androidTest`) | MediaExtractor, recorte com FFmpeg, armazenamento e permissões, migração e sessão de mídia. |
+| Lint Android | Diagnósticos do Gradle/Android, incluindo compatibilidade e acessibilidade. |
+
+Na revisão de 4 de dezembro de 2026, o commit `336d1f4` compilou o APK
+debug, passou nos 93 testes JVM e terminou com 39 avisos de lint, sem erros.
+Os testes instrumentados dessa revisão não foram executados: o inicializador
+do SDK falhou ao criar o emulador. Os resultados históricos das versões
+distribuídas estão em [Testes e desempenho](testes.md).
 
 Para criar um emulador descartável (a imagem x86_64 precisa de KVM):
 
@@ -361,6 +327,7 @@ vez, com o pacote reconstruído e testado.
 | NSIS, LLVM-MinGW | `packaging/windows/fontes-x86_64.txt` | — |
 | Kotlin, Compose, Coil, OkHttp, AGP | — | `android/app/build.gradle.kts` |
 | Gradle | — | `android/gradle/wrapper/gradle-wrapper.properties` |
+| Ferramentas de análise | `pyproject.toml` e `requirements-dev.txt` (Ruff); `package.json` e `package-lock.json` (ESLint) | Lint do Android Gradle Plugin |
 
 Cada linha dos arquivos `fontes-*.txt` é `SHA-256 nome URL`. As receitas
 recusam um insumo cujo hash não confira.
@@ -420,7 +387,6 @@ versão que o Coil traz, para não carregar duas.
 - Regressões típicas: extrator que passa a exigir login (mensagem nova
   em `falhas.py`), CDN nova (acrescentar em `hosts_midia` do registro de
   origens, nos dois apps), formato novo sem codec declarado.
-
 
 ## Manutenção dos termos e endereços oficiais
 
