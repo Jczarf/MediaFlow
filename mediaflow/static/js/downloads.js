@@ -19,13 +19,13 @@ const estados = {
     cancelando: "Cancelando", cancelado: "Cancelado", interrompido: "Interrompido",
 };
 // Reticências indicam estados ativos.
-const rotulosItem = {
+const rotulosDaFila = {
     pendente: "Na fila", preparando: "Preparando…", baixando: "Baixando…",
     processando: "Processando…", concluido: "Concluído", falhou: "Falhou",
     cancelando: "Cancelando…", cancelado: "Cancelado", interrompido: "Interrompido",
 };
-const cancelaveis = new Set(["pendente", "preparando", "baixando", "processando"]);
-const repetiveis = new Set(["falhou", "cancelado", "interrompido"]);
+const CANCELAVEIS = new Set(["pendente", "preparando", "baixando", "processando"]);
+const REPETIVEIS = new Set(["falhou", "cancelado", "interrompido"]);
 const ATIVOS = new Set(["preparando", "baixando", "processando"]);
 // Limites iniciais e incrementos da paginação.
 const POR_SECAO = {fila: 20, problemas: 20, playlist: 50};
@@ -61,8 +61,8 @@ export function apresentarProgresso(tarefa) {
         velocidade: tarefa.estado === "baixando" && Number.isFinite(p?.velocidade_bytes_s)
             ? `${formatarBytes(p.velocidade_bytes_s)}/s` : "—",
         eta: tarefa.estado === "baixando" ? formatarETA(p?.eta_transferencia_s) : "—",
-        cancelavel: cancelaveis.has(tarefa.estado),
-        repetivel: repetiveis.has(tarefa.estado) && !tarefa.arquivado,
+        cancelavel: CANCELAVEIS.has(tarefa.estado),
+        repetivel: REPETIVEIS.has(tarefa.estado) && !tarefa.arquivado,
     };
 }
 
@@ -229,13 +229,13 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         atualizarConvite();
     });
 
-    function comemorar(linha, tarefa) {
+    function confirmarConclusao(linha, tarefa) {
         // Classe antes do ícone novo: a transição de entrada do visto parte do estado inicial.
-        despedir(linha, tarefa.id);
+        programarSaida(linha, tarefa.id);
         avisarConclusao(tarefa);
     }
 
-    function despedir(linha, id) {
+    function programarSaida(linha, id) {
         linha.li.classList.add("recem-concluido");
         linha.saida = setTimeout(() => {
             linha.li.classList.add("saindo");
@@ -495,7 +495,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             l.iconeEstado.dataset.nome = nomeIcone;
             l.iconeEstado.replaceChildren(...(nomeIcone ? [icone(nomeIcone)] : []));
         }
-        texto(l.estado, rotulosItem[tarefa.estado] ?? "Estado desconhecido");
+        texto(l.estado, rotulosDaFila[tarefa.estado] ?? "Estado desconhecido");
         const detalhe = detalharEstado(tarefa);
         texto(l.detalhe, detalhe ? ` · ${detalhe}` : "");
 
@@ -625,9 +625,9 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             if (!l) { l = criarLinha(tarefa.id); linhas.set(tarefa.id, l); }
             const anterior = estadosAnteriores.get(tarefa.id);
             estadosAnteriores.set(tarefa.id, tarefa.estado);
-            if (anterior && anterior !== "concluido" && tarefa.estado === "concluido") comemorar(l, tarefa);
+            if (anterior && anterior !== "concluido" && tarefa.estado === "concluido") confirmarConclusao(l, tarefa);
             // Já estava concluída quando a página abriu: mesma permanência, sem aviso.
-            else if (tarefa.estado === "concluido" && l.saida === null) despedir(l, tarefa.id);
+            else if (tarefa.estado === "concluido" && l.saida === null) programarSaida(l, tarefa.id);
             colocar(l.li);
             l.li.classList.toggle("item-grupo", noGrupo);
             atualizarLinha(l, tarefa);
@@ -758,24 +758,24 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     limparTodos.addEventListener("click", limparProblemas);
 
     // Polling serializado. Ao voltar à aba, atualiza imediatamente.
-    let timer = null;
-    let timerOculta = null;
+    let intervaloAbaVisivel = null;
+    let intervaloAbaOculta = null;
     // Em segundo plano, consulta a cada 5 s apenas durante downloads com notificações autorizadas.
     function ajustarConsultaOculta() {
         const precisa = document.hidden && haAndamento && avisosDoSistemaPermitidos();
-        if (precisa && timerOculta === null) timerOculta = setInterval(atualizar, INTERVALO_OCULTA_MS);
-        if (!precisa && timerOculta !== null) { clearInterval(timerOculta); timerOculta = null; }
+        if (precisa && intervaloAbaOculta === null) intervaloAbaOculta = setInterval(atualizar, INTERVALO_OCULTA_MS);
+        if (!precisa && intervaloAbaOculta !== null) { clearInterval(intervaloAbaOculta); intervaloAbaOculta = null; }
     }
     function pausar() {
-        clearInterval(timer);
-        timer = null;
+        clearInterval(intervaloAbaVisivel);
+        intervaloAbaVisivel = null;
         ajustarConsultaOculta();
     }
     function retomar() {
         ajustarConsultaOculta();
-        if (timer !== null || document.hidden) return;
+        if (intervaloAbaVisivel !== null || document.hidden) return;
         atualizar();
-        timer = setInterval(atualizar, 1000);
+        intervaloAbaVisivel = setInterval(atualizar, 1000);
     }
     const aoMudarVisibilidade = () => (document.hidden ? pausar() : retomar());
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
@@ -785,7 +785,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         atualizar, pronto: () => pronto,
         encerrar: () => {
             for (const l of linhas.values()) clearTimeout(l.saida);
-            clearInterval(timer); clearInterval(timerOculta); timer = timerOculta = null;
+            clearInterval(intervaloAbaVisivel); clearInterval(intervaloAbaOculta); intervaloAbaVisivel = intervaloAbaOculta = null;
             document.removeEventListener("visibilitychange", aoMudarVisibilidade);
         },
     };

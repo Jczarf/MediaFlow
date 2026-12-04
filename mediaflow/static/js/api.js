@@ -2,7 +2,6 @@
 export const LIMITE_CONSULTA_MS = 60_000;
 
 export async function requisitar(caminho, opcoes = {}) {
-
     let resposta;
     try {
         resposta = await fetch(caminho, opcoes);
@@ -14,8 +13,7 @@ export async function requisitar(caminho, opcoes = {}) {
         throw new Error("Não foi possível conectar ao MediaFlow. Verifique se ele está em execução.");
     }
 
-    const tipoConteudo =
-        resposta.headers.get("content-type") ?? "";
+    const tipoConteudo = resposta.headers.get("content-type") ?? "";
 
     const dados = tipoConteudo.includes("application/json")
         ? await resposta.json()

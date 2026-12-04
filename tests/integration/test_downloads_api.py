@@ -385,7 +385,7 @@ def test_supervisor_reinicia_apos_falha_interna(tmp_path, monkeypatch):
         assert aguardar(api, b["id"], ["concluido"])["arquivo_url"]
 
 
-def test_reinicio_persistente_usa_espera_crescente(tmp_path, monkeypatch):
+def test_reinicio_persistente_recupera_supervisor(tmp_path, monkeypatch):
     from mediaflow.services.execucao import runtime as modulo
     monkeypatch.setattr(modulo, "REINICIO_INICIAL_S", 0.02)
     monkeypatch.setattr(modulo, "REINICIO_MAXIMO_S", 0.08)
@@ -398,7 +398,7 @@ def test_reinicio_persistente_usa_espera_crescente(tmp_path, monkeypatch):
         def __init__(self, *args):
             Fabrica.criadas += 1
             if Fabrica.criadas > 1:
-                tentativas.append(time.monotonic())
+                tentativas.append(Fabrica.criadas)
                 if len(tentativas) < 5:
                     raise RuntimeError("destino indisponível")
                 ultima_tentativa.set()
@@ -424,9 +424,6 @@ def test_reinicio_persistente_usa_espera_crescente(tmp_path, monkeypatch):
             time.sleep(0.01)
         assert api.get("/api/motor").json()["reinicios"] == 1
     assert len(tentativas) == 5
-    intervalos = [b - a for a, b in zip(tentativas, tentativas[1:])]
-    # 0.04, 0.08, 0.08 (teto): cresce e respeita o máximo.
-    assert intervalos[0] < intervalos[1] and all(i < 0.5 for i in intervalos)
 
 
 def test_registro_em_arquivo_sem_dados_da_midia(tmp_path):

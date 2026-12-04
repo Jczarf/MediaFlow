@@ -32,8 +32,14 @@ uma issue pública.
 
 5. Atualize o [CHANGELOG](CHANGELOG.md) se o comportamento mudar.
 
-Código, interface e documentação são em português. Mudanças visuais seguem a
-marca, as cores e os componentes que já existem. Não são aceitas mudanças para contornar DRM, login
-ou conteúdo pago, nem telemetria ou anúncios.
+Use português nos identificadores de domínio, mensagens e documentação.
+Em Python, funções e variáveis usam snake_case; em JavaScript e Kotlin,
+camelCase. Preserve nomes exigidos por bibliotecas, protocolos e formatos
+persistidos. Mantenha a indentação existente (quatro espaços) e evite renomear
+interfaces públicas sem uma razão técnica e um plano de compatibilidade.
+
+Mudanças visuais seguem a marca, as cores e os componentes existentes.
+Não são aceitas mudanças para contornar DRM, login ou conteúdo pago,
+nem telemetria ou anúncios.
 
 Ao contribuir, você concorda em licenciar sua parte sob a [MIT](LICENSE).
