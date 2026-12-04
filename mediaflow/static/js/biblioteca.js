@@ -1,11 +1,8 @@
 // Biblioteca: concluídos (inclusive arquivados) na coluna principal. Busca, tipo, origem e ordem no
 // servidor; lista ou grade; "Carregar mais" ao rolar; seleção com Ctrl/Shift+clique e exclusão com Desfazer.
 import { obterBiblioteca, obterOrigens, abrirDestino, excluirDaBiblioteca } from "./api.js";
-import { criarIconeOrigem } from "./origens.js";
-import { descreverFormatoId, formatarBytes, formatarContagem, formatarRelativo } from "./formatacao.js";
-import { criarMiniatura } from "./downloads.js";
-import { criarMenu, icone } from "./menu.js";
-import { rotuloTrecho } from "./trecho.js";
+import { formatarContagem } from "./formatacao.js";
+import { criarItem, atualizarItem } from "./biblioteca-item.js";
 import { avisarComDesfazer } from "./avisos.js";
 import { mostrarErro, mostrarMensagem } from "./mensagens.js";
 
@@ -29,22 +26,6 @@ function lerPreferencias() {
 
 function digitando(alvo) {
     return alvo instanceof HTMLElement && (alvo.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(alvo.tagName));
-}
-
-/** Título com o trecho buscado realçado, sem HTML vindo de fora. */
-export function partesRealcadas(nome, termo) {
-    const indice = termo ? nome.toLocaleLowerCase("pt-BR").indexOf(termo.toLocaleLowerCase("pt-BR")) : -1;
-    if (indice < 0) return [nome, "", ""];
-    return [nome.slice(0, indice), nome.slice(indice, indice + termo.length), nome.slice(indice + termo.length)];
-}
-
-function preencherTitulo(elemento, nome, termo) {
-    const [antes, achado, depois] = partesRealcadas(nome, termo);
-    if (!achado) { elemento.textContent = nome; return; }
-    const realce = document.createElement("mark");
-    realce.className = "realce";
-    realce.textContent = achado;
-    elemento.replaceChildren(antes, realce, depois);
 }
 
 export function tipoDe(tarefa) {
@@ -98,89 +79,6 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
     $("biblioteca-ordem").value = ordem;
     for (const botao of $("biblioteca-tipos").querySelectorAll("button")) {
         botao.setAttribute("aria-pressed", String(botao.dataset.tipo === tipo));
-    }
-
-    function criarItem(id) {
-        const li = document.createElement("li");
-        li.className = "item";
-        li.dataset.id = id;
-        const marcar = document.createElement("button");
-        marcar.type = "button";
-        marcar.className = "item-marcar";
-        marcar.setAttribute("role", "checkbox");
-        marcar.setAttribute("aria-checked", "false");
-        marcar.append(icone("check"));
-        const miniatura = criarMiniatura();
-        const info = document.createElement("div");
-        info.className = "item-info";
-        const titulo = document.createElement("p");
-        titulo.className = "item-titulo";
-        titulo.dir = "auto";
-        const meta = document.createElement("p");
-        meta.className = "item-meta";
-        const origemIcone = document.createElement("span");
-        origemIcone.className = "item-origem";
-        const metaTexto = document.createElement("span");
-        const quando = document.createElement("span");
-        quando.className = "item-quando";
-        meta.append(origemIcone, metaTexto, quando);
-        info.append(titulo, meta);
-
-        const registro = {li, marcar, miniatura, titulo, meta, origem: origemIcone, metaTexto, quando, tarefa: null, termo: null, nome: null};
-        const botaoTocar = document.createElement("button");
-        botaoTocar.type = "button";
-        botaoTocar.className = "botao-tocar";
-        botaoTocar.append(icone("tocar"));
-        botaoTocar.addEventListener("click", () => tocar(registro.tarefa));
-        registro.botaoTocar = botaoTocar;
-
-        registro.menu = criarMenu({rotulo: "Ações do arquivo", itens: [
-            {id: "pasta", rotulo: "Abrir pasta de downloads", icone: "pasta", aoEscolher: () => { abrirPasta(); }},
-            {id: "selecionar", rotulo: "Selecionar", icone: "check", aoEscolher: () => { alternar(id); }},
-            {id: "excluir", rotulo: "Excluir", icone: "lixeira", perigo: true, aoEscolher: () => { excluir([id]); }},
-        ]});
-        const acoes = document.createElement("div");
-        acoes.className = "item-acoes";
-        acoes.append(botaoTocar, registro.menu.botao);
-        li.append(marcar, miniatura.caixa, info, acoes);
-
-        marcar.addEventListener("click", evento => {
-            if (evento.shiftKey && ancora) selecionarFaixa(id);
-            else alternar(id);
-        });
-        // Ctrl/⌘+clique alterna, Shift+clique marca a faixa; com uma seleção em curso, o clique simples alterna.
-        li.addEventListener("click", evento => {
-            if (evento.target.closest("button, a, .menu")) return;
-            if (evento.shiftKey && ancora) { evento.preventDefault(); selecionarFaixa(id); }
-            else if (evento.ctrlKey || evento.metaKey || selecionados.size > 0) alternar(id);
-        });
-        return registro;
-    }
-
-    function atualizarItem(r, tarefa, termo) {
-        r.tarefa = tarefa;
-        const nome = tarefa.titulo || tarefa.nome_arquivo || tarefa.url;
-        if (r.nome !== nome || r.termo !== termo) {
-            r.nome = nome; r.termo = termo;
-            preencherTitulo(r.titulo, nome, termo);
-        }
-        r.titulo.title = tarefa.nome_arquivo || nome;
-        const playlist = tarefa.grupo_titulo ? ` · Playlist: ${tarefa.grupo_titulo}` : "";
-        r.metaTexto.textContent = `${[descreverFormatoId(tarefa.formato_id, tarefa.formato_efetivo), rotuloTrecho(tarefa)].filter(Boolean).join(" · ")} · ${formatarBytes(tarefa.tamanho_bytes)}${playlist}`.replaceAll(" · ", "\u00a0· ").replace("Full HD", "Full\u00a0HD");
-        const relativo = tarefa.finalizado_em ? formatarRelativo(tarefa.finalizado_em) : "";
-        r.quando.textContent = relativo;
-        if (tarefa.origem && r.origem.dataset.origem !== tarefa.origem) {
-            r.origem.dataset.origem = tarefa.origem;
-            r.origem.replaceChildren(criarIconeOrigem(tarefa.origem));
-        }
-        r.miniatura.atualizar(tarefa);
-        const disponivel = tarefa.arquivo_url === `/api/downloads/${tarefa.id}/arquivo`;
-        r.botaoTocar.disabled = !disponivel;
-        r.botaoTocar.setAttribute("aria-label", disponivel ? `Reproduzir ${nome}` : `${nome}: arquivo indisponível`);
-        r.botaoTocar.title = disponivel ? "Reproduzir" : "Arquivo indisponível";
-        r.menu.botao.setAttribute("aria-label", `Ações de ${nome}`);
-        r.marcar.setAttribute("aria-label", `Selecionar ${nome}`);
-        marcarEstado(r);
     }
 
     function marcarEstado(r) {
@@ -289,12 +187,20 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         const indices = new Map(listas.map(l => [l, 0]));
         for (const tarefa of tarefas) {
             let r = itens.get(tarefa.id);
-            if (!r) { r = criarItem(tarefa.id); itens.set(tarefa.id, r); }
+            if (!r) {
+                r = criarItem(tarefa.id, {
+                    tocar, abrirPasta, alternar, excluir, selecionarFaixa,
+                    temAncora: () => Boolean(ancora),
+                    emSelecao: () => selecionados.size > 0,
+                });
+                itens.set(tarefa.id, r);
+            }
             const destino = porTipo ? secoes[tipoDe(tarefa)].lista : lista;
             const indice = indices.get(destino);
             if (destino.children[indice] !== r.li) destino.insertBefore(r.li, destino.children[indice] ?? null);
             indices.set(destino, indice + 1);
             atualizarItem(r, tarefa, termo);
+            marcarEstado(r);
         }
         // Passar da lista única para as seções (ou voltar) move o item, e o navegador tira o foco dele.
         if (foco instanceof HTMLElement && secao.contains(foco) && foco !== document.activeElement) foco.focus({preventScroll: true});

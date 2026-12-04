@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {apresentarProgresso, criarMiniatura, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento} from "../../mediaflow/static/js/downloads.js";
+import {apresentarProgresso, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento} from "../../mediaflow/static/js/fila-apresentacao.js";
+import {criarMiniatura} from "../../mediaflow/static/js/miniatura.js";
 import {formatarBytes, formatarETA, formatarContagem} from "../../mediaflow/static/js/formatacao.js";
 import {formatarTamanho} from "../../mediaflow/static/js/formatos.js";
 import {criarDownload, cancelarDownload, repetirDownload} from "../../mediaflow/static/js/api.js";
