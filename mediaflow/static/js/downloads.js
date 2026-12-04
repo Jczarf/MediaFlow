@@ -73,6 +73,8 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     // Falhas já conhecidas; null até a primeira resposta, que não avisa o que aconteceu antes de abrir.
     let falhasConhecidas = null;
     let tentativasSemResposta = 0;
+    let filaDesatualizada = false;
+    const gruposEmOperacao = new Set();
     const mantidos = new Set();
     const conviteAvisos = $("fila-avisos-sistema");
     const DISPENSOU_AVISOS = "mediaflow:avisos-sistema-dispensados";
@@ -153,6 +155,10 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     }
 
     async function repetirTarefa(id) {
+        if (filaDesatualizada || !pronto) {
+            mostrarMensagem({tipo: "aviso", titulo: "Fila indisponível", texto: "Aguarde a reconexão antes de tentar novamente."});
+            return;
+        }
         try {
             // A original é arquivada; o foco segue para a nova tentativa.
             const nova = await repetirDownload(id);
@@ -184,6 +190,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
 
     /** Adia a operação no servidor até expirar o prazo de desfazer. */
     function removerItem(tarefa) {
+        if (filaDesatualizada || removidos.has(tarefa.id)) return;
         removidos.add(tarefa.id);
         avisarComDesfazer("Item removido da fila", {
             aoDesfazer: () => { removidos.delete(tarefa.id); atualizar(); },
@@ -199,7 +206,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     }
 
     function limparProblemas() {
-        if (limpoAte !== null) return;
+        if (filaDesatualizada || limpoAte !== null) return;
         const ate = problemaMaisRecente;
         if (!ate) return;
         const desfazer = () => { if (limpoAte === ate) limpoAte = null; };
@@ -217,6 +224,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     }
 
     async function tentarTodos() {
+        if (filaDesatualizada || repetindoTodos || !pronto) return;
         repetindoTodos = true;
         repetirTodos.disabled = true;
         try { await repetirProblemas(); }
@@ -282,7 +290,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             {id: "repetir", rotulo: "Tentar novamente", icone: "repetir", aoEscolher: () => { repetir(); }},
             {id: "remover", rotulo: "Remover da fila", icone: "lixeira", perigo: true, aoEscolher: () => { removerItem(linha.tarefa); }},
             {id: "cancelar", rotulo: "Cancelar download", icone: "x", perigo: true, aoEscolher: item => {
-                if (linha.enviando) return;
+                if (linha.enviando || filaDesatualizada) return;
                 // Em execução, cancelar descarta o progresso: a primeira escolha só pede confirmação.
                 if (ATIVOS.has(linha.tarefa.estado) && !linha.confirmacao) {
                     item.dataset.confirmar = "";
@@ -306,6 +314,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             finally { linha.enviando = false; await atualizar(); }
         }
         async function repetir() {
+            if (linha.enviando || filaDesatualizada || !pronto) return;
             linha.enviando = true;
             try { await repetirTarefa(id); }
             finally { linha.enviando = false; }
@@ -368,8 +377,10 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         const pergunta = mantidos.has(tarefa.id) ? "" : perguntaRemocao(tarefa);
         l.pergunta.hidden = !pergunta;
         texto(l.perguntaTexto, pergunta);
-        l.menu.item("repetir").disabled = l.enviando || !pronto;
-        l.menu.item("cancelar").disabled = l.enviando || !ativo;
+        l.menu.item("repetir").disabled = l.enviando || !pronto || filaDesatualizada;
+        l.menu.item("cancelar").disabled = l.enviando || !ativo || filaDesatualizada;
+        l.menu.item("remover").disabled = filaDesatualizada;
+        l.pergunta.querySelectorAll("button").forEach(b => { b.disabled = filaDesatualizada; });
         l.menu.botao.setAttribute("aria-label", `Ações de ${titulo}`);
     }
 
@@ -387,14 +398,16 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         const titulo = elemento("p", "grupo-titulo");
         titulo.dir = "auto";
         const resumo = elemento("p", "grupo-resumo");
-        textoGrupo.append(titulo, resumo);
+        const progresso = elemento("progress", "grupo-progresso");
+        progresso.max = Math.max(1, grupo.selecionados);
+        textoGrupo.append(titulo, resumo, progresso);
         const acoes = elemento("div", "grupo-acoes");
         const cancelar = elemento("button", "botao-secundario botao-compacto");
         cancelar.type = "button";
         cancelar.textContent = "Cancelar restantes";
         const repetir = elemento("button", "botao-secundario botao-compacto");
         repetir.type = "button";
-        repetir.textContent = "Repetir falhas";
+        repetir.textContent = "Repetir itens";
         acoes.append(cancelar, repetir);
         li.append(alternar, textoGrupo, acoes);
         const maisItens = elemento("li", "grupo-mais");
@@ -402,23 +415,35 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         botaoMais.type = "button";
         botaoMais.addEventListener("click", () => mostrarMais("playlist"));
         maisItens.append(botaoMais);
-        const cab = {li, alternar, titulo, resumo, cancelar, repetir, maisItens, botaoMais, grupo};
+        const cab = {li, alternar, titulo, resumo, progresso, cancelar, repetir, maisItens, botaoMais, grupo};
         alternar.addEventListener("click", () => {
             if (expandidos.has(cab.grupo.id)) expandidos.delete(cab.grupo.id); else expandidos.add(cab.grupo.id);
             atualizar();
         });
-        cancelar.addEventListener("click", async () => {
-            cancelar.disabled = true;
-            try { await cancelarGrupo(cab.grupo.id); }
-            catch (erro) { mostrarErro("Não foi possível cancelar a playlist", erro); }
-            await atualizar();
-        });
-        repetir.addEventListener("click", async () => {
-            repetir.disabled = true;
-            try { await repetirGrupo(cab.grupo.id); expandidos.add(cab.grupo.id); }
-            catch (erro) { mostrarErro("Não foi possível tentar de novo", erro); }
-            await atualizar();
-        });
+        async function operar(acao) {
+            const id = cab.grupo.id;
+            if (gruposEmOperacao.has(id) || filaDesatualizada || (acao === "repetir" ? !pronto : !ativo)) return;
+            gruposEmOperacao.add(id);
+            atualizarCabecalho(cab, cab.grupo, expandidos.has(id));
+            try {
+                const r = await (acao === "cancelar" ? cancelarGrupo(id) : repetirGrupo(id));
+                if (acao === "repetir") expandidos.add(id);
+                const n = acao === "cancelar" ? r.canceladas : r.repetidas;
+                mostrarMensagem({
+                    chave: `grupo-${id}`, tipo: "ok",
+                    titulo: acao === "cancelar" ? "Cancelamento da playlist" : "Nova tentativa da playlist",
+                    texto: n === 0 ? "Nenhum item precisou de alteração."
+                        : `${formatarContagem(n)} ${n === 1 ? "item" : "itens"} ${acao === "cancelar" ? "com cancelamento solicitado" : n === 1 ? "enfileirado novamente" : "enfileirados novamente"}.`,
+                });
+            } catch (erro) {
+                mostrarErro(acao === "cancelar" ? "Não foi possível cancelar a playlist" : "Não foi possível tentar de novo", erro);
+            } finally {
+                gruposEmOperacao.delete(id);
+                await atualizar();
+            }
+        }
+        cancelar.addEventListener("click", () => operar("cancelar"));
+        repetir.addEventListener("click", () => operar("repetir"));
         return cab;
     }
 
@@ -429,10 +454,13 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         cab.alternar.setAttribute("aria-expanded", String(aberto));
         cab.alternar.setAttribute("aria-label", `${aberto ? "Recolher" : "Expandir"} a playlist ${grupo.titulo}`);
         const c = grupo.contagem ?? {};
-        cab.cancelar.hidden = !((c.pendente ?? 0) + [...ANDAMENTO].reduce((t, e) => t + (c[e] ?? 0), 0));
-        cab.cancelar.disabled = false;
+        cab.progresso.max = Math.max(1, grupo.selecionados);
+        cab.progresso.value = c.concluido ?? 0;
+        cab.progresso.setAttribute("aria-label", `Itens concluídos da playlist ${grupo.titulo}`);
+        cab.cancelar.hidden = !((c.pendente ?? 0) + [...ATIVOS].reduce((t, e) => t + (c[e] ?? 0), 0));
+        cab.cancelar.disabled = gruposEmOperacao.has(grupo.id) || filaDesatualizada || !ativo;
         cab.repetir.hidden = !((c.falhou ?? 0) + (c.cancelado ?? 0) + (c.interrompido ?? 0));
-        cab.repetir.disabled = false;
+        cab.repetir.disabled = gruposEmOperacao.has(grupo.id) || filaDesatualizada || !pronto;
     }
 
     function mostrarMais(nome) {
@@ -446,6 +474,8 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     }
 
     function renderizar(resposta) {
+        filaDesatualizada = false;
+        status.removeAttribute("data-desatualizada");
         const {totais} = resposta;
         const visivel = t => !removidos.has(t.id) && (t.estado !== "concluido" || !dispensados.has(t.id));
         const andamento = resposta.andamento.filter(visivel);
@@ -522,6 +552,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         // Os cancelados ficam: foi uma escolha, e não uma falha a repetir.
         repetirTodos.hidden = totais.repetiveis === 0;
         repetirTodos.disabled = repetindoTodos || !pronto;
+        limparTodos.disabled = limpoAte !== null;
 
         for (const [id, cab] of cabecalhos) {
             if (!gruposVistos.has(id)) { cab.li.remove(); cab.maisItens.remove(); cabecalhos.delete(id); expandidos.delete(id); }
@@ -593,6 +624,8 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
                 Array.isArray(saude.problemas) ? saude.problemas : []);
             renderizar(resposta);
         } catch {
+            filaDesatualizada = true;
+            status.dataset.desatualizada = "";
             atualizarMotor(false, false);
             // Exibe o aviso após duas falhas consecutivas de consulta; limpa ao reconectar.
             if (++tentativasSemResposta === 2) {
@@ -601,12 +634,19 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
                     texto: "A conexão com o motor local caiu. Tentando de novo; se não voltar, abra o MediaFlow outra vez.",
                 });
             }
-            texto(status, "Tentando atualizar a fila…");
+            texto(status, "Fila desatualizada. Tentando reconectar ao motor…");
             for (const l of linhas.values()) {
                 l.menu.item("cancelar").disabled = true;
                 l.menu.item("repetir").disabled = true;
+                l.menu.item("remover").disabled = true;
+                l.pergunta.querySelectorAll("button").forEach(b => { b.disabled = true; });
+            }
+            for (const cab of cabecalhos.values()) {
+                cab.cancelar.disabled = true;
+                cab.repetir.disabled = true;
             }
             repetirTodos.disabled = true;
+            limparTodos.disabled = true;
         } finally {
             ocupada = false;
             if (novamente) { novamente = false; await atualizar(); }

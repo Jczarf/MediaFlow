@@ -236,6 +236,7 @@
 .mensagem[data-saindo] { opacity: 0; transform: translateX(16px); }
 .mensagem-selo { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--cor-primaria-suave); color: var(--cor-erro); }
 .mensagem-selo .icone { width: 22px; height: 22px; }
+.mensagem[data-tipo="ok"] .mensagem-selo { background: var(--cor-sucesso-fundo); color: var(--cor-sucesso); }
 .mensagem[data-tipo="aviso"] .mensagem-selo { background: var(--cor-aviso-fundo); color: var(--cor-aviso); }
 .mensagem-corpo { min-width: 0; padding-top: 2px; }
 .mensagem-titulo { margin: 0; font-weight: var(--fonte-peso-semibold); line-height: var(--linha-compacta); }

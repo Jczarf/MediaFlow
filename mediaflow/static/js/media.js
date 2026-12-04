@@ -88,7 +88,7 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
     const playlist = criarPainelPlaylist({
         aoAdicionar: (resultado, mensagem) => {
             aoAdicionar();
-            if (resultado?.criadas > 0) atualizarStatus(mensagem, "sucesso");
+            if (resultado?.criadas > 0 && mensagem) atualizarStatus(mensagem, "sucesso");
         },
         motorPronto,
         avisarErro,

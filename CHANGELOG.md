@@ -8,6 +8,9 @@ Cada plataforma tem sua própria versão; veja
 ### Correções
 
 - Contagem de itens restantes em playlists.
+- Verificação de mídias inteiras já baixadas, sem confundir recortes com
+  arquivos completos. Proteção de operações de grupo durante atualização da fila.
+- Indicação de fila desatualizada e bloqueio de alterações até reconectar.
 - Registro do próximo intervalo de reinício do supervisor.
 - Verificação automática de atualizações: intervalo mínimo de 24 horas,
   inclusive após falhas; a consulta automática exige o registro local do horário.
@@ -22,6 +25,8 @@ Cada plataforma tem sua própria versão; veja
   reaproveitamento do resultado para outros formatos.
 - Avisos de exclusão independentes: outra ação não encerra antecipadamente
   o prazo de desfazer.
+- Progresso de playlists pela quantidade de itens concluídos e mensagens
+  com resultado de cancelamento e repetição no computador.
 
 Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.
 

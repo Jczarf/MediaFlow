@@ -959,11 +959,14 @@ produzida fica gravada (`formato_efetivo`, `opcaoEfetiva`).
   item), não guardado à parte.
 - Cancelar a playlist cancela a tarefa ativa dela e as pendentes, sem
   tocar nas concluídas nem em tarefas de fora.
-- "Repetir falhas" cria novas tentativas só para falhas, canceladas e
+- "Repetir itens" cria novas tentativas só para falhas, canceladas e
   interrompidas, na mesma posição.
 - Vídeo repetido na playlist aparece desmarcado, apontando para a
   primeira ocorrência. Vídeos já baixados num formato equivalente são
-  pulados, a menos que o usuário peça para baixar de novo.
+  pulados, a menos que o usuário peça para baixar de novo. Recortes não
+  contam como mídias inteiras; no computador, o arquivo precisa passar pela
+  validação de publicação. Posições duplicadas não são aceitas na criação
+  de um grupo no computador.
 - A fila continua sequencial: uma tarefa por vez, inclusive entre
   playlists e tarefas avulsas.
 

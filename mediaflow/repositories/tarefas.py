@@ -13,6 +13,7 @@ from uuid import UUID
 from mediaflow.domain.tarefas import EstadoTarefa, TarefaDownload
 from mediaflow.exceptions import MediaFlowError
 from mediaflow.services.infraestrutura.privado import proteger_arquivo
+from mediaflow.services.infraestrutura.arquivos import arquivo_publicado
 from mediaflow.services.motor.recorte import Trecho, trecho_do_registro
 
 logger = logging.getLogger(__name__)
@@ -398,6 +399,8 @@ class RepositorioTarefas:
                                      ("identificador", grupo.id_externo, 128)):
             if not isinstance(valor, str) or not valor.strip() or len(valor) > limite:
                 raise ValueError(f"Playlist com {campo} inválido.")
+        if len({item.posicao for item in itens}) != len(itens):
+            raise ValueError("Posições duplicadas na playlist.")
         for item in itens:
             self._validar_nova(item.tarefa)
             if type(item.posicao) is not int or item.posicao < 1:
@@ -456,11 +459,12 @@ class RepositorioTarefas:
             for inicio in range(0, len(urls), 500):
                 parte = urls[inicio:inicio + 500]
                 for linha in c.execute(
-                    f"SELECT url, arquivo, coalesce(formato_efetivo, formato_id) AS formato FROM tarefas"
-                    f" WHERE estado = 'concluido' AND url IN ({','.join('?' * len(parte))})", parte,
+                    f"SELECT * FROM tarefas"
+                    f" WHERE estado = 'concluido' AND trecho_inicio IS NULL AND url IN ({','.join('?' * len(parte))})", parte,
                 ):
-                    if Path(linha["arquivo"]).is_file():
-                        resultado.setdefault(linha["url"], []).append(linha["formato"])
+                    registro = _registro(linha)
+                    if arquivo_publicado(registro) is not None:
+                        resultado.setdefault(linha["url"], []).append(linha["formato_efetivo"] or linha["formato_id"])
         return resultado
 
     def repetir(self, tarefa_id: UUID, *, instante: datetime | None = None) -> RegistroTarefa:

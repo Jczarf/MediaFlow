@@ -172,6 +172,7 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         assert [(i["posicao"], i["estado"]) for i in itens] == [(1, "concluido"), (2, "falhou"), (3, "concluido")]
         # Uma por vez, na ordem da playlist.
         assert itens[0]["finalizado_em"] <= itens[1]["iniciado_em"] and itens[1]["finalizado_em"] <= itens[2]["iniciado_em"]
+        assert p.js("return [grupo().querySelector('progress').value, grupo().querySelector('progress').max]") == [2, 3]
         # Recolhida por padrão; aberta, mostra só o que falta ou falhou (os concluídos estão na biblioteca).
         assert p.js("return grupo().querySelector('.grupo-alternar').getAttribute('aria-expanded')") == "false"
         assert p.js("return document.querySelectorAll('#fila-lista-playlists > li.item-grupo').length") == 0
@@ -179,7 +180,27 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         p.esperar("return document.querySelectorAll('#fila-lista-playlists > li.item-grupo').length === 1")
         p.js("grupo().querySelector('.grupo-alternar').click()")
         p.esperar("return document.querySelectorAll('#fila-lista-playlists > li.item-grupo').length === 0")
-        p.js("acaoGrupo('Repetir falhas').click()")
+        # Segura a resposta enquanto o polling continua: os botões do grupo
+        # não podem ser reabilitados, nem enviar uma segunda operação.
+        p.js(r"""window.fetchOriginal = window.fetch; window.repeticoesGrupo = 0;
+            window.fetch = (url, opcoes) => {
+                if (String(url).match(/^\/api\/grupos\/[^/]+\/repetir$/)) {
+                    window.repeticoesGrupo++;
+                    return new Promise(resolve => {
+                        window.liberarRepeticao = () => resolve(fetchOriginal(url, opcoes));
+                    });
+                }
+                return fetchOriginal(url, opcoes);
+            };""")
+        p.js("acaoGrupo('Repetir itens').click()")
+        p.esperar("return window.repeticoesGrupo === 1 && !!window.liberarRepeticao")
+        # Expansão provoca uma atualização da fila durante a operação.
+        p.js("grupo().querySelector('.grupo-alternar').click()")
+        p.esperar("return grupo().querySelector('.grupo-alternar').getAttribute('aria-expanded') === 'true'")
+        assert p.js("return acaoGrupo('Repetir itens').disabled")
+        p.js("acaoGrupo('Repetir itens').click()")
+        assert p.js("return window.repeticoesGrupo") == 1
+        p.js("window.liberarRepeticao(); window.fetch = window.fetchOriginal")
         p.esperar("return resumo() === '3 de 3 concluídos'", timeout=60)
         itens = api(base, f"/api/grupos/{grupo_id}")["itens"]
         assert [i["posicao"] for i in itens] == [1, 2, 3]
@@ -215,7 +236,15 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         p.js("document.querySelector('#playlist-adicionar').click()")
         p.esperar("return !!dialogo()")
         assert "3 vídeos já estão na biblioteca neste formato" in p.js("return dialogo().textContent")
-        p.js("botaoDialogo('Adicionar à fila').click()")
+        p.js("botaoDialogo('Voltar').click()")
+        # Falha da pré-consulta: informar que a verificação não foi concluída.
+        p.js("""window.fetchOriginal = window.fetch;
+            window.fetch = (url, opcoes) => url === '/api/playlists/existentes'
+                ? Promise.reject(new Error('offline sintético')) : fetchOriginal(url, opcoes);
+            document.querySelector('#playlist-adicionar').click();""")
+        p.esperar("return !!dialogo()")
+        assert "Não foi possível verificar os arquivos existentes" in p.js("return dialogo().textContent")
+        p.js("window.fetch = window.fetchOriginal; botaoDialogo('Adicionar à fila').click()")
         p.esperar("return document.querySelector('#status-media').textContent === "
                   "'1 vídeo adicionado à fila. 3 já baixados foram pulados.'")
         grupos = api(base, "/api/fila/secoes")["grupos"]
@@ -233,6 +262,15 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         p.js("document.querySelector('#adicionar-fila').click()")
         avulsa = p.esperar("return fetch('/api/fila').then(r => r.json()).then(f => f.itens.find(t => !t.grupo_id && t.estado === 'pendente')?.id)")
 
+        # Uma falha no polling conserva os registros anteriores, mas impede
+        # operações baseadas em estados desatualizados.
+        p.js("""window.fetchOriginal = window.fetch;
+            window.fetch = (url, opcoes) => String(url).startsWith('/api/fila/secoes?')
+                ? Promise.reject(new Error('offline sintético')) : fetchOriginal(url, opcoes);""")
+        p.esperar("return document.querySelector('#fila-status').hasAttribute('data-desatualizada')")
+        assert p.js("return !!grupo() && [...grupo().querySelectorAll('.grupo-acoes button')].every(b => b.disabled)")
+        p.js("window.fetch = window.fetchOriginal")
+        p.esperar("return !document.querySelector('#fila-status').hasAttribute('data-desatualizada')")
         # Cancelar a playlist com o item em andamento: a tarefa avulsa não é afetada.
         p.js("[...document.querySelectorAll('#fila-lista-playlists > li.grupo-fila')].at(-1).querySelector('.grupo-acoes button').click()")
         p.esperar(esperar_estado, lenta["id"], "cancelado", timeout=30)

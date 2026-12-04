@@ -118,7 +118,7 @@ internal fun PlaylistTela(
                     ) {
                         TriStateCheckbox(state = todos, onClick = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Selecionar todos os disponíveis", style = MaterialTheme.typography.bodyMedium)
+                        Text("Selecionar disponíveis (sem repetições)", style = MaterialTheme.typography.bodyMedium)
                     }
                     HorizontalDivider(color = cores.outlineVariant)
                 }
@@ -168,7 +168,10 @@ internal fun PlaylistTela(
     }
 
     if (confirmar) {
-        val jaBaixados = remember(escolhidos, politica) { existentes(escolhidos, politica) }
+        val jaBaixados = remember(escolhidos, politica) {
+            val ids = existentes(escolhidos, politica)
+            escolhidos.count { it.id in ids }
+        }
         var baixarDeNovo by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { confirmar = false },
@@ -184,7 +187,7 @@ internal fun PlaylistTela(
                         "Tamanho: não estimado; os formatos de cada vídeo só são consultados no download.",
                         style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
                     )
-                    if (jaBaixados.isNotEmpty()) {
+                    if (jaBaixados > 0) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
                                 value = baixarDeNovo, role = Role.Checkbox, onValueChange = { baixarDeNovo = it },
@@ -193,7 +196,7 @@ internal fun PlaylistTela(
                         ) {
                             Checkbox(checked = baixarDeNovo, onCheckedChange = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("${jaBaixados.size} já ${if (jaBaixados.size == 1) "está" else "estão"} na biblioteca neste formato. Baixar de novo.")
+                            Text("$jaBaixados já ${if (jaBaixados == 1) "está" else "estão"} na biblioteca neste formato. Baixar de novo.")
                         }
                     }
                 }

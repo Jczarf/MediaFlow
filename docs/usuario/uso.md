@@ -75,7 +75,7 @@ mostra de novo a janela do Android, sem perder a consulta, o formato ou a
 seleção da playlist. Permitindo, o download começa uma única vez.
 Recusando, aparece "Não foi possível iniciar o download. Permita o acesso
 ao armazenamento para continuar." e nenhuma tarefa é criada. A mesma
-regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
+regra vale para playlists, **Tentar novamente** e a repetição dos itens de uma playlist.
 
 </details>
 
@@ -214,12 +214,19 @@ como "Aula (2m30s–9m00s).mp3", e a fila e a biblioteca mostram "trecho
 4. Confirme. A confirmação mostra quantos vídeos foram escolhidos,
    quantos estão indisponíveis e quantos já estão na biblioteca no mesmo
    formato, que são pulados, a menos que você marque **Baixar de novo**.
+   Na versão em desenvolvimento, só arquivos inteiros disponíveis contam
+   como já baixados; no computador, uma falha de verificação é informada
+   e a seleção é conferida novamente ao adicionar.
 
 Na fila, a playlist aparece recolhida em **Playlists**, com a contagem de concluídos, em
 andamento, com falha e aguardando. **Cancelar restantes** cancela o item
 em andamento e os pendentes dessa playlist, sem tocar nos concluídos nem
-em outras tarefas. **Repetir falhas** tenta de novo só os itens que
-falharam, foram cancelados ou interrompidos.
+em outras tarefas. **Repetir itens** (antes, **Repetir falhas**) tenta de
+novo só os itens que falharam, foram cancelados ou interrompidos.
+Na versão em desenvolvimento, a barra do grupo representa itens concluídos,
+não os bytes transferidos. Se a fila do computador perder a conexão com o
+motor, os últimos registros ficam visíveis, identificados como desatualizados,
+e as ações de alteração ficam bloqueadas até a reconexão.
 
 ## Biblioteca
 

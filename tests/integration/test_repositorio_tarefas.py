@@ -592,3 +592,27 @@ def test_playlist_com_mil_videos_numa_transacao(repo):
     # Na ordem de chegada da fila, a playlist entra inteira e em sequência.
     assert [r.posicao for r in repo.listar()][:3] == [1, 2, 3]
     assert duracao < 10, duracao
+
+
+def test_playlist_nao_pula_recorte_ou_arquivo_alterado(repo, tmp_path):
+    from mediaflow.services.motor.recorte import Trecho
+    from mediaflow.services.infraestrutura.arquivos import nome_saida
+    url = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+
+    def concluida(trecho=None):
+        r = repo.criar(TarefaDownload.criar(url, "mp3-320"), titulo="Mídia", trecho=trecho)
+        r = mudar(repo, r, E.PREPARANDO)
+        r = mudar(repo, r, E.BAIXANDO)
+        r = mudar(repo, r, E.PROCESSANDO)
+        arquivo = tmp_path / r.tarefa.id.hex / nome_saida(r.titulo, r.tarefa.formato_id, trecho)
+        arquivo.parent.mkdir()
+        arquivo.write_bytes(b"0123456789")
+        mudar(repo, r, E.CONCLUIDO, arquivo=arquivo, tamanho_bytes=10)
+        return arquivo
+
+    concluida(Trecho(0, 10))
+    assert repo.concluidas_com_url([url]) == {}
+    inteira = concluida()
+    assert repo.concluidas_com_url([url]) == {url: ["mp3-320"]}
+    inteira.write_bytes(b"alterado")
+    assert repo.concluidas_com_url([url]) == {}

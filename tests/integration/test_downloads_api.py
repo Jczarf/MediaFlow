@@ -667,6 +667,7 @@ def test_playlist_valida_endereco_e_itens(api):
     assert api.post("/api/playlists", json={**PLAYLIST, "url": "https://x.com/a/status/719944021058060289"}).status_code == 400
     assert api.post("/api/playlists", json={**PLAYLIST, "formato_id": "mp4-720"}).status_code == 422
     assert api.post("/api/playlists", json={**PLAYLIST, "itens": []}).status_code == 422
+    assert api.post("/api/playlists", json={**PLAYLIST, "itens": [PLAYLIST["itens"][0], PLAYLIST["itens"][0]]}).status_code == 422
     # Mesmo limite da consulta: no máximo 1.000 vídeos por playlist.
     demais = [{"posicao": n, "id": f"v{n:010d}", "titulo": f"V{n}"} for n in range(1, 1002)]
     assert api.post("/api/playlists", json={**PLAYLIST, "itens": demais}).status_code == 422

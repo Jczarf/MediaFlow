@@ -2,6 +2,7 @@
 
 .fila-status { margin: 0 0 var(--espacamento-sm); font-size: var(--fonte-tamanho-sm); color: var(--cor-texto-secundario); }
 .fila-status:empty { display: none; }
+.fila-status[data-desatualizada] { padding: 8px 12px; border: 1px solid var(--cor-borda); border-radius: var(--radius-md); }
 
 .lista-itens { margin: 0; padding: 0; list-style: none; }
 .item {
@@ -41,6 +42,10 @@
 #fila-lista-playlists { display: grid; gap: var(--espacamento-2xs); }
 #fila-lista-playlists .grupo-fila { grid-template-columns: auto minmax(0, 1fr); }
 #fila-lista-playlists .grupo-acoes { grid-column: 2; flex-wrap: wrap; }
+.grupo-progresso { display: block; width: 100%; height: 5px; margin-top: 8px; appearance: none; border: 0; border-radius: var(--radius-pilula); background: var(--cor-borda); overflow: hidden; }
+.grupo-progresso::-webkit-progress-bar { background: var(--cor-borda); border-radius: inherit; }
+.grupo-progresso::-webkit-progress-value { background: var(--cor-sucesso); border-radius: inherit; }
+.grupo-progresso::-moz-progress-bar { background: var(--cor-sucesso); border-radius: inherit; }
 .grupo-mais { margin-inline-start: var(--espacamento-lg); list-style: none; }
 
 /* Biblioteca: botão de tocar em destaque. */

@@ -58,6 +58,12 @@ class CriarPlaylist(BaseModel):
     # Vídeos já baixados no mesmo formato: pular ou baixar de novo.
     ignorar_existentes: bool = True
 
+    @model_validator(mode="after")
+    def _posicoes_unicas(self):
+        if len({item.posicao for item in self.itens}) != len(self.itens):
+            raise ValueError("Posições duplicadas na playlist.")
+        return self
+
 
 class VerificarExistentes(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
