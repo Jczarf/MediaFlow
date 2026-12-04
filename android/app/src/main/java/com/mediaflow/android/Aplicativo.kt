@@ -36,6 +36,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Por quanto tempo uma exclusão pode ser desfeita. */
 private const val JanelaDesfazer = 7_000L
@@ -66,12 +68,14 @@ internal fun Aplicativo(
     val escopo = rememberCoroutineScope()
     val tato = lembrarTato()
     val avisos = remember { SnackbarHostState() }
+    val filaAvisos = remember { Mutex() }
     val estados = rememberSaveableStateHolder()
     var tela by rememberSaveable { mutableStateOf(Tela.Consultar) }
     var configuracoes by rememberSaveable { mutableStateOf(false) }
     var endereco by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var consulta by rememberSaveable { mutableStateOf<Consulta?>(null) }
     var opcao by rememberSaveable { mutableStateOf<Opcao?>(null) }
+    var ultimoEnvio by remember(consulta) { mutableStateOf<Pair<String, Trecho?>?>(null) }
     // Mídia inteira ou trecho: recomeça a cada consulta, com o fim na duração informada.
     var trecho by rememberSaveable(consulta) { mutableStateOf(PedidoTrecho.inicial(consulta?.duracao ?: 0)) }
     // Origem escolhida no seletor: sobrevive à recriação da atividade e fica gravada.
@@ -98,7 +102,7 @@ internal fun Aplicativo(
     var exportando by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun avisar(mensagem: String) {
-        escopo.launch { avisos.showSnackbar(mensagem, withDismissAction = true) }
+        escopo.launch { filaAvisos.withLock { avisos.showSnackbar(mensagem, withDismissAction = true) } }
     }
 
     LaunchedEffect(pedido) {
@@ -212,19 +216,10 @@ internal fun Aplicativo(
         erroConsulta = null
         divergente = null
         consulta = null
+        ultimoEnvio = null
         opcao = null
         playlist = null
         escolha = null
-    }
-
-    /**
-     * Depois de enfileirar, a tela de consulta volta ao começo: sem link, sem
-     * resultado e sem trecho. Para outro formato do mesmo vídeo, basta colar
-     * o link de novo.
-     */
-    fun limparConsulta() {
-        descartarResultado()
-        endereco = TextFieldValue()
     }
 
     fun editar(valor: TextFieldValue) {
@@ -250,17 +245,18 @@ internal fun Aplicativo(
         descartarResultado()
         consultaJob = escopo.launch {
             try {
-                val resultado = biblioteca.consultar(entrada, pedida, modo)
+                val resultado = biblioteca.consultar(entrada, null, modo)
                 // Trocar de origem ou de endereço cancela a consulta; esta guarda cobre uma
                 // resposta já a caminho, que não pode restabelecer um resultado descartado.
                 if (pedida != origem || entrada != endereco.text) return@launch
                 when (resultado) {
                     is Resultado.Unica -> {
+                        Origem.porId(resultado.consulta.idOrigem)?.let { origem = it; biblioteca.lembrarOrigem(it) }
                         consulta = resultado.consulta
                         opcao = resultado.consulta.opcoes.firstOrNull()
                     }
-                    is Resultado.Lista -> playlist = resultado.playlist
-                    is Resultado.Escolha -> escolha = resultado
+                    is Resultado.Lista -> { origem = Origem.YouTube; biblioteca.lembrarOrigem(origem); playlist = resultado.playlist }
+                    is Resultado.Escolha -> { origem = Origem.YouTube; biblioteca.lembrarOrigem(origem); escolha = resultado }
                 }
             } catch (erro: CancellationException) {
                 throw erro
@@ -283,29 +279,25 @@ internal fun Aplicativo(
         acao = nova
     }
 
-    /**
-     * Oculta os itens e adia a exclusão até expirar o prazo de desfazer.
-     * A operação sobrevive à recriação da tela, mas não ao encerramento do app.
-     */
+    /** O prazo começa quando o aviso é apresentado; cancelar a tela preserva os arquivos. */
     fun excluirComDesfazer(ids: List<String>) {
-        if (ids.isEmpty()) return
-        ocultos.addAll(ids)
+        val novos = ids.distinct().filterNot { it in ocultos }
+        if (novos.isEmpty()) return
+        ocultos.addAll(novos)
         escopo.launch {
-            var desfeito = false
             try {
-                avisos.currentSnackbarData?.dismiss()
-                val resposta = kotlinx.coroutines.withTimeoutOrNull(JanelaDesfazer) {
-                    avisos.showSnackbar(
-                        if (ids.size == 1) "Item excluído" else "${ids.size} itens excluídos",
-                        actionLabel = "Desfazer", duration = SnackbarDuration.Indefinite,
-                    )
+                val expirou = filaAvisos.withLock {
+                    kotlinx.coroutines.withTimeoutOrNull(JanelaDesfazer) {
+                        avisos.showSnackbar(
+                            if (novos.size == 1) "Exclusão pendente" else "Exclusão pendente de ${novos.size} itens",
+                            actionLabel = "Desfazer", duration = SnackbarDuration.Indefinite,
+                        )
+                    } == null
                 }
-                desfeito = resposta == SnackbarResult.ActionPerformed
-            } finally {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                    if (!desfeito) {
+                if (expirou) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                         try {
-                            val (_, falhas) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { biblioteca.removerVarios(ids) }
+                            val (_, falhas) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { biblioteca.removerVarios(novos) }
                             if (falhas > 0) avisar(
                                 if (falhas == 1) "Um arquivo saiu da biblioteca, mas não pôde ser apagado da pasta (sem acesso ou já removido)."
                                 else "$falhas arquivos saíram da biblioteca, mas não puderam ser apagados da pasta."
@@ -314,8 +306,9 @@ internal fun Aplicativo(
                             avisar(erro.message.orEmpty())
                         }
                     }
-                    ocultos.removeAll(ids)
                 }
+            } finally {
+                ocultos.removeAll(novos)
             }
         }
     }
@@ -381,11 +374,10 @@ internal fun Aplicativo(
                 else -> return@collect
             }
             escopo.launch {
-                avisos.currentSnackbarData?.dismiss()
-                val resposta = avisos.showSnackbar(
+                val resposta = filaAvisos.withLock { avisos.showSnackbar(
                     mensagem, actionLabel = if (avulso != null) (if (avulso.audio) "Tocar" else "Reproduzir") else "Ver",
                     withDismissAction = true, duration = SnackbarDuration.Long,
-                )
+                ) }
                 if (resposta == SnackbarResult.ActionPerformed) {
                     if (avulso != null) biblioteca.midias.value.firstOrNull { it.id == avulso.id }?.let(::reproduzir)
                     else tela = Tela.Biblioteca
@@ -469,10 +461,16 @@ internal fun Aplicativo(
                                 avisar("Corrija o trecho: ${avaliacao.erroInicio ?: avaliacao.erroFim}")
                             } else if (consulta == consultaAtual && opcao == opcaoAtual) {
                                 try {
-                                    biblioteca.adicionar(consultaAtual, opcaoAtual, avaliacao?.trecho)
-                                    tato.confirmar()
-                                    limparConsulta()
-                                    tela = Tela.Downloads
+                                    val recorte = avaliacao?.trecho?.takeUnless { it.cobreTudo(consultaAtual.duracao) }
+                                    val pedido = opcaoAtual.id to recorte
+                                    if (ultimoEnvio == pedido) {
+                                        avisar("Este formato e trecho já foram adicionados. Escolha outro ou consulte novamente para repetir.")
+                                    } else {
+                                        biblioteca.adicionar(consultaAtual, opcaoAtual, recorte)
+                                        ultimoEnvio = pedido
+                                        tato.confirmar()
+                                        avisar("Adicionado à fila.")
+                                    }
                                 } catch (erro: Exception) {
                                     tato.recusar()
                                     avisar((erro as? ErroMidia)?.message ?: "Não foi possível adicionar a mídia à fila.")
@@ -545,7 +543,6 @@ internal fun Aplicativo(
                                             )
                                             if (criadas > 0) {
                                                 tato.confirmar()
-                                                limparConsulta()
                                                 tela = Tela.Downloads
                                             }
                                         } catch (erro: ErroMidia) {
@@ -564,7 +561,7 @@ internal fun Aplicativo(
                                 val texto = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()
                                 if (texto.isNullOrBlank()) avisar("A área de transferência não contém um link.")
                                 else editar(TextFieldValue(texto.take(4_096)))
-                            }, { consultar() }, consultaJob != null, erroConsulta, consulta, opcao,
+                            }, { consultar() }, { descartarResultado(); erroConsulta = null; avisar("Consulta cancelada.") }, consultaJob != null, erroConsulta, consulta, opcao,
                             { opcao = it }, trecho, { trecho = it },
                             pasta.bloqueio.takeIf { inicializada }, { resolverArmazenamento(pasta.bloqueio) },
                         )

@@ -75,7 +75,7 @@ A disponibilidade depende da origem. O aplicativo não contorna login ou DRM.
 ## Como usar
 
 1. Abra o MediaFlow e leia os termos na primeira vez.
-2. Escolha a origem, cole o link e selecione **Consultar**.
+2. Cole o link e selecione **Consultar**. A origem é identificada automaticamente na versão em desenvolvimento.
 3. Escolha o formato e, se quiser, um trecho; selecione **Adicionar à fila**.
 4. Acompanhe a transferência e encontre o arquivo na **Biblioteca**.
 

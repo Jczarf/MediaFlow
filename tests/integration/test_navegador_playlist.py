@@ -159,9 +159,9 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         assert linhas["Formato"] == "MP4, melhor qualidade até 360p"
         assert p.js("return !dialogo().querySelector('input[type=checkbox]')")  # nenhum já baixado
         p.js("botaoDialogo('Adicionar à fila').click()")
-        # Enfileirada: a consulta volta ao começo, com a confirmação no status.
+        # Enfileirada: a seleção permanece para outro formato.
         p.esperar("return document.querySelector('#status-media').textContent === '3 vídeos adicionados à fila.'")
-        assert p.js("return document.querySelector('#url-media').value === '' && document.querySelector('#resultado-playlist').hidden")
+        assert p.js("return document.querySelector('#url-media').value !== '' && !document.querySelector('#resultado-playlist').hidden")
 
         # Fila agrupada e repetição de falhas
         p.esperar("return !!grupo()")

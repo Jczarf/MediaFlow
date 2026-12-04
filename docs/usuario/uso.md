@@ -85,10 +85,11 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 <img src="../assets/ilustracoes/como-usar.svg" width="860" alt="Cole o link, escolha o formato, adicione à fila e encontre o arquivo na biblioteca">
 </p>
 
-1. **Escolha a origem:** YouTube, Instagram, TikTok, Facebook ou X. O
-   MediaFlow lembra a última.
-2. **Cole o link** e toque em **Consultar**. No computador, também dá para apertar
-   <kbd>Ctrl</kbd>+<kbd>V</kbd> ou arrastar o link para a janela.
+1. **Cole o link** de YouTube, Instagram, TikTok, Facebook ou X. No
+   computador, também dá para apertar <kbd>Ctrl</kbd>+<kbd>V</kbd> ou arrastar o
+   link para a janela.
+2. **Consulte.** Na versão em desenvolvimento, a origem é identificada
+   automaticamente. Nas releases anteriores, escolha a origem no seletor.
 3. **Confira** o título, o autor, a duração e a miniatura.
 4. **Escolha** vídeo (MP4) ou áudio (MP3) e a qualidade.
 5. **Adicione à fila.** Quando terminar, o arquivo aparece na Biblioteca.
@@ -99,22 +100,23 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 > Não sabe qual qualidade escolher? Deixe a sugerida. **1080p** fica ótimo na TV,
 > **720p** economiza espaço no celular e **MP3** serve para música e podcast.
 
-Se o link for de outra origem, o MediaFlow avisa e oferece consultar nela. Um
-link do YouTube com vídeo e playlist pergunta qual dos dois você quer.
+Um link do YouTube com vídeo e playlist pergunta qual dos dois você quer.
 
 **Só no Android:** links HTTPS diretos para arquivos de mídia (MP4, MP3,
 M4A, WebM, OGG, WAV).
 
-O botão **×** no campo de link limpa o endereço. Uma consulta que termina
-depois de o link ter mudado é descartada.
+O botão **×** no campo de link limpa o endereço. **Cancelar consulta** mantém
+o link na versão em desenvolvimento, sem esperar uma resposta que já não
+interessa. A extração no motor ainda pode terminar depois do cancelamento;
+o resultado anterior é descartado.
 
 ## Downloads e fila
 
-Adicionada a mídia (ou a playlist), a consulta volta ao começo: o link,
-o resultado e o trecho saem da tela, prontos para o próximo. No Android,
-o app vai para Downloads; no computador, a confirmação aparece abaixo do
-campo de link e a fila, ao lado. Para baixar o mesmo vídeo em outro
-formato, cole o link de novo.
+Na versão em desenvolvimento, a consulta permanece disponível após adicionar
+uma mídia à fila. Escolha outro formato ou trecho sem consultar novamente,
+ou limpe o endereço para iniciar outra consulta. No Android, ao adicionar
+uma playlist, a tela Downloads abre; volte a Consultar para recuperar a
+seleção. Nas releases anteriores, a consulta é limpa após a adição.
 
 O MediaFlow oferece MP4 com vídeo H.264 e, quando presente, áudio AAC.
 A reprodução depende do suporte do aparelho e do player. Se não houver vídeo H.264 compatível, pode restar apenas a opção MP3.
@@ -243,7 +245,8 @@ mídia do teclado podem ser usadas com o player aberto.
 - **Excluir:** pelo menu **⋮** do item, pela barra de seleção ou com a
   tecla **Delete**. Os itens somem e o aviso **Desfazer** (ou **Ctrl+Z**)
   fica alguns segundos; sem desfazer, o arquivo é apagado da pasta de
-  downloads. Um arquivo alterado ou trocado fora do MediaFlow não é
+  downloads. Na versão em desenvolvimento, ações sucessivas não encerram o
+  prazo anterior, e fechar a página preserva exclusões ainda pendentes. Um arquivo alterado ou trocado fora do MediaFlow não é
   apagado: ele só sai da biblioteca, e um aviso diz isso.
 - **Vídeos e Áudios:** em **Todos**, a biblioteca mostra os primeiros de
   cada tipo e **Ver todos**; com busca ou filtro, a lista é única.
@@ -268,8 +271,9 @@ Os dois têm o botão de reproduzir, e tocar na linha faz o mesmo.
   toque nos outros, ou segure e arraste para marcar vários de uma vez. A
   barra de seleção compartilha, exclui e toca os áudios marcados.
 - **Excluir:** um item sai na hora, com **Desfazer** por alguns segundos;
-  vários pedem confirmação antes. O arquivo só é apagado quando o aviso
-  some.
+  vários pedem confirmação antes. Na versão em desenvolvimento, cada ação
+  recebe seu prazo de recuperação sem ser dispensada por outro aviso; o
+  cancelamento da tela antes do prazo preserva os arquivos.
 - **Listas longas:** em **Todos**, cada seção mostra os primeiros itens e
   **Ver todos**; os filtros e a seção atual ficam presos ao topo; na
   ordem por nome, um índice de letras à direita leva direto à letra.

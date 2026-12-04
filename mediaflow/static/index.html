@@ -152,6 +152,7 @@
     <main id="conteudo" class="pagina" tabindex="-1">
         <div class="coluna-principal">
             <p id="status-media" class="status-media" aria-live="polite"></p>
+            <button id="cancelar-consulta" class="botao-secundario" type="button" hidden>Cancelar consulta</button>
             <div id="divergencia" class="aviso-acao" role="alert" hidden>
                 <p id="divergencia-texto"></p>
                 <button id="divergencia-trocar" class="botao-secundario botao-compacto" type="button"></button>
@@ -171,7 +172,7 @@
                 <h1 id="titulo-inicio">Cole o link de um vídeo para começar</h1>
                 <p id="inicio-texto" class="texto-auxiliar">Use o campo lá em cima, aperte Ctrl+V ou arraste o link para esta janela.</p>
                 <ol class="inicio-passos">
-                    <li><span class="destaque-disco" aria-hidden="true">1</span><span><strong>Escolha a origem</strong> e cole o link.</span></li>
+                    <li><span class="destaque-disco" aria-hidden="true">1</span><span><strong>Cole o link</strong> de uma origem suportada.</span></li>
                     <li><span class="destaque-disco" aria-hidden="true">2</span><span><strong>Consulte</strong> e escolha vídeo ou áudio.</span></li>
                     <li><span class="destaque-disco" aria-hidden="true">3</span><span><strong>Adicione à fila.</strong> O arquivo pronto vai para a Biblioteca.</span></li>
                 </ol>
@@ -426,7 +427,7 @@
                 <div id="fila-vazia" class="vazio" hidden>
                     <p class="vazio-titulo">Nenhum download na fila</p>
                     <p class="texto-auxiliar">O progresso de cada download aparece aqui.</p>
-                    <button id="fila-comecar" class="botao-secundario" type="button">Colar um link</button>
+                    <button id="fila-comecar" class="botao-secundario" type="button">Inserir um link</button>
                 </div>
                 <div id="fila-tabela" class="fila-secoes" hidden>
                     <section id="fila-secao-andamento" class="fila-secao" aria-labelledby="fila-titulo-andamento" hidden>

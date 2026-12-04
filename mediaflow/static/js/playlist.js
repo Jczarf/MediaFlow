@@ -159,7 +159,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         aviso.textContent = "";
     }
 
-    function confirmar(ids, existentes) {
+    function confirmar(ids, existentes, formato) {
         // Confirmação explícita antes de enfileirar vários downloads de uma vez.
         return new Promise(resolver => {
             const dialogo = document.createElement("dialog");
@@ -171,7 +171,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
                 ["Vídeos na playlist", Number.isSafeInteger(dados.total) ? formatarContagem(dados.total) : "Não informado"],
                 ["Selecionados", formatarContagem(ids.length)],
                 ["Indisponíveis", formatarContagem(resumo.indisponiveis)],
-                ["Formato", QUALIDADES[formatoEscolhido()]],
+                ["Formato", QUALIDADES[formato]],
                 ["Tamanho estimado", "Só se sabe durante o download, vídeo por vídeo"],
             ];
             const titulo = document.createElement("h2");
@@ -214,6 +214,8 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         const escolhidos = itens.filter(i => selecionados.has(i.posicao));
         const formato = formatoEscolhido();
         const consultados = dados;
+        const mesmaSelecao = () => consultados === dados && formatoEscolhido() === formato &&
+            selecionados.size === escolhidos.length && escolhidos.every(i => selecionados.has(i.posicao));
         enviando = true;
         atualizarSelecao();
         try {
@@ -221,8 +223,9 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
             try {
                 existentes = (await verificarExistentes([...new Set(escolhidos.map(i => i.id))], formato)).ids.length;
             } catch { /* sem a verificação, a confirmação apenas não informa repetidos */ }
-            const resposta = await confirmar(escolhidos, existentes);
-            if (resposta === null || consultados !== dados) return;
+            if (!mesmaSelecao()) return;
+            const resposta = await confirmar(escolhidos, existentes, formato);
+            if (resposta === null || !mesmaSelecao()) return;
             aviso.textContent = "Adicionando…";
             const r = await criarPlaylist({
                 url: dados.url, titulo: dados.titulo.slice(0, 512), autor: dados.autor?.slice(0, 512) ?? null,
