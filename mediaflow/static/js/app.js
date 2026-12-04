@@ -118,9 +118,10 @@ function inicializarInterface() {
     inicializarColarEArrastar();
     inicializarConfiguracoes();
     inicializarInfo();
-    const tocar = inicializarPlayer();
+    const player = inicializarPlayer();
+    const {tocar} = player;
     const notificacoes = inicializarNotificacoes();
-    const biblioteca = inicializarBiblioteca({tocar});
+    const biblioteca = inicializarBiblioteca({tocar, emReproducao: player.emUso, encerrarReproducao: player.encerrarSe});
     inicializarAtalhos(inicializarAjuda());
     let fila;
     let assinatura = "";
