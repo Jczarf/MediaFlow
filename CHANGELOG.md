@@ -8,6 +8,8 @@ Cada plataforma tem sua própria versão; veja
 ### Correções
 
 - Contagem de itens restantes em playlists.
+- Preparação e substituição dos componentes Windows sem sobrepor o runtime
+  anterior, com recuperação de falhas de troca e preservação da cópia anterior.
 - Recibos transacionais de criação de downloads e playlists no computador;
   reenvio de uma solicitação sem confirmação reutiliza a mesma identidade.
 - Verificação de mídias inteiras já baixadas, sem confundir recortes com

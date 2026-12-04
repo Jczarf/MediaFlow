@@ -68,8 +68,16 @@ Um ícone do MediaFlow fica perto do relógio. Se não o vir, clique na seta **^
 
 | Quero | Como fazer | O que acontece com meus arquivos |
 | --- | --- | --- |
-| Atualizar | Clique em **Baixar atualização** no aviso do MediaFlow e abra o instalador novo. Ele fecha a versão aberta | Continuam no lugar |
+| Atualizar | Clique em **Baixar atualização** no aviso do MediaFlow e abra o instalador novo após concluir as tarefas e encerrar o MediaFlow | Os dados ficam fora da instalação padrão; preserve uma cópia antes de atualizar |
 | Desinstalar | **Configurações → Aplicativos → MediaFlow → Desinstalar** | Continuam em `%LOCALAPPDATA%\MediaFlow` (ou na pasta que você escolheu) |
+
+Na versão em desenvolvimento, o instalador exige que o MediaFlow esteja
+encerrado. Depois de atualizar, os componentes anteriores ficam na pasta
+`%LOCALAPPDATA%\Programs\MediaFlow\.mediaflow-anterior`. Confira a nova
+instalação e mova a cópia anterior para fora da pasta do programa antes
+de outra atualização ou desinstalação. A cópia não é apagada
+automaticamente. Se a instalação for interrompida, preserve os arquivos
+de recuperação e consulte o [guia técnico](../engenharia/compilacao.md#atualização-e-recuperação-no-windows).
 
 ## Se algo der errado
 
