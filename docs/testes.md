@@ -13,10 +13,10 @@ O que foi testado na versão 0.8.1, em que condições, o que falhou e como foi 
 
 </div>
 
-> [!IMPORTANT]
-> Windows e Android foram testados em máquina virtual e emulador. **Aparelhos
-> físicos ainda não foram medidos**, e neles os tempos e o consumo de bateria são
-> diferentes.
+> **Em resumo:** Linux, Windows 11 e Android 8 a 16 passaram no uso real, nas
+> medidas e nas situações adversas. O Windows rodou em máquina virtual e o
+> Android em emulador: **aparelhos físicos e o Windows 10 ainda não foram
+> testados** nesta versão.
 
 Quer só saber se roda no seu aparelho? Veja [Compatibilidade](compatibilidade.md).
 
@@ -164,6 +164,6 @@ Testou num desses? [Conte como foi](https://github.com/Jczarf/MediaFlow/issues/n
 
 <div align="center">
 
-[Compatibilidade](compatibilidade.md) · [Segundo plano](segundo-plano.md) · [Distribuição](distribuicao.md)
+[Documentação](README.md) · **Próximo: [distribuição](distribuicao.md)** · [Compatibilidade](compatibilidade.md)
 
 </div>

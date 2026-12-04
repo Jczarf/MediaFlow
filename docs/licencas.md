@@ -1,4 +1,18 @@
+<div align="center">
+
 # Licenças
+
+A licença do MediaFlow e a de cada componente incluído.
+
+[Componentes por artefato](#componentes-por-artefato) ·
+[FFmpeg e LAME](#ffmpeg-e-lame-obrigações) ·
+[Plataformas e marcas](#uso-das-plataformas-e-marcas)
+
+</div>
+
+> **Em resumo:** o código do MediaFlow é [MIT](../LICENSE). Cada componente
+> incluído mantém a sua licença, e os fontes de FFmpeg e LAME acompanham cada
+> versão publicada.
 
 O código próprio do MediaFlow é distribuído sob a [licença MIT](../LICENSE),
 com aviso de copyright de Júlio Cézar. A MIT permite usar, modificar,
@@ -151,3 +165,11 @@ Legislação brasileira consultada na redação dos
 [Código Civil](https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm) ·
 [CDC](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) ·
 [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)
+
+---
+
+<div align="center">
+
+[Documentação](README.md) · **Próximo: [termos e privacidade](termos-e-privacidade.md)** · [Distribuição](distribuicao.md)
+
+</div>

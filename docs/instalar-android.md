@@ -17,6 +17,10 @@ Celulares e tablets com Android 8 ou mais recente
 
 </div>
 
+> **Em resumo:** baixe o APK pelo celular, permita que o app onde ele abriu
+> instale apps e toque em **Instalar**. Os nomes mudam de uma marca para outra:
+> o [guia por marca](#guia-por-marca) mostra cada um.
+
 ## Passo a passo
 
 ### 1. Baixe pelo celular
@@ -311,6 +315,6 @@ Compare com a [impressão digital do certificado](distribuicao.md#integridade-e-
 
 <div align="center">
 
-[Outros aparelhos](instalacao.md) · **Próximo: [como usar](uso.md)** · [Solução de problemas](solucao-de-problemas.md)
+[Documentação](README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)
 
 </div>

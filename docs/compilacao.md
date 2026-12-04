@@ -1,8 +1,19 @@
+<div align="center">
+
 # Compilação dos pacotes
 
-Como gerar os pacotes de cada plataforma a partir do código. As versões e o
-procedimento de publicação estão em [distribuicao.md](distribuicao.md); a execução pelo código e os
-testes, em [desenvolvimento.md](desenvolvimento.md).
+Como gerar os pacotes de Linux, Windows e Android a partir do código.
+
+[Princípios](#princípios-comuns) ·
+[Linux](#linux-appimage-rpm-e-deb) ·
+[Windows](#windows-instalador-nsis) ·
+[Android](#android-apk)
+
+</div>
+
+> **Em resumo:** cada receita usa versões fixas conferidas por SHA-256 e roda
+> num ambiente descartável, a partir de um commit sem alterações locais. Versões
+> e publicação estão em [Distribuição](distribuicao.md).
 
 ## Princípios comuns
 
@@ -242,3 +253,11 @@ unzip -p app.apk lib/x86_64/libmf_ffmpeg.so | strings -a | grep -c /home/   # de
 Alinhamento do ZIP, alinhamento dos segmentos ELF e funcionamento no
 aparelho são verificações diferentes. Compilar para `arm64-v8a` não
 comprova que o app roda em ARM64.
+
+---
+
+<div align="center">
+
+[Documentação](README.md) · **Próximo: [distribuição](distribuicao.md)** · [Arquitetura](arquitetura.md)
+
+</div>

@@ -14,6 +14,10 @@ Onde funciona, onde não funciona e o que esperar de um aparelho mais simples.
 
 </div>
 
+> **Em resumo:** roda no Windows 10 (1809) ou 11 de 64 bits, no Linux x86_64 com
+> glibc 2.35 ou mais recente e no Android 8 ou mais recente de 64 bits. Não há
+> versão para Mac, iPhone, iPad nem sistemas de 32 bits.
+
 ## Resposta rápida
 
 | Aparelho | Roda? | Mínimo | Para usar com folga |

@@ -46,6 +46,10 @@ cerca de 2 minutos
 
 </div>
 
+> **Em resumo:** baixe só do GitHub oficial o arquivo do seu aparelho e siga o
+> guia dele. Um aviso do Windows ou do Android é esperado e tem passo a passo;
+> não é preciso desativar o antivírus.
+
 ## Qual arquivo baixar?
 
 | Tenho | Baixo o arquivo que termina em | Guia |
@@ -95,3 +99,11 @@ Leia os termos, cole um link e baixe. O [guia de uso](uso.md) mostra o resto, e 
 [solução de problemas](solucao-de-problemas.md) ajuda quando algo não sai como
 esperado. Fechar a janela não para o programa: veja
 [o que acontece quando você fecha](segundo-plano.md).
+
+---
+
+<div align="center">
+
+[Documentação](README.md) · **Próximo: [como usar](uso.md)** · [Onde roda](compatibilidade.md)
+
+</div>

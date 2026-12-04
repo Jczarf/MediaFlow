@@ -8,6 +8,10 @@ Do primeiro link à sua biblioteca.
 
 </div>
 
+> **Em resumo:** escolha a origem, cole o link e clique em **Consultar**.
+> Escolha o formato e clique em **Adicionar à fila**. O arquivo pronto aparece
+> na **Biblioteca**.
+
 | Quero… | Vá para |
 | --- | --- |
 | Instalar | [Guia de instalação](instalacao.md), com passo a passo por aparelho |
@@ -492,6 +496,6 @@ As versões de computador e Android não têm exatamente os mesmos recursos:
 
 <div align="center">
 
-[Documentação](README.md) · [Segundo plano](segundo-plano.md) · **Algo deu errado? [Solução de problemas](solucao-de-problemas.md)**
+[Documentação](README.md) · **Próximo: [o que acontece quando eu fecho](segundo-plano.md)** · [Solução de problemas](solucao-de-problemas.md)
 
 </div>

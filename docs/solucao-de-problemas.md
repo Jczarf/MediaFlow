@@ -4,6 +4,7 @@
 
 Procure a mensagem que apareceu. Use <kbd>Ctrl</kbd>+<kbd>F</kbd>, ou a busca do navegador no celular.
 
+[Referência rápida](#referência-rápida) ·
 [O link não é aceito](#o-link-não-é-aceito) ·
 [O download falha](#o-download-falha) ·
 [Não abre no computador](#o-mediaflow-não-abre-no-computador) ·
@@ -13,13 +14,29 @@ Procure a mensagem que apareceu. Use <kbd>Ctrl</kbd>+<kbd>F</kbd>, ou a busca do
 
 </div>
 
-> [!TIP]
-> Antes de tudo: confira a internet, veja se o vídeo abre no navegador **sem entrar
-> na conta** e atualize o MediaFlow. Isso resolve a maioria dos casos.
+> **Em resumo:** confira a internet, veja se o vídeo abre no navegador **sem
+> entrar na conta** e atualize o MediaFlow. Isso resolve a maioria dos casos.
 
 Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errado),
 [Android](instalar-android.md#se-algo-der-errado) ou
 [Linux](instalar-linux.md#se-algo-der-errado).
+
+## Referência rápida
+
+| Você vê | O que costuma ser | Onde resolver |
+| --- | --- | --- |
+| O link não é aceito | Canal, perfil, Mix, lista pessoal ou link de outra origem | [O link não é aceito](#o-link-não-é-aceito) |
+| Pede login ou diz que o acesso é restrito | A origem exige conta, e o MediaFlow não usa contas | [O link não é aceito](#o-link-não-é-aceito) |
+| Só aparece MP3 | O vídeo não existe em H.264 | [O download falha](#o-download-falha) |
+| "…o extrator pode estar desatualizado" | O site de origem mudou | Atualize o MediaFlow |
+| Download **Interrompido** | O programa fechou ou o aparelho desligou | **Tentar novamente**; veja [Segundo plano](segundo-plano.md) |
+| O MediaFlow não abre no computador | Versão antiga aberta, ou pasta ou disco indisponível | [Não abre no computador](#o-mediaflow-não-abre-no-computador) |
+| Fechei, mas continua rodando | É o esperado | **Encerrar o MediaFlow**, em Configurações ou no ícone perto do relógio |
+| No Android, para com a tela apagada | Economia de bateria do aparelho | [No Android](#no-android) |
+| Está lento | Aparelho simples, ou conversão para MP3 | [Está lento](#está-lento) |
+
+**Ainda com problema?** Procure a mensagem exata nas seções abaixo ou
+[relate o problema](#relatar-um-problema).
 
 ## O link não é aceito
 
@@ -107,4 +124,10 @@ terminal com `mediaflow --relatorio`. O registro completo fica em
 Configurações. O MediaFlow não envia nada sozinho: o relatório só sai do
 computador se você o enviar.
 
-[Abrir um relato](https://github.com/Jczarf/MediaFlow/issues/new/choose)
+---
+
+<div align="center">
+
+[Documentação](README.md) · **Não resolveu? [Abra um relato](https://github.com/Jczarf/MediaFlow/issues/new/choose)** · [Como usar](uso.md)
+
+</div>

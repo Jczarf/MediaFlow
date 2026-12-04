@@ -6,7 +6,17 @@ Computadores de 64 bits (x86_64)
 
 <img src="ilustracoes/linux-passos.svg" width="860" alt="Três passos: baixar o pacote certo, instalar e abrir pelo menu">
 
+[Escolha o arquivo](#escolha-o-arquivo) ·
+[Passo a passo](#passo-a-passo) ·
+[Pelo terminal](#pelo-terminal) ·
+[Atualizar](#atualizar-e-desinstalar) ·
+[Deu errado?](#se-algo-der-errado)
+
 </div>
+
+> **Em resumo:** Fedora usa o RPM; Ubuntu, Debian e derivados, o DEB; as outras
+> distribuições, o AppImage. Depois de instalar, o MediaFlow fica no menu de
+> aplicativos e abre no navegador.
 
 ## Escolha o arquivo
 
@@ -104,6 +114,6 @@ AppImage com `--diagnostico`) e veja a [solução de problemas](solucao-de-probl
 
 <div align="center">
 
-[Outros aparelhos](instalacao.md) · **Próximo: [como usar](uso.md)** · [Solução de problemas](solucao-de-problemas.md)
+[Documentação](README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)
 
 </div>

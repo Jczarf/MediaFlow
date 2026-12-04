@@ -10,6 +10,10 @@ Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits
 
 </div>
 
+> **Em resumo:** baixe o instalador, confirme o aviso se aparecer e clique em
+> **Instalar** e **Concluir**. Não pede senha de administrador. O MediaFlow abre
+> no navegador e deixa um ícone perto do relógio.
+
 ## Passo a passo
 
 ### 1. Baixe
@@ -36,6 +40,13 @@ Na janela **Instalação do MediaFlow**, clique em **Instalar**. No fim, deixe
 **Abrir o MediaFlow** marcado e clique em **Concluir**. A instalação vale só para a
 sua conta e não pede senha de administrador.
 
+<table>
+<tr>
+<td width="50%"><img src="capturas/windows/instalador-inicio.webp" alt="Primeira tela do instalador, com o botão Instalar"></td>
+<td width="50%"><img src="capturas/windows/instalador-fim.webp" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir"></td>
+</tr>
+</table>
+
 ### 4. Abra o MediaFlow
 
 O MediaFlow abre no seu navegador. Nas outras vezes, procure **MediaFlow** no menu
@@ -49,6 +60,8 @@ Um ícone do MediaFlow fica perto do relógio. Se não o vir, clique na seta **^
 área de notificação. Com o botão direito, ele oferece **Abrir no navegador** e
 **Encerrar o MediaFlow**. Fechar o navegador não encerra o programa: veja
 [o que acontece quando você fecha](segundo-plano.md).
+
+<img src="capturas/windows/icone-menu.webp" width="380" alt="Menu do ícone perto do relógio, com Abrir no navegador e Encerrar o MediaFlow">
 
 ## Atualizar e desinstalar
 
@@ -120,6 +133,6 @@ navegador. Ctrl+C encerra o servidor.
 
 <div align="center">
 
-[Outros aparelhos](instalacao.md) · **Próximo: [como usar](uso.md)** · [Solução de problemas](solucao-de-problemas.md)
+[Documentação](README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)
 
 </div>

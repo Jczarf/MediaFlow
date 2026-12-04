@@ -1,17 +1,28 @@
+<div align="center">
+
 # Arquitetura e decisões
 
+Como o MediaFlow é organizado, o que ele garante e por quê.
+
 [Objetivo](#objetivo) ·
-[Decisões vigentes](#decisões-vigentes) ·
-[Componentes atuais](#componentes-atuais) ·
-[Contratos e invariantes](#contratos-e-invariantes) ·
-[Persistência SQLite (schema 6)](#persistência-sqlite-schema-6) ·
-[Execução e supervisão](#execução-e-supervisão) ·
+[Decisões](#decisões-vigentes) ·
+[Componentes](#componentes-atuais) ·
+[Contratos](#contratos-e-invariantes) ·
+[Persistência](#persistência-sqlite-schema-6) ·
+[Execução](#execução-e-supervisão) ·
 [Integração web](#integração-web) ·
-[Aceite e apresentação inicial](#aceite-e-apresentação-inicial) ·
+[Aceite](#aceite-e-apresentação-inicial) ·
 [Produto local](#produto-local) ·
-[Limites conhecidos e critérios de engenharia](#limites-conhecidos-e-critérios-de-engenharia) ·
+[Limites](#limites-conhecidos-e-critérios-de-engenharia) ·
 [Android](#android) ·
-[Origens, extração e playlists](#origens-extração-e-playlists)
+[Origens](#origens-extração-e-playlists)
+
+</div>
+
+> **Em resumo:** no computador, um servidor Python/FastAPI local serve a
+> interface ao navegador e guarda a fila em SQLite. No Android, um app nativo,
+> sem código em comum, guarda os registros em JSON. Os dois usam yt-dlp e FFmpeg
+> e só acessam a rede para consultar e baixar.
 
 ## Objetivo
 
@@ -952,3 +963,11 @@ Para acrescentar uma plataforma no futuro:
 8. Testar consulta e download reais nas duas plataformas.
 9. Atualizar README (tabela de origens e diferenças), este documento,
    `docs/licencas.md` (ícone) e o CHANGELOG.
+
+---
+
+<div align="center">
+
+[Documentação](README.md) · **Próximo: [compilação](compilacao.md)** · [Desenvolvimento](desenvolvimento.md)
+
+</div>

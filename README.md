@@ -131,9 +131,7 @@ sem conta e sem DRM.
 3. Escolha o formato e, se quiser, um trecho.
 4. Clique em **Adicionar à fila**. O arquivo pronto aparece na **Biblioteca**.
 
-O [guia de uso](docs/uso.md) explica o restante,
-[o que acontece quando você fecha](docs/segundo-plano.md) e a
-[solução de problemas](docs/solucao-de-problemas.md).
+O [guia de uso](docs/uso.md) explica o restante.
 
 ## Privacidade e uso responsável
 
@@ -146,12 +144,24 @@ consulta e os downloads se conectam às plataformas de origem.
 > lei e pelas condições da plataforma. O MediaFlow é independente das
 > plataformas citadas, e as marcas pertencem aos seus titulares.
 
+## Documentação
+
+Todos os guias estão no [índice da documentação](docs/README.md), agrupados pelo
+que você quer fazer.
+
+| Se você… | Leia primeiro | Depois veja |
+| --- | --- | --- |
+| vai instalar | [Instalar](docs/instalacao.md) | [Onde roda](docs/compatibilidade.md) |
+| já instalou | [Como usar](docs/uso.md) | [O que acontece quando eu fecho](docs/segundo-plano.md) |
+| viu uma mensagem de erro | [Solução de problemas](docs/solucao-de-problemas.md) | [Relatar um problema](docs/solucao-de-problemas.md#relatar-um-problema) |
+| quer saber o que foi testado | [Testes e desempenho](docs/testes.md) | [Histórico de mudanças](CHANGELOG.md) |
+| vai mexer no código | [Desenvolvimento](docs/desenvolvimento.md) | [Arquitetura](docs/arquitetura.md) e [Compilação](docs/compilacao.md) |
+
 ## Participe
 
 - **Algo não funciona?** [Abra uma issue](https://github.com/Jczarf/MediaFlow/issues/new/choose).
 - **Falha de segurança?** Siga a [política de segurança](SECURITY.md).
 - **Quer contribuir?** Leia o [guia de contribuição](CONTRIBUTING.md).
-- **Quer compilar?** Veja [desenvolvimento](docs/desenvolvimento.md) e [compilação](docs/compilacao.md).
 - **Gostou?** Deixe uma estrela e acompanhe [@Jczarf](https://github.com/Jczarf).
 
 ## Licença

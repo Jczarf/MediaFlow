@@ -1,19 +1,22 @@
+<div align="center">
+
 # Desenvolvimento
 
-[Estrutura do projeto](#estrutura-do-projeto) ·
-[Computador: executar a partir do código](#computador-executar-a-partir-do-código) ·
+Para quem vai manter o MediaFlow: código, execução, testes, diagnóstico e dependências.
+
+[Estrutura](#estrutura-do-projeto) ·
+[Executar](#computador-executar-a-partir-do-código) ·
 [Testes do computador](#testes-do-computador) ·
 [Testes do Android](#testes-do-android) ·
 [Diagnóstico](#diagnóstico) ·
-[Manutenção das dependências](#manutenção-das-dependências) ·
-[Manutenção dos termos e endereços oficiais](#manutenção-dos-termos-e-endereços-oficiais)
+[Dependências](#manutenção-das-dependências) ·
+[Termos e endereços](#manutenção-dos-termos-e-endereços-oficiais)
 
-Guia para quem vai manter o MediaFlow: estrutura do código, execução a
-partir dos fontes, testes, diagnóstico de problemas reais e atualização
-das dependências. As decisões e os invariantes estão em
-[arquitetura.md](arquitetura.md); a geração dos pacotes, em
-[compilacao.md](compilacao.md); versões e publicação, em
-[distribuicao.md](distribuicao.md).
+</div>
+
+> **Em resumo:** crie um ambiente com Python 3.12 ou mais recente, instale com
+> `pip install -e ".[dev]"` e rode `mediaflow`. As decisões estão em
+> [Arquitetura](arquitetura.md); os pacotes, em [Compilação](compilacao.md).
 
 ## Estrutura do projeto
 
@@ -423,3 +426,11 @@ e perfil no GitHub Sponsors (`apoio`). O endereço de relatos é o do
 repositório com `/issues`. Use
 `null` enquanto não houver destino. Os dois aplicativos utilizam
 essa configuração empacotada e só abrem o destino por ação do usuário.
+
+---
+
+<div align="center">
+
+[Documentação](README.md) · **Próximo: [arquitetura](arquitetura.md)** · [Contribuição](../CONTRIBUTING.md)
+
+</div>

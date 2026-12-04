@@ -1,8 +1,22 @@
+<div align="center">
+
 # Distribuição e versões
 
-Como as versões são numeradas, onde os pacotes rodam, como conferir um
-arquivo baixado e como uma versão é publicada. As receitas estão em
-[compilacao.md](compilacao.md).
+Como as versões são numeradas, conferidas e publicadas.
+
+[Versionamento](#versionamento) ·
+[Conteúdo dos pacotes](#o-que-vai-em-cada-pacote) ·
+[Homologação](#matriz-de-homologação) ·
+[Integridade](#integridade-e-assinatura) ·
+[Assinatura do Android](#assinatura-do-android) ·
+[Atualizações](#atualizações) ·
+[Publicação](#procedimento-de-publicação)
+
+</div>
+
+> **Em resumo:** computador e Android têm números próprios, e um número nunca é
+> reaproveitado. Cada pacote sai com o `.sha256` e os arquivos de fontes na
+> mesma página. As receitas estão em [Compilação](compilacao.md).
 
 ## Versionamento
 
@@ -143,3 +157,11 @@ recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
    fontes (**obrigatórios pela LGPL, na mesma página**) e as limitações
    conhecidas.
 7. Baixar os arquivos do rascunho e conferir os hashes antes de publicar.
+
+---
+
+<div align="center">
+
+[Documentação](README.md) · **Próximo: [licenças](licencas.md)** · [Testes e desempenho](testes.md)
+
+</div>
