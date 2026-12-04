@@ -190,13 +190,27 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             if saida:
                 Path(saida).write_bytes(base64.b64decode(cdp("Page.captureScreenshot", {"format":"png"})["data"]))
 
-            # Player: a biblioteca toca o arquivo baixado no próprio navegador.
+            # Player: mídia real, painel não modal, minimização e troca de sessão.
             esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 2"))
             js("document.querySelector('.biblioteca-lista .botao-tocar').click()")
-            esperar(lambda: js("const m = document.querySelector('#player-midia > *'); return document.querySelector('#player').open && m && m.readyState >= 1"))
+            esperar(lambda: js("const m = document.querySelector('#player-midia > *'); return !document.querySelector('#player').hidden && m && m.readyState >= 1"))
             assert js("return document.querySelector('#player-midia > *').currentSrc").endswith("/arquivo?reproduzir=true")
+            js("window.midiaOriginal = document.querySelector('#player-midia > *'); document.querySelector('#player-minimizar').click()")
+            assert js("return document.querySelector('#player').hasAttribute('data-minimizado') && document.querySelector('#player-midia > *') === midiaOriginal")
+            js("document.querySelector('#url-media').focus()")
+            assert js("return document.activeElement.id") == "url-media"
+            js("document.querySelector('#player-minimizar').click()")
+            assert js("return !document.querySelector('#player').hasAttribute('data-minimizado') && document.querySelector('#player-midia > *') === midiaOriginal")
+            js("document.querySelectorAll('.biblioteca-lista .botao-tocar')[1].click()")
+            esperar(lambda: js("const m = document.querySelector('#player-midia > *'); return m !== midiaOriginal && m.readyState >= 1"))
+            assert js("return midiaOriginal.paused && !midiaOriginal.hasAttribute('src')")
+            js("document.querySelector('#player-midia > *').dispatchEvent(new Event('error'))")
+            assert js("return !document.querySelector('#player-repetir').hidden && document.querySelector('#player-estado').textContent.includes('Não foi possível reproduzir')")
+            js("window.midiaFalha = document.querySelector('#player-midia > *'); document.querySelector('#player-repetir').click()")
+            esperar(lambda: js("const m = document.querySelector('#player-midia > *'); return m !== midiaFalha && m.readyState >= 1"))
+            assert js("return !midiaFalha.hasAttribute('src')")
             js("document.querySelector('#player .fechar-dialogo').click()")
-            esperar(lambda: js("return !document.querySelector('#player').open && document.querySelector('#player-midia').children.length === 0"))
+            esperar(lambda: js("return document.querySelector('#player').hidden && document.querySelector('#player-midia').children.length === 0"))
 
             # Concluídos saem sozinhos da fila e continuam na biblioteca.
             esperar(lambda: js("return itens().length === 0 && !document.querySelector('#fila-vazia').hidden"))
@@ -418,6 +432,20 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
                 campo.value = ''; campo.dispatchEvent(new Event('input'));""")
             esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 2 && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'"))
 
+            # Excluir uma mídia em reprodução exige confirmação; desfazer não encerra a sessão.
+            js("document.querySelector('.biblioteca-lista .botao-tocar:not(:disabled)').click()")
+            esperar(lambda: js("return !document.querySelector('#player').hidden && document.querySelector('#player-midia > *')?.readyState >= 1"))
+            js("window.midiaEmUso = document.querySelector('#player-midia > *'); document.querySelector('.biblioteca-lista .item-marcar').click(); document.querySelector('#selecao-excluir').click()")
+            esperar(lambda: js("return document.querySelector('#confirmar-exclusao-titulo')?.textContent === 'Excluir arquivo?'"))
+            assert js("return document.querySelector('#confirmar-exclusao-titulo').closest('dialog').textContent.includes('reprodução deste arquivo será encerrada')")
+            js("document.querySelector('#confirmar-exclusao-titulo').closest('dialog').querySelector('.botao-perigo').click()")
+            esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 1"))
+            assert js("return document.querySelector('#player-midia > *') === midiaEmUso")
+            js("document.querySelector('#aviso-desfazer-acao').click()")
+            esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 2"))
+            assert js("return document.querySelector('#player-midia > *') === midiaEmUso")
+            js("document.querySelector('#player .fechar-dialogo').click()")
+
             # Excluir dois arquivos exige confirmação; desfazer mantém os dois no disco.
             arquivos_biblioteca = [r.tarefa.arquivo for r in repo.listar() if r.tarefa.estado is EstadoTarefa.CONCLUIDO]
             assert len(arquivos_biblioteca) == 2 and all(p.is_file() for p in arquivos_biblioteca)
@@ -448,9 +476,15 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             cdp("Emulation.setDeviceMetricsOverride", {"width":320,"height":700,"deviceScaleFactor":1,"mobile":False})
             assert js("return document.documentElement.scrollWidth <= innerWidth + 1")
             # A exclusão efetivada só remove a mídia escolhida, após a janela de recuperação.
-            js("document.querySelector('.biblioteca-lista .botao-tocar:not(:disabled)').closest('li').querySelector('.item-marcar').click(); document.querySelector('#selecao-excluir').click()")
+            js("document.querySelector('.biblioteca-lista .botao-tocar:not(:disabled)').click()")
+            esperar(lambda: js("return document.querySelector('#player-midia > *')?.readyState >= 1"))
+            js("window.midiaAExcluir = document.querySelector('#player-midia > *'); document.querySelector('.biblioteca-lista .botao-tocar:not(:disabled)').closest('li').querySelector('.item-marcar').click(); document.querySelector('#selecao-excluir').click()")
+            esperar(lambda: js("return document.querySelector('#confirmar-exclusao-titulo')?.textContent === 'Excluir arquivo?'"))
+            js("document.querySelector('#confirmar-exclusao-titulo').closest('dialog').querySelector('.botao-perigo').click()")
             esperar(lambda: js("return document.querySelectorAll('.biblioteca-lista > li').length === 1"))
             assert arquivos_biblioteca[1].is_file()
+            assert js("return document.querySelector('#player-midia > *') === midiaAExcluir")
             esperar(lambda: not arquivos_biblioteca[1].exists(), timeout=12)
+            assert js("return document.querySelector('#player').hidden && midiaAExcluir.paused && !midiaAExcluir.hasAttribute('src')")
             assert len([r for r in repo.listar() if r.tarefa.estado is EstadoTarefa.CONCLUIDO]) == 1
             assert js("return window.violacoesCsp") == []

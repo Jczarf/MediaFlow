@@ -226,7 +226,7 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         p.js(filtro, "YouTube")
         p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length === 3")
         p.js("document.querySelector('.biblioteca-lista .botao-tocar').click()")
-        p.esperar("const m = document.querySelector('#player-midia > *'); return document.querySelector('#player').open && m && m.readyState >= 1")
+        p.esperar("const m = document.querySelector('#player-midia > *'); return !document.querySelector('#player').hidden && m && m.readyState >= 1")
         p.js("document.querySelector('#player .fechar-dialogo').click()")
 
         # Duplicatas, cancelamento coletivo e tarefa independente
