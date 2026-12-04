@@ -55,7 +55,6 @@ internal const val MaximoDestaques = 6
 internal const val MaximoTexto = 180
 private const val TamanhoMaximo = 4L * 1024 * 1024
 private val Intervalo: Duration = Duration.ofDays(1)
-private val IntervaloFalha: Duration = Duration.ofHours(6)
 private val Lembrete: Duration = Duration.ofDays(7)
 /** Baixou e continua na versão antiga: a instalação provavelmente ficou pela metade. */
 private val LembreteBaixada: Duration = Duration.ofDays(1)
@@ -183,9 +182,9 @@ internal class Atualizador(
     /** Os prazos dependem da hora: reavalia ao voltar ao app. */
     fun reavaliar() { fluxo.value = calcular() }
 
-    private fun naHora(): Boolean = listOf("verificado_em" to Intervalo, "tentado_em" to IntervaloFalha).none { (chave, intervalo) ->
+    private fun naHora(): Boolean = listOf("verificado_em", "tentado_em").none { chave ->
         val ultima = instante(chave)
-        ultima != null && Duration.between(ultima, agora()).let { !it.isNegative && it < intervalo }
+        ultima != null && Duration.between(ultima, agora()).let { !it.isNegative && it < Intervalo }
     }
 
     /** A automática respeita a preferência e o intervalo e nunca falha; a pedida explica o motivo. */
@@ -193,7 +192,8 @@ internal class Atualizador(
     suspend fun verificar(manual: Boolean = false): EstadoAtualizacao = consulta.withLock {
         withContext(Dispatchers.IO) {
             if (manual || (dados.opt("ativada") != false && naHora())) {
-                salvar("tentado_em" to marca(agora()))
+                val gravou = salvar("tentado_em" to marca(agora()))
+                if (!manual && !gravou) return@withContext fluxo.value
                 try {
                     val novidade = maisNova(consultar(), atual)
                     // Release retirada do ar: deixa de ser oferecida.

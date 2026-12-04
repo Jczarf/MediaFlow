@@ -28,7 +28,6 @@ from mediaflow.services.infraestrutura.apresentacao import ApresentacaoLocal, li
 logger = logging.getLogger("mediaflow.atualizacao")
 
 INTERVALO = timedelta(days=1)
-INTERVALO_FALHA = timedelta(hours=6)
 LEMBRETE = timedelta(days=7)
 # Baixou e continua na versão antiga: a instalação provavelmente ficou pela metade.
 LEMBRETE_BAIXADA = timedelta(days=1)
@@ -232,9 +231,9 @@ class Atualizacoes:
 
     def _na_hora(self):
         agora = self._agora()
-        for chave, intervalo in (("verificado_em", INTERVALO), ("tentado_em", INTERVALO_FALHA)):
+        for chave in ("verificado_em", "tentado_em"):
             ultima = _instante(self._dados.get(chave))
-            if ultima is not None and timedelta(0) <= agora - ultima < intervalo:
+            if ultima is not None and timedelta(0) <= agora - ultima < INTERVALO:
                 return False
         return True
 
@@ -248,8 +247,9 @@ class Atualizacoes:
                 if not manual and not (self._dados["ativada"] and self._na_hora()):
                     consultar = False
                 else:
-                    consultar = True
-                    self._salvar(tentado_em=self._agora().isoformat(timespec="seconds"))
+                    gravou = self._salvar(tentado_em=self._agora().isoformat(timespec="seconds"))
+                    # Sem persistência do prazo, não iniciar uma consulta automática.
+                    consultar = manual or gravou
             if consultar:
                 try:
                     novidade = mais_nova(self._consultar(), self._atual)

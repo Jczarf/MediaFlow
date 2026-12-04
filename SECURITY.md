@@ -10,12 +10,12 @@ Inclua a versão, a plataforma e os passos para reproduzir. Por ser um projeto
 pessoal, não há prazo garantido de resposta. Só a versão mais recente de cada
 plataforma recebe correções.
 
-### Dados locais de aceite
+## Dados locais de aceite
 
 O aceite e a preferência do Sobre ficam no perfil local. A API do
-computador aplica as mesmas verificações de sessão e CSRF aos novos
-endpoints. No Android, a Biblioteca e o serviço da fila conferem o
-aceite antes de iniciar operações. O registro tem o texto identificado
+computador aplica as verificações de sessão e CSRF aos endpoints de aceite.
+No Android, a Biblioteca e o serviço da fila conferem o aceite antes de iniciar
+operações. O registro tem o texto identificado
 por hash e o horário de aceite, com alcance limitado ao dispositivo.
 
 ## O que o MediaFlow protege
@@ -30,23 +30,34 @@ por hash e o horário de aceite, com alcance limitado ao dispositivo.
   Todas as respostas levam uma Content-Security-Policy que só aceita
   scripts e estilos do próprio servidor; as páginas `/docs` e `/redoc`
   do FastAPI, que carregariam scripts de uma CDN, ficam desligadas.
-- **Conexões externas (computador e Android):** só endereços HTTPS das
-  cinco origens são aceitos, o yt-dlp usa só os extratores de cada origem
-  (nunca o genérico) e os fluxos precisam vir das redes de distribuição da
-  origem. Durante a consulta e o download, qualquer conexão a loopback,
-  rede privada, link-local, CGNAT, multicast ou IPv6 que embuta esses
-  endereços é recusada no momento da conexão, pelo IP já resolvido, o que
+- **Conexões externas (computador e Android):** a consulta por plataforma
+  aceita endereços HTTPS das cinco origens e usa apenas os extratores
+  específicos do yt-dlp. O endereço inicial dos fluxos é validado pelas
+  regras da origem. No Android, também são aceitos links HTTPS diretos
+  de arquivos de mídia em servidores públicos. Durante a consulta e o
+  download, as conexões diretas a loopback, rede privada, link-local, CGNAT,
+  multicast ou IPv6 que embuta esses endereços são recusadas pelo IP
+  resolvido no momento da conexão, o que
   cobre redirecionamentos e DNS rebinding. No computador isso é um audit
   hook do Python; no Android, o mesmo hook no yt-dlp e um DNS filtrado no
   OkHttp (links diretos, miniaturas e inspeção de codecs). Na inspeção
   de codecs, o FFprobe (computador) e o MediaExtractor (Android) só leem
   arquivo local; os bytes vêm pelo cliente filtrado.
-- **Aviso de versão nova:** no máximo uma consulta automática por dia à API
-  pública do GitHub, sem conta nem identificador; pode ser desativada. Uma
-  resposta vinda de outro endereço é recusada, e a resposta, limitada a 4 MB,
-  é tratada como dado não confiável: só versões no formato esperado são
-  aceitas, e o endereço do download é montado a partir do repositório
+- **Aviso de versão nova:** o código em desenvolvimento aplica um intervalo
+  de 24 horas entre verificações automáticas à API pública do GitHub,
+  inclusive após falhas, com registro local do horário. Sem conseguir
+  gravar o horário, não inicia a verificação automática. A consulta não
+  envia conta nem identificador; pode ser desativada e também pode ser
+  solicitada manualmente. No computador, redirecionamentos para fora da
+  API do GitHub são recusados; no Android, o host da resposta final é
+  conferido. A resposta tem limite de 4 MB, os dados de versão são
+  validados e o endereço de download é montado a partir do repositório
   oficial. O MediaFlow não baixa nem instala atualizações.
+
+  **Versões já distribuídas:** computador 0.8.1/0.8.2 e Android 0.8.1
+  podiam tentar novamente após seis horas em caso de falha. A correção
+  acima ainda não está nesses instaladores. Para evitar verificações
+  automáticas nessas versões, desative o aviso em Configurações.
 - **Android:** além da tela principal, só o serviço de música é
   exportado (e uma atividade invisível do Media3 que só o Bluetooth do
   sistema pode abrir, por exigir `BLUETOOTH_PRIVILEGED`), porque a sessão de mídia recebe comandos do sistema
@@ -95,6 +106,9 @@ por hash e o horário de aceite, com alcance limitado ao dispositivo.
 - Um **proxy** configurado no sistema (variáveis `HTTPS_PROXY` etc. no
   computador) é aceito mesmo na rede local; o bloqueio vale para o destino
   das conexões que o próprio MediaFlow abre.
+- O intervalo de verificação de versões depende do relógio e do registro
+  local. A alteração do relógio para trás, a remoção ou a corrupção do
+  registro podem antecipar uma consulta.
 - A resolução DNS em si não é bloqueada: a consulta ao servidor DNS
   configurado acontece normalmente; só a conexão ao IP resolvido é
   conferida.

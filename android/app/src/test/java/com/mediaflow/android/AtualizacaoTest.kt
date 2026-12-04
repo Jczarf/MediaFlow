@@ -115,6 +115,31 @@ class AtualizacaoTest {
     }
 
     @Test
+    fun `falha automatica respeita 24 horas mesmo ao reabrir`() {
+        resposta = { throw IOException("sem rede") }
+        abrir().checar()
+        passar(6)
+        abrir().checar()
+        passar(17)
+        abrir().checar()
+        assertEquals(1, pedidos.size)
+        passar(1)
+        resposta = { lista(release("0.9.0")) }
+        assertTrue(abrir().checar().mostrar)
+        assertEquals(2, pedidos.size)
+    }
+
+    @Test
+    fun `consulta automatica exige persistencia do prazo`() {
+        val raiz = pasta.root.resolve("inexistente")
+        abrir(raiz = raiz).checar()
+        abrir(raiz = raiz).checar()
+        assertTrue(pedidos.isEmpty())
+        assertTrue(abrir(raiz = raiz).checar(manual = true).mostrar)
+        assertEquals(1, pedidos.size)
+    }
+
+    @Test
     fun `desativada nao consulta nem mostra`() {
         val a = abrir()
         assertTrue(a.ativar(false))

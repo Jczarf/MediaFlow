@@ -170,15 +170,29 @@ def test_falha_automatica_e_silenciosa_e_preserva_o_que_se_sabia(cenario, respos
         cenario.a.verificar(manual=True)
 
 
-def test_depois_de_falhar_espera_seis_horas(cenario):
+def test_depois_de_falhar_espera_24_horas(cenario):
     cenario.resposta = URLError("sem rede")
     cenario.a.verificar()
-    cenario.passar(hours=5)
-    cenario.a.verificar()
-    assert len(cenario.pedidos) == 1
-    cenario.passar(hours=2)
+    for horas in (6, 17):
+        cenario.passar(hours=horas)
+        cenario.reabrir().verificar()
+        assert len(cenario.pedidos) == 1
+    cenario.passar(hours=1)
     cenario.resposta = [release()]
-    assert cenario.a.verificar()["mostrar"]
+    assert cenario.reabrir().verificar()["mostrar"]
+    assert len(cenario.pedidos) == 2
+
+
+def test_consulta_automatica_exige_persistencia_do_prazo(cenario, monkeypatch):
+    def cheio(*_):
+        raise OSError("disco cheio")
+
+    monkeypatch.setattr(atualizacao.ApresentacaoLocal, "_gravar", cheio)
+    cenario.a.verificar()
+    cenario.reabrir().verificar()
+    assert not cenario.pedidos
+    assert cenario.a.verificar(manual=True)["mostrar"]
+    assert len(cenario.pedidos) == 1
 
 
 def test_release_retirada_deixa_de_ser_oferecida(cenario):
