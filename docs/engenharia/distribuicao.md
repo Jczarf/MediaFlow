@@ -20,7 +20,12 @@ Como as versões são numeradas, conferidas e publicadas.
 
 ## Versionamento
 
-A tabela abaixo descreve a versão do código nesta branch. Os downloads disponíveis aos usuários ficam no [README principal](../../README.md#baixar); uma release em rascunho ainda não é uma versão distribuída.
+Os números abaixo identificam as versões de referência do código. A branch
+`main` pode conter mudanças posteriores às tags publicadas, descritas na seção
+**Em desenvolvimento** do [changelog](../../CHANGELOG.md). Os downloads do
+[README principal](../../README.md#baixar) apontam para as releases publicadas.
+Antes de distribuir um novo artefato, incremente a versão correspondente;
+não substitua o arquivo de uma versão já publicada.
 
 Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 

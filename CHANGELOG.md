@@ -3,6 +3,17 @@
 Cada plataforma tem sua própria versão; veja
 [docs/engenharia/distribuicao.md](docs/engenharia/distribuicao.md#versionamento).
 
+## Em desenvolvimento — alterações ainda não publicadas
+
+- Reorganização dos componentes da interface web e Android, preservando os
+  contratos e as operações existentes.
+- Correção da contagem dos itens restantes em playlists e do diagnóstico das
+  tentativas de reinício do supervisor.
+- Testes de navegador na CI e consolidação das verificações de integração.
+- Revisão da documentação e dos comentários do código.
+
+Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.
+
 ## Computador 0.8.2 — 2026-12-04
 
 ### Linux
