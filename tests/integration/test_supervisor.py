@@ -91,7 +91,8 @@ def ate(s, condicao, timeout=10):
 
 
 def test_fila_sequencial(repo, destino):
-    a, b = nova(repo), nova(repo, "mp3-320")
+    nova(repo)
+    nova(repo, "mp3-320")
     with SupervisorTeste(repo, destino) as s:
         s.executar_ate_ocioso(timeout=10)
     registros = repo.listar()

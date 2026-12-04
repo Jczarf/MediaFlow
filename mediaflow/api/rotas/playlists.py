@@ -11,7 +11,7 @@ from mediaflow.api.rotas.downloads import _exigir_espaco
 from mediaflow.domain.tarefas import TarefaDownload
 from mediaflow.exceptions import URLInvalidaError
 from mediaflow.repositories.tarefas import ItemGrupo, RegistroGrupo, TarefaNaoEncontrada
-from mediaflow.schemas.downloads import CriarPlaylist, DownloadPublico, GrupoDownload, VerificarExistentes
+from mediaflow.schemas.downloads import CriarPlaylist, VerificarExistentes
 from mediaflow.services.execucao.supervisor import ErroSupervisor
 from mediaflow.services.motor.origens import identificar
 

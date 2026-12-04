@@ -201,7 +201,8 @@ def test_uma_tarefa_ativa(repo):
 
 
 def test_indice_impede_duas_ativas(banco, repo):
-    a, b = nova(repo), nova(repo)
+    nova(repo)
+    b = nova(repo)
     repo.assumir_proxima()
     with closing(sqlite3.connect(banco)) as c, c:
         with pytest.raises(sqlite3.IntegrityError):

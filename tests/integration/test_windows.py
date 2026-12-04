@@ -2,7 +2,6 @@
 
 from contextlib import contextmanager
 from inspect import getsource
-from pathlib import Path
 import socket
 import subprocess
 import sys
