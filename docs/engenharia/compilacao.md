@@ -146,6 +146,46 @@ serve; o programa instalado é x64.
 Para inspecionar o instalador sem o Windows, extraia-o com o 7-Zip
 (`7z x Setup.exe`): o conteúdo é a pasta da instalação.
 
+### Atualização e recuperação no Windows
+
+Na versão em desenvolvimento, a atualização prepara os novos arquivos em
+`%LOCALAPPDATA%\Programs\MediaFlow\.mediaflow-preparo` antes de substituir
+os componentes gerenciados. Encerre o aplicativo e conclua os downloads
+antes de instalar. As pastas `runtime`, `bin`, `licencas` e os três arquivos
+de programa são trocados por renomeação no mesmo volume; os componentes
+anteriores ficam em `.mediaflow-anterior`. Arquivos na raiz que não fazem
+parte desses componentes não são removidos. O diretório de dados padrão,
+`%LOCALAPPDATA%\MediaFlow`, não é alterado pelo instalador.
+
+Se uma troca falhar, o instalador tenta devolver os componentes anteriores.
+Se houver uma interrupção, falha na recuperação ou uma cópia anterior
+ainda presente, a próxima instalação ou desinstalação é bloqueada para
+não sobrescrever a evidência. Não execute o programa se a troca estiver
+incompleta. Preserve as duas pastas e os dados locais em um lugar seguro;
+verifique os componentes e, se necessário, restaure o ambiente a partir
+de um backup compatível ou reinstale com assistência. Um banco SQLite
+migrado para o schema 7 não pode ser aberto por uma versão anterior
+que só suporte o schema 6.
+
+Depois de uma atualização bem-sucedida e da conferência do novo programa,
+mova a cópia `.mediaflow-anterior` para fora da pasta de instalação,
+inclusive se tiver arquivos pessoais. A cópia não é apagada
+automaticamente, mesmo em instalação silenciosa. Evite guardar mídias
+ou dados de trabalho em pastas de binários. A preparação exige espaço
+para manter os dois conjuntos de arquivos.
+
+O roteiro `packaging/windows/validar-atualizacao.ps1` exercita uma
+instalação anterior, uma tentativa com o lançador bloqueado, a
+recuperação, a substituição de dependências obsoletas e a preservação
+de dados, em uma conta descartável. Execute com os dois instaladores:
+
+```powershell
+.\packaging\windows\validar-atualizacao.ps1 -Anterior C:\testes\anterior.exe -Novo C:\testes\novo.exe
+```
+
+A compilação NSIS e a extração do pacote em Linux não validam o
+comportamento de renomeação, bloqueios e recuperação no Windows.
+
 ### Validação no Windows
 
 Numa VM Windows 10 (1809 ou mais recente) ou 11 x64 descartável, `packaging/windows/validar.ps1`
