@@ -22,8 +22,8 @@ from pathlib import Path
 from mediaflow.exceptions import ErroDownload
 from mediaflow.services.motor.falhas import MENSAGENS, CodigoFalha
 
-# Tetos de segurança, com folga para discos e processadores lentos. Um FFmpeg
-# parado de verdade é encerrado antes pelo supervisor (arquivos sem mudança).
+# Limites de segurança para dispositivos lentos. O supervisor encerra antes
+# processos sem progresso nos arquivos.
 LIMITE_SONDAGEM_S = 300
 LIMITE_RECORTE_S = 6 * 3600
 

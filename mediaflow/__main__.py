@@ -23,7 +23,7 @@ from mediaflow.services.infraestrutura.instancias import (
 )
 
 PORTA_PADRAO = 8000
-# Sem porta escolhida pela pessoa: tenta as seguintes se a padrão estiver com outro programa.
+# Sem porta explícita, procura uma porta livre após a padrão.
 PORTAS_ALTERNATIVAS = 20
 
 

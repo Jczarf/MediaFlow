@@ -196,13 +196,13 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
     .apresentacao-acoes > .botao-texto { margin-inline: auto; }
 }
 
-/* Só da versão nova. */
+/* Aviso de atualização. */
 .atualizacao-fechar { position: absolute; inset-block-start: var(--espacamento-sm); inset-inline-end: var(--espacamento-sm); }
 .atualizacao-selo { color: var(--cor-primaria-texto); font-size: var(--fonte-tamanho-sm); font-weight: var(--fonte-peso-semibold); }
 .notificacao[data-tipo="atualizacao"] .icone { color: var(--cor-primaria-texto); }
 .notificacao .botao-texto { margin-block-start: var(--espacamento-2xs); margin-inline-start: -10px; }
 
-/* Assunto que abre e fecha nos painéis: o resumo fica à vista, o detalhe só quando interessa. */
+/* Seções expansíveis dos painéis. */
 .painel-dobra > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--espacamento-sm); min-height: 28px; font-weight: var(--fonte-peso-semibold); list-style: none; cursor: pointer; }
 .painel-dobra > summary::-webkit-details-marker { display: none; }
 .painel-dobra > summary::after { content: ""; flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-inline-end: 2px solid var(--cor-texto-secundario); border-block-end: 2px solid var(--cor-texto-secundario); transform: rotate(45deg); }

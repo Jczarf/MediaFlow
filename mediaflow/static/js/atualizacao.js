@@ -174,7 +174,7 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
     const ocupado = () => document.hidden || document.querySelector("dialog[open], [popover]:popover-open:not(#mensagens)")
         || $("url-media").value || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
 
-    /** A tela só se abre sozinha com a pessoa à toa; no meio de algo, um cartão no canto. */
+    /** Abre o diálogo somente com a interface ociosa; caso contrário, exibe um aviso. */
     function anunciar(podeAbrir) {
         const n = estado?.novidade;
         if (!estado?.mostrar || !n || avisada === n.versao) return;

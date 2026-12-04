@@ -533,7 +533,7 @@ class SupervisorDownloads:
         try:
             publicar_permissoes(final / nome_final)
         except Exception:
-            # O arquivo está pronto e é da própria pessoa; a permissão ampla é um conforto.
+            # Falha ao ajustar as permissões não invalida o arquivo já publicado.
             logger.warning("Tarefa %s: permissões do destino não aplicadas.", tarefa.id)
         return self._transicionar(
             a.registro, E.CONCLUIDO, arquivo=final / nome_final, tamanho_bytes=tamanho,

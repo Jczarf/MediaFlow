@@ -87,7 +87,7 @@ export async function marcarIconeDaAba(quantidade) {
     for (const link of links()) link.setAttribute("href", url);
 }
 
-// Avisos do sistema: só com permissão concedida pela pessoa, e só com a página fora de vista.
+// Notificações do sistema exigem autorização e aba oculta.
 export const avisosDoSistemaDisponiveis = () => "Notification" in window;
 export const avisosDoSistemaPermitidos = () => avisosDoSistemaDisponiveis() && Notification.permission === "granted";
 

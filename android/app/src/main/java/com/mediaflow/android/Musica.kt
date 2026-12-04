@@ -213,7 +213,7 @@ private fun rememberPosicao(reprodutor: Reprodutor, estado: EstadoMusica): Long 
     return posicao
 }
 
-/** Faixa em reprodução acima da navegação; some quando não há sessão (não reserva espaço). */
+/** Miniplayer acima da navegação, sem ocupar espaço quando não há sessão. */
 @Composable
 internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, aoExpandir: () -> Unit) {
     val atual = estado.atual ?: return
@@ -238,7 +238,7 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, aoExpandir
                     TrocaVertical(atual.titulo) { titulo ->
                         Text(titulo, style = MaterialTheme.typography.titleSmall, color = cores.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    // Estado real do player, não uma suposição da tela.
+                    // Usa o estado do controlador de mídia.
                     val situacao = when {
                         estado.erro != null -> "Falha na reprodução"
                         estado.carregando -> "Carregando"

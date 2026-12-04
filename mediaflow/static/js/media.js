@@ -79,7 +79,7 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
     // Cada consulta recebe um número; respostas de consultas anteriores são descartadas.
     let sequencia = 0;
     let controlador = null;
-    // Fecha a mensagem da última consulta que falhou: outra consulta ou outro link a tornam velha.
+    // Invalida o aviso da consulta anterior quando o endereço ou a consulta muda.
     let fecharErro = null;
     let seletor = null;
     // Playlist enfileirada: a consulta volta ao começo, como no vídeo individual.
@@ -98,7 +98,6 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
             formatos.obterSelecionado() === null || !motorPronto();
     }
     const trecho = criarSeletorTrecho({aoMudar: () => {
-        // O pedido de correção some assim que o trecho fica válido.
         if (aviso?.textContent.startsWith("Corrija o trecho") && trecho?.valido()) aviso.textContent = "";
         atualizarAdicionar();
     }});

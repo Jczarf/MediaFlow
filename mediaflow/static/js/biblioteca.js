@@ -92,7 +92,6 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         try { localStorage.setItem(PREFERENCIAS, JSON.stringify({modo, ordem, tipo})); } catch { /* armazenamento indisponível */ }
     }
 
-    // Controles refletem as preferências salvas.
     for (const l of listas) l.dataset.modo = modo;
     $("biblioteca-modo-lista").setAttribute("aria-pressed", String(modo === "lista"));
     $("biblioteca-modo-grade").setAttribute("aria-pressed", String(modo === "grade"));
@@ -231,7 +230,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         renderizar({itens: ultimos, total}, busca.value.trim());
     }
 
-    /** Some da tela na hora; o arquivo só é apagado quando o "Desfazer" sai sem ser usado. */
+    /** Oculta o item imediatamente e adia a exclusão até expirar o prazo de desfazer. */
     function excluir(ids) {
         const alvo = ids.filter(id => itens.has(id) && !ocultos.has(id));
         if (!alvo.length) return;
@@ -318,7 +317,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         catch (erro) { mostrarErro("Não foi possível abrir a pasta", erro); }
     }
 
-    // Origens no seletor: uma biblioteca só; a origem é propriedade de cada mídia.
+    // O filtro de origem opera sobre a mesma biblioteca.
     const seletorOrigem = $("biblioteca-origem");
     obterOrigens().then(origens => {
         seletorOrigem.append(...origens.map(o => new Option(o.nome, o.id)));
@@ -396,7 +395,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
     for (const [nome, s] of Object.entries(secoes)) {
         s.todos.addEventListener("click", () => {
             escolherTipo(nome);
-            // O botão some com a seção: o foco vai para o filtro que passou a valer, no começo da lista.
+            // Transfere o foco ao filtro ativo quando a seção é removida.
             $("biblioteca-tipos").querySelector(`[data-tipo="${nome}"]`).focus({preventScroll: true});
             secao.scrollIntoView({block: "start", behavior: "instant"});
         });

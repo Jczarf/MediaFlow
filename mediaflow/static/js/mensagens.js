@@ -88,7 +88,7 @@ export function criarMensagens(caixa, {agendar = setTimeout, cancelar = clearTim
         cartao.append(selo, corpo, ...(acoes.length ? [linha] : []), x);
 
         const m = {cartao, fixa, temporizador: null, origem: document.activeElement};
-        // Lendo ou prestes a agir: o tempo para; ao sair, recomeça.
+        // Suspende o temporizador durante a interação com o aviso.
         for (const evento of ["pointerenter", "focusin"]) cartao.addEventListener(evento, () => cancelar(m.temporizador));
         for (const evento of ["pointerleave", "focusout"]) {
             cartao.addEventListener(evento, () => { if (abertas.get(chave) === m) contar(m, chave); });

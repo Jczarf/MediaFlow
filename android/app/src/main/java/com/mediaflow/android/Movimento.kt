@@ -219,16 +219,14 @@ internal fun lembrarTato(): Tato {
     return remember(feedback) { Tato(feedback) }
 }
 
-/** Opacidade que acompanha um estado (habilitado, selecionado) sem trocar de golpe. */
+/** Transição de opacidade para mudanças de estado. */
 @Composable
 internal fun alfaAnimado(visivel: Boolean, minimo: Float = 0f): Float =
     animateFloatAsState(if (visivel) 1f else minimo, tween(Movimento.Curta), label = "alfa").value
 
 /**
- * Confirmação de download concluído: o disco cresce com uma mola leve (o
- * único quique do app, reservado a esta comemoração), o visto se desenha
- * num traço e uma onda se expande e some. Com animações removidas, aparece
- * pronto.
+ * Animação de conclusão com mola, traçado do visto e expansão da onda.
+ * Com movimento reduzido, apresenta diretamente o estado final.
  */
 @Composable
 internal fun MarcaConcluido(cor: Color, modifier: Modifier = Modifier, tamanho: Dp = 28.dp, corVisto: Color = Color.White) {

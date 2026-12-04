@@ -130,7 +130,7 @@
 .biblioteca-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacamento-sm); margin: var(--espacamento-md) 0 0; }
 .biblioteca-rodape .botao-secundario { margin-inline: auto; }
 .biblioteca-dica { font-size: var(--fonte-tamanho-xs); }
-/* Nada baixado ainda: sem filtros nem atalhos para uma lista que não existe. */
+/* Estado vazio da biblioteca, sem filtros. */
 .biblioteca:not([data-vazia]) .biblioteca-vazia { display: none; }
 .biblioteca[data-vazia] :is(.biblioteca-ferramentas, .biblioteca-rodape, .alternador, #biblioteca-status) { display: none; }
 .biblioteca-vazia .icone { width: 36px; height: 36px; margin: 0 auto var(--espacamento-xs); color: var(--cor-texto-secundario); }
@@ -177,7 +177,7 @@
     .barra-flutuante { flex-wrap: wrap; justify-content: center; border-radius: var(--radius-xl); }
 }
 
-/* Movimento da biblioteca e da comemoração (transições interrompíveis, nenhum keyframe novo). */
+/* Transições interrompíveis da biblioteca e da confirmação de conclusão. */
 .biblioteca-lista .item { transition: background-color var(--duracao-cor) ease, border-radius var(--duracao-conteudo) var(--ease-out), box-shadow var(--duracao-cor) ease; }
 .item-marcar { transition: opacity var(--duracao-cor) ease, background-color var(--duracao-cor) ease, border-color var(--duracao-cor) ease, transform var(--duracao-retorno) var(--ease-out); }
 .item-marcar .icone { transition: opacity var(--duracao-cor) ease; }
