@@ -8,6 +8,7 @@ padrão até o restante ser importado com sucesso.
 
 import os
 import platform
+import re
 import sys
 import traceback
 from datetime import datetime
@@ -45,9 +46,11 @@ def registrar_falha(detalhe: str) -> Path | None:
 
 
 def resumir(saida: str) -> str:
-    """As linhas úteis da saída de erro: sem pilha de chamadas e sem o aviso que só aponta para cima."""
-    linhas = [linha.strip() for linha in saida.splitlines()
+    """As linhas úteis da saída de erro: sem pilha, cores do terminal, prefixos nem avisos que só apontam para cima."""
+    saida = re.sub(r"\x1b\[[0-9;]*m", "", saida)
+    linhas = [re.sub(r"^(?:ERROR:\s*)?(?:ValueError:\s*)?", "", linha).strip() for linha in saida.splitlines()
               if linha.strip() and not linha.startswith((" ", "\t", "Traceback"))
+              and not re.match(r"ERROR:\s*(Traceback|Application startup failed)", linha)
               and "Veja a mensagem acima" not in linha]
     return "\n".join(linhas[-3:]) or "Não foi possível iniciar o MediaFlow."
 

@@ -148,6 +148,32 @@ def test_sessao_tem_acl_privada_windows(tmp_path):
         assert {win32security.ConvertSidToStringSid(acl.GetAce(i)[2]) for i in range(acl.GetAceCount())} == esperado
 
 
+def test_diretorio_e_arquivo_publicado_dao_acesso_ao_usuario_windows(tmp_path):
+    # Aberto uma vez "como administrador", o mode=0o700 do Python excluía a própria pessoa na vez seguinte.
+    import win32security
+    from mediaflow.services.infraestrutura.privado import criar_diretorio, publicar_permissoes
+    from mediaflow.services.infraestrutura.privado_windows import sid_usuario
+
+    def acl(caminho):
+        descritor = win32security.GetNamedSecurityInfo(
+            str(caminho), win32security.SE_FILE_OBJECT, win32security.DACL_SECURITY_INFORMATION)
+        return descritor, descritor.GetSecurityDescriptorDacl()
+
+    trabalho = tmp_path / "trabalho"
+    criar_diretorio(trabalho)
+    _, lista = acl(trabalho)
+    assert sid_usuario() in [lista.GetAce(i)[2] for i in range(lista.GetAceCount())]
+    arquivo = trabalho / "media.mp4"
+    arquivo.write_bytes(b"x")
+    final = tmp_path / "media.mp4"
+    arquivo.rename(final)
+    publicar_permissoes(final)
+    descritor, lista = acl(final)
+    assert not descritor.GetSecurityDescriptorControl()[0] & win32security.SE_DACL_PROTECTED
+    assert lista.GetAceCount() and all(
+        lista.GetAce(i)[0][1] & win32security.INHERITED_ACE for i in range(lista.GetAceCount()))
+
+
 def test_cli_inicia_servidor_local_windows(tmp_path, monkeypatch):
     from mediaflow.__main__ import mediaflow_em, porta_livre
 

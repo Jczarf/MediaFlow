@@ -20,7 +20,9 @@ from mediaflow.services.motor.recorte import trecho_do_registro
 from mediaflow.services.infraestrutura.configuracao import (
     DestinoIndisponivel, ler_destino, salvar_destino, validar_destino,
 )
-from mediaflow.services.infraestrutura.privado import caminho_redirecionado
+from mediaflow.services.infraestrutura.privado import (
+    caminho_redirecionado, criar_diretorio, publicar_permissoes,
+)
 from mediaflow.domain.eventos import EventoExecucao, ProgressoTransferencia
 from mediaflow.domain.tarefas import EstadoTarefa as E, estado_terminal
 from mediaflow.exceptions import MediaFlowError, URLInvalidaError
@@ -157,14 +159,33 @@ class SupervisorDownloads:
                 self.destino_indisponivel = erro.caminho
                 logger.warning("Pasta de downloads salva indisponível; downloads parados.")
             self.destino.mkdir(parents=True, exist_ok=True)
-            self._trabalho = self.destino / ".mediaflow-work"
-            self._trabalho.mkdir(mode=0o700, exist_ok=True)
+            self._trabalho = self._area_de_trabalho(self.destino)
             if caminho_redirecionado(self._trabalho) or not self._trabalho.is_dir():
                 raise ErroSupervisor("Diretório de trabalho inválido.")
             self._recuperar()
         except BaseException:
             os.close(self._lock)
             raise
+
+    def _area_de_trabalho(self, destino):
+        """
+        No Windows, uma área sem acesso (deixada por uma versão antiga aberta "como
+        administrador") não pode ser aberta, renomeada nem apagada: usa-se outra ao lado.
+        Ela só guarda restos parciais.
+        """
+        for nome in (".mediaflow-work", ".mediaflow-work-2", ".mediaflow-work-3"):
+            trabalho = destino / nome
+            try:
+                criar_diretorio(trabalho, exist_ok=True)
+                for pasta in trabalho.iterdir():
+                    if pasta.is_dir() and not caminho_redirecionado(pasta):
+                        next(pasta.iterdir(), None)
+                return trabalho
+            except PermissionError:
+                if not self._windows:
+                    raise
+                logger.warning("Área de trabalho %s sem acesso.", nome)
+        raise ErroSupervisor("Sem acesso à área de trabalho da pasta de downloads.")
 
     def _bloquear(self, caminho):
         try:
@@ -343,7 +364,7 @@ class SupervisorDownloads:
         associado = False
         criada = False
         try:
-            pasta.mkdir(mode=0o700)
+            criar_diretorio(pasta)
             criada = True
             job = windows.Job() if self._windows else None
             self._marcar(pasta, None, job)
@@ -509,6 +530,11 @@ class SupervisorDownloads:
         except OSError:
             final.rmdir()
             raise
+        try:
+            publicar_permissoes(final / nome_final)
+        except Exception:
+            # O arquivo está pronto e é da própria pessoa; a permissão ampla é um conforto.
+            logger.warning("Tarefa %s: permissões do destino não aplicadas.", tarefa.id)
         return self._transicionar(
             a.registro, E.CONCLUIDO, arquivo=final / nome_final, tamanho_bytes=tamanho,
             formato_efetivo=a.resultado.get("formato_efetivo") or tarefa.formato_id,
@@ -596,8 +622,7 @@ class SupervisorDownloads:
             if any(self._trabalho.iterdir()):
                 raise ErroSupervisor("Área de trabalho não está vazia.")
             destino = validar_destino(valor)
-            trabalho = destino / ".mediaflow-work"
-            trabalho.mkdir(mode=0o700, exist_ok=True)
+            trabalho = self._area_de_trabalho(destino)
             salvar_destino(self.repositorio.caminho, destino)
             self.destino, self._trabalho = destino, trabalho
             self.destino_indisponivel = None

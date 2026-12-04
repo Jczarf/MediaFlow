@@ -209,7 +209,12 @@ def test_mensagem_de_abertura_mostra_a_causa():
     from mediaflow.abertura_windows import resumir
     saida = ("Traceback (most recent call last):\n  File x\nValueError: Destino inválido.\n"
              "Não foi possível iniciar o MediaFlow. Veja a mensagem acima.\n")
-    assert resumir(saida) == "ValueError: Destino inválido."
+    assert resumir(saida) == "Destino inválido."
+    servidor = ("\x1b[31mERROR\x1b[0m:    Traceback (most recent call last):\n  File x\nValueError: Pasta de outra conta.\n"
+                "\x1b[31mERROR\x1b[0m:    Application startup failed. Exiting.\n"
+                "Não foi possível iniciar o MediaFlow. Veja a mensagem acima.\n")
+    assert resumir(servidor) == "Pasta de outra conta."
+    assert resumir("ModuleNotFoundError: No module named 'x'\n") == "ModuleNotFoundError: No module named 'x'"
     assert resumir("") == "Não foi possível iniciar o MediaFlow."
 
 
@@ -301,3 +306,19 @@ def test_pasta_de_downloads_desconectada_nao_impede_de_abrir(tmp_path, config):
             assert not any("Configurações" in p for p in runtime.problemas())
     finally:
         runtime.encerrar()
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="Simula a falta de acesso com o modo do diretório")
+def test_area_de_trabalho_sem_acesso_usa_outra_no_windows(tmp_path):
+    # Aberto uma vez "como administrador", a área ficava inacessível e o MediaFlow não abria mais.
+    from mediaflow.services.execucao.supervisor import SupervisorDownloads
+    supervisor = SupervisorDownloads.__new__(SupervisorDownloads)
+    (tmp_path / ".mediaflow-work").mkdir(mode=0)
+    try:
+        supervisor._windows = True
+        assert supervisor._area_de_trabalho(tmp_path) == tmp_path / ".mediaflow-work-2"
+        supervisor._windows = False
+        with pytest.raises(PermissionError):
+            supervisor._area_de_trabalho(tmp_path)
+    finally:
+        (tmp_path / ".mediaflow-work").chmod(0o700)

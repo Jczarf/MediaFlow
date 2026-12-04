@@ -4,9 +4,12 @@ O banco revela o que o usuário baixou; outros usuários locais não devem lê-l
 Os arquivos baixados seguem as permissões normais do destino escolhido.
 """
 
+import logging
 import os
 import stat
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 MODO_DIRETORIO = 0o700
 MODO_ARQUIVO = 0o600
@@ -53,7 +56,7 @@ def preparar_diretorio(dados: Path) -> None:
     dados.mkdir(mode=MODO_DIRETORIO, parents=True, exist_ok=True)
     if not pertence_ao_usuario(dados):
         if os.name == "nt":
-            raise ValueError("Use um diretório próprio e dedicado aos dados do MediaFlow.")
+            raise ValueError(f"A pasta de dados do MediaFlow pertence a outra conta do Windows: {dados}")
         return
     nomes = [item.name for item in dados.iterdir()]
     dedicado = all(_do_mediaflow(nome) for nome in nomes)
@@ -77,6 +80,35 @@ def restringir_diretorio(caminho: Path) -> None:
         privado_windows.restringir(caminho, diretorio=True)
     elif pertence_ao_usuario(caminho) and stat.S_IMODE(caminho.stat().st_mode) != MODO_DIRETORIO:
         os.chmod(caminho, MODO_DIRETORIO)
+
+
+def criar_diretorio(caminho: Path, *, exist_ok: bool = False) -> None:
+    """
+    Cria um diretório privado. No Windows, o mode=0o700 do Python dá acesso ao
+    dono e aos Administradores; criado "como administrador", o dono é o grupo e
+    a própria pessoa perderia o acesso na abertura seguinte. Aqui vale o usuário.
+    """
+    caminho = Path(caminho)
+    caminho.mkdir(mode=MODO_DIRETORIO, exist_ok=exist_ok)
+    ceder_ao_usuario(caminho)
+
+
+def ceder_ao_usuario(caminho: Path) -> None:
+    """Dá o diretório à própria pessoa. Numa pasta de rede ou num disco sem permissões, fica como está."""
+    if os.name == "nt":
+        from mediaflow.services.infraestrutura import privado_windows
+        try:
+            if pertence_ao_usuario(caminho):
+                privado_windows.restringir(caminho, diretorio=True)
+        except Exception:
+            logger.debug("Permissões do diretório não aplicadas.", exc_info=True)
+
+
+def publicar_permissoes(caminho: Path) -> None:
+    """O arquivo concluído segue as permissões do destino, e não as da área de trabalho."""
+    if os.name == "nt":
+        from mediaflow.services.infraestrutura import privado_windows
+        privado_windows.herdar(caminho)
 
 
 def proteger_arquivo(caminho: Path) -> None:

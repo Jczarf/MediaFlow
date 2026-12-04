@@ -9,6 +9,9 @@ Cada plataforma tem sua própria versão; veja
 
 - **Windows:** o MediaFlow não abria na segunda vez. O arquivo do aviso de
   versão nova fazia a pasta de dados ser recusada.
+- **Windows:** abrir uma vez "como administrador" não impede mais as aberturas
+  seguintes, e os arquivos baixados seguem as permissões da pasta de destino.
+- **Windows:** a mensagem de falha ao abrir mostra só a causa.
 - Uma queda de energia durante um download podia impedir o MediaFlow de
   abrir. Agora o download aparece como interrompido, pronto para repetir.
 - Uma lista de downloads danificada é guardada à parte, com aviso, e o

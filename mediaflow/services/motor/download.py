@@ -15,6 +15,7 @@ from yt_dlp.utils import DownloadError
 
 from mediaflow.domain.eventos import EventoExecucao
 from mediaflow.exceptions import ErroDownload, FormatoIndisponivel
+from mediaflow.services.infraestrutura.privado import ceder_ao_usuario
 from mediaflow.services.motor.falhas import MENSAGENS, CodigoFalha, classificar
 from mediaflow.services.motor.formatos import PlanoFormato, listar_planos_formatos
 from mediaflow.services.motor.media import opcoes_extrator
@@ -195,6 +196,7 @@ def executar_download(
         destino.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".mediaflow-", dir=destino) as temporario:
             pasta = Path(temporario)
+            ceder_ao_usuario(pasta)
             opcoes = opcoes_extrator(
                 origem,
                 noplaylist=True,
