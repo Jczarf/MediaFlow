@@ -12,18 +12,10 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import coil3.ImageLoader
-import coil3.PlatformContext
-import coil3.SingletonImageLoader
-import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.net.ConnectException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 import java.util.UUID
-import javax.net.ssl.SSLException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -43,23 +35,6 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-
-class MediaFlowApp : Application(), SingletonImageLoader.Factory {
-    internal val biblioteca by lazy { Biblioteca(this) }
-    internal val sessoes = Sessoes()
-
-    override fun onCreate() {
-        super.onCreate()
-        criarCanalDownloads(this)
-        registerActivityLifecycleCallbacks(sessoes)
-    }
-
-    // Miniaturas pelo mesmo cliente dos links diretos: só IPs públicos.
-    override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { clienteHttp })) }
-            .build()
-}
 
 /**
  * Estado da fila e da biblioteca, com a execução sequencial das transferências.
@@ -1319,85 +1294,3 @@ internal class Biblioteca(
         if (preferencias.edit().remove("midias").commit()) migrarPreferencias = false
     }
 }
-
-/** Só um documento que o provedor informa estar vazio recebe a cópia. */
-internal fun podeExportarPara(tamanhoAtual: Long?) = tamanhoAtual == 0L
-
-internal const val ExportacaoIncompleta =
-    "Não foi possível salvar a cópia. Um arquivo incompleto pode ter ficado na pasta escolhida; " +
-        "confira e exclua-o pelo gerenciador de arquivos. O arquivo da biblioteca não foi alterado."
-
-/** Um download existente equivale ao pedido se tem o mesmo tipo e cabe na política. */
-internal fun atendePolitica(midia: Midia, politica: String): Boolean = when {
-    politica == "mp3" -> midia.formato == "mp3"
-    politica.startsWith("ate-") && midia.formato == "mp4" -> {
-        val produzida = (midia.opcaoEfetiva.ifBlank { midia.opcao }).toIntOrNull()
-        produzida != null && produzida <= politica.removePrefix("ate-").toInt()
-    }
-    else -> false
-}
-
-internal const val ArquivoNaoConfirmado =
-    "Arquivo preservado, mas não foi possível confirmar que é uma mídia válida. Exclua-o se não precisar dele."
-
-/** A saída está validada, mas a pasta de downloads está inacessível; ela foi guardada para publicar depois. */
-internal class PublicacaoAdiada(val nome: String) : ErroMidia(
-    "Download concluído e verificado. Ele vai para a pasta de downloads assim que ela estiver autorizada e acessível, " +
-        "sem baixar de novo.",
-)
-
-internal const val FalhaAoGravarAutorizacao =
-    "Não foi possível gravar a autorização da pasta de downloads. Confira o espaço disponível e tente novamente."
-
-internal fun mimeDe(formato: String, audio: Boolean) = when (formato) {
-    "mp3" -> "audio/mpeg"
-    "m4a" -> "audio/mp4"
-    "ogg", "wav" -> "audio/$formato"
-    else -> "${if (audio) "audio" else "video"}/$formato"
-}
-
-internal const val SemEspaco = "Espaço insuficiente no aparelho. Libere espaço e tente novamente."
-
-/** Texto curto para a interface. O detalhe técnico vai para o [Diagnostico]. */
-internal fun mensagemDeFalha(erro: Throwable): String {
-    val causas = generateSequence(erro) { it.cause }.take(8).toList()
-    return when {
-        erro is ErroMidia -> erro.message.orEmpty()
-        causas.any { it.message.orEmpty().let { m -> "ENOSPC" in m || "No space left" in m } } -> SemEspaco
-        causas.any { it is UnknownHostException || it is ConnectException || it is SocketTimeoutException } ->
-            "Não foi possível conectar à origem. Confira a conexão e tente novamente."
-        causas.any { it is SSLException } -> "A conexão segura com a origem falhou."
-        erro is SecurityException -> "O arquivo original está indisponível."
-        erro is IOException -> "Falha ao receber ou gravar a mídia."
-        else -> "Não foi possível salvar a mídia."
-    }
-}
-
-internal data class ProgressoMigracao(val feitos: Int, val total: Int)
-
-internal data class PlanoMigracao(
-    val destino: Destino,
-    val atual: EstadoPasta,
-    val nova: EstadoPasta,
-    val arquivos: Int,
-    val bytes: Long,
-    /** Arquivos inacessíveis agora (sem permissão ou removidos): ficam onde estão. */
-    val inacessiveis: Int,
-)
-
-/** Identificação de um destino no diário de migração. */
-internal fun chaveDoDestino(destino: Destino): String = when (destino) {
-    Destino.Projeto -> "projeto"
-    Destino.Padrao -> ""
-    is Destino.Pasta -> destino.arvore.toString()
-}
-
-internal fun destinoDaChave(chave: String): Destino = when (chave) {
-    "projeto" -> Destino.Projeto
-    "" -> Destino.Padrao
-    else -> Destino.Pasta(Uri.parse(chave))
-}
-
-/** Documento da pasta Download/MediaFlow no provedor de armazenamento do Android (para o gerenciador de arquivos). */
-internal fun documentoDaPastaDoProjeto(): Uri =
-    DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/$PastaDoProjeto")

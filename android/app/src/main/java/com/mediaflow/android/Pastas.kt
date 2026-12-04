@@ -337,3 +337,20 @@ internal fun espacoDaArvore(contexto: Context, arvore: Uri): Long? {
     val diretorio: File = volumeDoArmazenamento(contexto, id.substringBefore(':'))?.directory ?: return null
     return runCatching { StatFs(diretorio.path).availableBytes }.getOrNull()
 }
+
+/** Identificação de um destino no diário de migração. */
+internal fun chaveDoDestino(destino: Destino): String = when (destino) {
+    Destino.Projeto -> "projeto"
+    Destino.Padrao -> ""
+    is Destino.Pasta -> destino.arvore.toString()
+}
+
+internal fun destinoDaChave(chave: String): Destino = when (chave) {
+    "projeto" -> Destino.Projeto
+    "" -> Destino.Padrao
+    else -> Destino.Pasta(Uri.parse(chave))
+}
+
+/** Documento da pasta Download/MediaFlow no provedor de armazenamento do Android (para o gerenciador de arquivos). */
+internal fun documentoDaPastaDoProjeto(): Uri =
+    DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/$PastaDoProjeto")

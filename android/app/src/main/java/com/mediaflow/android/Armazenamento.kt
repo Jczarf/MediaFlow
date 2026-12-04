@@ -286,3 +286,15 @@ internal fun nomeDocumento(titulo: String, formato: String, sufixo: String = "")
         .ifBlank { "Mídia" }
     return if (sufixo.isEmpty()) "$base.$formato" else "$base $sufixo.$formato"
 }
+
+internal data class ProgressoMigracao(val feitos: Int, val total: Int)
+
+internal data class PlanoMigracao(
+    val destino: Destino,
+    val atual: EstadoPasta,
+    val nova: EstadoPasta,
+    val arquivos: Int,
+    val bytes: Long,
+    /** Arquivos inacessíveis agora (sem permissão ou removidos): ficam onde estão. */
+    val inacessiveis: Int,
+)
