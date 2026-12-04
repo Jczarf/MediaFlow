@@ -31,6 +31,8 @@ Cada plataforma tem sua própria versão; veja
 - Progresso de playlists pela quantidade de itens concluídos e mensagens
   com resultado de cancelamento e repetição no computador.
 
+- Player desktop não modal, com minimização, encerramento explícito,
+  troca de mídia e nova tentativa após erro de reprodução.
 - Aviso automático de versão não bloqueante, verificação manual disponível
   mesmo com uma versão conhecida e indicação de instalação não confirmada
   após abrir o link do pacote.

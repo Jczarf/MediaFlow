@@ -650,13 +650,22 @@
         <p>Seus arquivos e a fila ficaram guardados.</p>
     </dialog>
 
-    <dialog id="player" class="painel-dialogo player-dialogo" aria-labelledby="titulo-player">
-        <header class="dialogo-cabecalho"><h2 id="titulo-player" dir="auto"></h2>
-            <button class="botao-icone fechar-dialogo" type="button" aria-label="Fechar player">
-                <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <section id="player" class="player-painel" aria-labelledby="titulo-player" hidden>
+        <header class="player-cabecalho">
+            <div class="player-identidade">
+                <h2 id="titulo-player" dir="auto"></h2>
+                <p id="player-estado" role="status"></p>
+            </div>
+            <div class="player-acoes">
+                <button id="player-alternar" class="botao-secundario botao-compacto" type="button">Reproduzir</button>
+                <button id="player-minimizar" class="botao-texto" type="button" aria-expanded="true" aria-controls="player-midia">Minimizar</button>
+                <button class="botao-icone fechar-dialogo" type="button" aria-label="Encerrar reprodução" title="Encerrar reprodução">
+                    <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
+            </div>
         </header>
+        <button id="player-repetir" class="botao-secundario botao-compacto" type="button" hidden>Tentar novamente</button>
         <div id="player-midia" class="player-midia"></div>
-    </dialog>
+    </section>
     </div>
 
     <dialog id="termos" class="painel-dialogo dialogo-apresentacao dialogo-cartoes termos-dialogo" aria-labelledby="titulo-termos">

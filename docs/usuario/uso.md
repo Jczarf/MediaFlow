@@ -244,7 +244,12 @@ grade (botões ao lado de **Abrir pasta**); a escolha, o tipo e a ordem
 ficam guardados. Os filtros ficam presos ao topo ao rolar, e mais itens
 carregam sozinhos ao chegar no fim. Cada item mostra quando terminou
 ("há 3 minutos") e pode ser reproduzido no player embutido; as teclas de
-mídia do teclado podem ser usadas com o player aberto.
+mídia do teclado podem ser usadas com o player aberto. Na versão em
+desenvolvimento, o player permanece disponível durante outras consultas.
+**Minimizar** recolhe os controles nativos sem encerrar a mídia; **Expandir**
+os traz de volta. **Encerrar reprodução** libera o arquivo. Uma falha
+oferece **Tentar novamente**. Excluir uma mídia em reprodução nesta aba
+pede confirmação e encerra a sessão quando a exclusão for efetivada.
 
 - **Selecionar vários:** o círculo no canto da miniatura, Ctrl+clique
   (⌘ no Mac) ou Shift+clique para uma faixa; **Ctrl+A** marca tudo o que

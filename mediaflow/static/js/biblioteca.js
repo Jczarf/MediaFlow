@@ -41,7 +41,7 @@ function comTransicao(mudar) {
     document.startViewTransition(mudar);
 }
 
-export function inicializarBiblioteca({tocar = () => {}} = {}) {
+export function inicializarBiblioteca({tocar = () => {}, emReproducao = () => false, encerrarReproducao = () => {}} = {}) {
     const $ = id => document.getElementById(id);
     const secao = $("biblioteca");
     const lista = $("biblioteca-lista");
@@ -138,16 +138,17 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         renderizar({itens: ultimos, total}, busca.value.trim());
     }
 
-    function confirmarExclusao(n) {
+    function confirmarExclusao(n, reproduzindo) {
         return new Promise(resolver => {
             const dialogo = document.createElement("dialog");
             dialogo.className = "painel-dialogo confirmacao";
             const titulo = document.createElement("h2");
             titulo.id = "confirmar-exclusao-titulo";
-            titulo.textContent = `Excluir ${formatarContagem(n)} arquivos?`;
+            titulo.textContent = n === 1 ? "Excluir arquivo?" : `Excluir ${formatarContagem(n)} arquivos?`;
             dialogo.setAttribute("aria-labelledby", titulo.id);
             const texto = document.createElement("p");
-            texto.textContent = "Os itens selecionados serão removidos da biblioteca e do armazenamento do MediaFlow. Você poderá desfazer antes da confirmação automática.";
+            texto.textContent = "Os itens selecionados serão removidos da biblioteca e do armazenamento do MediaFlow. Você poderá desfazer antes da confirmação automática." +
+                (reproduzindo ? " A reprodução deste arquivo será encerrada se a exclusão for efetivada." : "");
             const acoes = document.createElement("p");
             acoes.className = "acoes-linha";
             const voltar = document.createElement("button");
@@ -175,8 +176,9 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
             return;
         }
         const contexto = JSON.stringify([busca.value.trim(), origem, tipo, ordem]);
-        if (alvo.length > 1) {
-            if (!await confirmarExclusao(alvo.length)) return;
+        const reproduzindo = emReproducao(alvo);
+        if (alvo.length > 1 || reproduzindo) {
+            if (!await confirmarExclusao(alvo.length, reproduzindo)) return;
             if (contextoPendente || contexto !== JSON.stringify([busca.value.trim(), origem, tipo, ordem])
                 || alvo.some(id => !itens.has(id) || ocultos.has(id))) return;
         }
@@ -189,6 +191,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
             },
             aoConfirmar: async () => {
                 try {
+                    encerrarReproducao(alvo);
                     const r = await excluirDaBiblioteca(alvo, {keepalive: true});
                     if (r.falhas) {
                         mostrarMensagem({
