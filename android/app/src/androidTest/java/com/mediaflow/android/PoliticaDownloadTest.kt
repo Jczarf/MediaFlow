@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -156,7 +157,7 @@ class PoliticaDownloadTest {
     }
 
     @Test
-    fun pastaDoMediaFlowGravaPeloMediaStoreSemSobrescrever() {
+    fun pastaDoMediaFlowGravaSemSobrescreverEmCadaVersaoDoAndroid() {
         val armazem = ArmazemProjeto(app.contentResolver)
         val nome = "mediaflow-teste-${System.nanoTime()}.mp3"
         val dados = ByteArray(4_096) { it.toByte() }
@@ -165,8 +166,10 @@ class PoliticaDownloadTest {
         val segundo = armazem.criar(nome, "audio/mpeg")
         armazem.escrever(segundo).use { it.write(byteArrayOf(1, 2, 3)) }
         try {
-            assertTrue(primeiro.documento.startsWith("content://media/"))
-            // Liberados os dois, o MediaStore dá nomes diferentes: nada é sobrescrito.
+            val prefixo = if (Build.VERSION.SDK_INT >= 29) "content://media/" else "file://"
+            assertTrue(primeiro.documento.startsWith(prefixo))
+            assertTrue(segundo.documento.startsWith(prefixo))
+            // O MediaStore ou a reserva de um nome livre preserva os dois arquivos.
             assertNotEquals(armazem.atualizado(primeiro).nome, armazem.atualizado(segundo).nome)
             assertArrayEquals(dados, armazem.ler(primeiro).use { it.readBytes() })
             assertArrayEquals(byteArrayOf(1, 2, 3), armazem.ler(segundo).use { it.readBytes() })
