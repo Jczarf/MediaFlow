@@ -48,7 +48,7 @@ Alpine) não são compatíveis.
 
    <img src="../assets/capturas/linux/instalado.webp" width="560" alt="Loja do Fedora, aba Instalados: MediaFlow, com o ícone, o autor e o botão Abrir">
 
-<sub>Capturas do Fedora 45 com a versão 0.8.2, ainda não publicada. A versão 0.8.1 pode mostrar o nome mediaflow, um ícone genérico e não oferecer o botão Abrir na loja. No Ubuntu e no Debian, a aparência varia. Abra pelo menu de aplicativos se necessário.</sub>
+<sub>Capturas do Fedora 45 com a versão 0.8.2. No Ubuntu e no Debian, a aparência varia. Abra pelo menu de aplicativos se necessário.</sub>
 
 <details>
 <summary><strong>A loja perguntou sobre repositórios ou disse "Potencialmente inseguro"</strong></summary>
@@ -79,19 +79,19 @@ A janela abre no seu navegador.
 <details>
 <summary><strong>Ver os comandos, com conferência do arquivo</strong></summary>
 
-Baixe também o .sha256 da mesma release. Os comandos usam a versão 0.8.1 como exemplo; ajuste os nomes conforme os arquivos baixados. Rode na pasta do download.
+Baixe também o .sha256 da mesma release. Os comandos usam a versão 0.8.2 como exemplo; ajuste os nomes conforme os arquivos baixados. Rode na pasta do download.
 
 ```bash
 # Fedora
-sha256sum -c mediaflow-0.8.1-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.8.1-1.x86_64.rpm
+sha256sum -c mediaflow-0.8.2-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-0.8.2-1.x86_64.rpm
 
 # Ubuntu e Debian
-sha256sum -c mediaflow_0.8.1-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.8.1-1_amd64.deb
+sha256sum -c mediaflow_0.8.2-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.8.2-1_amd64.deb
 
 # AppImage
-sha256sum -c MediaFlow-0.8.1-linux-x86_64.AppImage.sha256 && \
-  chmod +x MediaFlow-0.8.1-linux-x86_64.AppImage && \
-  ./MediaFlow-0.8.1-linux-x86_64.AppImage
+sha256sum -c MediaFlow-0.8.2-linux-x86_64.AppImage.sha256 && \
+  chmod +x MediaFlow-0.8.2-linux-x86_64.AppImage && \
+  ./MediaFlow-0.8.2-linux-x86_64.AppImage
 ```
 
 Depois, rode `mediaflow` como usuário comum, sem `sudo`.
@@ -118,7 +118,7 @@ que você escolheu).
 <summary><strong>O AppImage mostra um erro sobre FUSE</strong></summary>
 
 ```bash
-./MediaFlow-0.8.1-linux-x86_64.AppImage --appimage-extract-and-run
+./MediaFlow-0.8.2-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 </details>

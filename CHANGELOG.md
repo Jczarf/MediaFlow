@@ -3,7 +3,7 @@
 Cada plataforma tem sua própria versão; veja
 [docs/engenharia/distribuicao.md](docs/engenharia/distribuicao.md#versionamento).
 
-## Computador 0.8.2 — não publicada
+## Computador 0.8.2 — 2026-12-04
 
 ### Linux
 
