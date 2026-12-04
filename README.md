@@ -126,7 +126,8 @@ sem conta e sem DRM.
 </div>
 
 1. Abra o MediaFlow e leia os termos na primeira vez.
-2. Escolha a plataforma, cole o link e clique em **Consultar**.
+2. Escolha a origem (YouTube, Instagram, TikTok, Facebook ou X), cole o link e
+   clique em **Consultar**.
 3. Escolha o formato e, se quiser, um trecho.
 4. Clique em **Adicionar à fila**. O arquivo pronto aparece na **Biblioteca**.
 

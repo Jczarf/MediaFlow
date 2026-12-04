@@ -17,7 +17,7 @@ Se o MediaFlow continua rodando, se o download segue e como parar de verdade.
 | O que você faz | Computador | Android |
 | --- | --- | --- |
 | Fecha a aba, a janela ou o app | **Continua rodando** e baixando | **Continua baixando**; parado, o sistema o encerra quando quiser |
-| Quer parar de verdade | **Configurações → Encerrar o MediaFlow**; no Windows, também o ícone perto do relógio | Cancele o download e feche o app |
+| Quer parar de verdade | **Encerrar o MediaFlow**, em Configurações ou, no Windows, no ícone perto do relógio | Cancele o download e feche o app |
 | Apaga a tela ou bloqueia | Continua | Continua |
 | O aparelho dorme | Pausa; ao acordar, continua ou dá para repetir | Continua durante o download |
 | Reinicia ou acaba a energia | Para. O download aparece como **Interrompido** | Igual |
@@ -30,15 +30,14 @@ se perde.
 
 O MediaFlow é um programa que roda no seu computador e mostra a janela no
 navegador. Fechar a aba fecha só a janela. No Windows, um ícone perto do relógio
-mostra que ele está aberto e oferece **Abrir no navegador** e **Encerrar
+mostra que ele está aberto e oferece **Abrir no navegador** e **Encerrar o
 MediaFlow**.
 
 | Situação | O que acontece |
 | --- | --- |
 | Fechar a aba ou o navegador | O programa e os downloads continuam |
 | Abrir de novo pelo menu | A janela volta, no mesmo ponto, sem duplicar o programa |
-| **Configurações → Encerrar o MediaFlow** | Tudo para. Com um download em andamento, ele pede confirmação |
-| Windows: ícone perto do relógio → **Encerrar MediaFlow** | Tudo para; um download em andamento fica **Interrompido** |
+| **Encerrar o MediaFlow**, em Configurações ou no ícone do Windows | Tudo para. Com um download em andamento, ele pede confirmação |
 | Encerrar com **Ctrl+C**, ou fechar a sessão | O download vira **Interrompido** |
 | Encerrar à força no Gerenciador de Tarefas | Igual; ao reabrir, os restos são limpos |
 | Suspender o computador | O download retoma a conexão ou vira falha, com **Tentar novamente** |

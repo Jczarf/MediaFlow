@@ -25,7 +25,7 @@ Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errad
 
 | O que apareceu | O que fazer |
 | --- | --- |
-| "Este link pertence ao …" | O link é de outra origem suportada. Use o botão "Consultar no …" ou troque a origem no seletor. |
+| "Este link pertence ao …" | O link é de outra origem suportada. Use o botão "Consultar no …" ou escolha a origem certa. |
 | "Este link corresponde a um Mix automático do YouTube" | Mixes (listas `RD…` geradas pelo YouTube) ainda não são suportados. Use uma playlist convencional ou o link de um vídeo; um link de vídeo aberto dentro de um Mix baixa só esse vídeo. |
 | "Este link corresponde a uma lista pessoal do YouTube" | "Gostei" e "Assistir mais tarde" só abrem com login, que o MediaFlow não usa. |
 | "Este link corresponde a um canal…" ou "…a um perfil…" | Canais e perfis inteiros não são baixados. Use o link de um vídeo, Reel ou publicação, ou uma playlist convencional. |
@@ -48,7 +48,7 @@ Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errad
 | "…o extrator pode estar desatualizado" | A plataforma mudou e o yt-dlp incluído precisa de atualização. Instale a versão mais recente do MediaFlow; na instalação por Python, atualize o yt-dlp. |
 | "Espaço insuficiente" | Libere espaço e use **Tentar novamente**. No computador, também é possível trocar a pasta de downloads. |
 | "O … limitou temporariamente esta conexão" | Muitos pedidos seguidos. Espere alguns minutos e use **Tentar novamente**. |
-| Download interrompido | Aparece como "Interrompido" no histórico. Use **Tentar novamente**; a transferência recomeça do início. |
+| Download interrompido | Aparece como "Interrompido", em **Com problema** no computador. Use **Tentar novamente**; a transferência recomeça do início. |
 | "O arquivo recebido não é uma mídia compatível" | O servidor entregou outra coisa (uma página, por exemplo) ou um arquivo corrompido. Nada é adicionado à biblioteca. |
 
 ## O MediaFlow não abre no computador
@@ -73,13 +73,13 @@ Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errad
 | --- | --- |
 | "O endereço não disponibilizou o arquivo" | No Android, o link direto retornou erro (por exemplo, 404) ou exige login. |
 | Android 8 e 9: "Não foi possível iniciar o download. Permita o acesso ao armazenamento para continuar." | Toque de novo em **Adicionar à fila** (ou em **Permitir**) e permita na janela do Android. A consulta e a seleção continuam na tela. |
-| a janela de notificações ou de armazenamento não aparece mais | Depois de duas recusas, o Android não mostra mais a janela. Use **Abrir configurações** e ative a permissão do MediaFlow. |
+| A janela de notificações ou de armazenamento não aparece mais | Depois de duas recusas, o Android não mostra mais a janela. Use **Abrir configurações** e ative a permissão do MediaFlow. |
 | "A pasta MediaFlow ainda não existe" | Ela é criada em Download no primeiro download. |
 | "Nenhum app instalado abre este tipo de arquivo" | O aparelho não tem player de vídeo para o formato. Instale um player ou use **Compartilhar** ou **Exportar para pasta…**. |
 | "O MediaFlow não possui mais acesso à pasta de downloads selecionada…" | Veja [Pasta de downloads no Android](uso.md#pasta-de-downloads-no-android). |
-| item "Indisponível" na biblioteca | O arquivo foi apagado, renomeado ou movido fora do MediaFlow, ou a pasta ficou inacessível. **Informações do arquivo** mostra o motivo. |
-| a música para ao desconectar os fones | É o comportamento esperado; toque em reproduzir para continuar no alto-falante. |
-| o download para com a tela apagada | Libere o MediaFlow na economia de bateria: [guia por marca](instalar-android.md#se-algo-der-errado). |
+| Item "Indisponível" na biblioteca | O arquivo foi apagado, renomeado ou movido fora do MediaFlow, ou a pasta ficou inacessível. **Informações do arquivo** mostra o motivo. |
+| A música para ao desconectar os fones | É o comportamento esperado; toque em reproduzir para continuar no alto-falante. |
+| O download para com a tela apagada | Libere o MediaFlow na economia de bateria: [guia por marca](instalar-android.md#se-algo-der-errado). |
 | "A transferência foi interrompida pelo Android" | O Android 15 ou mais recente limita a 6 horas por dia. Abra o app e use **Tentar novamente**. |
 
 ## Está lento

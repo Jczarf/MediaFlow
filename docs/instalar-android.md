@@ -272,15 +272,10 @@ detalha cada marca.
 
 ## Atualizar e desinstalar
 
-| Quero | Como fazer | O que acontece |
+| Quero | Como fazer | O que acontece com meus arquivos |
 | --- | --- | --- |
-| Atualizar | Toque em **Baixar atualização** no aviso do app e instale **por cima** | Biblioteca, fila e preferências ficam |
+| Atualizar | Toque em **Baixar atualização** no aviso do app e instale **por cima** | Continuam, com a biblioteca, a fila e as preferências |
 | Desinstalar | Segure o ícone e escolha **Desinstalar** | A biblioteca some; os arquivos em **Download › MediaFlow** ficam |
-
-> [!WARNING]
-> Versões até a 0.5.2 guardavam arquivos dentro do app, e desinstalar os apaga. Use
-> **Exportar para pasta…** antes. Um APK de teste, anterior à primeira versão pública, não é
-> atualizado pela versão publicada: exporte, desinstale e instale de novo.
 
 ## O que o app pode acessar
 

@@ -20,6 +20,8 @@ CLASSE = "MediaFlow.Tray"
 AVISO_BANDEJA = win32con.WM_APP + 1
 ABRIR = 1
 ENCERRAR = 2
+# O mesmo texto de Configurações → Encerrar o MediaFlow.
+AVISO_ANDAMENTO = "Há um download em andamento. Ele será interrompido; depois, use “Tentar novamente” na fila."
 
 
 class Bandeja:
@@ -58,7 +60,7 @@ class Bandeja:
         menu = win32gui.CreatePopupMenu()
         try:
             win32gui.AppendMenu(menu, win32con.MF_STRING, ABRIR, "Abrir no navegador")
-            win32gui.AppendMenu(menu, win32con.MF_STRING, ENCERRAR, "Encerrar MediaFlow")
+            win32gui.AppendMenu(menu, win32con.MF_STRING, ENCERRAR, "Encerrar o MediaFlow")
             x, y = win32gui.GetCursorPos()
             win32gui.SetForegroundWindow(self.janela)
             selecao = win32gui.TrackPopupMenu(
@@ -69,8 +71,22 @@ class Bandeja:
             win32gui.DestroyMenu(menu)
         if selecao == ABRIR:
             self._abrir()
-        elif selecao == ENCERRAR:
+        elif selecao == ENCERRAR and self._pode_encerrar():
             self.servidor.should_exit = True
+
+    def _pode_encerrar(self):
+        """Como em Configurações: com um download em andamento, pergunta antes de interrompê-lo."""
+        try:
+            ativa = self.app.state.runtime.repositorio.ativa()
+        except Exception:
+            ativa = None
+        if ativa is None:
+            return True
+        resposta = win32api.MessageBox(
+            self.janela, f"{AVISO_ANDAMENTO}\n\nEncerrar o MediaFlow assim mesmo?", "MediaFlow",
+            win32con.MB_YESNO | win32con.MB_ICONWARNING | win32con.MB_DEFBUTTON2 | win32con.MB_SETFOREGROUND,
+        )
+        return resposta == win32con.IDYES
 
     def _mensagem(self, janela, mensagem, wparam, lparam):
         if mensagem == AVISO_BANDEJA:

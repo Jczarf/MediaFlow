@@ -33,7 +33,7 @@ Ele está na pasta **Downloads**. Se aparecer **O Windows protegeu o computador*
 ### 3. Instale
 
 Na janela **Instalação do MediaFlow**, clique em **Instalar**. No fim, deixe
-**Abrir MediaFlow** marcado e clique em **Concluir**. A instalação vale só para a
+**Abrir o MediaFlow** marcado e clique em **Concluir**. A instalação vale só para a
 sua conta e não pede senha de administrador.
 
 ### 4. Abra o MediaFlow
@@ -47,15 +47,15 @@ continuar**. Em **Sobre o MediaFlow**, clique em **Continuar**.
 
 Um ícone do MediaFlow fica perto do relógio. Se não o vir, clique na seta **^** da
 área de notificação. Com o botão direito, ele oferece **Abrir no navegador** e
-**Encerrar MediaFlow**. Fechar o navegador não encerra o programa: veja
+**Encerrar o MediaFlow**. Fechar o navegador não encerra o programa: veja
 [o que acontece quando você fecha](segundo-plano.md).
 
 ## Atualizar e desinstalar
 
 | Quero | Como fazer | O que acontece com meus arquivos |
 | --- | --- | --- |
-| Atualizar | Encerre pelo ícone perto do relógio e abra o instalador novo | Continuam no lugar |
-| Desinstalar | **Configurações → Aplicativos → MediaFlow → Desinstalar** | Histórico e downloads ficam |
+| Atualizar | Clique em **Baixar atualização** no aviso do MediaFlow e abra o instalador novo. Ele fecha a versão aberta | Continuam no lugar |
+| Desinstalar | **Configurações → Aplicativos → MediaFlow → Desinstalar** | Continuam em `%LOCALAPPDATA%\MediaFlow` (ou na pasta que você escolheu) |
 
 ## Se algo der errado
 

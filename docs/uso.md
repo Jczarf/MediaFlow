@@ -11,7 +11,7 @@ Do primeiro link à sua biblioteca.
 | Quero… | Vá para |
 | --- | --- |
 | Instalar | [Guia de instalação](instalacao.md), com passo a passo por aparelho |
-| Baixar meu primeiro vídeo | [Primeiro download](#primeiro-download) |
+| Começar | [Primeira abertura](#primeira-abertura) e [primeiro download](#primeiro-download) |
 | Baixar só uma parte | [Baixar só um trecho](#baixar-só-um-trecho) |
 | Baixar uma playlist inteira | [Playlists do YouTube](#playlists-do-youtube) |
 | Achar o que já baixei | [Biblioteca](#biblioteca) e [Armazenamento](#armazenamento) |
@@ -23,36 +23,7 @@ Do primeiro link à sua biblioteca.
 
 <sub>As capturas usam mídias de exemplo e podem diferir em detalhes da sua versão.</sub>
 
-## Instalação
-
-| Aparelho | Guia |
-| --- | --- |
-| Windows 10 e 11 | [Instalar no Windows](instalar-windows.md) |
-| Celular ou tablet | [Instalar no Android](instalar-android.md), com guia por marca |
-| Fedora, Ubuntu, Debian e outros | [Instalar no Linux](instalar-linux.md) |
-
-## Primeiro download
-
-<img src="capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco plataformas e os três passos">
-
-1. **Escolha a plataforma:** YouTube, Instagram, TikTok, Facebook ou X. O
-   MediaFlow lembra a última.
-2. **Cole o link** e toque em **Consultar**. No computador, também dá para apertar
-   <kbd>Ctrl</kbd>+<kbd>V</kbd> ou arrastar o link para a janela.
-3. **Confira** o título, o autor, a duração e a miniatura.
-4. **Escolha** vídeo (MP4) ou áudio (MP3) e a qualidade.
-5. **Adicione à fila.** Quando terminar, o arquivo aparece na Biblioteca.
-
-<img src="capturas/desktop/resultado.webp" width="720" alt="Computador: vídeo consultado, com as qualidades e o botão Adicionar à fila">
-
-> [!TIP]
-> Não sabe qual qualidade escolher? Deixe a sugerida. **1080p** fica ótimo na TV,
-> **720p** economiza espaço no celular e **MP3** serve para música e podcast.
-
-Se o link for de outra plataforma, o MediaFlow avisa e oferece consultar nela. Um
-link do YouTube com vídeo e playlist pergunta qual dos dois você quer.
-
-### Na primeira abertura
+## Primeira abertura
 
 O MediaFlow mostra os **termos de uso e privacidade** e, depois, o **Sobre**.
 Leia, marque a declaração e escolha **Aceitar e continuar**; no Sobre, escolha
@@ -115,6 +86,33 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 
 </details>
 
+## Primeiro download
+
+<img src="capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco plataformas e os três passos">
+
+1. **Escolha a origem:** YouTube, Instagram, TikTok, Facebook ou X. O
+   MediaFlow lembra a última.
+2. **Cole o link** e toque em **Consultar**. No computador, também dá para apertar
+   <kbd>Ctrl</kbd>+<kbd>V</kbd> ou arrastar o link para a janela.
+3. **Confira** o título, o autor, a duração e a miniatura.
+4. **Escolha** vídeo (MP4) ou áudio (MP3) e a qualidade.
+5. **Adicione à fila.** Quando terminar, o arquivo aparece na Biblioteca.
+
+<img src="capturas/desktop/resultado.webp" width="720" alt="Computador: vídeo consultado, com as qualidades e o botão Adicionar à fila">
+
+> [!TIP]
+> Não sabe qual qualidade escolher? Deixe a sugerida. **1080p** fica ótimo na TV,
+> **720p** economiza espaço no celular e **MP3** serve para música e podcast.
+
+Se o link for de outra origem, o MediaFlow avisa e oferece consultar nela. Um
+link do YouTube com vídeo e playlist pergunta qual dos dois você quer.
+
+**Só no Android:** links HTTPS diretos para arquivos de mídia (MP4, MP3,
+M4A, WebM, OGG, WAV).
+
+O botão **×** no campo de link limpa o endereço. Uma consulta que termina
+depois de o link ter mudado é descartada.
+
 ## Downloads e fila
 
 Adicionada a mídia (ou a playlist), a consulta volta ao começo: o link,
@@ -135,11 +133,26 @@ progresso, cancelamento e **Tentar novamente**. Um download interrompido
 "Interrompido" e recomeça do início ao tentar de novo. O que acontece ao
 fechar, apagar a tela ou reiniciar está em [Segundo plano](segundo-plano.md).
 
-**Só no Android:** links HTTPS diretos para arquivos de mídia (MP4, MP3,
-M4A, WebM, OGG, WAV).
+**No computador**, a fila fica ao lado da biblioteca, em seções: **Em
+andamento**, **Na fila**, **Playlists** e **Com problema**.
 
-O botão **×** no campo de link limpa o endereço. Uma consulta que termina
-depois de o link ter mudado é descartada.
+- Um download concluído fica 5 segundos em verde e sai da fila; ele já está na
+  biblioteca. Com o MediaFlow em outra aba ou minimizado, um aviso do sistema
+  diz que terminou, se você permitir no convite que aparece na fila. O ícone da
+  aba mostra quantos downloads faltam.
+- Falhas, cancelados e interrompidos ficam em **Com problema** até você tentar
+  de novo ou usar **Remover da fila**, no menu do item. **Tentar todos** repete
+  o que falhou ou foi interrompido (não o que você cancelou), e **Limpar** tira
+  todos; os dois têm **Desfazer**. **Mostrar mais** traz o restante de uma seção.
+- Quando o mesmo link falha pela segunda vez em 24 horas, a fila pergunta se
+  quer removê-lo; na terceira, ele sai sozinho. Falhas de internet, de limite
+  temporário da origem, de disco ou do próprio programa não contam.
+- As mensagens de erro aparecem em cartões no canto da janela, com o motivo e o
+  próximo passo. Somem em 12 segundos; as falhas continuam no sino e em **Com
+  problema**.
+
+**No Android**, a fila fica na aba **Downloads**, e a notificação mostra o
+progresso com o app fora de cena.
 
 ## Baixar só um trecho
 
@@ -239,28 +252,8 @@ mídia do teclado funcionam com o player aberto.
   fica alguns segundos; sem desfazer, o arquivo é apagado da pasta de
   downloads. Um arquivo alterado ou trocado fora do MediaFlow não é
   apagado: ele só sai da biblioteca, e um aviso diz isso.
-- **Mensagens de erro:** aparecem em cartões no canto da janela, com o motivo
-  e o próximo passo, como **Tentar novamente**. Somem sozinhas em 12
-  segundos; as falhas continuam no sino e em **Com problema**.
-- **Seções da fila:** **Em andamento**, **Na fila**, **Playlists** e **Com
-  problema**. Em **Com problema**, **Tentar todos** repete o que falhou ou
-  foi interrompido (não o que você cancelou) e **Limpar** tira todos da
-  fila, com **Desfazer**. **Mostrar mais** traz o restante de uma seção.
 - **Vídeos e Áudios:** em **Todos**, a biblioteca mostra os primeiros de
   cada tipo e **Ver todos**; com busca ou filtro, a lista é única.
-- **Fila:** um download concluído fica 5 segundos em verde e sai sozinho;
-  ele já está na biblioteca. Falhas, cancelados e interrompidos permanecem
-  até você tentar de novo ou usar **Remover da fila**, no menu do item
-  (com **Desfazer**). Quando o mesmo link falha pela segunda vez em 24
-  horas, a fila pergunta se quer removê-lo; na terceira, ele sai sozinho.
-  Falhas de internet, de limite temporário da origem, de disco ou do próprio
-  programa não contam.
-- **Colar ou arrastar um link:** Ctrl+V fora de um campo, ou soltar um
-  link na janela, preenche a consulta e consulta na hora.
-- **Fim do download:** a linha da fila fica verde por alguns segundos.
-  Com o MediaFlow em outra aba ou minimizado, um aviso do sistema avisa
-  que terminou, se você permitir no convite que aparece na fila (dá para
-  dispensar). O ícone da aba mostra quantos downloads faltam.
 
 </details>
 
@@ -299,9 +292,7 @@ Os dois têm o botão de reproduzir, e tocar na linha faz o mesmo.
   cada item, **Abrir local do arquivo** abre a pasta daquele arquivo. No
   Android 8 e 9, o app Arquivos do sistema só abre o armazenamento
   inteiro: o MediaFlow abre ali e mostra o caminho a seguir (por exemplo,
-  Download › MediaFlow). Arquivos de versões antigas que ainda estejam na
-  área interna do app não abrem em gerenciadores; o app explica como
-  trazê-los para a pasta.
+  Download › MediaFlow).
 
 <br clear="right">
 
@@ -363,11 +354,11 @@ mídia já tem: não busca capas nem artistas na internet.
 
 ## Armazenamento
 
-| Plataforma | Histórico e configurações | Downloads |
+| Sistema | Histórico e configurações | Downloads |
 | --- | --- | --- |
 | Windows | `%LOCALAPPDATA%\MediaFlow` | `%LOCALAPPDATA%\MediaFlow\downloads`, ou a pasta escolhida em Configurações |
 | Linux | `~/.local/share/mediaflow` | `~/.local/share/mediaflow/downloads`, ou a pasta escolhida em Configurações |
-| Android | Área privada do app | Download › MediaFlow, ou a pasta escolhida em Configurações; arquivos de versões até a 0.5.2 podem continuar na área interna do app (`files/midia`) |
+| Android | Área privada do app | Download › MediaFlow, ou a pasta escolhida em Configurações |
 
 No computador, cada download fica numa subpasta própria dentro da pasta
 de downloads, e a remoção do programa não apaga nada disso.
@@ -391,21 +382,17 @@ informa). Ali mesmo:
   muda nada.
 - **Voltar para a pasta do MediaFlow** volta para Download › MediaFlow.
 - **Trazer N arquivos para esta pasta** aparece quando há mídias da
-  biblioteca em outra pasta (ou na área interna do app) e as transfere
+  biblioteca em outra pasta e as transfere
   para a pasta atual.
 
 A pasta de downloads só muda quando você escolhe. A área interna do app
-guarda apenas temporários, registros e os arquivos de versões anteriores;
-ela nunca recebe downloads.
+guarda só temporários e registros; ela nunca recebe downloads.
 
-> **Atenção:** arquivos que ainda estejam na área interna do app (de
-> versões até a 0.5.2) são apagados se o MediaFlow for desinstalado ou se
-> os dados dele forem limpos. Para guardá-los, use **Trazer N arquivos
-> para esta pasta** ou **Exportar para pasta…**. Na pasta de downloads, os
-> arquivos ficam depois de desinstalar o app (mas a biblioteca do
-> MediaFlow, não). Instalado de novo, o app não reconhece os arquivos que
-> a instalação anterior gravou em Download › MediaFlow (o Android trata
-> como de outro app); eles continuam lá, no gerenciador de arquivos.
+> [!WARNING]
+> Desinstalar o app apaga a biblioteca do MediaFlow, mas não os arquivos da
+> pasta de downloads. Instalado de novo, o app não reconhece os arquivos que a
+> instalação anterior gravou em Download › MediaFlow (o Android os trata como de
+> outro app); eles continuam lá, no gerenciador de arquivos.
 
 <br clear="right">
 
@@ -462,25 +449,13 @@ de novo, escolha outra ou volte para a pasta do MediaFlow.
 
 <br clear="right">
 
-No Android, a transferência em segundo plano tem limites do sistema: o
-Android 15 encerra serviços desse tipo após cerca de 6 horas somadas em
-24 horas, e alguns fabricantes encerram apps em segundo plano mais cedo.
-Tarefas interrompidas ficam marcadas e podem ser tentadas de novo. Veja
-[Segundo plano](segundo-plano.md#no-android).
-
 </details>
 
 ## Atualização e desinstalação
 
-| Plataforma | Atualizar | Desinstalar |
-| --- | --- | --- |
-| Windows | Feche pelo ícone da bandeja e execute o instalador novo | Configurações → Aplicativos → MediaFlow → Desinstalar; histórico e downloads ficam |
-| AppImage | Substitua o arquivo; os dados ficam fora dele | Apague o arquivo; os dados ficam em `~/.local/share/mediaflow` |
-| RPM / DEB | Instale o pacote novo do mesmo jeito; ao abrir, a versão nova encerra a antiga que tenha ficado aberta | `sudo dnf remove mediaflow` ou `sudo apt remove mediaflow`; os dados ficam |
-| Android | Instale o APK novo por cima (exige a mesma assinatura) | Desinstalar **apaga a biblioteca**: exporte antes |
-
 O MediaFlow avisa quando há uma versão nova e mostra o que mudou. **Baixar
-atualização** abre o arquivo no navegador e a tela explica como instalar:
+atualização** baixa o arquivo pelo navegador; instale por cima, como na primeira
+vez. Arquivos, histórico, fila, preferências e a pasta escolhida ficam.
 
 - **Agora não** lembra de novo em 7 dias; **Ignorar esta versão** só avisa da
   próxima.
@@ -491,18 +466,12 @@ atualização** abre o arquivo no navegador e a tela explica como instalar:
   a atualização.
 - Em **Configurações → Atualizações**, verifique na hora ou desative o aviso.
 
-Ao atualizar, arquivos, registros, fila, preferências e a pasta escolhida
-ficam.
+Como atualizar e desinstalar em cada sistema, e o que fica guardado:
+[Windows](instalar-windows.md#atualizar-e-desinstalar),
+[Android](instalar-android.md#atualizar-e-desinstalar) e
+[Linux](instalar-linux.md#atualizar-e-desinstalar).
 
-> [!WARNING]
-> O Android só aceita uma atualização com a mesma assinatura. Um APK de teste,
-> anterior à primeira versão pública, não é atualizado pela versão publicada: exporte as mídias,
-> desinstale e instale a versão nova.
-
-O banco de dados é migrado automaticamente para a versão nova. Uma versão
-antiga não abre um banco de versão mais nova.
-
-## Diferenças entre as plataformas
+## Diferenças entre computador e Android
 
 As versões de computador e Android não têm exatamente os mesmos recursos:
 
@@ -519,7 +488,10 @@ As versões de computador e Android não têm exatamente os mesmos recursos:
 | Recorte interrompido recomeça sem baixar de novo | Não (a tarefa fica interrompida) | Sim |
 | Abrir a pasta de downloads no gerenciador de arquivos | Sim (**Abrir pasta**) | Sim (**Abrir pasta** e **Abrir local do arquivo**) |
 
-## Solução de problemas
+---
 
-As mensagens mais comuns, por assunto, estão em
-[Solução de problemas](solucao-de-problemas.md).
+<div align="center">
+
+[Documentação](README.md) · [Segundo plano](segundo-plano.md) · **Algo deu errado? [Solução de problemas](solucao-de-problemas.md)**
+
+</div>

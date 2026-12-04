@@ -62,6 +62,9 @@ Depois, rode `mediaflow` como usuário comum, sem `sudo`.
 
 ## Atualizar e desinstalar
 
+Quando sair uma versão nova, o MediaFlow avisa, e **Baixar atualização** baixa o
+arquivo pelo navegador.
+
 | Pacote | Atualizar | Desinstalar |
 | --- | --- | --- |
 | RPM | Instale o pacote novo do mesmo jeito | `sudo dnf remove mediaflow` |
