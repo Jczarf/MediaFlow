@@ -9,6 +9,7 @@ export function inicializarPlayer() {
     const minimizar = document.getElementById("player-minimizar");
     const alternar = document.getElementById("player-alternar");
     const repetir = document.getElementById("player-repetir");
+    const detalheErro = document.getElementById("player-erro");
     let atual = null;
     let gatilho = null;
 
@@ -42,18 +43,33 @@ export function inicializarPlayer() {
 
     function mostrarEstado(texto, falhou = false) {
         estado.textContent = texto;
+        const focoAlternar = document.activeElement === alternar;
+        const focoRepetir = document.activeElement === repetir;
         repetir.hidden = !falhou;
+        alternar.hidden = falhou;
         alternar.disabled = falhou;
+        detalheErro.hidden = !falhou;
+        area.hidden = falhou;
+        if (falhou && focoAlternar) repetir.focus({preventScroll: true});
+        else if (!falhou && focoRepetir) alternar.focus({preventScroll: true});
+    }
+
+    function rotular(botao, rotulo, icone) {
+        botao.querySelector("span").textContent = rotulo;
+        botao.querySelector("use").setAttribute("href", icone);
+        botao.setAttribute("aria-label", rotulo);
+        botao.title = rotulo;
     }
 
     function atualizarAlternar() {
-        alternar.textContent = atual?.midia.paused ? "Reproduzir" : "Pausar";
+        const pausado = atual?.midia.paused;
+        rotular(alternar, pausado ? "Reproduzir" : "Pausar", pausado ? "#i-tocar" : "#i-pausar");
     }
 
     function recolher(valor) {
         if (valor) painel.dataset.minimizado = "";
         else delete painel.dataset.minimizado;
-        minimizar.textContent = valor ? "Expandir" : "Minimizar";
+        rotular(minimizar, valor ? "Expandir" : "Minimizar", valor ? "#i-expandir" : "#i-recolher");
         minimizar.setAttribute("aria-expanded", String(!valor));
         ajustarEspaco();
     }
@@ -91,6 +107,7 @@ export function inicializarPlayer() {
         midia.preload = "metadata";
         midia.setAttribute("aria-label", nome);
         titulo.textContent = nome;
+        titulo.title = nome;
         painel.dataset.tipo = video ? "video" : "audio";
         painel.hidden = false;
         recolher(false);
@@ -98,13 +115,13 @@ export function inicializarPlayer() {
         atualizarAlternar();
         ouvir("playing", () => { mostrarEstado("Reproduzindo"); atualizarAlternar(); });
         ouvir("pause", () => {
-            if (!midia.error && !midia.ended) mostrarEstado("Pausado");
+            if (!midia.error && !midia.ended && repetir.hidden) mostrarEstado("Pausado");
             atualizarAlternar();
         });
-        ouvir("waiting", () => mostrarEstado("Carregando mídia…"));
+        ouvir("waiting", () => { if (repetir.hidden) mostrarEstado("Carregando mídia…"); });
         ouvir("ended", () => { mostrarEstado("Reprodução concluída"); atualizarAlternar(); });
         ouvir("error", () => {
-            mostrarEstado("Não foi possível reproduzir. Verifique se o arquivo está disponível e tente novamente.", true);
+            mostrarEstado("Não foi possível reproduzir.", true);
             atualizarAlternar();
         });
         area.replaceChildren(midia);
