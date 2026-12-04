@@ -4,6 +4,7 @@
 
 Como o MediaFlow é organizado, o que ele garante e por quê.
 
+[Visão geral](#visão-geral) ·
 [Objetivo](#objetivo) ·
 [Decisões](#decisões-vigentes) ·
 [Componentes](#componentes-atuais) ·
@@ -23,6 +24,25 @@ Como o MediaFlow é organizado, o que ele garante e por quê.
 > interface ao navegador e guarda a fila em SQLite. No Android, um app nativo,
 > sem código em comum, guarda os registros em JSON. Os dois usam yt-dlp e FFmpeg
 > e acessam a rede para consultar e baixar mídias e, se habilitada, verificar atualizações no GitHub.
+
+## Visão geral
+
+<p align="center">
+<img src="../assets/ilustracoes/arquitetura-componentes.svg" width="760" alt="Visão conceitual dos componentes desktop e Android e sua persistência local">
+</p>
+
+No computador, o navegador se comunica com a API local, que coordena o
+supervisor e o worker. No Android, a interface Compose se apoia na Biblioteca
+e no serviço de fila; a reprodução usa um serviço de mídia separado.
+Os diagramas sintetizam as responsabilidades, sem representar todas as
+dependências, mecanismos de segurança ou particularidades de recuperação.
+
+<p align="center">
+<img src="../assets/ilustracoes/arquitetura-fluxo.svg" width="760" alt="Fluxo conceitual de consulta, fila, transferência, processamento, validação, publicação e biblioteca">
+</p>
+
+O fluxo normal é comum às duas plataformas. Estados, cancelamento, falhas
+e recuperação têm contratos específicos, detalhados nas seções seguintes.
 
 ## Objetivo
 

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 576" role="img" aria-labelledby="titulo descricao" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="titulo">Fluxo de processamento</title>
+<desc id="descricao">Consulta, fila local, transferência, processamento quando necessário, validação e publicação, biblioteca. Falhas ou interrupções são registradas e podem permitir uma nova tentativa.</desc>
+<style>
+  .base{fill:#f6f6f4;stroke:#dededa}.panel{fill:#fff;stroke:#dededa}
+  .label{fill:#1d1d1b;font-size:22px;font-weight:650}
+  .muted{fill:#5c5c57;font-size:17px}
+  .tag{fill:#8e1c2a;font-size:17px;font-weight:700}
+  .edge{fill:none;stroke:#777770;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .head{fill:#777770}.accent{fill:#fbeceb;stroke:#e8b9ba}
+  @media (prefers-color-scheme:dark){
+    .base{fill:#1b1b19;stroke:#484844}.panel{fill:#242422;stroke:#484844}
+    .label{fill:#eeeeeb}.muted{fill:#c4c4bd}.tag{fill:#f28e95}
+    .edge{stroke:#a9a9a2}.head{fill:#a9a9a2}.accent{fill:#46272a;stroke:#92515a}
+  }
+</style>
+<defs><marker id="seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8Z"/></marker></defs>
+<rect class="base" x="1" y="1" width="758" height="574" rx="14"/>
+<rect class="panel" x="24" y="24" width="472" height="68" rx="8"/><text class="label" x="260.0" y="53" text-anchor="middle">Consulta</text><text class="muted" x="260.0" y="77" text-anchor="middle">Metadados e formatos disponíveis</text>
+<rect class="accent" x="24" y="116" width="472" height="68" rx="8"/><text class="label" x="260.0" y="145" text-anchor="middle">Fila local</text><text class="muted" x="260.0" y="169" text-anchor="middle">Formato e intervalo escolhidos</text>
+<rect class="panel" x="24" y="208" width="472" height="68" rx="8"/><text class="label" x="260.0" y="237" text-anchor="middle">Transferência</text><text class="muted" x="260.0" y="261" text-anchor="middle">Mídia ou trilhas em área de trabalho</text>
+<rect class="panel" x="24" y="300" width="472" height="68" rx="8"/><text class="label" x="260.0" y="329" text-anchor="middle">Processamento</text><text class="muted" x="260.0" y="353" text-anchor="middle">Junção, conversão ou recorte, se necessário</text>
+<rect class="accent" x="24" y="392" width="472" height="68" rx="8"/><text class="label" x="260.0" y="421" text-anchor="middle">Validação e publicação</text><text class="muted" x="260.0" y="445" text-anchor="middle">Conferência antes de disponibilizar</text>
+<rect class="panel" x="24" y="484" width="472" height="68" rx="8"/><text class="label" x="260.0" y="513" text-anchor="middle">Biblioteca</text><text class="muted" x="260.0" y="537" text-anchor="middle">Arquivo disponível no dispositivo</text>
+<path class="edge" d="M260 92 V113" marker-end="url(#seta)"/>
+<path class="edge" d="M260 184 V205" marker-end="url(#seta)"/>
+<path class="edge" d="M260 276 V297" marker-end="url(#seta)"/>
+<path class="edge" d="M260 368 V389" marker-end="url(#seta)"/>
+<path class="edge" d="M260 460 V481" marker-end="url(#seta)"/>
+<rect class="panel" x="520" y="220" width="216" height="92" rx="8"/><text class="label" x="628.0" y="249" text-anchor="middle">Falha / interrupção</text><text class="muted" x="628.0" y="273" text-anchor="middle">Registro local</text>
+<path class="edge" d="M496 242 H514" marker-end="url(#seta)"/>
+<path class="edge" d="M496 334 H505 V266 H514" marker-end="url(#seta)"/>
+<rect class="panel" x="520" y="372" width="216" height="78" rx="8"/><text class="label" x="628.0" y="401" text-anchor="middle">Nova tentativa</text><text class="muted" x="628.0" y="425" text-anchor="middle">Conforme o estado</text>
+<path class="edge" d="M496 426 H505 V283 H514" marker-end="url(#seta)"/>
+<path class="edge" d="M628 312 V366" marker-end="url(#seta)"/>
+<path class="edge" d="M736 411 H748 V150 H502" marker-end="url(#seta)"/>
+</svg>
