@@ -157,7 +157,7 @@ function abrirSessaoDeMidia(midia, nome, sinal, reproduzir, encerrar) {
             stop: () => encerrar(),
         };
         for (const [acao, funcao] of Object.entries(acoes)) {
-            try { sessao.setActionHandler(acao, funcao); } catch { /* ação sem suporte */ }
+            try { sessao.setActionHandler(acao, dados => { if (!sinal.aborted) funcao(dados); }); } catch { /* ação sem suporte */ }
         }
         const posicao = () => {
             if (!Number.isFinite(midia.duration) || midia.duration <= 0) return;
