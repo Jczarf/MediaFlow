@@ -19,7 +19,7 @@ from mediaflow.services.motor.recorte import Trecho, trecho_do_registro
 logger = logging.getLogger(__name__)
 
 
-VERSAO_SCHEMA = 6
+VERSAO_SCHEMA = 7
 # Identificador de aplicação "MFLW", para não migrar bancos de terceiros.
 APPLICATION_ID = 0x4D464C57
 _SQL_ATIVOS = "estado IN ('preparando', 'baixando', 'processando', 'cancelando')"
@@ -43,6 +43,36 @@ class TarefaNaoEncontrada(ErroRepositorio):
 
 class ConflitoTarefa(ErroRepositorio):
     """Identidade duplicada, revisão desatualizada ou execução concorrente."""
+
+
+class OperacaoRemovida(ErroRepositorio):
+    """A operação foi registrada, mas seu resultado já foi excluído."""
+
+
+@dataclass(frozen=True, slots=True)
+class Operacao:
+    chave: UUID
+    tipo: str
+    resumo: str
+
+
+@dataclass(frozen=True, slots=True)
+class Recibo:
+    id: UUID | None
+    criadas: int
+    ignoradas: int = 0
+
+
+_SQL_OPERACOES = """
+    CREATE TABLE operacoes (
+        chave TEXT PRIMARY KEY NOT NULL,
+        tipo TEXT NOT NULL CHECK (tipo IN ('download', 'playlist')),
+        resumo TEXT NOT NULL,
+        resultado TEXT,
+        criadas INTEGER NOT NULL CHECK (criadas >= 0),
+        ignoradas INTEGER NOT NULL CHECK (ignoradas >= 0)
+    )
+"""
 
 
 @dataclass(frozen=True, slots=True)
@@ -275,6 +305,9 @@ class RepositorioTarefas:
             if versao == 5 and app == APPLICATION_ID:
                 # Trecho escolhido. Tarefas antigas ficam sem trecho (mídia inteira).
                 self._colunas_v6(c)
+                versao = 6
+            if versao == 6 and app == APPLICATION_ID:
+                c.execute(_SQL_OPERACOES)
                 c.execute(f"PRAGMA user_version = {VERSAO_SCHEMA}")
                 return
             if versao != 0 or app not in (0, APPLICATION_ID):
@@ -320,6 +353,7 @@ class RepositorioTarefas:
             c.execute(_SQL_GRUPOS)
             self._colunas_v5(c)
             self._colunas_v6(c)
+            c.execute(_SQL_OPERACOES)
             # Impede duas tarefas ativas inclusive entre conexões concorrentes.
             c.execute(f"CREATE UNIQUE INDEX tarefas_uma_ativa ON tarefas((1)) WHERE {_SQL_ATIVOS}")
             c.execute(f"PRAGMA application_id = {APPLICATION_ID}")
@@ -352,7 +386,32 @@ class RepositorioTarefas:
             raise TarefaNaoEncontrada("Tarefa não encontrada.")
         return _registro(linha)
 
-    def criar(self, tarefa: TarefaDownload, *, titulo=None, miniatura=None, duracao=None, trecho=None) -> RegistroTarefa:
+    @staticmethod
+    def _recibo(c, operacao: Operacao) -> Recibo | None:
+        linha = c.execute("SELECT * FROM operacoes WHERE chave = ?", (operacao.chave.hex,)).fetchone()
+        if linha is None:
+            return None
+        if (linha["tipo"], linha["resumo"]) != (operacao.tipo, operacao.resumo):
+            raise ConflitoTarefa("Chave de operação já usada com outro pedido.")
+        return Recibo(UUID(linha["resultado"]) if linha["resultado"] else None, linha["criadas"], linha["ignoradas"])
+
+    @staticmethod
+    def _registrar_recibo(c, operacao: Operacao, recibo: Recibo) -> None:
+        c.execute("INSERT INTO operacoes VALUES (?, ?, ?, ?, ?, ?)",
+                  (operacao.chave.hex, operacao.tipo, operacao.resumo,
+                   recibo.id.hex if recibo.id else None, recibo.criadas, recibo.ignoradas))
+
+    def recibo(self, operacao: Operacao) -> Recibo | None:
+        with self._conexao() as c:
+            return self._recibo(c, operacao)
+
+    def download_do_recibo(self, recibo: Recibo) -> RegistroTarefa:
+        try:
+            return self.obter(recibo.id)
+        except TarefaNaoEncontrada as erro:
+            raise OperacaoRemovida("Esta operação já foi concluída, mas a tarefa foi removida.") from erro
+
+    def criar(self, tarefa: TarefaDownload, *, titulo=None, miniatura=None, duracao=None, trecho=None, operacao: Operacao | None = None) -> RegistroTarefa:
         self._validar_nova(tarefa)
         if titulo is not None and (not isinstance(titulo, str) or not titulo.strip() or len(titulo) > 512):
             raise ValueError("Título inválido.")
@@ -363,7 +422,17 @@ class RepositorioTarefas:
         if trecho is not None and (not isinstance(trecho, Trecho) or tarefa.formato_id.startswith("mp4-ate-")):
             raise ValueError("Trecho inválido.")
         with self._conexao(escrita=True) as c:
-            return self._inserir(c, tarefa, titulo, miniatura, duracao, trecho=trecho)
+            if operacao is not None:
+                recibo = self._recibo(c, operacao)
+                if recibo is not None:
+                    try:
+                        return self._obter(c, recibo.id)
+                    except TarefaNaoEncontrada as erro:
+                        raise OperacaoRemovida("Esta operação já foi concluída, mas a tarefa foi removida.") from erro
+            registro = self._inserir(c, tarefa, titulo, miniatura, duracao, trecho=trecho)
+            if operacao is not None:
+                self._registrar_recibo(c, operacao, Recibo(tarefa.id, 1))
+            return registro
 
     @staticmethod
     def _validar_nova(tarefa: TarefaDownload) -> None:
@@ -388,11 +457,12 @@ class RepositorioTarefas:
         return self._obter(c, tarefa.id)
 
     def criar_grupo(self, grupo: RegistroGrupo, itens: list[ItemGrupo]) -> tuple[RegistroGrupo, list[RegistroTarefa]]:
-        """Grava a playlist e todas as tarefas selecionadas numa única transação.
+        """Grava grupo e tarefas em uma única transação."""
+        self._validar_grupo(grupo, itens)
+        with self._conexao(escrita=True) as c:
+            return self._inserir_grupo(c, grupo, itens)
 
-        Se qualquer item for inválido ou a gravação falhar, nada é criado: a
-        fila nunca fica com uma playlist pela metade.
-        """
+    def _validar_grupo(self, grupo, itens):
         if not isinstance(grupo, RegistroGrupo) or not itens:
             raise ValueError("Playlist sem itens.")
         for campo, valor, limite in (("título", grupo.titulo, 512), ("endereço", grupo.url, 2048),
@@ -405,17 +475,32 @@ class RepositorioTarefas:
             self._validar_nova(item.tarefa)
             if type(item.posicao) is not int or item.posicao < 1:
                 raise ValueError("Posição inválida.")
+
+    def _inserir_grupo(self, c, grupo, itens):
+        c.execute(
+            """INSERT INTO grupos (id, origem, id_externo, url, titulo, autor, miniatura, total_origem, formato_id, criado_em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (grupo.id.hex, grupo.origem, grupo.id_externo, grupo.url, grupo.titulo, grupo.autor, grupo.miniatura,
+             grupo.total_origem, grupo.formato_id, _texto(grupo.criado_em)),
+        )
+        registros = [
+            self._inserir(c, i.tarefa, i.titulo, i.miniatura, i.duracao, grupo.id, i.posicao) for i in itens
+        ]
+        return grupo, registros
+
+    def criar_grupo_com_recibo(self, grupo: RegistroGrupo | None, itens: list[ItemGrupo],
+                               ignoradas: int, operacao: Operacao) -> Recibo:
+        if itens:
+            self._validar_grupo(grupo, itens)
         with self._conexao(escrita=True) as c:
-            c.execute(
-                """INSERT INTO grupos (id, origem, id_externo, url, titulo, autor, miniatura, total_origem, formato_id, criado_em)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (grupo.id.hex, grupo.origem, grupo.id_externo, grupo.url, grupo.titulo, grupo.autor, grupo.miniatura,
-                 grupo.total_origem, grupo.formato_id, _texto(grupo.criado_em)),
-            )
-            registros = [
-                self._inserir(c, i.tarefa, i.titulo, i.miniatura, i.duracao, grupo.id, i.posicao) for i in itens
-            ]
-            return grupo, registros
+            recibo = self._recibo(c, operacao)
+            if recibo is not None:
+                return recibo
+            if itens:
+                self._inserir_grupo(c, grupo, itens)
+            recibo = Recibo(grupo.id if itens else None, len(itens), ignoradas)
+            self._registrar_recibo(c, operacao, recibo)
+            return recibo
 
     def obter_grupo(self, grupo_id: UUID) -> RegistroGrupo:
         with self._conexao() as c:

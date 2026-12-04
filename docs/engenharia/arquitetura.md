@@ -8,7 +8,7 @@ Componentes, contratos, persistência e decisões de implementação.
 [Componentes](#componentes-atuais) ·
 [Interface web](#interface-web) ·
 [Contratos](#contratos-e-invariantes) ·
-[Persistência](#persistência-sqlite-schema-6) ·
+[Persistência](#persistência-sqlite-schema-7) ·
 [Execução](#execução-e-supervisão) ·
 [Integração web](#integração-web) ·
 [Aceite](#aceite-e-apresentação-inicial) ·
@@ -121,7 +121,7 @@ indeterminado. Estimativas revistas podem reduzir o percentual.
 100% de transferência não significa arquivo finalizado; processamento e
 validação continuam. O ETA descreve apenas a transferência.
 
-## Persistência SQLite (schema 6)
+## Persistência SQLite (schema 7)
 
 O repositório recebe um caminho local de banco em disco. A inicialização
 cria o schema de forma transacional e idempotente, com application_id e
@@ -134,8 +134,31 @@ a tabela `grupos` (playlists) e, nas tarefas, `grupo_id`, `posicao` e
 `formato_efetivo`. O schema 6 (0.4.0) acrescenta `trecho_inicio` e
 `trecho_fim` (segundos inteiros), com restrições no próprio SQLite: os
 dois juntos ou nenhum, início ≥ 0, fim depois do início e até 99:59:59.
-A criação inicial produz o schema 6 e as migrações 1 → 2 → 3 → 4 → 5 → 6
-são transacionais.
+O schema 7 acrescenta somente a tabela de recibos de criação
+(`operacoes`). A criação inicial produz o schema 7 e as migrações
+1 → 2 → 3 → 4 → 5 → 6 → 7 são transacionais. Bancos atualizados
+não devem ser abertos por versões anteriores; preserve uma cópia antes
+de instalar caso precise retornar à versão antiga.
+
+**Idempotência de criação (computador).** Os POSTs de downloads e playlists
+aceitam o cabeçalho opcional `Idempotency-Key` (UUID v4). O recibo guarda
+a chave, o tipo da operação, o SHA-256 do corpo validado e as identidades
+e contagens do resultado, sem copiar títulos, URLs ou outros campos do
+pedido. A tarefa ou o lote e o recibo são gravados na mesma transação
+`BEGIN IMMEDIATE`. Reenvios da mesma chave e corpo recuperam a identidade
+da operação, com os estados atuais; uma chave associada a outro tipo ou
+corpo retorna 409. Se a tarefa já tiver sido excluída, retorna 410, sem
+recriá-la. Mesmo uma playlist com zero itens novos recebe recibo. Chaves
+distintas representam operações independentes; clientes antigos sem o
+cabeçalho mantêm o comportamento anterior.
+
+Os recibos são locais, persistem após reiniciar e não expiram
+automaticamente. A interface mantém a chave de pedidos sem confirmação
+em memória da aba (até 100 por tipo), sem escrever os links em
+armazenamento do navegador. Reenviar o mesmo corpo na mesma aba reutiliza
+a chave; recarregar/fechar a página perde essa associação. Antes de
+repetir um pedido de resultado incerto depois de reabrir, confira a fila.
+Não há reenvio automático. Esta proteção não coordena abas distintas.
 
 **Trecho (0.4.0).** A API valida o pedido (`CriarDownload`) e o
 repositório o grava; um trecho do início ao fim vira mídia inteira. O

@@ -8,6 +8,8 @@ Cada plataforma tem sua própria versão; veja
 ### Correções
 
 - Contagem de itens restantes em playlists.
+- Recibos transacionais de criação de downloads e playlists no computador;
+  reenvio de uma solicitação sem confirmação reutiliza a mesma identidade.
 - Verificação de mídias inteiras já baixadas, sem confundir recortes com
   arquivos completos. Proteção de operações de grupo durante atualização da fila.
 - Indicação de fila desatualizada e bloqueio de alterações até reconectar.

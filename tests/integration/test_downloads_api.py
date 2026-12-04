@@ -178,6 +178,7 @@ def test_migracao_schema_1(tmp_path):
     # Reproduzir o schema anterior removendo as duas colunas novas.
     with closing(sqlite3.connect(caminho)) as c, c:
         # Desfaz o schema 5 (playlists e formato efetivo) antes de reduzir mais.
+        c.execute("DROP TABLE operacoes")
         # Desfaz o schema 6 (trecho): o fim depende do início, sai primeiro.
         c.execute("ALTER TABLE tarefas DROP COLUMN trecho_fim")
         c.execute("ALTER TABLE tarefas DROP COLUMN trecho_inicio")
@@ -193,7 +194,7 @@ def test_migracao_schema_1(tmp_path):
     repo = RepositorioTarefas(caminho)
     assert repo.obter(t.tarefa.id) == t
     with closing(sqlite3.connect(caminho)) as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert c.execute("PRAGMA user_version").fetchone()[0] == 7
     outro = repo.criar(TarefaDownload.criar(URL, "mp3-320"), titulo="Persistente")
     assert RepositorioTarefas(caminho).obter(outro.tarefa.id).titulo == "Persistente"
 
@@ -281,6 +282,7 @@ def test_migracao_schema_2(tmp_path):
     t = repo.criar(TarefaDownload.criar(URL, "mp3-320"), titulo="Persistente")
     with closing(sqlite3.connect(caminho)) as c, c:
         # Desfaz o schema 5 (playlists e formato efetivo) antes de reduzir mais.
+        c.execute("DROP TABLE operacoes")
         # Desfaz o schema 6 (trecho): o fim depende do início, sai primeiro.
         c.execute("ALTER TABLE tarefas DROP COLUMN trecho_fim")
         c.execute("ALTER TABLE tarefas DROP COLUMN trecho_inicio")
@@ -502,6 +504,7 @@ def test_migracao_schema_3_e_duracao(tmp_path):
     t = repo.criar(TarefaDownload.criar(URL, "mp3-320"), titulo="Persistente")
     with closing(sqlite3.connect(caminho)) as c, c:
         # Desfaz o schema 5 (playlists e formato efetivo) antes de reduzir mais.
+        c.execute("DROP TABLE operacoes")
         # Desfaz o schema 6 (trecho): o fim depende do início, sai primeiro.
         c.execute("ALTER TABLE tarefas DROP COLUMN trecho_fim")
         c.execute("ALTER TABLE tarefas DROP COLUMN trecho_inicio")
@@ -514,7 +517,7 @@ def test_migracao_schema_3_e_duracao(tmp_path):
     repo = RepositorioTarefas(caminho)
     assert repo.obter(t.tarefa.id) == t and repo.obter(t.tarefa.id).duracao is None
     with closing(sqlite3.connect(caminho)) as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert c.execute("PRAGMA user_version").fetchone()[0] == 7
     com = repo.criar(TarefaDownload.criar(URL, "mp4-240"), duracao=624.5)
     assert RepositorioTarefas(caminho).obter(com.tarefa.id).duracao == 624.5
     for invalida in (-1, float("inf"), float("nan"), "10", 1e8):
@@ -778,3 +781,47 @@ def test_biblioteca_por_tipo_e_ordem(api):
     assert titulos(tipo="audio", ordem="nome") == ["Ábaco", "cereja"]
     assert api.get("/api/biblioteca", params={"tipo": "imagem"}).status_code == 422
     assert api.get("/api/biblioteca", params={"ordem": "aleatoria"}).status_code == 422
+
+def test_download_idempotente_reabre_e_nao_recria_excluido(tmp_path):
+    chave = {"Idempotency-Key": str(uuid4())}
+    def cliente():
+        return TestClient(criar_app(token=TOKEN, dados=tmp_path, fabrica=SupervisorTeste), base_url=BASE,
+                          client=("127.0.0.1", 50000), headers=HEADERS)
+    with cliente() as c:
+        aceitar_termos(c)
+        primeiro = c.post("/api/downloads", json=DADOS, headers=chave)
+        assert primeiro.status_code == 202, primeiro.text
+        identidade = primeiro.json()["id"]
+        assert c.post("/api/downloads", json=DADOS, headers=chave).json()["id"] == identidade
+        assert c.post("/api/downloads", json={**DADOS, "formato_id": "mp3-320"}, headers=chave).status_code == 409
+        assert c.post("/api/downloads", json=DADOS, headers={"Idempotency-Key": "invalida"}).status_code == 400
+        assert len(c.get("/api/downloads").json()) == 1
+        aguardar(c, identidade, ["concluido"])
+    with cliente() as c:
+        assert c.post("/api/downloads", json=DADOS, headers=chave).json()["id"] == identidade
+        assert len(c.get("/api/downloads").json()) == 1
+        assert c.post("/api/biblioteca/excluir", json={"ids": [identidade]}).json()["excluidos"] == 1
+        assert c.post("/api/downloads", json=DADOS, headers=chave).status_code == 410
+        assert c.get("/api/downloads").json() == []
+        assert c.post("/api/downloads", json=DADOS, headers={"Idempotency-Key": str(uuid4())}).json()["id"] != identidade
+
+
+def test_playlist_idempotente_inclusive_quando_todos_ignorados(api):
+    chave = {"Idempotency-Key": str(uuid4())}
+    r = api.post("/api/playlists", json=PLAYLIST, headers=chave)
+    assert r.status_code == 202, r.text
+    grupo = r.json()["grupo"]["id"]
+    assert api.post("/api/playlists", json=PLAYLIST, headers=chave).json()["grupo"]["id"] == grupo
+    assert len(api.get("/api/downloads").json()) == 3
+    assert api.post("/api/downloads", json=DADOS, headers=chave).status_code == 409
+    assert api.post("/api/playlists", json={**PLAYLIST, "ignorar_existentes": False}, headers=chave).status_code == 409
+    for item in api.get(f"/api/grupos/{grupo}").json()["itens"]:
+        aguardar(api, item["id"], ["concluido"])
+    assert api.post("/api/playlists", json=PLAYLIST, headers=chave).json()["criadas"] == 3
+    outra = {"Idempotency-Key": str(uuid4())}
+    vazio = {"grupo": None, "criadas": 0, "ignoradas": 3}
+    assert api.post("/api/playlists", json=PLAYLIST, headers=outra).json() == vazio
+    ids = [i["id"] for i in api.get("/api/downloads").json()]
+    assert api.post("/api/biblioteca/excluir", json={"ids": ids}).json()["excluidos"] == 3
+    assert api.post("/api/playlists", json=PLAYLIST, headers=outra).json() == vazio
+    assert api.get("/api/downloads").json() == []

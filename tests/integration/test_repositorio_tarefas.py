@@ -18,6 +18,7 @@ from mediaflow.repositories.tarefas import (
     APPLICATION_ID,
     VERSAO_SCHEMA,
     ConflitoTarefa,
+    Operacao,
     RepositorioTarefas,
     SchemaIncompativel,
     TarefaNaoEncontrada,
@@ -57,7 +58,7 @@ def test_schema_versionado_e_reabertura(banco, repo):
 
 
 @pytest.mark.parametrize("versao, app", [
-    (7, APPLICATION_ID), (1, 0), (0, 123), (9, 0),
+    (8, APPLICATION_ID), (1, 0), (0, 123), (9, 0),
 ])
 def test_rejeitar_schema_desconhecido(banco, versao, app):
     banco.parent.mkdir()
@@ -543,7 +544,7 @@ def test_migracao_do_schema_4_preserva_historico(banco):
     # A tentativa nova de uma tarefa antiga continua sem grupo.
     assert repo.repetir(falha).grupo_id is None
     with closing(sqlite3.connect(banco)) as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert c.execute("PRAGMA user_version").fetchone()[0] == 7
     # Reabrir não migra de novo.
     assert RepositorioTarefas(banco).obter(concluida).versao == 4
 
@@ -616,3 +617,43 @@ def test_playlist_nao_pula_recorte_ou_arquivo_alterado(repo, tmp_path):
     assert repo.concluidas_com_url([url]) == {url: ["mp3-320"]}
     inteira.write_bytes(b"alterado")
     assert repo.concluidas_com_url([url]) == {}
+
+def test_schema_6_para_7_preserva_dados_e_recibo(banco, repo):
+    r = nova(repo)
+    with closing(sqlite3.connect(banco)) as c, c:
+        c.execute("DROP TABLE operacoes")
+        c.execute("PRAGMA user_version = 6")
+    novo = RepositorioTarefas(banco)
+    assert novo.obter(r.tarefa.id) == r
+    operacao = Operacao(uuid4(), "download", "resumo")
+    criado = novo.criar(TarefaDownload.criar(URL, "mp3-320"), operacao=operacao)
+    assert RepositorioTarefas(banco).recibo(operacao).id == criado.tarefa.id
+    assert len(novo.listar()) == 2
+
+
+def test_recibo_e_tarefa_atomicos_entre_conexoes(banco, repo):
+    operacao = Operacao(uuid4(), "download", "resumo")
+    barreira = Barrier(8)
+    def criar(_):
+        outro = RepositorioTarefas(banco)
+        barreira.wait(timeout=10)
+        return outro.criar(TarefaDownload.criar(URL, "mp3-320"), operacao=operacao).tarefa.id
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        ids = set(executor.map(criar, range(8)))
+    assert len(ids) == 1
+    assert len(repo.listar()) == 1
+    assert repo.recibo(operacao).id in ids
+
+
+def test_falha_no_recibo_reverte_criacao(repo, monkeypatch):
+    operacao = Operacao(uuid4(), "download", "resumo")
+    def falhar(*args):
+        raise sqlite3.OperationalError("falha simulada na gravação")
+    with monkeypatch.context() as m:
+        m.setattr(repo, "_registrar_recibo", falhar)
+        with pytest.raises(sqlite3.OperationalError):
+            repo.criar(TarefaDownload.criar(URL, "mp3-320"), operacao=operacao)
+    assert repo.listar() == []
+    assert repo.recibo(operacao) is None
+    repo.criar(TarefaDownload.criar(URL, "mp3-320"), operacao=operacao)
+    assert len(repo.listar()) == 1
