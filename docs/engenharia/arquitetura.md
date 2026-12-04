@@ -522,10 +522,12 @@ MainActivity (Compose)            ServicoFila (foreground, dataSync)
 | --- | --- |
 | `Midia.kt` | Estados, tarefa, progresso, trecho pedido |
 | `Biblioteca.kt` | Fila sequencial, transferência, recorte, publicação, recuperação, exclusão, exportação, pasta de downloads |
+| `MediaFlowApp.kt`, `PoliticaMidia.kt` | Inicialização da aplicação e regras de mídia/erros |
 | `Trecho.kt` | Regras do trecho: máscara e leitura dos tempos, validação, conferência com a duração real, nome do arquivo |
 | `TrechoTela.kt` | "O que baixar": mídia inteira ou trecho, campos, barra e resumo |
 | `Abertura.kt` | Tela de abertura do Android (SplashScreen) e tema da abertura |
-| `ConsultaTela.kt`, `ListasTela.kt`, `PlaylistTela.kt`, `ConfiguracoesTela.kt`, `MainActivity.kt` | Telas Compose e navegação |
+| `ConsultaTela.kt`, `DownloadsTela.kt`, `BibliotecaTela.kt`, `PlaylistTela.kt`, `ConfiguracoesTela.kt` | Telas Compose |
+| `MainActivity.kt`, `Aplicativo.kt`, `Navegacao.kt`, `AcoesExternas.kt` | Ciclo de vida, coordenação da interface, navegação e integração com outros apps |
 | `Estilo.kt`, `Movimento.kt`, `OrigensVisual.kt` | Tokens visuais, símbolos (marca incluída), componentes comuns e animações |
 | `Armazenamento.kt` | Interface `Armazem`, cópia conferida por SHA-256, diário e recuperação de migração |
 | `Pastas.kt` | Pasta do MediaFlow (`ArmazemProjeto`: MediaStore no Android 10+, arquivo no 8 e 9) e pasta escolhida (SAF): acesso, descrição, espaço livre, permissão persistida; regra de bloqueio |
