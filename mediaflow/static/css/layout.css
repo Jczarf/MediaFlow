@@ -48,8 +48,8 @@
     align-items: start;
     gap: var(--espacamento-lg);
 }
-.coluna-principal, .coluna-lateral { display: grid; gap: var(--espacamento-lg); min-width: 0; }
-#resultado-media:not([hidden]) { display: grid; gap: var(--espacamento-lg); }
+.coluna-principal, .coluna-lateral { display: grid; gap: var(--espacamento-md); min-width: 0; }
+#resultado-media:not([hidden]) { display: grid; gap: var(--espacamento-md); }
 
 .cartao {
     background: var(--cor-superficie);
