@@ -244,7 +244,12 @@ grade (botões ao lado de **Abrir pasta**); a escolha, o tipo e a ordem
 ficam guardados. Os filtros ficam presos ao topo ao rolar, e mais itens
 carregam sozinhos ao chegar no fim. Cada item mostra quando terminou
 ("há 3 minutos") e pode ser reproduzido no player embutido; as teclas de
-mídia do teclado podem ser usadas com o player aberto.
+mídia do teclado podem ser usadas com o player aberto. Na versão em
+desenvolvimento, o player permanece disponível durante outras consultas.
+**Minimizar** recolhe os controles nativos sem encerrar a mídia; **Expandir**
+os traz de volta. **Encerrar reprodução** libera o arquivo. Uma falha
+oferece **Tentar novamente**. Excluir uma mídia em reprodução nesta aba
+pede confirmação e encerra a sessão quando a exclusão for efetivada.
 
 - **Selecionar vários:** o círculo no canto da miniatura, Ctrl+clique
   (⌘ no Mac) ou Shift+clique para uma faixa; **Ctrl+A** marca tudo o que
@@ -463,12 +468,17 @@ a assinatura precisa ser compatível. Consulte os guias abaixo antes de atualiza
 
 - **Agora não** lembra de novo em 7 dias; **Ignorar esta versão** só avisa da
   próxima.
-- Quem baixou e não instalou é lembrado no dia seguinte.
+- Nas releases anteriores, abrir o link pode ser indicado como download iniciado.
+  Na versão em desenvolvimento, o aviso distingue o acionamento do pacote da
+  instalação efetiva. O lembrete volta no dia seguinte se a versão antiga ainda
+  estiver em uso. A abertura da página da release não registra um pacote baixado.
 - Uma falha na verificação automática não bloqueia o uso. A consulta manual
   pode informar o erro; consultas e downloads de mídias continuam dependentes da rede.
 - Se um download falhar porque a versão ficou antiga, a mensagem de erro oferece
   a atualização.
 - Em **Configurações → Atualizações**, verifique na hora ou desative o aviso.
+  Na versão em desenvolvimento, a verificação automática é não bloqueante,
+  e os detalhes de uma versão conhecida permitem verificar novamente.
 
 Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 [Windows](instalar-windows.md#atualizar-e-desinstalar),

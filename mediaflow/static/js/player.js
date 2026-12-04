@@ -1,47 +1,141 @@
-// Player: reproduz arquivos concluídos no próprio navegador (arquivo inline com Range).
+// Reprodução local de arquivos publicados. Uma sessão por aba.
 import { urlReproducao } from "./api.js";
 
 export function inicializarPlayer() {
-    const dialogo = document.getElementById("player");
+    const painel = document.getElementById("player");
     const titulo = document.getElementById("titulo-player");
     const area = document.getElementById("player-midia");
+    const estado = document.getElementById("player-estado");
+    const minimizar = document.getElementById("player-minimizar");
+    const alternar = document.getElementById("player-alternar");
+    const repetir = document.getElementById("player-repetir");
+    let atual = null;
     let gatilho = null;
 
-    dialogo.querySelector(".fechar-dialogo").addEventListener("click", () => dialogo.close());
-    dialogo.addEventListener("close", () => {
-        // Fechar interrompe a reprodução e libera o arquivo.
-        area.replaceChildren();
-        encerrarSessaoDeMidia();
-        gatilho?.focus();
-        gatilho = null;
-    });
+    function ajustarEspaco() {
+        document.documentElement.style.setProperty("--altura-player",
+            painel.hidden ? "0px" : Math.ceil(painel.getBoundingClientRect().height) + "px");
+    }
+    const observador = new ResizeObserver(ajustarEspaco);
+    observador.observe(painel);
 
-    return function tocar(tarefa) {
+    function liberar() {
+        if (!atual) return;
+        const anterior = atual;
+        atual = null;
+        anterior.eventos.abort();
+        encerrarSessaoDeMidia();
+        anterior.midia.pause();
+        anterior.midia.removeAttribute("src");
+        anterior.midia.load();
+        area.replaceChildren();
+    }
+
+    function encerrar({devolverFoco = false} = {}) {
+        liberar();
+        painel.hidden = true;
+        delete painel.dataset.minimizado;
+        ajustarEspaco();
+        if (devolverFoco && gatilho?.isConnected) gatilho.focus({preventScroll: true});
+        gatilho = null;
+    }
+
+    function mostrarEstado(texto, falhou = false) {
+        estado.textContent = texto;
+        repetir.hidden = !falhou;
+        alternar.disabled = falhou;
+    }
+
+    function atualizarAlternar() {
+        alternar.textContent = atual?.midia.paused ? "Reproduzir" : "Pausar";
+    }
+
+    function recolher(valor) {
+        if (valor) painel.dataset.minimizado = "";
+        else delete painel.dataset.minimizado;
+        minimizar.textContent = valor ? "Expandir" : "Minimizar";
+        minimizar.setAttribute("aria-expanded", String(!valor));
+        ajustarEspaco();
+    }
+
+    function reproduzir() {
+        const sessao = atual;
+        if (!sessao) return;
+        sessao.midia.play().catch(() => {
+            if (atual !== sessao || sessao.midia.error) return;
+            mostrarEstado("Reprodução pausada. Use Reproduzir para continuar.");
+            atualizarAlternar();
+        });
+    }
+
+    function tocar(tarefa, {novaTentativa = false} = {}) {
         if (!tarefa || tarefa.estado !== "concluido") return;
-        gatilho = document.activeElement;
+        if (atual?.tarefa.id === tarefa.id && !novaTentativa) {
+            recolher(false);
+            return;
+        }
+        if (!painel.contains(document.activeElement)) gatilho = document.activeElement;
+        liberar();
         const video = tarefa.formato_id.startsWith("mp4-");
         const midia = document.createElement(video ? "video" : "audio");
-        midia.controls = true;
-        // O arquivo já está na pasta de downloads: sem o "Baixar" do navegador.
-        midia.setAttribute("controlslist", "nodownload");
-        midia.autoplay = true;
-        midia.preload = "metadata";
-        midia.src = urlReproducao(tarefa.id);
         const nome = tarefa.titulo || tarefa.nome_arquivo || "Arquivo";
+        const eventos = new AbortController();
+        const sessao = {tarefa, midia, eventos};
+        atual = sessao;
+        const ouvir = (evento, fn) => midia.addEventListener(evento, () => {
+            if (atual === sessao) fn();
+        }, {signal: eventos.signal});
+        midia.controls = true;
+        midia.setAttribute("controlslist", "nodownload");
+        midia.playsInline = true;
+        midia.preload = "metadata";
         midia.setAttribute("aria-label", nome);
         titulo.textContent = nome;
+        painel.dataset.tipo = video ? "video" : "audio";
+        painel.hidden = false;
+        recolher(false);
+        mostrarEstado("Carregando mídia…");
+        atualizarAlternar();
+        ouvir("playing", () => { mostrarEstado("Reproduzindo"); atualizarAlternar(); });
+        ouvir("pause", () => {
+            if (!midia.error && !midia.ended) mostrarEstado("Pausado");
+            atualizarAlternar();
+        });
+        ouvir("waiting", () => mostrarEstado("Carregando mídia…"));
+        ouvir("ended", () => { mostrarEstado("Reprodução concluída"); atualizarAlternar(); });
+        ouvir("error", () => {
+            mostrarEstado("Não foi possível reproduzir. Verifique se o arquivo está disponível e tente novamente.", true);
+            atualizarAlternar();
+        });
         area.replaceChildren(midia);
-        dialogo.showModal();
-        midia.focus();
-        abrirSessaoDeMidia(midia, nome, tarefa);
+        abrirSessaoDeMidia(midia, nome, eventos.signal, reproduzir, encerrar);
+        midia.src = urlReproducao(tarefa.id);
+        reproduzir();
+    }
+
+    painel.querySelector(".fechar-dialogo").addEventListener("click", () => encerrar({devolverFoco: true}));
+    minimizar.addEventListener("click", () => recolher(!("minimizado" in painel.dataset)));
+    alternar.addEventListener("click", () => {
+        if (!atual) return;
+        if (atual.midia.paused) reproduzir(); else atual.midia.pause();
+    });
+    repetir.addEventListener("click", () => {
+        if (atual) tocar(atual.tarefa, {novaTentativa: true});
+    });
+    addEventListener("pagehide", () => encerrar());
+    new MutationObserver(() => {
+        if ("encerrado" in document.documentElement.dataset) encerrar();
+    }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-encerrado"]});
+
+    return {
+        tocar,
+        emUso: ids => !!atual && ids.includes(atual.tarefa.id),
+        encerrarSe: ids => { if (atual && ids.includes(atual.tarefa.id)) encerrar(); },
     };
 }
 
-/**
- * Controles de mídia do sistema (teclas de mídia do teclado, controles do Windows,
- * GNOME e macOS) enquanto o player está aberto. Fechar o player encerra a sessão.
- */
-function abrirSessaoDeMidia(midia, nome, tarefa) {
+/** Controles de mídia do sistema, vinculados somente à sessão atual. */
+function abrirSessaoDeMidia(midia, nome, sinal, reproduzir, encerrar) {
     if (!("mediaSession" in navigator)) return;
     const sessao = navigator.mediaSession;
     try {
@@ -49,25 +143,34 @@ function abrirSessaoDeMidia(midia, nome, tarefa) {
             title: nome, artist: "MediaFlow",
             artwork: [{src: "/static/favicon.svg", sizes: "any", type: "image/svg+xml"}],
         });
+        const mover = destino => {
+            if (Number.isFinite(midia.duration) && Number.isFinite(destino)) {
+                midia.currentTime = Math.max(0, Math.min(midia.duration, destino));
+            }
+        };
         const acoes = {
-            play: () => midia.play(),
+            play: reproduzir,
             pause: () => midia.pause(),
-            seekbackward: d => { midia.currentTime = Math.max(0, midia.currentTime - (d.seekOffset || 10)); },
-            seekforward: d => { midia.currentTime = Math.min(midia.duration || Infinity, midia.currentTime + (d.seekOffset || 10)); },
-            seekto: d => { if (Number.isFinite(d.seekTime)) midia.currentTime = d.seekTime; },
-            stop: () => midia.closest("dialog")?.close(),
+            seekbackward: d => mover(midia.currentTime - (d.seekOffset || 10)),
+            seekforward: d => mover(midia.currentTime + (d.seekOffset || 10)),
+            seekto: d => mover(d.seekTime),
+            stop: () => encerrar(),
         };
         for (const [acao, funcao] of Object.entries(acoes)) {
-            try { sessao.setActionHandler(acao, funcao); } catch { /* ação sem suporte neste navegador */ }
+            try { sessao.setActionHandler(acao, dados => { if (!sinal.aborted) funcao(dados); }); } catch { /* ação sem suporte */ }
         }
         const posicao = () => {
-            if (!Number.isFinite(midia.duration)) return;
+            if (!Number.isFinite(midia.duration) || midia.duration <= 0) return;
             try { sessao.setPositionState({duration: midia.duration, position: Math.min(midia.currentTime, midia.duration), playbackRate: midia.playbackRate}); } catch { /* valores inválidos */ }
         };
-        midia.addEventListener("loadedmetadata", posicao);
-        midia.addEventListener("seeked", posicao);
-        midia.addEventListener("play", () => { sessao.playbackState = "playing"; posicao(); });
-        midia.addEventListener("pause", () => { sessao.playbackState = "paused"; });
+        const ouvir = (evento, fn) => midia.addEventListener(evento, fn, {signal: sinal});
+        ouvir("loadedmetadata", posicao);
+        ouvir("seeked", posicao);
+        ouvir("ratechange", posicao);
+        ouvir("playing", () => { sessao.playbackState = "playing"; posicao(); });
+        ouvir("pause", () => { sessao.playbackState = "paused"; });
+        ouvir("ended", () => { sessao.playbackState = "paused"; });
+        ouvir("error", () => { sessao.playbackState = "none"; });
     } catch { /* MediaMetadata indisponível */ }
 }
 
@@ -75,6 +178,7 @@ function encerrarSessaoDeMidia() {
     if (!("mediaSession" in navigator)) return;
     navigator.mediaSession.metadata = null;
     navigator.mediaSession.playbackState = "none";
+    try { navigator.mediaSession.setPositionState(); } catch { /* sem suporte */ }
     for (const acao of ["play", "pause", "seekbackward", "seekforward", "seekto", "stop"]) {
         try { navigator.mediaSession.setActionHandler(acao, null); } catch { /* sem suporte */ }
     }

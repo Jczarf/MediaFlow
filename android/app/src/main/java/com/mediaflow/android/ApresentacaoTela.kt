@@ -48,16 +48,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Leitura { Termos, Licencas, Recuperacao }
 private enum class AcessoInicial { Abertura, Termos, Sobre, Pronto }
 
 /** Qual tela de apresentação está por cima do app (ou do fundo vazio, antes do aceite). */
 private enum class TelaInicial { TermosObrigatorios, TermosLeitura, Licencas, Recuperacao, Sobre, Atualizacao }
-
-/** Após este prazo, uma resposta tardia não abre o diálogo automaticamente. */
-private const val EsperaAtualizacao = 2_500L
 
 /** Granada da marca, o mesmo fundo do ícone do app. */
 private val Granada = Color(0xff8e1c2a)
@@ -130,21 +126,11 @@ internal fun ApresentacaoMediaFlow(
         }
     }
 
-    // Uma vez por sessão, com os termos aceitos: mostra o que já se sabe e consulta em silêncio.
+    // Após o aceite, verifica em silêncio; o aviso já existente fica no conteúdo.
     LaunchedEffect(sessao, etapa == AcessoInicial.Pronto) {
         if (etapa != AcessoInicial.Pronto) return@LaunchedEffect
         atualizador.reavaliar()
-        // Fora deste efeito: uma rede lenta não segura a decisão de abrir a tela.
-        val verificacao = escopo.launch { atualizador.verificar() }
-        withTimeoutOrNull(EsperaAtualizacao) { verificacao.join() }
-        if (sessoes.atualizacaoApresentada != sessao) {
-            sessoes.atualizacaoApresentada = sessao
-            if (atualizador.estado.value.mostrar && !sobreManual) {
-                erro = null
-                situacao = SituacaoAtualizacao.Nova
-                atualizacaoAberta = true
-            }
-        }
+        atualizador.verificar()
     }
 
     fun verificarVersao() {
@@ -223,7 +209,7 @@ internal fun ApresentacaoMediaFlow(
                         if (novidade != null) {
                             erro = null
                             abrirOficial(atualizador.arquivo(novidade) ?: atualizador.pagina(novidade))
-                            // Sem navegador, nada foi baixado: a tela mostra o motivo e continua oferecendo.
+                            // Sem navegador, não se registra tentativa de abrir o pacote.
                             if (erro == null) {
                                 if (novidade.apk != null) situacao = SituacaoAtualizacao.Baixando
                                 escopo.launch(Dispatchers.IO) { if (novidade.apk != null) atualizador.baixar() else atualizador.adiar() }
