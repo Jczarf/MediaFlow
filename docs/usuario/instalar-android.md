@@ -4,7 +4,7 @@
 
 Celulares e tablets com Android 8 ou mais recente
 
-<img src="ilustracoes/android-passos.svg" width="860" alt="Quatro passos: baixar, permitir a fonte, instalar e abrir">
+<img src="../assets/ilustracoes/android-passos.svg" width="860" alt="Quatro passos: baixar, permitir a fonte, instalar e abrir">
 
 <sub>Ilustração: os nomes mudam um pouco em cada marca e versão. As capturas abaixo
 são do Android 15.</sub>
@@ -18,7 +18,7 @@ são do Android 15.</sub>
 
 </div>
 
-> **Em resumo:** baixe o APK pelo celular, permita que o app onde ele abriu
+> **Essencial:** baixe o APK pelo celular, permita que o app onde ele abriu
 > instale apps e toque em **Instalar**. Os nomes mudam de uma marca para outra:
 > o [guia por marca](#guia-por-marca) mostra cada um.
 
@@ -26,9 +26,8 @@ são do Android 15.</sub>
 
 ### 1. Baixe pelo celular
 
-Toque em [**baixar o MediaFlow para Android**](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.8.1/MediaFlow-0.8.1-android.apk).
-Se o navegador avisar que esse tipo de arquivo pode ser prejudicial, confira o
-nome (`MediaFlow-0.8.1-android.apk`) e toque em **Baixar mesmo assim** ou **OK**.
+Toque em [**baixar o MediaFlow para Android**](../../README.md#baixar).
+Se o navegador mostrar um aviso genérico sobre arquivos APK, confira a origem. Antes de instalar, compare o SHA-256 com o publicado na mesma release (veja a seção de assinatura abaixo). Se houver detecção de ameaça, não prossiga.
 
 ### 2. Abra o arquivo
 
@@ -36,7 +35,7 @@ Toque na notificação do download. Se ela sumiu, abra o app **Arquivos** (ou **
 Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 
 <p align="center">
-<img src="capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o arquivo MediaFlow-0.8.1-android.apk">
+<img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o arquivo MediaFlow-0.8.1-android.apk">
 </p>
 
 ### 3. Permita a instalação
@@ -53,8 +52,8 @@ O Android já abre a tela certa. Se não abrir, veja o
 [guia por marca](#guia-por-marca).
 
 <p align="center">
-<img src="capturas/android/instalar/02-bloqueio.webp" width="260" alt="Aviso: o Gerenciador de downloads não tem permissão para instalar apps desconhecidos, com o botão Configurações">
-<img src="capturas/android/instalar/03-fonte.webp" width="260" alt="Tela Instalar apps desconhecidos com Permitir desta fonte ligado">
+<img src="../assets/capturas/android/instalar/02-bloqueio.webp" width="260" alt="Aviso: o Gerenciador de downloads não tem permissão para instalar apps desconhecidos, com o botão Configurações">
+<img src="../assets/capturas/android/instalar/03-fonte.webp" width="260" alt="Tela Instalar apps desconhecidos com Permitir desta fonte ligado">
 </p>
 
 ### 4. Instale e abra
@@ -63,8 +62,8 @@ Se o Android voltar à pasta, toque de novo no arquivo. Toque em **Instalar** e,
 quando aparecer **App instalado**, em **Abrir**.
 
 <p align="center">
-<img src="capturas/android/instalar/04-instalar.webp" width="260" alt="Pergunta Quer instalar esse app?, com o botão Instalar">
-<img src="capturas/android/instalar/05-instalado.webp" width="260" alt="Mensagem App instalado, com o botão Abrir">
+<img src="../assets/capturas/android/instalar/04-instalar.webp" width="260" alt="Pergunta Quer instalar esse app?, com o botão Instalar">
+<img src="../assets/capturas/android/instalar/05-instalado.webp" width="260" alt="Mensagem App instalado, com o botão Abrir">
 </p>
 
 Na primeira abertura, marque a caixa dos termos e toque em **Aceitar e
@@ -225,7 +224,7 @@ com ampliação prevista para 2027.
 Se o seu celular já mostrar esse bloqueio, o próprio Android oferece o
 [fluxo avançado](https://support.google.com/android/answer/17588095?hl=pt-BR):
 
-<img src="ilustracoes/android-24h.svg" width="900" alt="Seis etapas: ligar as opções do desenvolvedor, permitir apps não verificados, reiniciar e confirmar, esperar 24 horas, escolher o prazo e instalar mesmo assim">
+<img src="../assets/ilustracoes/android-24h.svg" width="900" alt="Seis etapas: ligar as opções do desenvolvedor, permitir apps não verificados, reiniciar e confirmar, esperar 24 horas, escolher o prazo e instalar mesmo assim">
 
 1. Em **Configurações → Sobre o telefone**, toque sete vezes em **Número da
    versão**. Isso liga as opções do desenvolvedor.
@@ -322,14 +321,10 @@ sha256sum -c MediaFlow-0.8.1-android.apk.sha256
 apksigner verify --print-certs MediaFlow-0.8.1-android.apk
 ```
 
-Compare com a [impressão digital do certificado](distribuicao.md#integridade-e-assinatura).
+Compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).
 
 </details>
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)

@@ -19,10 +19,10 @@ Como o MediaFlow é organizado, o que ele garante e por quê.
 
 </div>
 
-> **Em resumo:** no computador, um servidor Python/FastAPI local serve a
+> **Visão geral:** no computador, um servidor Python/FastAPI local serve a
 > interface ao navegador e guarda a fila em SQLite. No Android, um app nativo,
 > sem código em comum, guarda os registros em JSON. Os dois usam yt-dlp e FFmpeg
-> e só acessam a rede para consultar e baixar.
+> e acessam a rede para consultar e baixar mídias e, se habilitada, verificar atualizações no GitHub.
 
 ## Objetivo
 
@@ -303,7 +303,7 @@ atalhos, persistência de tema e retorno de foco.
 
 ## Aceite e apresentação inicial
 
-A distribuição oficial usa o documento de [termos e privacidade](termos-e-privacidade.md)
+A distribuição oficial usa o documento de [termos e privacidade](../transparencia/termos-e-privacidade.md)
 com versão própria e SHA-256 sobre o texto exibido. O desktop lê a cópia
 empacotada pela API local. O Android incorpora os mesmos bytes nos assets.
 O aceite é um JSON local gravado atomicamente com versão, hash e horário
@@ -962,12 +962,8 @@ Para acrescentar uma plataforma no futuro:
    `OrigensVisual.kt`, instrução e exemplo no registro.
 8. Testar consulta e download reais nas duas plataformas.
 9. Atualizar README (tabela de origens e diferenças), este documento,
-   `docs/licencas.md` (ícone) e o CHANGELOG.
+   `docs/transparencia/licencas.md` (ícone) e o CHANGELOG.
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [compilação](compilacao.md)** · [Desenvolvimento](desenvolvimento.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [compilação](compilacao.md)** · [Desenvolvimento](desenvolvimento.md)

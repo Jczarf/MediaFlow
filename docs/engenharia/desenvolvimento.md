@@ -14,7 +14,7 @@ Para quem vai manter o MediaFlow: código, execução, testes, diagnóstico e de
 
 </div>
 
-> **Em resumo:** crie um ambiente com Python 3.12 ou mais recente, instale com
+> **Visão geral:** crie um ambiente com Python 3.12 ou mais recente, instale com
 > `pip install -e ".[dev]"` e rode `mediaflow`. As decisões estão em
 > [Arquitetura](arquitetura.md); os pacotes, em [Compilação](compilacao.md).
 
@@ -381,7 +381,7 @@ recusam um insumo cujo hash não confira.
    (`strings -a <binário> | grep /home/`).
 3. Rode os testes de integração do motor e as validações de pacote.
 4. Gere o arquivo de fontes correspondente com o pacote e atualize
-   `docs/licencas.md` e os `terceiros.md`.
+   `docs/transparencia/licencas.md` e os `terceiros.md`.
 
 ### Python e Node.js dos pacotes
 
@@ -411,7 +411,7 @@ versão que o Coil traz, para não carregar duas.
 
 ## Manutenção dos termos e endereços oficiais
 
-Edite [termos-e-privacidade.md](termos-e-privacidade.md) e incremente a
+Edite [termos-e-privacidade.md](../transparencia/termos-e-privacidade.md) e incremente a
 versão do documento quando as condições mudarem de forma substancial.
 Mantenha títulos e parágrafos em blocos separados por uma linha em branco.
 Rode `python packaging/gerar-documentos.py` na raiz para regerar o conteúdo
@@ -429,8 +429,4 @@ essa configuração empacotada e só abrem o destino por ação do usuário.
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [arquitetura](arquitetura.md)** · [Contribuição](../CONTRIBUTING.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [arquitetura](arquitetura.md)** · [Contribuição](../../CONTRIBUTING.md)

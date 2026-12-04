@@ -25,7 +25,7 @@ def cliente(dados, **opcoes):
 
 def test_documento_integral_concorda_com_fonte_e_licenca():
     raiz = Path(__file__).resolve().parents[2]
-    _, versao, texto = (raiz / "docs/termos-e-privacidade.md").read_text().split("\n\n", 2)
+    _, versao, texto = (raiz / "docs/transparencia/termos-e-privacidade.md").read_text().split("\n\n", 2)
     documento = DocumentoTermos.carregar()
     assert texto.strip() == documento.texto
     assert versao == f"Versão {documento.versao}"

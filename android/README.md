@@ -7,10 +7,10 @@ próprios, FFmpeg com LAME e QuickJS-NG, chamados como subprocessos.
 Versão 0.8.1 (`versionCode 20`), com Android 8.0 como mínimo e SDK alvo 36.
 O APK inclui código para arm64-v8a e x86_64.
 
-- Instalação: [docs/instalar-android.md](../docs/instalar-android.md)
-- Uso: [docs/uso.md](../docs/uso.md)
-- Compilação do APK e do motor nativo: [docs/compilacao.md](../docs/compilacao.md#android-apk)
-- Testes: [docs/desenvolvimento.md](../docs/desenvolvimento.md#testes-do-android)
-- Arquitetura: [docs/arquitetura.md](../docs/arquitetura.md#android)
-- Assinatura e publicação: [docs/distribuicao.md](../docs/distribuicao.md#assinatura-do-android)
-- Termos e privacidade: [docs/termos-e-privacidade.md](../docs/termos-e-privacidade.md)
+- Instalação: [docs/usuario/instalar-android.md](../docs/usuario/instalar-android.md)
+- Uso: [docs/usuario/uso.md](../docs/usuario/uso.md)
+- Compilação do APK e do motor nativo: [docs/engenharia/compilacao.md](../docs/engenharia/compilacao.md#android-apk)
+- Testes: [docs/engenharia/desenvolvimento.md](../docs/engenharia/desenvolvimento.md#testes-do-android)
+- Arquitetura: [docs/engenharia/arquitetura.md](../docs/engenharia/arquitetura.md#android)
+- Assinatura e publicação: [docs/engenharia/distribuicao.md](../docs/engenharia/distribuicao.md#assinatura-do-android)
+- Termos e privacidade: [docs/transparencia/termos-e-privacidade.md](../docs/transparencia/termos-e-privacidade.md)

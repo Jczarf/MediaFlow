@@ -12,7 +12,7 @@ Se o MediaFlow continua rodando, se o download segue e como parar de verdade.
 
 </div>
 
-> **Em resumo:** fechar a janela ou o app não para o download. No computador, o
+> **Essencial:** fechar a janela ou o app não para o download. No computador, o
 > MediaFlow segue rodando até você escolher **Encerrar o MediaFlow**. Se o
 > aparelho desligar, o download fica **Interrompido**, e **Tentar novamente**
 > recomeça.
@@ -50,7 +50,7 @@ MediaFlow**.
 | Desligar o disco da pasta de downloads | O MediaFlow abre e espera o disco voltar ou outra pasta |
 | Lista de downloads danificada | Ela é guardada à parte, com aviso. Nenhum vídeo ou áudio é apagado |
 
-<img src="capturas/windows/confirmacao.webp" width="384" alt="Windows: aviso de download em andamento, com Sim para encerrar e Não para continuar">
+<img src="../assets/capturas/windows/confirmacao.webp" width="384" alt="Windows: aviso de download em andamento, com Sim para encerrar e Não para continuar">
 
 <sub>A confirmação no Windows. **Não** mantém o download; **Sim** o interrompe, e ele
 fica em **Com problema**, com **Tentar novamente**.</sub>
@@ -123,8 +123,4 @@ ativo. Sem download e sem música, ele não faz nada em segundo plano.
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [solução de problemas](solucao-de-problemas.md)** · [Testes e desempenho](testes.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [solução de problemas](solucao-de-problemas.md)** · [Testes e desempenho](../engenharia/testes.md)

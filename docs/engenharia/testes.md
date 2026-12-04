@@ -2,7 +2,7 @@
 
 # Testes e desempenho
 
-O que foi testado na versão 0.8.1, em que condições, o que falhou e como foi corrigido.
+Resultados de homologação da versão 0.8.1, ambientes, desempenho e falhas corrigidas. Para outras versões, consulte a [matriz de homologação](distribuicao.md#matriz-de-homologação).
 
 [Como foi testado](#como-foi-testado) ·
 [Uso real](#uso-real) ·
@@ -13,12 +13,12 @@ O que foi testado na versão 0.8.1, em que condições, o que falhou e como foi 
 
 </div>
 
-> **Em resumo:** Linux, Windows 11 e Android 8 a 16 passaram no uso real, nas
+> **Visão geral:** Linux, Windows 11 e Android 8 a 16 passaram no uso real, nas
 > medidas e nas situações adversas. O Windows rodou em máquina virtual e o
 > Android em emulador: **aparelhos físicos e o Windows 10 ainda não foram
 > testados** nesta versão.
 
-Quer só saber se roda no seu aparelho? Veja [Compatibilidade](compatibilidade.md).
+Quer só saber se roda no seu aparelho? Veja [Compatibilidade](../usuario/compatibilidade.md).
 
 ## Como foi testado
 
@@ -106,7 +106,7 @@ aparelho.
 
 No Android, os cenários rodaram no 8, no 9 e no 12; no 15, todos menos tirar
 dos recentes; no 16, encerrar à força, forçar parada e o limite de 6 horas. O comportamento completo está em
-[Segundo plano](segundo-plano.md).
+[Segundo plano](../usuario/segundo-plano.md).
 
 ## Falhas corrigidas
 
@@ -165,8 +165,4 @@ Testou num desses? [Conte como foi](https://github.com/Jczarf/MediaFlow/issues/n
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [distribuição](distribuicao.md)** · [Compatibilidade](compatibilidade.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [distribuição](distribuicao.md)** · [Compatibilidade](../usuario/compatibilidade.md)

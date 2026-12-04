@@ -11,7 +11,7 @@ Como gerar os pacotes de Linux, Windows e Android a partir do código.
 
 </div>
 
-> **Em resumo:** cada receita usa versões fixas conferidas por SHA-256 e roda
+> **Visão geral:** cada receita usa versões fixas conferidas por SHA-256 e roda
 > num ambiente descartável, a partir de um commit sem alterações locais. Versões
 > e publicação estão em [Distribuição](distribuicao.md).
 
@@ -31,7 +31,7 @@ Como gerar os pacotes de Linux, Windows e Android a partir do código.
 - **Fontes correspondentes.** Cada pacote sai acompanhado do arquivo com
   os fontes de FFmpeg e LAME (e QuickJS-NG no Android), a receita e as
   licenças. Ele precisa ser publicado junto (obrigação da LGPL; ver
-  [licencas.md](licencas.md)).
+  [licencas.md](../transparencia/licencas.md)).
 
 ### Ambientes descartáveis sem Docker
 
@@ -256,8 +256,4 @@ comprova que o app roda em ARM64.
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [distribuição](distribuicao.md)** · [Arquitetura](arquitetura.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [distribuição](distribuicao.md)** · [Arquitetura](arquitetura.md)
