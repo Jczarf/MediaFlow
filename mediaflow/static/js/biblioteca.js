@@ -7,6 +7,8 @@ import { avisarComDesfazer } from "./avisos.js";
 import { mostrarErro, mostrarMensagem } from "./mensagens.js";
 
 const POR_PAGINA = 24;
+const INTERVALO_REVALIDACAO_MS = 15_000;
+export const LIMITE_EXCLUSAO = 100;
 // Em "Todos", sem busca nem origem: amostra de cada tipo, com "Ver todos".
 const POR_SECAO = 6;
 const PREFERENCIAS = "mediaflow:biblioteca";
@@ -66,6 +68,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
     let naTela = [];
     const selecionados = new Set();
     let ancora = null;
+    let contextoPendente = true;
     // Excluídos à espera do "Desfazer": fora da tela, arquivos ainda no lugar.
     const ocultos = new Set();
 
@@ -95,7 +98,11 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         if (n > 0) secao.dataset.selecionando = ""; else delete secao.dataset.selecionando;
         $("selecao-contagem").textContent = n === 1 ? "1 selecionado" : `${formatarContagem(n)} selecionados`;
         const todos = naTela.length > 0 && naTela.every(id => selecionados.has(id));
-        $("selecao-todos").textContent = todos ? "Desmarcar todos" : "Selecionar todos";
+        $("selecao-todos").textContent = todos ? "Desmarcar todos" : "Selecionar exibidos";
+        const excluirBotao = $("selecao-excluir");
+        excluirBotao.disabled = contextoPendente || n > LIMITE_EXCLUSAO;
+        excluirBotao.title = n > LIMITE_EXCLUSAO ? "Selecione até 100 arquivos por exclusão" : "Excluir (Delete)";
+        if (n > LIMITE_EXCLUSAO) $("selecao-contagem").textContent += " · máximo 100 por exclusão";
         if (n > 0) { barra.dataset.visivel = ""; barra.inert = false; }
         else {
             if (barra.contains(document.activeElement)) busca.focus({preventScroll: true});
@@ -104,12 +111,14 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
     }
 
     function alternar(id) {
+        if (contextoPendente || !itens.has(id)) return;
         if (selecionados.has(id)) selecionados.delete(id); else selecionados.add(id);
         ancora = id;
         atualizarSelecao();
     }
 
     function selecionarFaixa(id) {
+        if (contextoPendente) return;
         const inicio = naTela.indexOf(ancora);
         const fim = naTela.indexOf(id);
         if (inicio < 0 || fim < 0) { alternar(id); return; }
@@ -124,14 +133,53 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
     }
 
     function redesenhar() {
+        if (contextoPendente) return;
         assinatura = "";
         renderizar({itens: ultimos, total}, busca.value.trim());
     }
 
+    function confirmarExclusao(n) {
+        return new Promise(resolver => {
+            const dialogo = document.createElement("dialog");
+            dialogo.className = "painel-dialogo confirmacao";
+            const titulo = document.createElement("h2");
+            titulo.id = "confirmar-exclusao-titulo";
+            titulo.textContent = `Excluir ${formatarContagem(n)} arquivos?`;
+            dialogo.setAttribute("aria-labelledby", titulo.id);
+            const texto = document.createElement("p");
+            texto.textContent = "Os itens selecionados serão removidos da biblioteca e do armazenamento do MediaFlow. Você poderá desfazer antes da confirmação automática.";
+            const acoes = document.createElement("p");
+            acoes.className = "acoes-linha";
+            const voltar = document.createElement("button");
+            voltar.type = "button"; voltar.className = "botao-secundario"; voltar.textContent = "Voltar";
+            const confirmar = document.createElement("button");
+            confirmar.type = "button"; confirmar.className = "botao botao-perigo"; confirmar.textContent = "Excluir";
+            acoes.append(voltar, confirmar);
+            dialogo.append(titulo, texto, acoes);
+            document.body.append(dialogo);
+            const fechar = resposta => { dialogo.close(); dialogo.remove(); resolver(resposta); };
+            voltar.addEventListener("click", () => fechar(false));
+            confirmar.addEventListener("click", () => fechar(true));
+            dialogo.addEventListener("cancel", e => { e.preventDefault(); fechar(false); });
+            dialogo.showModal(); voltar.focus();
+        });
+    }
+
     /** Oculta o item imediatamente e adia a exclusão até expirar o prazo de desfazer. */
-    function excluir(ids) {
+    async function excluir(ids) {
+        if (contextoPendente || document.querySelector("#confirmar-exclusao-titulo")) return;
         const alvo = ids.filter(id => itens.has(id) && !ocultos.has(id));
         if (!alvo.length) return;
+        if (alvo.length > LIMITE_EXCLUSAO) {
+            mostrarMensagem({tipo: "aviso", titulo: "Seleção muito grande", texto: "Selecione até 100 arquivos por exclusão."});
+            return;
+        }
+        const contexto = JSON.stringify([busca.value.trim(), origem, tipo, ordem]);
+        if (alvo.length > 1) {
+            if (!await confirmarExclusao(alvo.length)) return;
+            if (contextoPendente || contexto !== JSON.stringify([busca.value.trim(), origem, tipo, ordem])
+                || alvo.some(id => !itens.has(id) || ocultos.has(id))) return;
+        }
         for (const id of alvo) { ocultos.add(id); selecionados.delete(id); }
         redesenhar();
         avisarComDesfazer(alvo.length === 1 ? "Exclusão pendente" : `Exclusão pendente de ${formatarContagem(alvo.length)} itens`, {
@@ -144,8 +192,8 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
                     const r = await excluirDaBiblioteca(alvo, {keepalive: true});
                     if (r.falhas) {
                         mostrarMensagem({
-                            tipo: "aviso", titulo: r.falhas === 1 ? "Um arquivo ficou na pasta" : `${formatarContagem(r.falhas)} arquivos ficaram na pasta`,
-                            texto: "Saiu da biblioteca, mas não pôde ser apagado: foi alterado, está em uso ou já tinha sido removido.",
+                            tipo: "aviso", titulo: r.falhas === 1 ? "Não foi possível apagar um arquivo" : `Não foi possível apagar ${formatarContagem(r.falhas)} arquivos`,
+                            texto: "O registro saiu da biblioteca. O arquivo pode ter sido alterado, estar em uso ou já não existir.",
                             acoes: [{rotulo: "Abrir pasta", aoEscolher: () => { abrirPasta(); }}],
                         });
                     }
@@ -171,6 +219,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
             : origem ? "Nenhum arquivo desta origem."
             : tipo ? `Nenhum ${tipo === "audio" ? "áudio" : "vídeo"} na biblioteca.`
             : "Nenhum download concluído ainda.";
+        if (totalVisivel > tarefas.length && tarefas.length > 0) status.textContent += ` · ${formatarContagem(tarefas.length)} exibidos`;
         if (totalVisivel === 0 && !termo && !origem && !tipo) secao.dataset.vazia = ""; else delete secao.dataset.vazia;
         const contagem = $("biblioteca-contagem");
         contagem.hidden = totalVisivel === 0;
@@ -189,7 +238,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
             let r = itens.get(tarefa.id);
             if (!r) {
                 r = criarItem(tarefa.id, {
-                    tocar, abrirPasta, alternar, excluir, selecionarFaixa,
+                    tocar: tarefa => { if (!contextoPendente) tocar(tarefa); }, abrirPasta, alternar, excluir, selecionarFaixa,
                     temAncora: () => Boolean(ancora),
                     emSelecao: () => selecionados.size > 0,
                 });
@@ -232,8 +281,20 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
     // Ação do usuário sempre gera nova consulta; respostas antigas são descartadas.
     let sequencia = 0;
     let carregando = false;
-    async function carregar({periodica = false, transicao = false} = {}) {
+    let ultimaConsulta = 0;
+    function estadoContexto(pendente) {
+        contextoPendente = pendente;
+        for (const l of listas) l.inert = pendente;
+        if (pendente) for (const r of itens.values()) { if (r.menu.menu.matches(":popover-open")) r.menu.menu.hidePopover(); }
+        secao.setAttribute("aria-busy", String(pendente));
+        mais.disabled = pendente;
+        atualizarSelecao();
+    }
+
+    async function carregar({periodica = false, revalidar = false} = {}) {
         if (periodica && carregando) return;
+        if (revalidar && Date.now() - ultimaConsulta < INTERVALO_REVALIDACAO_MS) return;
+        ultimaConsulta = Date.now();
         const atual = ++sequencia;
         const termo = busca.value.trim();
         carregando = true;
@@ -245,13 +306,15 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
                 if (atual !== sequencia) return;
                 if (videos.total && audios.total) {
                     const aplicar = () => {
+                        if (atual !== sequencia) return;
+                        estadoContexto(false);
                         porTipo = {video: videos.total, audio: audios.total};
                         ultimos = [...videos.itens, ...audios.itens];
                         total = videos.total + audios.total;
                         paginas = 1;
                         renderizar({itens: ultimos, total}, termo);
                     };
-                    if (transicao) comTransicao(aplicar); else aplicar();
+                    aplicar();
                     return;
                 }
             }
@@ -260,32 +323,52 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
                 obterBiblioteca({busca: termo, pagina, limite: POR_PAGINA, origem, tipo, ordem})));
             if (atual !== sequencia) return;
             const vistos = new Set();
-            ultimos = respostas.flatMap(r => r.itens).filter(t => !vistos.has(t.id) && vistos.add(t.id));
-            total = respostas[0]?.total ?? 0;
-            paginas = Math.min(paginas, Math.max(1, Math.ceil(total / POR_PAGINA)));
-            porTipo = null;
-            const aplicar = () => renderizar({itens: ultimos, total}, termo);
-            if (transicao) comTransicao(aplicar); else aplicar();
+            const novos = respostas.flatMap(r => r.itens).filter(t => !vistos.has(t.id) && vistos.add(t.id));
+            const novoTotal = respostas[0]?.total ?? 0;
+            const aplicar = () => {
+                if (atual !== sequencia) return;
+                ultimos = novos;
+                total = novoTotal;
+                paginas = Math.min(paginas, Math.max(1, Math.ceil(total / POR_PAGINA)));
+                porTipo = null;
+                estadoContexto(false);
+                renderizar({itens: ultimos, total}, termo);
+            };
+            aplicar();
         } catch (erro) {
-            if (atual === sequencia) { assinatura = ""; status.textContent = erro.message; }
+            if (atual === sequencia) { assinatura = ""; limparSelecao(); estadoContexto(true); status.textContent = "Biblioteca desatualizada. " + erro.message; }
         } finally {
             if (atual === sequencia) carregando = false;
         }
     }
 
     function recomecar() {
+        clearTimeout(esperaBusca);
+        esperaBusca = null;
         paginas = 1;
         limparSelecao();
-        carregar({transicao: true});
+        estadoContexto(true);
+        status.textContent = "Consultando biblioteca…";
+        carregar();
     }
 
     function carregarMais() {
-        if (carregando || mais.hidden) return;
+        if (carregando || contextoPendente || mais.hidden) return;
         paginas += 1;
         carregar();
     }
 
-    busca.addEventListener("input", () => { paginas = 1; carregar(); });
+    let esperaBusca = null;
+    busca.addEventListener("input", () => {
+        ++sequencia;
+        carregando = true;
+        paginas = 1;
+        limparSelecao();
+        estadoContexto(true);
+        status.textContent = "Consultando biblioteca…";
+        clearTimeout(esperaBusca);
+        esperaBusca = setTimeout(() => { esperaBusca = null; carregar(); }, 180);
+    });
     seletorOrigem.addEventListener("change", () => { origem = seletorOrigem.value; recomecar(); });
     $("biblioteca-ordem").addEventListener("change", evento => { ordem = evento.target.value; salvarPreferencias(); recomecar(); });
     function escolherTipo(novo) {
@@ -329,18 +412,20 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
     $("selecao-fechar").addEventListener("click", limparSelecao);
     $("selecao-excluir").addEventListener("click", () => excluir([...selecionados]));
     $("selecao-todos").addEventListener("click", () => {
+        if (contextoPendente) return;
         const todos = naTela.every(id => selecionados.has(id));
         if (todos) selecionados.clear(); else naTela.forEach(id => selecionados.add(id));
         atualizarSelecao();
     });
     addEventListener("keydown", evento => {
-        if (document.querySelector("dialog[open], :popover-open:not(#mensagens)") || digitando(evento.target)) return;
+        if (contextoPendente || document.querySelector("dialog[open], :popover-open:not(#mensagens)") || digitando(evento.target)) return;
         if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "a" && naTela.length
             && (secao.contains(evento.target) || evento.target === document.body)) {
             evento.preventDefault();
             naTela.forEach(id => selecionados.add(id));
             atualizarSelecao();
-        } else if (evento.key === "Delete" && selecionados.size > 0) {
+        } else if (evento.key === "Delete" && selecionados.size > 0
+            && (secao.contains(evento.target) || barra.contains(evento.target) || evento.target === document.body)) {
             evento.preventDefault();
             excluir([...selecionados]);
         } else if (evento.key === "Escape" && selecionados.size > 0) {
@@ -362,6 +447,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         });
     }, {passive: true});
 
+    estadoContexto(true);
     carregar();
-    return {atualizar: () => carregar({periodica: true})};
+    return {atualizar: ({revalidar = false} = {}) => carregar({periodica: true, revalidar})};
 }

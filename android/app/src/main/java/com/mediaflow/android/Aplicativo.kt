@@ -316,7 +316,7 @@ internal fun Aplicativo(
     /** Exclusões individuais e em lote permitem desfazer; o lote exige confirmação prévia. */
     fun pedirExclusao(itens: List<Midia>) {
         if (itens.isEmpty()) return
-        if (itens.size == 1) {
+        if (itens.size == 1 && musica.fila.none { it.id == itens.first().id }) {
             excluirComDesfazer(itens.map { it.id })
             return
         }
@@ -655,6 +655,7 @@ internal fun Aplicativo(
                         when {
                             varios.size > 1 -> "Os ${varios.size} itens selecionados serão removidos da biblioteca e do armazenamento do MediaFlow. " +
                                 "Faixas na fila de reprodução também saem dela."
+                            varios.any { m -> musica.fila.any { it.id == m.id } } -> "“${(varios.firstOrNull() ?: item)?.titulo}” será excluído e retirado da fila de reprodução. A reprodução poderá mudar ou parar após o prazo de desfazer."
                             item?.preservada == true -> "O arquivo preservado de “${item.titulo}” será apagado do armazenamento do MediaFlow."
                             else -> "“${(varios.firstOrNull() ?: item)?.titulo}” será removido da biblioteca e do armazenamento do MediaFlow."
                         }

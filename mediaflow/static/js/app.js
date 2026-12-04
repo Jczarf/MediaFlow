@@ -134,7 +134,7 @@ function inicializarInterface() {
         aoMotor: estado => { media.atualizarAdicionar(); notificacoes.atualizarMotor(estado); },
         aoTarefas: resposta => {
             const nova = assinaturaFila(resposta);
-            if (nova === assinatura) return;
+            if (nova === assinatura) { biblioteca.atualizar({revalidar: true}); return; }
             assinatura = nova;
             biblioteca.atualizar();
             notificacoes.atualizarAtividade();

@@ -248,13 +248,23 @@ mídia do teclado podem ser usadas com o player aberto.
 
 - **Selecionar vários:** o círculo no canto da miniatura, Ctrl+clique
   (⌘ no Mac) ou Shift+clique para uma faixa; **Ctrl+A** marca tudo o que
-  está carregado e **Esc** desmarca.
+  está carregado e **Esc** desmarca. Na versão em desenvolvimento,
+  **Selecionar exibidos** marca apenas os itens apresentados; mudar a
+  busca, o filtro ou a ordem encerra a seleção anterior.
 - **Excluir:** pelo menu **⋮** do item, pela barra de seleção ou com a
-  tecla **Delete**. Os itens somem e o aviso **Desfazer** (ou **Ctrl+Z**)
+  tecla **Delete**. Na versão em desenvolvimento, confirme as exclusões
+  coletivas, com até 100 arquivos por operação. Os itens somem e o aviso
+  **Desfazer** (ou **Ctrl+Z**)
   fica alguns segundos; sem desfazer, o arquivo é apagado da pasta de
   downloads. Na versão em desenvolvimento, ações sucessivas não encerram o
-  prazo anterior, e fechar a página preserva exclusões ainda pendentes. Um arquivo alterado ou trocado fora do MediaFlow não é
+  prazo anterior, e fechar a página preserva exclusões ainda pendentes.
+  Um arquivo alterado ou trocado fora do MediaFlow não é
   apagado: ele só sai da biblioteca, e um aviso diz isso.
+- **Arquivo indisponível:** na versão em desenvolvimento, a biblioteca
+  revalida os arquivos enquanto a página está ativa. Se um arquivo não
+  estiver disponível, a linha informa isso e desabilita a reprodução.
+  Se a consulta falhar, as ações sobre a lista anterior ficam bloqueadas
+  até a atualização dos resultados.
 - **Vídeos e Áudios:** em **Todos**, a biblioteca mostra os primeiros de
   cada tipo e **Ver todos**; com busca ou filtro, a lista é única.
 
@@ -276,11 +286,15 @@ Os dois têm o botão de reproduzir, e tocar na linha faz o mesmo.
   reprodução**.
 - **Selecionar vários:** segure um item (ou **Selecionar** no **⋮**) e
   toque nos outros, ou segure e arraste para marcar vários de uma vez. A
-  barra de seleção compartilha, exclui e toca os áudios marcados.
+  barra de seleção compartilha, exclui e toca os áudios marcados. Na versão
+  em desenvolvimento, a seleção fica restrita aos itens apresentados; mudar
+  a busca, a origem, o tipo ou a ordem desmarca os itens.
 - **Excluir:** um item sai na hora, com **Desfazer** por alguns segundos;
   vários pedem confirmação antes. Na versão em desenvolvimento, cada ação
   recebe seu prazo de recuperação sem ser dispensada por outro aviso; o
-  cancelamento da tela antes do prazo preserva os arquivos.
+  cancelamento da tela antes do prazo preserva os arquivos. A exclusão de
+  uma faixa da fila musical também pede confirmação; se efetivada, pode
+  mudar ou encerrar a reprodução.
 - **Listas longas:** em **Todos**, cada seção mostra os primeiros itens e
   **Ver todos**; os filtros e a seção atual ficam presos ao topo; na
   ordem por nome, um índice de letras à direita leva direto à letra.

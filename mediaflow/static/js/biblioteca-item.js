@@ -44,9 +44,12 @@ export function criarItem(id, {tocar, abrirPasta, alternar, excluir, selecionarF
     const quando = document.createElement("span");
     quando.className = "item-quando";
     meta.append(origemIcone, metaTexto, quando);
-    info.append(titulo, meta);
+    const disponibilidade = document.createElement("p");
+    disponibilidade.className = "item-disponibilidade";
+    disponibilidade.hidden = true;
+    info.append(titulo, meta, disponibilidade);
 
-    const registro = {li, marcar, miniatura, titulo, meta, origem: origemIcone, metaTexto, quando, tarefa: null, termo: null, nome: null};
+    const registro = {li, marcar, miniatura, titulo, meta, disponibilidade, origem: origemIcone, metaTexto, quando, tarefa: null, termo: null, nome: null};
     const botaoTocar = document.createElement("button");
     botaoTocar.type = "button";
     botaoTocar.className = "botao-tocar";
@@ -96,6 +99,8 @@ export function atualizarItem(r, tarefa, termo) {
     r.miniatura.atualizar(tarefa);
     const disponivel = tarefa.arquivo_url === `/api/downloads/${tarefa.id}/arquivo`;
     r.botaoTocar.disabled = !disponivel;
+    r.disponibilidade.hidden = disponivel;
+    r.disponibilidade.textContent = disponivel ? "" : "Arquivo indisponível · verifique a pasta de downloads";
     r.botaoTocar.setAttribute("aria-label", disponivel ? `Reproduzir ${nome}` : `${nome}: arquivo indisponível`);
     r.botaoTocar.title = disponivel ? "Reproduzir" : "Arquivo indisponível";
     r.menu.botao.setAttribute("aria-label", `Ações de ${nome}`);
