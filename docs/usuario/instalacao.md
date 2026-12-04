@@ -4,7 +4,7 @@
 
 # Instalar o MediaFlow
 
-Escolha o seu aparelho. O guia mostra cada tela e o que fazer se aparecer um aviso.
+Escolha o pacote adequado ao seu sistema.
 
 </div>
 
@@ -19,16 +19,14 @@ Escolha o seu aparelho. O guia mostra cada tela e o que fazer se aparecer um avi
 | Outro Linux | `.AppImage` | [Linux](instalar-linux.md) |
 | iPhone, iPad ou Mac | Ainda não há versão | |
 
-Não sabe se o seu aparelho é compatível? Veja [onde roda](compatibilidade.md).
+Confira os [requisitos e ambientes homologados](compatibilidade.md) antes de baixar.
 
 Os arquivos ficam na [página inicial](../../README.md#baixar) e em
-[Releases](https://github.com/Jczarf/MediaFlow/releases). Tudo vem incluído:
-não é preciso instalar mais nada.
+[Releases](https://github.com/Jczarf/MediaFlow/releases). O motor de mídia está incluído; não é necessário instalar Python, FFmpeg ou Node.js separadamente.
 
 ## Por que aparece um aviso?
 
-O MediaFlow não vem de uma loja. Por isso, o Windows e o Android podem perguntar
-se você confia no arquivo. Um aviso de reputação pode indicar que o sistema ainda não reconhece o programa. Uma detecção de ameaça é diferente: nesse caso, não prossiga.
+Os pacotes são distribuídos pelo GitHub. O Windows e o Android podem apresentar avisos de reputação ou origem. Um aviso de reputação pode indicar que o sistema ainda não reconhece o programa. Uma detecção de ameaça é diferente: nesse caso, não prossiga.
 
 Antes de continuar, confira três coisas:
 
@@ -43,19 +41,18 @@ Antes de continuar, confira três coisas:
 <details>
 <summary><strong>Quero conferir se o arquivo é mesmo o original</strong></summary>
 
-Cada arquivo tem um `.sha256` ao lado, na página de download. Ele funciona como
-uma impressão digital: se um único byte mudar, o código muda. Cada guia mostra
-como comparar. As assinaturas estão em
+O SHA-256 permite verificar se o arquivo corresponde ao publicado na release.
+Não comprova, sozinho, que o programa é seguro ou quem o assinou. Cada guia
+mostra como comparar. Informações sobre assinaturas estão em
 [Distribuição](../engenharia/distribuicao.md#integridade-e-assinatura).
 
 </details>
 
 ## Depois de instalar
 
-Leia os termos, cole um link e baixe. O [guia de uso](uso.md) mostra o resto, e a
-[solução de problemas](solucao-de-problemas.md) ajuda quando algo não sai como
-esperado. Fechar a janela não para o programa: veja
-[o que acontece quando você fecha](segundo-plano.md).
+Leia os termos na primeira abertura e siga o [guia de uso](uso.md).
+Consulte a [solução de problemas](solucao-de-problemas.md) e o guia de
+[execução em segundo plano](segundo-plano.md) se necessário.
 
 ---
 
