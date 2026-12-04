@@ -78,6 +78,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         todos.indeterminate = n > 0 && !todos.checked;
         adicionar.textContent = n === 1 ? "Adicionar 1 vídeo à fila" : `Adicionar ${formatarContagem(n)} vídeos à fila`;
         adicionar.disabled = n === 0 || enviando || !motorPronto();
+        adicionar.setAttribute("aria-busy", String(enviando));
     }
 
     function desenharItem(item) {
@@ -184,11 +185,16 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
                 const dd = document.createElement("dd"); dd.textContent = valor;
                 tabela.append(dt, dd);
             }
-            const repetir = document.createElement("label");
+            const repetir = document.createElement(existentes === null ? "div" : "label");
             repetir.className = "opcao-apresentacao";
             const caixa = document.createElement("input");
             caixa.type = "checkbox";
-            if (existentes > 0) {
+            if (existentes === null) {
+                const nota = document.createElement("p");
+                nota.textContent = "Não foi possível verificar os arquivos existentes. Os já baixados serão conferidos novamente ao adicionar.";
+                nota.className = "opcoes-aviso";
+                repetir.append(nota);
+            } else if (existentes > 0) {
                 repetir.append(caixa, ` ${plural(existentes, "vídeo já está", "vídeos já estão")} na biblioteca neste formato. Baixar de novo.`);
             }
             const acoes = document.createElement("p");
@@ -198,7 +204,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
             const ok = document.createElement("button");
             ok.type = "button"; ok.className = "botao"; ok.textContent = "Adicionar à fila";
             acoes.append(voltar, ok);
-            dialogo.append(titulo, tabela, ...(existentes > 0 ? [repetir] : []), acoes);
+            dialogo.append(titulo, tabela, ...(existentes === null || existentes > 0 ? [repetir] : []), acoes);
             document.body.append(dialogo);
             const fechar = valor => { dialogo.close(); dialogo.remove(); resolver(valor); };
             voltar.addEventListener("click", () => fechar(null));
@@ -217,13 +223,16 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         const mesmaSelecao = () => consultados === dados && formatoEscolhido() === formato &&
             selecionados.size === escolhidos.length && escolhidos.every(i => selecionados.has(i.posicao));
         enviando = true;
+        aviso.textContent = "Conferindo arquivos existentes…";
         atualizarSelecao();
         try {
-            let existentes = 0;
+            let existentes = null;
             try {
-                existentes = (await verificarExistentes([...new Set(escolhidos.map(i => i.id))], formato)).ids.length;
-            } catch { /* sem a verificação, a confirmação apenas não informa repetidos */ }
+                const ids = new Set((await verificarExistentes([...new Set(escolhidos.map(i => i.id))], formato)).ids);
+                existentes = escolhidos.filter(i => ids.has(i.id)).length;
+            } catch { /* A criação reconfirma os arquivos existentes; a interface informa a incerteza. */ }
             if (!mesmaSelecao()) return;
+            aviso.textContent = "";
             const resposta = await confirmar(escolhidos, existentes, formato);
             if (resposta === null || !mesmaSelecao()) return;
             aviso.textContent = "Adicionando…";
@@ -236,7 +245,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
                     miniatura: i.miniatura ?? null, duracao: Number.isFinite(i.duracao) ? i.duracao : null,
                 })),
             });
-            if (consultados !== dados) return;
+            if (consultados !== dados) { aoAdicionar(r, ""); return; }
             aviso.textContent = r.criadas === 0
                 ? "Todos os vídeos selecionados já estavam na biblioteca. Nada foi adicionado."
                 : `${plural(r.criadas, "vídeo adicionado", "vídeos adicionados")} à fila.`
@@ -251,7 +260,10 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
             }
         } finally {
             enviando = false;
-            if (dados) atualizarSelecao();
+            if (dados) {
+                if (aviso.textContent === "Conferindo arquivos existentes…") aviso.textContent = "";
+                atualizarSelecao();
+            }
         }
     }
 

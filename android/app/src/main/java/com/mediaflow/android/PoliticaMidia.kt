@@ -15,6 +15,7 @@ internal const val ExportacaoIncompleta =
 
 /** Um download existente equivale ao pedido se tem o mesmo tipo e cabe na política. */
 internal fun atendePolitica(midia: Midia, politica: String): Boolean = when {
+    midia.trecho != null -> false
     politica == "mp3" -> midia.formato == "mp3"
     politica.startsWith("ate-") && midia.formato == "mp4" -> {
         val produzida = (midia.opcaoEfetiva.ifBlank { midia.opcao }).toIntOrNull()

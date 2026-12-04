@@ -257,7 +257,7 @@ private fun CabecalhoGrupo(
     itens: List<Midia>, aberto: Boolean, aoAlternar: () -> Unit, aoCancelar: () -> Unit, aoRepetir: () -> Unit,
 ) {
     val titulo = itens.first().grupoTitulo.ifBlank { "Playlist" }
-    val restantes = itens.any { it.estado == Estado.Pendente || it.estado.ativo }
+    val restantes = itens.any { it.estado == Estado.Pendente || (it.estado.ativo && it.estado != Estado.Cancelando) }
     val falhas = itens.any { it.podeRepetir }
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
         Row(
@@ -269,6 +269,8 @@ private fun CabecalhoGrupo(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Playlist: $titulo", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Medida(resumirGrupo(itens))
+                val concluidos = itens.count { it.estado == Estado.Disponivel }
+                LinearProgressIndicator(progress = { concluidos.toFloat() / itens.size }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), color = MaterialTheme.colorScheme.sucesso)
             }
             IconButton(onClick = aoAlternar) {
                 Icon(
@@ -280,7 +282,7 @@ private fun CabecalhoGrupo(
         if (restantes || falhas) {
             Row(Modifier.padding(start = 24.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (restantes) TextButton(onClick = aoCancelar, Modifier.heightIn(min = AlvoMinimo)) { Text("Cancelar restantes") }
-                if (falhas) TextButton(onClick = aoRepetir, Modifier.heightIn(min = AlvoMinimo)) { Text("Repetir falhas") }
+                if (falhas) TextButton(onClick = aoRepetir, Modifier.heightIn(min = AlvoMinimo)) { Text("Repetir itens") }
             }
         }
     }
