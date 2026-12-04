@@ -45,8 +45,10 @@ async function montar({inicial, verificar = async () => respostaJSON(inicial), c
     return {$, chamadas, modulo, versao: () => versao};
 }
 
-test("a tela se abre sozinha, baixa do endereço oficial e passa a explicar a instalação", async () => {
+test("o aviso não abre a tela; a abertura explícita explica a instalação", async () => {
     const {$, chamadas, versao} = await montar({inicial: estadoCom(novidade())});
+    assert.equal($("atualizacao").open, false);
+    await $("ver-novidades-atualizacao").emitir("click");
     assert.equal($("atualizacao").open, true);
     assert.equal($("titulo-atualizacao").textContent, "MediaFlow 0.9.0");
     assert.equal($("lista-novidades").filhos.length, 2);
@@ -55,7 +57,7 @@ test("a tela se abre sozinha, baixa do endereço oficial e passa a explicar a in
     await $("baixar-atualizacao").emitir("click");
     await new Promise(r => setTimeout(r, 5));
     assert.deepEqual(chamadas.at(-1), ["/api/atualizacao", {acao: "baixar", versao: "0.9.0"}]);
-    assert.equal($("selo-atualizacao").textContent, "Download iniciado");
+    assert.equal($("selo-atualizacao").textContent, "Instalação não confirmada");
     assert.equal($("instalar-atualizacao").hidden, false);
     assert.equal($("ignorar-atualizacao").hidden, true);
     await $("adiar-atualizacao").emitir("click");
@@ -66,6 +68,7 @@ test("a tela se abre sozinha, baixa do endereço oficial e passa a explicar a in
 for (const [botao, acao] of [["fechar-atualizacao", "adiar"], ["adiar-atualizacao", "adiar"], ["ignorar-atualizacao", "ignorar"]]) {
     test(`${botao} fecha a tela e guarda a decisão`, async () => {
         const {$, chamadas} = await montar({inicial: estadoCom(novidade())});
+        await $("ver-novidades-atualizacao").emitir("click");
         await $(botao).emitir("click");
         assert.equal($("atualizacao").open, false);
         assert.deepEqual(chamadas.at(-1), ["/api/atualizacao", {acao, versao: "0.9.0"}]);
@@ -130,9 +133,21 @@ test("situações da tela: em dia, sem arquivo para o sistema, baixada e endere�
     assert.equal(semArquivo.rotuloBaixar, "Abrir a página da versão");
     assert.equal(semArquivo.baixar, `${BASE}/tag/computador-v0.9.0`);
     const baixada = descrever(estadoCom(novidade({baixada: true})), "nova");
-    assert.equal(baixada.selo, "Falta instalar");
+    assert.equal(baixada.selo, "Instalação não confirmada");
     assert.match(baixada.texto, /ainda está usando a 0\.8\.0/);
-    assert.equal(baixada.rotuloBaixar, "Baixar de novo");
+    assert.equal(baixada.rotuloBaixar, "Abrir link novamente");
     assert.ok(baixada.passos.length);
     for (const url of ["javascript:alert(1)", "https://exemplo.invalid/releases/", "http://github.com/a/b/releases/", null]) assert.equal(enderecoOficial(url), null);
+});
+
+
+test("página sem pacote não é marcada como download e a consulta manual continua disponível", async () => {
+    const {$, chamadas} = await montar({inicial: estadoCom(novidade({arquivo: null}), {formato: "fonte"})});
+    await $("ver-novidades-atualizacao").emitir("click");
+    await $("baixar-atualizacao").emitir("click");
+    assert.equal(chamadas.at(-1)[1].acao, "adiar");
+    assert.notEqual($("selo-atualizacao").textContent, "Instalação não confirmada");
+    await $("verificar-atualizacao").emitir("click");
+    await new Promise(r => setTimeout(r, 5));
+    assert.deepEqual(chamadas.at(-1), ["/api/atualizacao/verificar", {manual: true}]);
 });

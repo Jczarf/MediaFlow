@@ -56,7 +56,7 @@ internal const val MaximoTexto = 180
 private const val TamanhoMaximo = 4L * 1024 * 1024
 private val Intervalo: Duration = Duration.ofDays(1)
 private val Lembrete: Duration = Duration.ofDays(7)
-/** Baixou e continua na versão antiga: a instalação provavelmente ficou pela metade. */
+/** Link acionado e versão ainda antiga: lembrete, sem confirmação de download. */
 private val LembreteBaixada: Duration = Duration.ofDays(1)
 private val FormatoVersao = Regex("""\d{1,4}\.\d{1,4}\.\d{1,4}""")
 private val FormatoTag = Regex("""android-v(\d{1,4}\.\d{1,4}\.\d{1,4})""")
@@ -237,7 +237,7 @@ internal class Atualizador(
 
     fun ignorar() { fluxo.value.novidade?.let { salvar(*lembrar(Lembrete), "ignorada" to it.versao) } }
 
-    /** Quem baixa mudou de ideia: a versão deixa de estar ignorada. */
+    /** O link do pacote foi acionado: a versão deixa de estar ignorada. */
     fun baixar() { fluxo.value.novidade?.let { salvar(*lembrar(LembreteBaixada), "baixada" to it.versao, "ignorada" to null) } }
 
     fun ativar(ativada: Boolean): Boolean = salvar("ativada" to ativada)

@@ -463,12 +463,17 @@ a assinatura precisa ser compatível. Consulte os guias abaixo antes de atualiza
 
 - **Agora não** lembra de novo em 7 dias; **Ignorar esta versão** só avisa da
   próxima.
-- Quem baixou e não instalou é lembrado no dia seguinte.
+- Nas releases anteriores, abrir o link pode ser indicado como download iniciado.
+  Na versão em desenvolvimento, o aviso distingue o acionamento do pacote da
+  instalação efetiva. O lembrete volta no dia seguinte se a versão antiga ainda
+  estiver em uso. A abertura da página da release não registra um pacote baixado.
 - Uma falha na verificação automática não bloqueia o uso. A consulta manual
   pode informar o erro; consultas e downloads de mídias continuam dependentes da rede.
 - Se um download falhar porque a versão ficou antiga, a mensagem de erro oferece
   a atualização.
 - Em **Configurações → Atualizações**, verifique na hora ou desative o aviso.
+  Na versão em desenvolvimento, a verificação automática é não bloqueante,
+  e os detalhes de uma versão conhecida permitem verificar novamente.
 
 Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 [Windows](instalar-windows.md#atualizar-e-desinstalar),

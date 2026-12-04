@@ -224,7 +224,8 @@ class Atualizacoes:
                 "bytes": arquivo["bytes"] if arquivo else None,
                 "arquivo": f"{self._repositorio}/releases/download/{tag}/{arquivo['nome']}" if arquivo else None,
                 "pagina": f"{self._repositorio}/releases/tag/{tag}",
-                "baixada": dados.get("baixada") == versao, "ignorada": dados.get("ignorada") == versao,
+                # Chave legada: tentativa de abrir o pacote, sem confirmação de download.
+                "baixada": arquivo is not None and dados.get("baixada") == versao, "ignorada": dados.get("ignorada") == versao,
             }
             resposta["mostrar"] = dados["ativada"] and dados.get("ignorada") != versao and not calado
             return resposta
@@ -290,12 +291,15 @@ class Atualizacoes:
                     raise OSError("preferência não gravada")
             elif (novidade := self._novidade()) is not None and novidade["versao"] == versao:
                 agora = self._agora()
+                # A página da release, sem pacote compatível, não registra tentativa de baixar.
+                if acao == "baixar" and self._formato not in novidade["arquivos"]:
+                    acao = "adiar"
                 prazo = LEMBRETE_BAIXADA if acao == "baixar" else LEMBRETE
                 mudancas = {"lembrar_versao": versao, "lembrar_em": (agora + prazo).isoformat(timespec="seconds")}
                 if acao == "ignorar":
                     mudancas["ignorada"] = versao
                 elif acao == "baixar":
-                    # Quem baixa mudou de ideia: a versão deixa de estar ignorada.
+                    # O link foi acionado: a versão deixa de estar ignorada.
                     mudancas.update(baixada=versao, ignorada=None)
                 self._salvar(**mudancas)
         return self.estado()
