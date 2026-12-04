@@ -2,7 +2,7 @@
 
 # Instalar no Windows
 
-Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits
+Windows 10 (1809+) ou Windows 11, com sistema de 64 bits
 
 <img src="../assets/ilustracoes/windows-passos.svg" width="860" alt="Três passos: baixar, confirmar o aviso se aparecer e instalar">
 
@@ -10,16 +10,17 @@ Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits
 
 </div>
 
-> **Essencial:** baixe o instalador, confirme o aviso se aparecer e clique em
-> **Instalar** e **Concluir**. Não pede senha de administrador. O MediaFlow abre
-> no navegador e deixa um ícone perto do relógio.
+O instalador é x86_64 e a instalação é feita na conta do usuário, sem exigir
+privilégios administrativos. Windows 11 em VM foi homologado; Windows 10 e
+Windows 11 em ARM ainda não.
 
 ## Passo a passo
 
 ### 1. Baixe
 
 Baixe o [instalador do MediaFlow](../../README.md#baixar).
-Baixe também o arquivo .sha256 da mesma release e compare o hash antes de executar o instalador (instruções abaixo). Um aviso de baixa reputação não equivale a uma detecção de ameaça. Se houver detecção, não prossiga.
+Baixe também o arquivo `.sha256` da mesma release e compare o hash antes de executar
+(o comando está no fim deste guia). Se houver detecção de ameaça, não prossiga.
 
 ### 2. Abra o arquivo
 
@@ -30,7 +31,9 @@ Ele está na pasta **Downloads**. Se aparecer **O Windows protegeu o computador*
 3. Clique em **Executar assim mesmo**.
 
 > [!NOTE]
-> O aviso aparece porque o instalador não tem assinatura digital reconhecida pelo Windows. Continue apenas após verificar a procedência e a integridade. O SHA-256 não substitui uma assinatura digital.
+> O instalador não tem assinatura Authenticode. Um aviso do SmartScreen pode
+estar relacionado à reputação do arquivo. Verifique a procedência e a
+integridade; o SHA-256 não substitui uma assinatura digital.
 
 ### 3. Instale
 
@@ -43,7 +46,7 @@ sua conta e não pede senha de administrador.
 <img src="../assets/capturas/windows/instalador-fim.webp" width="350" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir">
 </p>
 
-<sub>Capturas da versão anterior. No instalador atual, só muda o número da versão.</sub>
+<sub>Capturas do instalador 0.8.1. A apresentação pode variar em outras versões.</sub>
 
 ### 4. Abra o MediaFlow
 
@@ -90,15 +93,16 @@ com o nome do antivírus.
 <details>
 <summary><strong>O instalador diz que meu Windows não serve</strong></summary>
 
-É preciso Windows 10 versão 1809 ou mais recente, ou Windows 11, de 64 bits. Em
-computadores com processador ARM, só o Windows 11.
+O pacote é x86_64. Em ARM64, o instalador exige Windows 11, que oferece
+[emulação x64](https://support.microsoft.com/pt-br/surface/drivers-firmware/using-software-and-peripherals-on-surface-arm-based-devices).
+Essa combinação ainda não foi homologada com o MediaFlow.
 
 </details>
 
 <details>
 <summary><strong>Instalou, mas não abre</strong></summary>
 
-A mensagem na tela mostra a causa. O registro fica em
+A mensagem na tela pode ajudar a identificar a causa. O registro fica em
 `%LOCALAPPDATA%\MediaFlow\logs\abertura.log` (cole esse endereço no Explorador de
 Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 

@@ -15,7 +15,7 @@ Onde funciona, onde não funciona e o que esperar de um aparelho mais simples.
 </div>
 
 > Os pacotes têm como alvo Windows 10 (1809+) e 11 de 64 bits, Linux x86_64
-> com glibc 2.35+ e Android 8+ de 64 bits. A tabela distingue os ambientes
+> com glibc 2.35+ e Android 8+ com sistema ARM64 ou x86_64. A tabela distingue os ambientes
 > homologados dos previstos. Não há versão para macOS, iOS ou sistemas de 32 bits.
 
 ## Resposta rápida
@@ -72,11 +72,11 @@ Na dúvida, rode `ldd --version`: a primeira linha precisa mostrar 2.35 ou mais.
 | --- | --- | --- |
 | Android 8 a 16, 64 bits | ⚠️ | Android 8, 9, 12, 15 e 16 testados em emulador x86_64; ARM64 físico ainda não homologado |
 | Android 7 ou anterior | ❌ | O Android recusa a instalação |
-| Celular de 32 bits (muitos Android Go) | ❌ | "App não compatível" |
-| 1 GB de RAM | ⚠️ | Funciona, com lentidão: alguns segundos para abrir e minutos para preparar |
+| Sistema Android de 32 bits | ❌ | "App não compatível" |
+| 1 GB de RAM | ⚠️ | Ensaios em emulador com lentidão; aparelhos físicos não homologados |
 | Páginas de memória de 16 KB (Android 15 e 16) | ✅ | Compatível |
 | Tela pequena, dobrável, tablet, tema escuro, letra grande | ✅ | Telas de 320 × 480 a 2560 × 1600 e letra a 200% |
-| Aparelho sem serviços do Google | ✅ | O app não usa esses serviços |
+| Aparelho sem serviços do Google | ⚠️ | O aplicativo não depende dos serviços do Google; aparelhos sem esses serviços não homologados |
 
 ## Navegador
 
@@ -113,8 +113,7 @@ aparelho antigo. Os números completos estão em [Testes e desempenho](../engenh
 
 > [!TIP]
 > **Deixe mais leve:** escolha 360p ou 480p, prefira MP4 a MP3 (o MP4 não é
-> convertido) e feche outras abas. Uma biblioteca com milhares de itens continua
-> fluida.
+> convertido) e feche outras abas. Os resultados de desempenho dependem do aparelho e da quantidade de itens.
 
 ## Limitações
 
