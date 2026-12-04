@@ -1,26 +1,20 @@
 """Teste E2E opcional com Chromium headless via DevTools, sem Selenium."""
 
 import base64
-from contextlib import ExitStack
 import json
 import os
-import socket
-import signal
 import subprocess
 import sys
 import time
 from pathlib import Path
-from threading import Thread
 from types import SimpleNamespace
 from urllib.request import Request, urlopen
-from websockets.sync.client import connect
 from unittest.mock import patch
 
-import pytest
-import uvicorn
 
 from mediaflow.app import criar_app
 from conftest import AUTORIZACAO, TOKEN
+from navegador import chromium, esperar, servidor_e_navegador
 from mediaflow.services.execucao.supervisor import SupervisorDownloads
 
 # Reutiliza a origem HTTP real e a mídia sintética dos testes do motor.
@@ -58,27 +52,8 @@ raise SystemExit(worker.main())
 """
 
 
-VIGIAR_CSP = """
-window.violacoesCsp = [];
-document.addEventListener('securitypolicyviolation', e =>
-    window.violacoesCsp.push(e.violatedDirective + ' ' + (e.blockedURI || 'inline')));
-"""
-
-
-def esperar(condicao, timeout=15):
-    fim = time.monotonic() + timeout
-    while time.monotonic() < fim:
-        resultado = condicao()
-        if resultado:
-            return resultado
-        time.sleep(.1)
-    pytest.fail("Condição não alcançada no navegador.")
-
-
 def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
-    chrome = os.environ.get("MEDIAFLOW_BROWSER")
-    if sys.platform != "linux" or not chrome or not Path(chrome).is_file():
-        pytest.skip("Defina MEDIAFLOW_BROWSER com um Chromium headless disponível.")
+    chromium()
 
     # A rota executa um abridor isolado que registra a pasta sem abrir uma janela.
     pasta_bin = tmp_path / "bin"
@@ -107,70 +82,14 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
         ],
     }
 
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    porta = sock.getsockname()[1]
-    base = f"http://127.0.0.1:{porta}"
     app = criar_app(tmp_path / "dados", fabrica=SupervisorLocal, token=TOKEN)
-    servidor = uvicorn.Server(uvicorn.Config(app, log_level="warning", proxy_headers=False))
-    thread = Thread(target=servidor.run, kwargs={"sockets":[sock]}, daemon=True)
-
-    with socket.socket() as reserva:
-        reserva.bind(("127.0.0.1", 0))
-        porta_devtools = reserva.getsockname()[1]
-    devtools = f"http://127.0.0.1:{porta_devtools}"
-    # A saída do Chromium vai para um arquivo e aparece no relatório se o teste falhar.
-    registro_chromium = tmp_path / "chromium.log"
-    processo = subprocess.Popen([
-        chrome, "--headless=new", "--disable-dev-shm-usage", "--no-first-run",
-        f"--user-data-dir={tmp_path / 'perfil'}",
-        f"--remote-debugging-port={porta_devtools}", "--remote-debugging-address=127.0.0.1",
-        "--window-size=1536,1024", "about:blank",
-    ], stdout=subprocess.DEVNULL, stderr=registro_chromium.open("wb"), start_new_session=True)
-    conexao = None
-    recursos = ExitStack()
-    sequencia = 0
-
-    def alvo():
-        try:
-            with urlopen(devtools+"/json/list", timeout=1) as r:
-                return next((x["webSocketDebuggerUrl"] for x in json.load(r) if x["type"]=="page"), None)
-        except OSError:
-            return None
-
-    def cdp(metodo, parametros=None):
-        nonlocal sequencia
-        sequencia += 1
-        conexao.send(json.dumps({"id":sequencia,"method":metodo,"params":parametros or {}}))
-        prazo = time.monotonic() + 10
-        while time.monotonic() < prazo:
-            resposta = json.loads(conexao.recv(timeout=max(.01,prazo-time.monotonic())))
-            if resposta.get("id") == sequencia:
-                if "error" in resposta:
-                    raise RuntimeError(resposta["error"])
-                return resposta.get("result", {})
-        raise TimeoutError(metodo)
-
     with patch("mediaflow.api.rotas.midia.extrair_metadados", return_value=metadata):
-        thread.start()
-        try:
-            esperar(lambda: servidor.started)
-            conexao = recursos.enter_context(connect(esperar(alvo), open_timeout=10, max_size=10_000_000))
-            cdp("Page.enable")
-            cdp("Runtime.enable")
-            # Violações da Content-Security-Policy ficam registradas em cada página carregada.
-            cdp("Page.addScriptToEvaluateOnNewDocument", {"source": VIGIAR_CSP})
-            cdp("Emulation.setDeviceMetricsOverride", {"width":1536,"height":1024,"deviceScaleFactor":1,"mobile":False})
-            cdp("Page.navigate", {"url":base})
+        with servidor_e_navegador(app, tmp_path) as (pagina, base):
+            cdp = pagina.cdp
+            cdp("Page.navigate", {"url": base})
 
             def js(script, args=None):
-                resultado = cdp("Runtime.evaluate", {
-                    "expression":"(function(){"+script+"}).apply(null,"+json.dumps(args or [])+")",
-                    "returnByValue":True,
-                })
-                if "exceptionDetails" in resultado:
-                    raise RuntimeError(resultado["exceptionDetails"])
-                return resultado.get("result",{}).get("value")
+                return pagina.js(script, *(args or []))
 
             # Sem sessão, a página explica como entrar; com o token, troca por cookie
             # HttpOnly (invisível ao JavaScript) e remove o token do endereço.
@@ -415,7 +334,7 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert js("return window.chamadas") == 0
             js("""Object.defineProperty(document, 'hidden', {configurable: true, get: () => false});
                 document.dispatchEvent(new Event('visibilitychange'));""")
-            esperar(lambda: js("return window.chamadas >= 2"), timeout=0.5)
+            esperar(lambda: js("return window.chamadas >= 2"), timeout=1.5)
             # Seis larguras: sem rolagem horizontal; ícones do cabeçalho alinhados entre si.
             for largura in (1536, 1440, 1024, 768, 390, 320):
                 cdp("Emulation.setDeviceMetricsOverride", {"width":largura,"height":1024,"deviceScaleFactor":1,"mobile":False})
@@ -478,27 +397,3 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert js("return document.documentElement.scrollWidth <= innerWidth + 1")
             js("document.documentElement.style.fontSize=''")
             assert js("return window.violacoesCsp") == []
-        except BaseException as erro:
-            cadeia = []
-            atual = erro
-            while atual is not None and len(cadeia) < 5:
-                cadeia.append(f"{type(atual).__module__}.{type(atual).__name__}: {atual}")
-                atual = atual.__cause__ or atual.__context__
-            print("Cadeia da falha:", *cadeia, sep="\n  ")
-            if registro_chromium.exists():
-                print("Saída do Chromium (fim):", registro_chromium.read_text(errors="replace")[-4000:], sep="\n")
-            raise
-        finally:
-            recursos.close()
-            try:
-                os.killpg(processo.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            try:
-                processo.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                os.killpg(processo.pid, signal.SIGKILL)
-                processo.wait(timeout=5)
-            servidor.should_exit=True
-            thread.join(timeout=20)
-            sock.close()

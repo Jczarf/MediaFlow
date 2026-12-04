@@ -205,23 +205,18 @@ python -m pytest -q
 node --test --test-isolation=none tests/frontend/test_*.mjs
 ```
 
-Sem `MEDIAFLOW_BROWSER`, os 2 testes de navegador são ignorados.
-`tests/integration/test_recuperacao_local.py`
-cobre a página de erro, o relatório anonimizado, `POST /api/encerrar` e as
-decisões do lançador (substituir, reaproveitar, não interromper download,
-contornar porta e aviso sem terminal). Os outros ignorados são os 5 testes de
-`tests/integration/test_windows.py`, que exigem Job Objects e NTFS e só
-rodam no Windows; sem `MEDIAFLOW_BROWSER`, os 2 testes de navegador
-também ficam de fora. O trecho tem testes de regra
-(`tests/unit/test_recorte.py`, `tests/frontend/test_trecho.mjs`), de API,
-banco e protocolo do worker (`tests/integration/test_trecho_api.py`) e de
-recorte real com o FFmpeg sobre mídia sintética de 20 s
-(`tests/integration/test_recorte_integracao.py`).
+A CI Linux executa a suíte Python com Chromium, os testes JavaScript e
+o adaptador Android. Localmente, sem `MEDIAFLOW_BROWSER`, os três testes
+de navegador são ignorados. Os seis testes específicos de Windows exigem
+Job Objects e NTFS. O teste de recuperação local cobre a página de erro,
+o relatório anonimizado, o encerramento e as decisões do lançador.
+O recorte é coberto por testes de regras, API, worker e FFmpeg com mídia
+sintética.
 
-O teste de navegador usa um Chromium headless via DevTools:
+Os testes de navegador usam um Chromium headless via DevTools:
 
 ```bash
-MEDIAFLOW_BROWSER=/caminho/do/chrome-headless-shell python -m pytest -q tests/integration/test_navegador.py tests/integration/test_navegador_playlist.py
+MEDIAFLOW_BROWSER=/caminho/do/chrome-headless-shell python -m pytest -q tests/integration/test_navegador*.py
 ```
 
 Com `MEDIAFLOW_SCREENSHOT=/caminho/captura.png`, ele salva uma captura do
@@ -233,8 +228,9 @@ arquivamento, movimento reduzido, zoom de 200% e larguras de 320 a
 escolha entre vídeo e playlist, selecionar e desmarcar todos, seleção
 parcial, qualidade, confirmação, fila agrupada em ordem, repetição da
 falha, expansão do grupo, biblioteca filtrada, player, vídeos já baixados
-pulados e cancelamento coletivo sem afetar uma tarefa avulsa. Os dois
-registram violações da Content-Security-Policy.
+pulados e cancelamento coletivo sem afetar uma tarefa avulsa. O terceiro
+cenário verifica o encerramento pela interface. Todos registram violações
+da Content-Security-Policy.
 
 Os testes de integração do motor geram mídia sintética e precisam de
 FFmpeg e FFprobe com encoders H.264 (libx264 ou OpenH264), AAC, Opus e

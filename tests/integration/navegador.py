@@ -26,8 +26,10 @@ document.addEventListener('securitypolicyviolation', e =>
 
 def chromium():
     caminho = os.environ.get("MEDIAFLOW_BROWSER")
-    if sys.platform != "linux" or not caminho or not Path(caminho).is_file():
-        pytest.skip("Defina MEDIAFLOW_BROWSER com um Chromium headless disponível.")
+    if sys.platform != "linux" or not caminho:
+        pytest.skip("Defina MEDIAFLOW_BROWSER com um Chromium headless disponível no Linux.")
+    if not Path(caminho).is_file() or not os.access(caminho, os.X_OK):
+        pytest.fail(f"MEDIAFLOW_BROWSER não é um executável: {caminho}")
     return caminho
 
 

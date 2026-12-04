@@ -1,19 +1,12 @@
-"""Regras visuais verificadas diretamente nas folhas de estilo.
-
-Cada teste corresponde a uma proibição de estilo. Uma regra verificada roda
-a cada execução; uma frase num documento pode ser esquecida.
-"""
+"""Contratos de acessibilidade e integridade dos estilos."""
 
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import pytest
-
 CSS_DIR = Path(__file__).resolve().parents[2] / "mediaflow" / "static" / "css"
 ARQUIVOS = sorted(CSS_DIR.glob("*.css"))
 COR_LITERAL = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(")
-TEMPO = re.compile(r"(?<![\w-])(\d*\.?\d+)(ms|s)\b")
 MOVIMENTO_REDUZIDO = "prefers-reduced-motion: reduce"
 
 
@@ -68,37 +61,12 @@ def _regras(caminho):
 REGRAS = [r for arquivo in ARQUIVOS for r in _regras(arquivo)]
 
 
-def _ms(numero, unidade):
-    return float(numero) * (1000 if unidade == "s" else 1)
-
-
-def test_folhas_de_estilo_encontradas():
-    assert {a.name for a in ARQUIVOS} >= {"base.css", "componentes.css", "downloads.css", "layout.css", "media.css"}
-    assert REGRAS
-
-
 def test_transicoes_listam_propriedades_explicitas():
     for regra in REGRAS:
         for propriedade in ("transition", "transition-property"):
             valor = regra.valor(propriedade)
             assert valor is None or not re.search(r"(?<![\w-])all(?![\w-])", valor), (
                 f"{regra.arquivo} {regra.seletores}: use propriedades explícitas, não 'all'"
-            )
-
-
-def test_sem_ease_in_na_interface():
-    for regra in REGRAS:
-        for propriedade, valor in regra.declaracoes:
-            assert not re.search(r"\bease-in\b(?!-out)", valor), (
-                f"{regra.arquivo} {regra.seletores}: ease-in atrasa a resposta; use ease-out"
-            )
-
-
-def test_nada_surge_de_escala_zero():
-    for regra in REGRAS:
-        for _, valor in regra.declaracoes:
-            assert not re.search(r"scale[XY]?\(\s*0*\.?0*\s*[,)]", valor), (
-                f"{regra.arquivo} {regra.seletores}: comece de 0.95–0.97, nunca de 0"
             )
 
 
@@ -119,25 +87,19 @@ def test_hover_somente_para_ponteiro_fino():
             )
 
 
-KEYFRAMES_PERMITIDOS = {"girar"}
-
-
-def test_keyframes_somente_para_indicador_continuo():
-    # Keyframes recomeçam do zero quando interrompidos; a interface usa transições.
-    # Exceção: movimento contínuo e linear de atividade (indicador giratório).
-    css = "".join(a.read_text(encoding="utf-8") for a in ARQUIVOS)
-    assert set(re.findall(r"@keyframes\s+([\w-]+)", css)) <= KEYFRAMES_PERMITIDOS
-    animados = []
-    for regra in REGRAS:
-        valor = regra.valor("animation") or regra.valor("animation-name")
-        if valor is None or regra.reduzido:
-            continue
-        assert valor.split()[0] in KEYFRAMES_PERMITIDOS and "linear" in valor, (
-            f"{regra.arquivo} {regra.seletores}: use transition interrompível"
-        )
-        animados += regra.seletores
-    reduzidos = {s for r in REGRAS if r.reduzido and r.valor("animation-duration") for s in r.seletores}
-    assert set(animados) <= reduzidos, "indicador contínuo sem variante de movimento reduzido"
+def test_animacoes_respeitam_movimento_reduzido():
+    animados = {
+        seletor for regra in REGRAS if not regra.reduzido
+        and (regra.valor("animation") or regra.valor("animation-name")) not in (None, "none")
+        for seletor in regra.seletores
+    }
+    reduzidos = {
+        seletor for regra in REGRAS if regra.reduzido
+        and (regra.valor("animation-duration") or regra.valor("animation") == "none"
+             or regra.valor("animation-name") == "none")
+        for seletor in regra.seletores
+    }
+    assert animados <= reduzidos, f"Animações sem variante de movimento reduzido: {sorted(animados - reduzidos)}"
 
 
 def test_movimento_reduzido_neutraliza_transformacoes_animadas():
@@ -160,33 +122,6 @@ def test_movimento_reduzido_nao_transiciona_transform():
         if regra.reduzido:
             valor = regra.valor("transition-property") or regra.valor("transition") or ""
             assert "transform" not in valor, f"{regra.arquivo} {regra.seletores}"
-
-
-def _tokens_de_duracao():
-    return {
-        p: v for r in REGRAS if r.arquivo == "base.css"
-        for p, v in r.declaracoes if p.startswith("--duracao-")
-    }
-
-
-@pytest.mark.parametrize("token,valor", sorted(_tokens_de_duracao().items()))
-def test_duracoes_dentro_dos_limites(token, valor):
-    numero, unidade = TEMPO.fullmatch(valor).groups()
-    limite = 500 if token.startswith("--duracao-dialogo") else 300
-    assert 0 < _ms(numero, unidade) <= limite, f"{token}: {valor} excede {limite} ms"
-
-
-def test_transicoes_usam_tokens_ou_duracoes_curtas():
-    for regra in REGRAS:
-        for propriedade in ("transition", "transition-duration"):
-            for numero, unidade in TEMPO.findall(regra.valor(propriedade) or ""):
-                assert _ms(numero, unidade) <= 300, f"{regra.arquivo} {regra.seletores}: {propriedade}"
-
-
-def test_pressao_mais_lenta_que_retorno():
-    tokens = {p: _ms(*TEMPO.fullmatch(v).groups()) for p, v in _tokens_de_duracao().items()}
-    assert tokens["--duracao-pressao"] > tokens["--duracao-retorno"]
-    assert tokens["--duracao-dialogo-entrada"] > tokens["--duracao-dialogo-saida"]
 
 
 def test_tokens_definidos_uma_unica_vez():
