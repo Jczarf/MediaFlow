@@ -4,7 +4,7 @@ import {apresentarProgresso, perguntaRemocao, resumirFila, rotuloAviso, tituloDo
 import {criarMiniatura} from "../../mediaflow/static/js/miniatura.js";
 import {formatarBytes, formatarETA, formatarContagem} from "../../mediaflow/static/js/formatacao.js";
 import {formatarTamanho} from "../../mediaflow/static/js/formatos.js";
-import {criarDownload, cancelarDownload, repetirDownload} from "../../mediaflow/static/js/api.js";
+import {criarDownload, criarPlaylist, cancelarDownload, repetirDownload} from "../../mediaflow/static/js/api.js";
 import {respostaJSON} from "./helpers.mjs";
 
 test("métricas desconhecidas não inventam progresso", () => {
@@ -141,4 +141,44 @@ test("paginação de playlist conta pendentes e terminais repetíveis, exclui at
     assert.equal(itensRestantesGrupo(contagem, 4), 6);
     assert.equal(itensRestantesGrupo(contagem, 10), 0);
     assert.equal(itensRestantesGrupo({}, 0), 0);
+});
+
+test("reenvio sem confirmação usa a mesma chave e nova ação gera outra", async t => {
+    const chaves = [];
+    const corpo = {url: "reenvio", formato_id: "mp3-320"};
+    t.mock.method(globalThis, "fetch", async (_url, opcoes) => {
+        chaves.push(opcoes.headers["Idempotency-Key"]);
+        if (chaves.length === 1) throw new Error("resposta perdida");
+        return respostaJSON({id: "tarefa"});
+    });
+    await assert.rejects(criarDownload(corpo));
+    assert.equal((await criarDownload(corpo)).id, "tarefa");
+    await criarDownload(corpo);
+    assert.match(chaves[0], /^[a-f0-9-]{36}$/);
+    assert.equal(chaves[0], chaves[1]);
+    assert.notEqual(chaves[1], chaves[2]);
+});
+
+test("playlist sem resposta válida preserva chave e zero itens confirma operação", async t => {
+    const chaves = [];
+    t.mock.method(globalThis, "fetch", async (_url, opcoes) => {
+        chaves.push(opcoes.headers["Idempotency-Key"]);
+        return chaves.length === 1 ? respostaJSON({}) : respostaJSON({grupo: null, criadas: 0, ignoradas: 1});
+    });
+    const pedido = {url: "playlist-teste"};
+    await assert.rejects(criarPlaylist(pedido));
+    assert.equal((await criarPlaylist(pedido)).criadas, 0);
+    await criarPlaylist(pedido);
+    assert.equal(chaves[0], chaves[1]);
+    assert.notEqual(chaves[1], chaves[2]);
+});
+
+test("requisições simultâneas do mesmo pedido compartilham tentativa", async t => {
+    const resposta = Promise.withResolvers();
+    const f = t.mock.method(globalThis, "fetch", () => resposta.promise);
+    const pedido = {url: "concorrente", formato_id: "mp3-320"};
+    const a = criarDownload(pedido), b = criarDownload(pedido);
+    assert.equal(f.mock.callCount(), 1);
+    resposta.resolve(respostaJSON({id: "mesmo"}));
+    assert.deepEqual(await a, await b);
 });

@@ -566,7 +566,8 @@ class SupervisorDownloads:
             if self._fechado:
                 raise ErroSupervisor("Supervisor encerrado.")
             registro = self.repositorio.criar(tarefa, **metadados)
-            logger.info("Tarefa %s (%s) criada.", tarefa.id, tarefa.formato_id)
+            if registro.tarefa.id == tarefa.id:
+                logger.info("Tarefa %s (%s) criada.", tarefa.id, tarefa.formato_id)
             return registro
 
     def criar_grupo(self, grupo, itens):
@@ -576,6 +577,12 @@ class SupervisorDownloads:
             resultado = self.repositorio.criar_grupo(grupo, itens)
             logger.info("Playlist %s criada com %d tarefas (%s).", grupo.id, len(itens), grupo.formato_id)
             return resultado
+
+    def criar_grupo_com_recibo(self, grupo, itens, ignoradas, operacao):
+        with self._mutex:
+            if self._fechado:
+                raise ErroSupervisor("Supervisor encerrado.")
+            return self.repositorio.criar_grupo_com_recibo(grupo, itens, ignoradas, operacao)
 
     def cancelar_grupo(self, grupo_id):
         """Cancela a tarefa ativa e as pendentes da playlist. Concluídas ficam como estão.
