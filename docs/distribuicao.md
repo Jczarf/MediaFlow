@@ -24,7 +24,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
-| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.8.1 |
+| Computador (Linux e Windows) | `mediaflow/__init__.py` | 0.8.2 |
 | Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 0.8.1 (20) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
@@ -32,9 +32,9 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 - **MENOR** sobe em recurso novo, mudança visível ou migração de dados.
 - Um número nunca é reaproveitado para um artefato diferente.
 - O `versionCode` sobe em toda versão do Android distribuída.
-- Nos pacotes Linux, o sufixo `-N` (`0.8.1-1`) é a revisão do empacotamento.
+- Nos pacotes Linux, o sufixo `-N` (`0.8.2-1`) é a revisão do empacotamento.
 
-Cada release tem a tag do commit que a gerou: `computador-v0.8.1` ou
+Cada release tem a tag do commit que a gerou: `computador-v0.8.2` ou
 `android-v0.8.1`.
 
 ## O que vai em cada pacote
@@ -60,6 +60,7 @@ comprova que funciona nela.
 | --- | --- | --- |
 | AppImage | Fedora 45, com limites de memória e processador | 0.8.0 |
 | RPM e DEB | Fedora 45 (DNF), Ubuntu 22.04 e Debian 12 (APT), em VM, com a primeira abertura | 0.8.0 |
+| RPM | Fedora 45 ao vivo, pela loja de programas: instalação, ficha com nome, ícone e descrição, e **Abrir** | 0.8.2 |
 | AppImage, extraído | Ubuntu 22.04 e 24.04, Debian 12 e 13, Fedora 43, AlmaLinux 10, openSUSE Leap 15.6, Arch | 0.8.0 |
 | Windows 11 x64 | VM com 2 e 4 GB: instalação, atualização, downloads, queda de energia e segundo plano | 0.8.1 |
 | Windows 11 x64 | VM, conta sem administrador: assistente de instalação, primeira abertura no Edge e encerramento pelo ícone perto do relógio, com e sem download | 0.8.1 |
@@ -67,9 +68,10 @@ comprova que funciona nela.
 | Android x86_64 | Emuladores Android 12, 15 e 16 | 0.8.1 |
 | Android x86_64 | Emulador Android 15 com páginas de 16 KB | 0.6.0 |
 
-A 0.8.1 passou pelas suítes de teste e pela conferência dos
+A 0.8.1 e a 0.8.2 passaram pelas suítes de teste e pela conferência dos
 arquivos (checksums, licenças, configuração do FFmpeg, caminhos da máquina
-de build e, no Android, a assinatura). Ainda não há teste registrado em
+de build e, no Android, a assinatura; na 0.8.2, também a ficha das lojas do
+Linux). Ainda não há teste registrado em
 Android ARM64 físico, em Windows ARM nem de atualização do Windows 0.6.x.
 
 ## Reprodução dos builds

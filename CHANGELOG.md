@@ -3,6 +3,17 @@
 Cada plataforma tem sua própria versão; veja
 [docs/distribuicao.md](docs/distribuicao.md#versionamento).
 
+## Computador 0.8.2
+
+### Linux
+
+- As lojas de programas, como a do Fedora, mostram o MediaFlow com o nome, o
+  ícone, a descrição e o botão **Abrir** depois de instalar. Antes aparecia
+  "mediaflow", com um ícone genérico e sem **Abrir**.
+
+Windows e Android não mudam: a 0.8.2 do Windows é a 0.8.1 com outro número, e
+o Android continua na 0.8.1 (20).
+
 ## Computador 0.8.1 e Android 0.8.1 (20) — primeira versão pública
 
 ### Nas duas plataformas

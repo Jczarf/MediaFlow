@@ -32,14 +32,15 @@ Quer só saber se roda no seu aparelho? Veja [Compatibilidade](compatibilidade.m
 | Interface web | Chromium | Processador até 20 vezes mais lento; até 20.000 itens |
 
 As medidas de Linux e as do Android 8 e 9 foram feitas com a 0.8.0, que tem o
-mesmo motor; as de Windows e as do Android 12, 15 e 16, com a 0.8.1. Os vídeos
+mesmo motor; as de Windows e as do Android 12, 15 e 16, com a 0.8.1. A loja do
+Fedora foi conferida com a 0.8.2, que só acrescenta a ficha das lojas. Os vídeos
 são do filme livre Big Buck Bunny.
 
 ## Uso real
 
 | Fluxo | Linux | Windows | Android |
 | --- | --- | --- | --- |
-| Instalar e abrir | ✅ RPM, DEB e AppImage; RPM pela loja do Fedora 45 | ✅ pelo assistente, numa conta sem administrador; 13 a 15 s | ✅ pelo app Arquivos, no Android 15 em português |
+| Instalar e abrir | ✅ RPM, DEB e AppImage; RPM pela loja do Fedora 45, com **Abrir** na 0.8.2 | ✅ pelo assistente, numa conta sem administrador; 13 a 15 s | ✅ pelo app Arquivos, no Android 15 em português |
 | Ler os termos e começar | ✅ | ✅ | ✅ |
 | Consultar, baixar MP4 | ✅ | ✅ | ✅ |
 | Converter para MP3 | ✅ | ✅ | ✅ pelas suítes |
@@ -109,9 +110,10 @@ dos recentes; no 16, encerrar à força, forçar parada e o limite de 6 horas. O
 
 ## Falhas corrigidas
 
-Todas estavam na 0.8.0, que não foi distribuída, ou em versões de teste.
+Todas estavam na 0.8.0, que não foi distribuída, ou em versões de teste, menos
+a última, achada na 0.8.1.
 
-| O que a pessoa via | Causa | Correção na 0.8.1 |
+| O que a pessoa via | Causa | Correção |
 | --- | --- | --- |
 | **Windows:** abria na primeira vez e nunca mais | O `atualizacao.json` não era reconhecido, e a pasta de dados era recusada | Arquivo reconhecido; um arquivo a mais não bloqueia uma pasta que já tem o banco |
 | **Windows:** abrir "como administrador" uma vez impedia as próximas | O dono da pasta e as permissões do `0o700` excluíam a pessoa sem elevação | Aceita o grupo Administradores no token filtrado; a área de trabalho é cedida ao usuário, com alternativa se estiver inacessível |
@@ -130,6 +132,7 @@ Todas estavam na 0.8.0, que não foi distribuída, ou em versões de teste.
 | Navegador antigo mostrava uma tela quebrada | Recursos ausentes no navegador | Aviso no topo da página |
 | **Android:** o realce do botão de origem vazava dos cantos | Faltava recortar o toque na forma do botão | Recorte aplicado |
 | **Android:** a conversão podia parar com a tela apagada (achada na revisão, não reproduzida) | Faltava manter o processador acordado | `PARTIAL_WAKE_LOCK` durante a fila |
+| **Linux:** a loja mostrava "mediaflow" com um ícone genérico e sem o botão **Abrir** | O RPM e o DEB não traziam a ficha das lojas (AppStream) | Ficha incluída na 0.8.2 |
 
 <details>
 <summary><strong>Como reproduzir as verificações</strong></summary>

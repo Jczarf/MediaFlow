@@ -18,7 +18,7 @@ Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits
 
 ### 1. Baixe
 
-Baixe o [instalador do MediaFlow](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.1/MediaFlow-0.8.1-windows-x86_64-Setup.exe).
+Baixe o [instalador do MediaFlow](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.2/MediaFlow-0.8.2-windows-x86_64-Setup.exe).
 Se o navegador disser que o arquivo não é baixado com frequência, escolha
 **Manter**.
 
@@ -27,7 +27,7 @@ Se o navegador disser que o arquivo não é baixado com frequência, escolha
 Ele está na pasta **Downloads**. Se aparecer **O Windows protegeu o computador**:
 
 1. Clique em **Mais informações**.
-2. Confira se o nome é `MediaFlow-0.8.1-windows-x86_64-Setup.exe`.
+2. Confira se o nome é `MediaFlow-0.8.2-windows-x86_64-Setup.exe`.
 3. Clique em **Executar assim mesmo**.
 
 > [!NOTE]
@@ -46,6 +46,8 @@ sua conta e não pede senha de administrador.
 <td width="50%"><img src="capturas/windows/instalador-fim.webp" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir"></td>
 </tr>
 </table>
+
+<sub>Capturas da versão anterior. No instalador atual, só muda o número da versão.</sub>
 
 ### 4. Abra o MediaFlow
 
@@ -112,13 +114,13 @@ Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 Baixe também o `.sha256`, rode na pasta do download e compare:
 
 ```powershell
-Get-FileHash .\MediaFlow-0.8.1-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\MediaFlow-0.8.2-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 Instalação silenciosa e comando do aplicativo:
 
 ```powershell
-Start-Process .\MediaFlow-0.8.1-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
+Start-Process .\MediaFlow-0.8.2-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
 $mediaflow = Join-Path $env:LOCALAPPDATA 'Programs\MediaFlow\mediaflow.cmd'
 & $mediaflow --diagnostico
 & $mediaflow --sem-navegador
