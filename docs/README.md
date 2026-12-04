@@ -46,9 +46,11 @@ O que cada mensagem quer dizer e o que fazer
 
 | Pergunta | Resposta |
 | --- | --- |
+| Roda no meu aparelho? | [Compatibilidade](compatibilidade.md) |
 | Meu celular não deixa instalar | [Guia por marca](instalar-android.md#guia-por-marca) |
 | O Windows mostrou um aviso | [Passo 2 do Windows](instalar-windows.md#2-abra-o-arquivo) |
 | Onde estão meus arquivos? | [Armazenamento](uso.md#armazenamento) |
+| Se eu fechar, o download continua? | [Segundo plano](segundo-plano.md) |
 | Como atualizo? | [Atualização](uso.md#atualização-e-desinstalação) |
 | O que vocês fazem com meus dados? | [Termos e privacidade](termos-e-privacidade.md) |
 | O que mudou? | [Histórico de mudanças](../CHANGELOG.md) |
@@ -65,6 +67,7 @@ O que cada mensagem quer dizer e o que fazer
 | [Contribuição](../CONTRIBUTING.md) | Relatos, sugestões e envio de código |
 | [Distribuição](distribuicao.md) | Versões, requisitos, assinaturas e publicação |
 | [Licenças](licencas.md) | Componentes de terceiros e obrigações |
+| [Testes e desempenho](testes.md) | O que foi testado, medidas, falhas corrigidas e limites |
 | [Segurança](../SECURITY.md) | Proteções e relato de vulnerabilidades |
 
 </details>

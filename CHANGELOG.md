@@ -24,7 +24,8 @@ Cada plataforma tem sua própria versão; veja
   interrompido, e não mais como cancelado.
 - **Encerrar o MediaFlow** em Configurações: fechar a aba não para o programa.
 - Aviso em navegadores antigos demais para a interface.
-- **Android:** o download e a conversão seguem com a tela apagada.
+- **Android:** o download e a conversão seguem com a tela apagada, e o realce
+  dos botões de origem respeita os cantos.
 
 ### Nas duas plataformas
 

@@ -16,6 +16,7 @@ Do primeiro link à sua biblioteca.
 | Baixar uma playlist inteira | [Playlists do YouTube](#playlists-do-youtube) |
 | Achar o que já baixei | [Biblioteca](#biblioteca) e [Armazenamento](#armazenamento) |
 | Ouvir música no celular | [Biblioteca no Android](#biblioteca) |
+| Saber se continua quando eu fecho | [Segundo plano](segundo-plano.md) |
 | Mudar a pasta, o tema ou os avisos | [Configurações](#configurações) |
 | Atualizar ou remover | [Atualização e desinstalação](#atualização-e-desinstalação) |
 | Resolver um problema | [Solução de problemas](solucao-de-problemas.md) |
@@ -131,7 +132,8 @@ H.264 que a origem oferecer.
 A fila executa uma transferência por vez, na ordem de chegada, com
 progresso, cancelamento e **Tentar novamente**. Um download interrompido
 (computador desligado, app encerrado pelo Android) aparece como
-"Interrompido" e recomeça do início ao tentar de novo.
+"Interrompido" e recomeça do início ao tentar de novo. O que acontece ao
+fechar, apagar a tela ou reiniciar está em [Segundo plano](segundo-plano.md).
 
 **Só no Android:** links HTTPS diretos para arquivos de mídia (MP4, MP3,
 M4A, WebM, OGG, WAV).
@@ -344,6 +346,7 @@ mídia já tem: não busca capas nem artistas na internet.
 | Formato preferido | Marque **Salvar como padrão** ao escolher a qualidade | Idem |
 | Aviso de versão nova | Sim | Sim |
 | Permissões e acessos | — | Estado de cada uma, com atalho |
+| Encerrar o MediaFlow | Sim; com um download em andamento, pede confirmação | Feche o app |
 | Detalhes técnicos | Em **Detalhes técnicos** | Em **Diagnóstico** |
 
 ### Atalhos do computador
@@ -462,7 +465,8 @@ de novo, escolha outra ou volte para a pasta do MediaFlow.
 No Android, a transferência em segundo plano tem limites do sistema: o
 Android 15 encerra serviços desse tipo após cerca de 6 horas somadas em
 24 horas, e alguns fabricantes encerram apps em segundo plano mais cedo.
-Tarefas interrompidas ficam marcadas e podem ser tentadas de novo.
+Tarefas interrompidas ficam marcadas e podem ser tentadas de novo. Veja
+[Segundo plano](segundo-plano.md#no-android).
 
 </details>
 

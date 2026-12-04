@@ -38,7 +38,8 @@ Gratuito, de código aberto, sem anúncios, contas ou telemetria.
 | **Outros Linux** | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.1/MediaFlow-0.8.1-linux-x86_64.AppImage) | x86_64, glibc 2.35 ou mais recente | [Ver](docs/instalar-linux.md) |
 | **Android** | [APK](https://github.com/Jczarf/MediaFlow/releases/download/android-v0.8.1/MediaFlow-0.8.1-android.apk) | Android 8.0 ou mais recente | [**Por marca**](docs/instalar-android.md) |
 
-Tudo vem incluído: não é preciso instalar Python, FFmpeg nem Node.js.
+Tudo vem incluído: não é preciso instalar Python, FFmpeg nem Node.js. Na dúvida,
+veja se [roda no seu aparelho](docs/compatibilidade.md).
 
 > [!NOTE]
 > O instalador do Windows não tem assinatura digital, e o APK não vem de uma
@@ -129,7 +130,8 @@ sem conta e sem DRM.
 3. Escolha o formato e, se quiser, um trecho.
 4. Clique em **Adicionar à fila**. O arquivo pronto aparece na **Biblioteca**.
 
-O [guia de uso](docs/uso.md) explica o restante, com
+O [guia de uso](docs/uso.md) explica o restante,
+[o que acontece quando você fecha](docs/segundo-plano.md) e a
 [solução de problemas](docs/solucao-de-problemas.md).
 
 ## Privacidade e uso responsável

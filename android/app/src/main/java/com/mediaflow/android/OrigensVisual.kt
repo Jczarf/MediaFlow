@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -109,11 +110,13 @@ private fun OpcaoOrigem(
     origem: Origem, selecionada: Boolean, aoSelecionar: (Origem) -> Unit, modifier: Modifier = Modifier, empilhada: Boolean,
 ) {
     val cores = MaterialTheme.colorScheme
+    val forma = if (empilhada) FormaCampo else FormaCapsula
     Surface(
-        modifier = modifier.heightIn(min = if (empilhada) 58.dp else 48.dp).selectable(
+        // Sem o recorte, o realce do toque e do foco vaza pelos cantos arredondados.
+        modifier = modifier.heightIn(min = if (empilhada) 58.dp else 48.dp).clip(forma).selectable(
             selected = selecionada, role = Role.RadioButton, onClick = { aoSelecionar(origem) },
         ),
-        shape = if (empilhada) FormaCampo else FormaCapsula,
+        shape = forma,
         color = if (selecionada) cores.primaryContainer else cores.surface,
         contentColor = if (selecionada) cores.onPrimaryContainer else cores.onSurface,
         border = BorderStroke(if (selecionada) 1.5.dp else 1.dp, if (selecionada) cores.primary else cores.outlineVariant),

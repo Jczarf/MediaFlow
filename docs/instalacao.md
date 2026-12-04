@@ -57,6 +57,8 @@ cerca de 2 minutos
 | Outro Linux | `.AppImage` | [Linux](instalar-linux.md) |
 | iPhone, iPad ou Mac | Ainda não há versão | |
 
+Não sabe se o seu aparelho é compatível? Veja [onde roda](compatibilidade.md).
+
 Os arquivos ficam na [página inicial](../README.md#baixar) e em
 [Releases](https://github.com/Jczarf/MediaFlow/releases). Tudo vem incluído:
 não é preciso instalar mais nada.
@@ -91,4 +93,5 @@ como comparar. As assinaturas estão em
 
 Leia os termos, cole um link e baixe. O [guia de uso](uso.md) mostra o resto, e a
 [solução de problemas](solucao-de-problemas.md) ajuda quando algo não sai como
-esperado.
+esperado. Fechar a janela não para o programa: veja
+[o que acontece quando você fecha](segundo-plano.md).

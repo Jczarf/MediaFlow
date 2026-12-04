@@ -247,6 +247,7 @@ Mantenha o Play Protect ligado.
 <details>
 <summary><strong>Os downloads param quando saio do app</strong></summary>
 
+O MediaFlow continua baixando com a tela apagada ([detalhes](segundo-plano.md#no-android)).
 Alguns fabricantes encerram apps em segundo plano para economizar bateria. Procure
 **bateria** nas Configurações e libere o MediaFlow:
 
@@ -282,7 +283,7 @@ detalha cada marca.
 | --- | --- |
 | Internet | Consultar e baixar mídias |
 | Serviço em primeiro plano | Continuar baixando e tocando música com o app em segundo plano |
-| Manter o aparelho ativo | Não interromper a música com a tela desligada |
+| Manter o aparelho ativo | Não interromper os downloads e a música com a tela desligada |
 | Notificações (Android 13 ou mais recente) | Mostrar o progresso; é opcional |
 | Armazenamento (só Android 8 e 9) | Gravar em Download › MediaFlow |
 | Uma pasta escolhida por você | Só se você trocar a pasta de downloads |

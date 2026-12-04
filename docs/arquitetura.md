@@ -198,8 +198,10 @@ se o pipe de controle indicar a perda do supervisor. O IPC de eventos
 usa um pipe separado em JSON, com validação de UUID, sequência, estado
 e resultado. A ordem dos eventos e as transições são verificadas; eventos
 duplicados ou antigos são descartados. Um watchdog encerra o grupo do
-worker após 10 minutos sem mensagens de atividade e registra a tarefa
-como interrompida.
+worker após 10 minutos sem mensagens de atividade e sem mudança nos
+arquivos da tarefa, e a registra como interrompida. Uma pausa longa entre
+ciclos (computador suspenso) zera a contagem. Ao encerrar o MediaFlow, a
+tarefa ativa também fica interrompida.
 
 Falhas atravessam o IPC somente como código (CodigoFalha): o worker
 classifica a exceção percorrendo causa, contexto e exc_info do yt-dlp;
@@ -209,8 +211,12 @@ URLs e identificadores, nunca é persistido nem chega à API. A consulta
 de metadados usa a mesma classificação.
 
 A área de trabalho destino/.mediaflow-work/<uuid> contém o marcador
-da execução (banco, boot ID e grupo). Na inicialização, marcadores
-inconsistentes ou grupos ainda vivos bloqueiam a recuperação. A
+da execução (banco, boot ID e grupo), gravado com fsync. Na inicialização,
+um marcador ausente ou cortado (queda de energia) conta como execução
+interrompida se nenhum processo usa a área; marcadores de outro banco ou
+grupos ainda vivos bloqueiam a recuperação. No Windows, as áreas são cedidas
+ao usuário, e o arquivo publicado herda as permissões do destino; uma área
+sem acesso é trocada por .mediaflow-work-2 ou -3. A
 recuperação não envia sinais para grupos antigos de identidade incerta.
 Após confirmar a ausência de execução, estados ativos são marcados
 interrompidos e os temporários identificados são removidos.
@@ -730,7 +736,8 @@ também acaba usando um serviço em primeiro plano; não traria vantagem
 aqui. Limites: no Android 15, `dataSync` tem cerca de 6 horas por dia
 (`onTimeout` interrompe a tarefa atual), e o serviço não é reiniciado
 pelo sistema (`START_NOT_STICKY`); as pendências recomeçam quando o app
-é aberto.
+é aberto. Um `PARTIAL_WAKE_LOCK`, só durante a fila e com teto de 6 horas,
+mantém a conversão com a tela apagada.
 
 ### Decisão: Chaquopy, QuickJS-NG, FFmpeg e LAME
 

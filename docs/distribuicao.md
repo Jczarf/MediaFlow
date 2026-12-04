@@ -44,12 +44,15 @@ comprova que funciona nela.
 
 | Plataforma | Executado em | Versão |
 | --- | --- | --- |
-| AppImage | Fedora 45, com FUSE e extraído | 0.5.0 |
+| AppImage | Fedora 45, com limites de memória e processador | 0.8.0 |
+| AppImage, extraído | Ubuntu 22.04 e 24.04, Debian 12 e 13, Fedora 43, AlmaLinux 10, openSUSE Leap 15.6, Arch | 0.8.0 |
 | RPM | Fedora 45 | 0.5.0 |
 | DEB | Debian 12 e Ubuntu 22.04 | 0.5.0 |
-| Windows 11 x64 | VM: instalação, atualização, interface e remoção | 0.5.0 |
+| Windows 11 x64 | VM com 2 e 4 GB: instalação, atualização, downloads, queda de energia e segundo plano | 0.8.1 |
 | Windows x64 | Teste manual do mantenedor | 0.6.2 |
-| Android x86_64 | Emuladores Android 9 e 15 (páginas de 16 KB) | 0.6.0 |
+| Android x86_64 | Emuladores Android 8 e 9 | 0.8.0 |
+| Android x86_64 | Emuladores Android 12, 15 e 16 | 0.8.1 |
+| Android x86_64 | Emulador Android 15 com páginas de 16 KB | 0.6.0 |
 
 A 0.8.1 passou pelas suítes de teste e pela conferência dos
 arquivos (checksums, licenças, configuração do FFmpeg, caminhos da máquina
