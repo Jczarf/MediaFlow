@@ -1,14 +1,7 @@
-<div align="center">
-
 # Como usar o MediaFlow
 
-Do primeiro link à sua biblioteca.
+Consulta, downloads, reprodução e armazenamento.
 
-</div>
-
-> **Essencial:** escolha a origem, cole o link e clique em **Consultar**.
-> Escolha o formato e clique em **Adicionar à fila**. O arquivo pronto aparece
-> na **Biblioteca**.
 
 | Quero… | Vá para |
 | --- | --- |
@@ -17,7 +10,7 @@ Do primeiro link à sua biblioteca.
 | Baixar só uma parte | [Baixar só um trecho](#baixar-só-um-trecho) |
 | Baixar uma playlist inteira | [Playlists do YouTube](#playlists-do-youtube) |
 | Achar o que já baixei | [Biblioteca](#biblioteca) e [Armazenamento](#armazenamento) |
-| Ouvir música no celular | [Biblioteca no Android](#biblioteca) |
+| Ouvir música no celular | [Biblioteca no Android](#no-android) |
 | Saber se continua quando eu fecho | [Segundo plano](segundo-plano.md) |
 | Mudar a pasta, o tema ou os avisos | [Configurações](#configurações) |
 | Atualizar ou remover | [Atualização e desinstalação](#atualização-e-desinstalação) |
@@ -29,7 +22,7 @@ Do primeiro link à sua biblioteca.
 
 O MediaFlow mostra os **termos de uso e privacidade** e, depois, o **Sobre**.
 Leia, marque a declaração e escolha **Aceitar e continuar**; no Sobre, escolha
-**Continuar**. Funciona sem internet, e o aceite fica só no seu aparelho.
+**Continuar**. O aceite dos termos é local e não exige conexão. Consultas e downloads precisam de internet.
 
 <img src="../assets/capturas/desktop/termos.webp" width="720" alt="Computador: termos com o documento e a caixa de aceite desmarcada">
 
@@ -74,8 +67,8 @@ desinstalar o app. Para usar outra pasta, troque em **Configurações**
 Recusar não trava o app: consultar links, ver formatos e escolher itens
 de playlists continuam funcionando. Enquanto faltar uma permissão, a
 janela volta em cada nova abertura (girar a tela não conta como nova
-abertura). Depois de duas recusas, o Android para de mostrar a janela;
-aí os avisos do app oferecem **Abrir configurações**.
+abertura). Se o Android deixar de exibir a solicitação, os avisos do app oferecem
+**Abrir configurações**.
 
 No Android 8 e 9 sem a permissão de armazenamento, **Adicionar à fila**
 mostra de novo a janela do Android, sem perder a consulta, o formato ou a
@@ -84,8 +77,6 @@ Recusando, aparece "Não foi possível iniciar o download. Permita o acesso
 ao armazenamento para continuar." e nenhuma tarefa é criada. A mesma
 regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 
-<br clear="right">
-
 </details>
 
 ## Primeiro download
@@ -93,8 +84,6 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 <p align="center">
 <img src="../assets/ilustracoes/como-usar.svg" width="860" alt="Cole o link, escolha o formato, adicione à fila e encontre o arquivo na biblioteca">
 </p>
-
-<img src="../assets/capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco origens e os três passos">
 
 1. **Escolha a origem:** YouTube, Instagram, TikTok, Facebook ou X. O
    MediaFlow lembra a última.
@@ -127,10 +116,9 @@ o app vai para Downloads; no computador, a confirmação aparece abaixo do
 campo de link e a fila, ao lado. Para baixar o mesmo vídeo em outro
 formato, cole o link de novo.
 
-O MP4 é sempre H.264 com AAC, o formato que os players abrem sem
-depender do aparelho. Quando a origem só publica o vídeo em outro codec
-(VP9, por exemplo), o MediaFlow oferece apenas o MP3; ele não converte
-vídeo. No Android, a qualidade máxima é 1080p; no computador, a maior em
+O MediaFlow oferece MP4 com vídeo H.264 e, quando presente, áudio AAC.
+A reprodução depende do suporte do aparelho e do player. Se não houver vídeo H.264 compatível, pode restar apenas a opção MP3.
+O MediaFlow não recodifica vídeo. No Android, a qualidade máxima é 1080p; no computador, a maior em
 H.264 que a origem oferecer.
 
 A fila executa uma transferência por vez, na ordem de chegada, com
@@ -154,11 +142,11 @@ andamento**, **Na fila**, **Playlists** e **Com problema**.
   quer removê-lo; na terceira, ele sai sozinho. Falhas de internet, de limite
   temporário da origem, de disco ou do próprio programa não contam.
 - As mensagens de erro aparecem em cartões no canto da janela, com o motivo e o
-  próximo passo. Somem em 12 segundos; as falhas continuam no sino e em **Com
-  problema**.
+  próximo passo. Os avisos temporários duram 12 segundos, com pausa durante a interação;
+  as falhas continuam no sino e em **Com problema**.
 
 **No Android**, a fila fica na aba **Downloads**, e a notificação mostra o
-progresso com o app fora de cena.
+progresso em segundo plano, quando as notificações estão autorizadas.
 
 ## Baixar só um trecho
 
@@ -180,21 +168,21 @@ fim:
 - O resumo mostra a duração do trecho e o tamanho estimado. Do início ao
   fim é a mídia inteira, baixada sem recorte.
 
-Quando a origem não informa a duração (transmissões, alguns links), o
-trecho fica indisponível. Playlists e links diretos do Android são sempre
+Quando a origem não informa a duração, o recorte fica indisponível.
+Transmissões ao vivo não são suportadas. Playlists e links diretos do Android são sempre
 baixados inteiros.
 
 O MediaFlow baixa a mídia inteira, confere o arquivo, recorta o trecho no
 próprio aparelho ou computador, confere o recorte (formato e duração) e só
 então o coloca na pasta de downloads. O arquivo inteiro é apagado em
-seguida: não sobra nada para você limpar. O nome do arquivo leva o trecho,
+seguida, após a validação do recorte. O nome do arquivo leva o trecho,
 como "Aula (2m30s–9m00s).mp3", e a fila e a biblioteca mostram "trecho
 2:30–9:00".
 
-- **Áudio (MP3):** o recorte é exato, no segundo escolhido.
+- **Áudio (MP3):** o recorte busca os tempos escolhidos, com tolerância de duração.
 - **Vídeo (MP4):** o vídeo não é recodificado (a qualidade fica a mesma),
-  então ele começa no quadro-chave anterior ao início, em geral de 0 a 2
-  segundos antes. Nada do trecho pedido fica de fora.
+  então pode começar no quadro-chave anterior ao início. A diferença depende
+  da mídia; o motor verifica a duração obtida, não cada quadro do trecho.
 
 <details>
 <summary><strong>Se algo der errado no recorte</strong></summary>
@@ -204,7 +192,7 @@ como "Aula (2m30s–9m00s).mp3", e a fila e a biblioteca mostram "trecho
 | A mídia baixada é mais curta do que a origem informou e não tem o trecho | A tarefa falha com o motivo (no Android, com as durações); o arquivo inteiro é apagado. Consulte de novo e escolha um trecho dentro da duração. |
 | O recorte não sai ou não passa na conferência | A tarefa falha e o arquivo inteiro é apagado. **Tentar novamente** baixa de novo. |
 | Falta de espaço para o recorte | No Android, o arquivo inteiro fica guardado e **Tentar novamente** recorta sem baixar de novo (tirar a tarefa do histórico apaga o arquivo). No computador, a tarefa falha por espaço, sem deixar arquivos. |
-| Android: app fechado, encerrado pelo sistema ou celular desligado durante o recorte | Ao abrir de novo, o recorte recomeça sozinho, sem baixar de novo, e a tarefa termina. |
+| Android: app fechado, encerrado pelo sistema ou celular desligado durante o recorte | Ao reabrir, o recorte pode ser retomado sem nova transferência se o arquivo intermediário estiver íntegro. |
 | Computador desligado ou MediaFlow encerrado durante o recorte | A pasta temporária é apagada na próxima abertura e a tarefa aparece como "Interrompido"; **Tentar novamente** baixa de novo. |
 
 </details>
@@ -240,15 +228,14 @@ A biblioteca reúne os downloads concluídos de todas as origens, com
 busca, filtro por tipo (vídeos ou áudios) e por origem, e ordem (mais
 recentes, nome ou maior tamanho). O trecho buscado aparece realçado.
 
-<details open>
-<summary><h3>No computador</h3></summary>
+### No computador
 
 A biblioteca fica na coluna principal, abaixo da consulta, em lista ou
 grade (botões ao lado de **Abrir pasta**); a escolha, o tipo e a ordem
 ficam guardados. Os filtros ficam presos ao topo ao rolar, e mais itens
 carregam sozinhos ao chegar no fim. Cada item mostra quando terminou
 ("há 3 minutos") e pode ser reproduzido no player embutido; as teclas de
-mídia do teclado funcionam com o player aberto.
+mídia do teclado podem ser usadas com o player aberto.
 
 - **Selecionar vários:** o círculo no canto da miniatura, Ctrl+clique
   (⌘ no Mac) ou Shift+clique para uma faixa; **Ctrl+A** marca tudo o que
@@ -261,10 +248,7 @@ mídia do teclado funcionam com o player aberto.
 - **Vídeos e Áudios:** em **Todos**, a biblioteca mostra os primeiros de
   cada tipo e **Ver todos**; com busca ou filtro, a lista é única.
 
-</details>
-
-<details>
-<summary><h3>No Android</h3></summary>
+### No Android
 
 Vídeos e áudios se distinguem pela imagem: o vídeo mostra a miniatura
 (ou um quadro do próprio arquivo) e o áudio, a capa com a nota musical.
@@ -290,8 +274,8 @@ Os dois têm o botão de reproduzir, e tocar na linha faz o mesmo.
   **Ver todos**; os filtros e a seção atual ficam presos ao topo; na
   ordem por nome, um índice de letras à direita leva direto à letra.
 - **Novidades:** os downloads concluídos desde a última visita têm um
-  ponto na capa, e a aba Biblioteca mostra quantos são. Com o app fora de
-  cena, a notificação de concluído tem **Tocar** ou **Reproduzir**.
+  ponto na capa, e a aba Biblioteca mostra quantos são. Em segundo plano, quando autorizada,
+  a notificação de conclusão tem **Tocar** ou **Reproduzir**.
 - **Onde estão os arquivos:** **Abrir pasta**, ao lado da quantidade de
   itens, abre a pasta de downloads no gerenciador de arquivos do aparelho
   (se houver mais de um, o Android pergunta qual usar). No menu **⋮** de
@@ -299,8 +283,6 @@ Os dois têm o botão de reproduzir, e tocar na linha faz o mesmo.
   Android 8 e 9, o app Arquivos do sistema só abre o armazenamento
   inteiro: o MediaFlow abre ali e mostra o caminho a seguir (por exemplo,
   Download › MediaFlow).
-
-<br clear="right">
 
 <img src="../assets/capturas/android/player.png" width="260" alt="Android: player expandido com a faixa atual, posição, anterior, pausar, próxima, aleatório e repetição">
 
@@ -321,10 +303,6 @@ somem. Nenhum arquivo é apagado, e a fila de música é separada da fila de
 downloads. O player usa só o título e a origem que a
 mídia já tem: não busca capas nem artistas na internet.
 
-<br clear="right">
-
-</details>
-
 | Ação | Computador | Android |
 | --- | --- | --- |
 | Abrir a pasta ou o arquivo | **Abrir pasta** | **Abrir pasta** e **Abrir local do arquivo**; vídeo: **Abrir em outro app**; áudio: **Tocar** |
@@ -343,7 +321,7 @@ mídia já tem: não busca capas nem artistas na internet.
 | Formato preferido | Marque **Salvar como padrão** ao escolher a qualidade | Idem |
 | Aviso de versão nova | Sim | Sim |
 | Permissões e acessos | — | Estado de cada uma, com atalho |
-| Encerrar o MediaFlow | Sim; com um download em andamento, pede confirmação | Feche o app |
+| Encerrar o MediaFlow | Sim; com um download em andamento, pede confirmação | Cancele as tarefas pendentes e ativas e encerre a reprodução antes de fechar |
 | Detalhes técnicos | Em **Detalhes técnicos** | Em **Diagnóstico** |
 
 ### Atalhos do computador
@@ -391,16 +369,14 @@ informa). Ali mesmo:
   biblioteca em outra pasta e as transfere
   para a pasta atual.
 
-A pasta de downloads só muda quando você escolhe. A área interna do app
-guarda só temporários e registros; ela nunca recebe downloads.
+A pasta de downloads só muda quando você escolhe. A área interna guarda registros e arquivos intermediários; não substitui
+a pasta de publicação escolhida.
 
 > [!WARNING]
 > Desinstalar o app apaga a biblioteca do MediaFlow, mas não os arquivos da
 > pasta de downloads. Instalado de novo, o app não reconhece os arquivos que a
 > instalação anterior gravou em Download › MediaFlow (o Android os trata como de
 > outro app); eles continuam lá, no gerenciador de arquivos.
-
-<br clear="right">
 
 <img src="../assets/capturas/android/pasta.png" width="260" alt="Android: confirmação da troca de pasta com a pasta atual, a nova, a quantidade e o tamanho dos arquivos">
 
@@ -422,8 +398,6 @@ atual, só a pasta e os arquivos):
 
 Um download só aparece na biblioteca depois que o arquivo foi gravado na
 pasta e conferido.
-
-<br clear="right">
 
 <img src="../assets/capturas/android/permissoes.png" width="260" alt="Android: seção Permissões e acessos com acesso ao armazenamento não necessário, disponibilidade da pasta e notificações autorizadas">
 
@@ -453,21 +427,20 @@ voltar, ele é gravado lá sem ser baixado de novo. Para resolver, toque em
 **Resolver** (abre Configurações) e devolva a pasta ao lugar, escolha-a
 de novo, escolha outra ou volte para a pasta do MediaFlow.
 
-<br clear="right">
-
 </details>
 
 ## Atualização e desinstalação
 
-O MediaFlow avisa quando há uma versão nova e mostra o que mudou. **Baixar
-atualização** baixa o arquivo pelo navegador; instale por cima, como na primeira
-vez. Arquivos, histórico, fila, preferências e a pasta escolhida ficam.
+Se a verificação estiver habilitada, o MediaFlow pode avisar sobre versões novas.
+**Baixar atualização** abre a release no navegador. Encerre o programa no
+computador e instale a versão correspondente sobre a anterior; no Android,
+a assinatura precisa ser compatível. Consulte os guias abaixo antes de atualizar.
 
 - **Agora não** lembra de novo em 7 dias; **Ignorar esta versão** só avisa da
   próxima.
 - Quem baixou e não instalou é lembrado no dia seguinte.
-- Sem internet ou com o GitHub fora do ar, nada aparece, e o MediaFlow funciona
-  normalmente.
+- Uma falha na verificação automática não bloqueia o uso. A consulta manual
+  pode informar o erro; consultas e downloads de mídias continuam dependentes da rede.
 - Se um download falhar porque a versão ficou antiga, a mensagem de erro oferece
   a atualização.
 - Em **Configurações → Atualizações**, verifique na hora ou desative o aviso.

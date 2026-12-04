@@ -1,5 +1,3 @@
-<div align="center">
-
 # O que acontece quando eu fecho?
 
 Comportamento dos downloads ao fechar, suspender ou desligar o aparelho.
@@ -10,22 +8,19 @@ Comportamento dos downloads ao fechar, suspender ou desligar o aparelho.
 [Bateria e memória](#bateria-memória-e-internet) ·
 [Detalhes técnicos](#detalhes-técnicos)
 
-</div>
 
-> **Essencial:** fechar a janela ou o app não para o download. No computador, o
-> MediaFlow segue rodando até você escolher **Encerrar o MediaFlow**. Se o
-> aparelho desligar, o download fica **Interrompido**, e **Tentar novamente**
-> recomeça.
+No computador, fechar o navegador não encerra o servidor local. No Android,
+a fila usa um serviço em primeiro plano, sujeito a restrições do sistema.
 
 ## Resposta rápida
 
 | O que você faz | Computador | Android |
 | --- | --- | --- |
-| Fecha a aba, a janela ou o app | **Continua rodando** e baixando | **Continua baixando**; parado, o sistema o encerra quando quiser |
-| Quer encerrar o programa | **Encerrar o MediaFlow**, em Configurações ou, no Windows, no ícone perto do relógio | Cancele o download e feche o app |
-| Apaga a tela ou bloqueia | Continua | Continua |
-| O aparelho dorme | Pausa; ao acordar, continua ou dá para repetir | Continua durante o download |
-| Reinicia ou acaba a energia | Para. O download aparece como **Interrompido** | Igual |
+| Fecha a aba, a janela ou o app | Continua rodando e baixando | A fila pode continuar pelo serviço em primeiro plano |
+| Encerrar o programa | **Encerrar o MediaFlow**, em Configurações ou, no Windows, no ícone perto do relógio | Cancele as tarefas pendentes e ativas, encerre a música e feche o app |
+| Apaga a tela ou bloqueia | Continua, se o computador não suspender | Pode continuar, sujeito ao sistema |
+| O aparelho dorme | Pausa; ao acordar, pode retomar ou falhar | O serviço tenta manter a execução; o sistema pode restringi-la |
+| Reinicia ou acaba a energia | Transferências ativas ficam interrompidas ao reabrir | Transferências ativas ficam interrompidas; recortes com arquivo preservado podem ser retomados |
 | Liga o aparelho de novo | Não abre sozinho | Não abre sozinho |
 
 **Interrompido** indica que a execução não terminou. Use **Tentar novamente**.
@@ -61,31 +56,37 @@ fica em **Com problema**, com **Tentar novamente**.</sub>
 
 ## No Android
 
-Enquanto há download, o Android mostra uma notificação e mantém o MediaFlow
-ativo. Sem download e sem música, ele não faz nada em segundo plano.
+Durante downloads, o serviço em primeiro plano mantém a fila ativa e solicita
+uma notificação, cuja visibilidade depende das permissões. Sem fila e sem
+reprodução, esses serviços são encerrados.
 
 | Situação | Downloads | Música |
 | --- | --- | --- |
-| Ir para a tela inicial ou outro app | Continua | Continua |
-| Tirar dos apps recentes (deslizar) | Continua | Continua se estiver tocando; se pausada, para |
-| Tela apagada e economia de bateria do sistema (Doze) | Continua | Continua |
+| Ir para a tela inicial ou outro app | Serviço pode continuar | Reprodução pode continuar |
+| Tirar dos apps recentes (deslizar) | Serviço pode continuar | Se estiver tocando, pode continuar; se pausada, encerra |
+| Tela apagada e economia de bateria do sistema (Doze) | Sujeito a restrições de rede e energia | Pode continuar com mídia local |
 | **Forçar parada** nas Configurações | Para: **Interrompido** | Para |
 | O sistema encerra por falta de memória | **Interrompido** ao reabrir | Para |
 | Reiniciar o celular | **Interrompido** ao reabrir | Para |
 | Ficar sem internet | Falha, com o motivo e **Tentar novamente** | Continua: é do aparelho |
-| Mais de 6 horas de download em 24 horas (Android 15 ou mais recente) | O sistema encerra: **Interrompido** | Não se aplica |
+| Limite acumulado do serviço de downloads (Android 15+) | O serviço é interrompido quando o sistema esgota o prazo | Esse limite não se aplica à reprodução de mídia |
 | Desconectar o fone | — | Pausa, de propósito |
 
-> [!IMPORTANT]
-> Xiaomi, Samsung, Huawei, OPPO, vivo e outras marcas podem encerrar apps antes
-> da hora. Se o download para com a tela apagada, libere o MediaFlow no
-> [guia por marca](instalar-android.md#se-algo-der-errado).
+No Android 15+, para apps destinados à API 35 ou superior, o sistema limita
+os serviços de sincronização de dados em segundo plano a seis horas acumuladas
+em 24 horas. Trazer o aplicativo ao primeiro plano redefine o contador.
+Veja a [documentação do Android](https://developer.android.com/develop/background-work/services/fgs/timeout?hl=pt-br).
+
+Fabricantes podem aplicar restrições adicionais. Se os downloads pararem com
+a tela apagada, consulte as [orientações de bateria](instalar-android.md#se-algo-der-errado).
 
 ## Bateria, memória e internet
 
+Valores observados nos [ensaios de desempenho](../engenharia/testes.md), não limites garantidos.
+
 | | Computador | Android |
 | --- | --- | --- |
-| Parado | 80 a 95 MB; até 1% do processador | 45 a 50 MB; nada em segundo plano |
+| Parado | 80 a 95 MB; até 1% do processador | 45 a 50 MB nos ensaios; sem serviço de fila ou música ativo |
 | Baixando | até 450 MB | cerca de 130 MB; o processador fica acordado só durante a fila |
 | Internet | Consultas e downloads que você pede; uma verificação de versão nova, que pode ser desativada | Igual |
 | Inicia com o sistema | Não | Não |
@@ -116,8 +117,8 @@ ativo. Sem download e sem música, ele não faz nada em segundo plano.
 - `onTimeout` (Android 15 ou mais recente) interrompe a fila dentro do limite do
   sistema.
 - Não há `BOOT_COMPLETED`, alarmes nem trabalho agendado.
-- Os estados são gravados a cada mudança. Uma transferência que estava ativa é
-  marcada como interrompida na abertura seguinte.
+- Os estados são gravados a cada mudança. Uma transferência ativa é marcada como interrompida ao reabrir;
+  recortes com intermediários válidos podem ser retomados.
 
 </details>
 
