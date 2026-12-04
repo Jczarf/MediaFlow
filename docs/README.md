@@ -4,7 +4,7 @@
 
 # Documentação
 
-Guias de uso, referência técnica e informações sobre a distribuição.
+Guias de instalação e uso, referência de engenharia e políticas do projeto.
 
 [MediaFlow](../README.md) · [Baixar](../README.md#baixar) · [Relatar problema](https://github.com/Jczarf/MediaFlow/issues/new/choose)
 
@@ -25,11 +25,11 @@ Guias de uso, referência técnica e informações sobre a distribuição.
 
 | Referência | Conteúdo |
 | --- | --- |
-| [Desenvolvimento](engenharia/desenvolvimento.md) | Ambiente, código, API e testes locais |
+| [Desenvolvimento](engenharia/desenvolvimento.md) | Ambiente, API, análise estática e testes |
 | [Arquitetura](engenharia/arquitetura.md) | Componentes, decisões, contratos e persistência |
 | [Compilação](engenharia/compilacao.md) | Receitas de build por plataforma |
 | [Distribuição](engenharia/distribuicao.md) | Versionamento, integridade, homologação e publicação |
-| [Testes e desempenho](engenharia/testes.md) | Cenários, resultados e limites da validação |
+| [Testes e desempenho](engenharia/testes.md) | CI, homologação, resultados e limitações |
 
 ## Transparência e comunidade
 

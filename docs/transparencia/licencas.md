@@ -168,8 +168,4 @@ Legislação brasileira consultada na redação dos
 
 ---
 
-<div align="center">
-
 [Documentação](../README.md) · **Próximo: [termos e privacidade](termos-e-privacidade.md)** · [Distribuição](../engenharia/distribuicao.md)
-
-</div>

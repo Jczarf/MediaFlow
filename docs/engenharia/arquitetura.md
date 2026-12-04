@@ -1,13 +1,12 @@
-<div align="center">
-
 # Arquitetura e decisões
 
-Como o MediaFlow é organizado, o que ele garante e por quê.
+Componentes, contratos, persistência e decisões de implementação.
 
 [Visão geral](#visão-geral) ·
 [Objetivo](#objetivo) ·
 [Decisões](#decisões-vigentes) ·
 [Componentes](#componentes-atuais) ·
+[Interface web](#interface-web) ·
 [Contratos](#contratos-e-invariantes) ·
 [Persistência](#persistência-sqlite-schema-6) ·
 [Execução](#execução-e-supervisão) ·
@@ -18,24 +17,18 @@ Como o MediaFlow é organizado, o que ele garante e por quê.
 [Android](#android) ·
 [Origens](#origens-extração-e-playlists)
 
-</div>
-
-> **Visão geral:** no computador, um servidor Python/FastAPI local serve a
-> interface ao navegador e guarda a fila em SQLite. No Android, um app nativo,
-> sem código em comum, guarda os registros em JSON. Os dois usam yt-dlp e FFmpeg
-> e acessam a rede para consultar e baixar mídias e, se habilitada, verificar atualizações no GitHub.
-
 ## Visão geral
 
 <p align="center">
 <img src="../assets/ilustracoes/arquitetura-componentes.svg" width="760" alt="Visão conceitual dos componentes desktop e Android e sua persistência local">
 </p>
 
-No computador, o navegador se comunica com a API local, que coordena o
-supervisor e o worker. No Android, a interface Compose se apoia na Biblioteca
-e no serviço de fila; a reprodução usa um serviço de mídia separado.
-Os diagramas sintetizam as responsabilidades, sem representar todas as
-dependências, mecanismos de segurança ou particularidades de recuperação.
+No computador, a API local atende o navegador e o runtime coordena o supervisor
+e o worker; a fila persiste em SQLite. No Android, a interface Compose usa a
+Biblioteca, o serviço de fila e registros JSON. A reprodução tem um serviço
+próprio. Ambos usam yt-dlp e FFmpeg, com acesso às origens de mídia e consulta
+opcional de atualizações no GitHub. Os diagramas mostram as responsabilidades
+principais; os contratos detalhados estão nas seções seguintes.
 
 <p align="center">
 <img src="../assets/ilustracoes/arquitetura-fluxo.svg" width="760" alt="Fluxo conceitual de consulta, fila, transferência, processamento, validação, publicação e biblioteca">
@@ -48,10 +41,8 @@ e recuperação têm contratos específicos, detalhados nas seções seguintes.
 
 Aplicação utilitária de mídia local. No computador (Linux e Windows 10
 ou 11 x64), uma interface web servida localmente; no Android, um app nativo
-descrito na seção [Android](#android). O navegador
-é o cliente da API local; as operações de transferência e processamento
-ocorrem na máquina do usuário. A aplicação ainda depende de rede para
-consultar e baixar a mídia de origem.
+descrito na seção [Android](#android). O processamento ocorre no dispositivo;
+consulta e transferência dependem da rede.
 
 ## Decisões vigentes
 
@@ -81,12 +72,25 @@ pacotes estão em [distribuicao.md](distribuicao.md); a compilação, em
 | `api/middleware.py`, `dependencias.py`, `apresentacao.py` | Proteção HTTP, dependências de rotas e representação pública das tarefas. |
 | `api/rotas/pagina.py`, `sistema.py`, `atualizacao.py`, `midia.py`, `downloads.py`, `playlists.py` | Página e arquivos estáticos, diagnóstico e configurações, aviso de versão nova, consulta de mídia, fila e arquivos, playlists. |
 | `schemas/` | Contratos Pydantic de mídia, formatos e downloads. |
-| `domain/tarefas.py`, `eventos.py` | Identidade, invariantes e estados da tarefa, eventos e agregação de telemetria. |
+| `domain/tarefas.py`, `eventos.py` | Identidade, invariantes e estados da tarefa, eventos e agregação local de progresso. |
 | `repositories/tarefas.py` | Persistência, reserva FIFO e recuperação transacional. |
 | `services/motor/` | Origens em `origens.py`, consulta em `media.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py` e classificação em `falhas.py`. |
 | `services/execucao/` | `supervisor.py` reserva, cancela, publica e recupera tarefas. `worker.py` roda o motor em processo isolado. `runtime.py` integra o loop à API. `processos_windows.py` gerencia o bloqueio de arquivo, os Job Objects e o pipe no Windows. |
 | `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
 | `static/` | HTML, folhas CSS e módulos JavaScript nativos para origens, consulta, trecho, playlists, fila, Biblioteca, notificações, configurações e player. |
+
+### Interface web
+
+| Módulo em `mediaflow/static/js/` | Responsabilidade |
+| --- | --- |
+| [downloads.js](../../mediaflow/static/js/downloads.js) | Estado da fila, ações, expansão de grupos e polling. |
+| [fila-apresentacao.js](../../mediaflow/static/js/fila-apresentacao.js) | Progresso, rótulos, estados e contagem dos itens de playlists. |
+| [biblioteca.js](../../mediaflow/static/js/biblioteca.js) | Estado da biblioteca, filtros, seleção e ações. |
+| [biblioteca-item.js](../../mediaflow/static/js/biblioteca-item.js) | Renderização e interações de cada item. |
+| [miniatura.js](../../mediaflow/static/js/miniatura.js) | Componente compartilhado de miniatura. |
+
+A biblioteca não depende do controlador de downloads. Os dois mantêm seus
+estados e operações; os módulos extraídos concentram a apresentação.
 
 ## Contratos e invariantes
 
@@ -107,8 +111,8 @@ media.mp3 na área temporária do motor; o diretório final não pode ser
 sobrescrito. O supervisor publica com nome seguro derivado do título.
 
 Eventos do motor: preparando, baixando e processando. São numerados por
-execução, com timestamps UTC. O supervisor deverá validar sequência,
-identidade e transições e confirmar resultados terminais. O motor não
+execução, com timestamps UTC. O supervisor valida sequência,
+identidade e transições e confirma resultados terminais. O motor não
 decide se o cancelamento solicitado foi efetivado.
 
 O percentual mede bytes dos fluxos previstos, não tempo total da tarefa.
@@ -286,8 +290,9 @@ downloads precisa aceitar hard links. A API abre essa pasta no Explorer.
 O lifespan cria RuntimeDownloads e encerra sua thread antes do shutdown.
 O loop chama ciclo() a cada 100 ms, sem executar downloads na thread HTTP.
 Os endpoints consultam o repositório e o último evento do supervisor.
-A interface usa polling de 1 segundo, preserva os elementos DOM por UUID
-e mantém as métricas indeterminadas quando indisponíveis. A API normaliza
+A interface consulta a fila a cada segundo enquanto a aba está visível,
+preserva os elementos DOM por UUID e mantém métricas indeterminadas
+quando indisponíveis. A API normaliza
 URLs, valida o formato sintaticamente e não confia em título/miniatura
 como prova de identidade da mídia: são metadados de apresentação. O
 motor revalida disponibilidade do formato na execução.
@@ -316,10 +321,8 @@ identificação e arquivos estáticos são públicas em loopback. A sessão
 protege o acesso entre usuários locais. Execute Uvicorn em 127.0.0.1,
 sem proxy headers e com um único worker.
 
-O E2E usa Chromium headless via DevTools com perfil temporário, catálogo
-sintético e downloader, FFmpeg, supervisor, HTTP e SQLite reais. Cobre
-player no diálogo nativo, menus por teclado, central de notificações,
-atalhos, persistência de tema e retorno de foco.
+Os cenários de integração em Chromium e seus comandos estão em
+[Desenvolvimento — testes do computador](desenvolvimento.md#testes-do-computador).
 
 ## Aceite e apresentação inicial
 
@@ -394,9 +397,10 @@ após adquirir o lock exclusivo do supervisor. Alterações são serializadas
 com a criação/reserva de tarefas, exigem fila ociosa e área temporária
 vazia. O destino deve existir, pertencer ao usuário local e permitir
 escrita e hard links; a configuração é substituída atomicamente. Se
-o destino configurado não existir no próximo início, o servidor recusa
-iniciar para não recuperar tarefas na pasta errada. Restaure o caminho
-antes de reiniciar. Não se promete recuperação contra perda de energia.
+o destino salvo não estiver disponível, o servidor abre com um aviso e bloqueia
+novos downloads. Ao reconectar o disco, o runtime volta ao destino salvo;
+também é possível escolher outra pasta em Configurações. A recuperação após
+perda de energia não é garantida.
 
 O arquivo de trabalho continua media.ext; na publicação, o supervisor
 sanitiza o título (Unicode, caracteres proibidos, nomes reservados e
@@ -453,11 +457,6 @@ de dependências em cache por 30 s. Sem prontidão, novas tarefas não
 são aceitas nem reservadas; tarefas já ativas continuam supervisionadas.
 Isso não comprova disponibilidade de todas as fontes externas.
 
-A validação E2E inclui alteração de destino, arquivamento, pesquisa na
-Biblioteca, menu com fechamento por Escape simulado, 1.000 registros
-adicionais com seções de 20 itens na fila, ampliação de fonte de 200%
-e movimento reduzido.
-
 ## Limites conhecidos e critérios de engenharia
 
 - As validações com downloads reais e em cada sistema estão na matriz de
@@ -494,12 +493,13 @@ O app Android não compartilha código com o computador. As regras são
 parecidas (mesmos formatos, fila sequencial, mensagens), mas a
 integração com o sistema é outra: serviços em primeiro plano, a pasta do
 MediaFlow em Download (MediaStore) ou uma pasta escolhida pelo Storage
-Access Framework, sessão de mídia e ausência de um Python no aparelho.
+Access Framework e sessão de mídia. O runtime Python é embutido via Chaquopy;
+não requer uma instalação separada de Python no aparelho.
 
 ```text
-MainActivity (Compose)            ServicoFila (foreground, dataSync)
-  ConsultaTela, ListasTela,          │ inicia quando há tarefa pendente
-  ConfiguracoesTela, Musica          │ para ao esvaziar a fila
+MainActivity → Aplicativo           ServicoFila (foreground, dataSync)
+  ConsultaTela, DownloadsTela,       │ inicia quando há tarefa pendente
+  BibliotecaTela, ConfiguracoesTela  │ para ao esvaziar a fila
      │          │                    ▼
      │          └────────►  Biblioteca  ── estado (StateFlow) e fila
      │                         │  Registros   registros.json (gravação atômica)
@@ -520,28 +520,28 @@ MainActivity (Compose)            ServicoFila (foreground, dataSync)
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `Midia.kt` | Estados, tarefa, progresso, trecho pedido |
-| `Biblioteca.kt` | Fila sequencial, transferência, recorte, publicação, recuperação, exclusão, exportação, pasta de downloads |
-| `MediaFlowApp.kt`, `PoliticaMidia.kt` | Inicialização da aplicação e regras de mídia/erros |
-| `Trecho.kt` | Regras do trecho: máscara e leitura dos tempos, validação, conferência com a duração real, nome do arquivo |
-| `TrechoTela.kt` | "O que baixar": mídia inteira ou trecho, campos, barra e resumo |
-| `Abertura.kt` | Tela de abertura do Android (SplashScreen) e tema da abertura |
-| `ConsultaTela.kt`, `DownloadsTela.kt`, `BibliotecaTela.kt`, `PlaylistTela.kt`, `ConfiguracoesTela.kt` | Telas Compose |
-| `MainActivity.kt`, `Aplicativo.kt`, `Navegacao.kt`, `AcoesExternas.kt` | Ciclo de vida, coordenação da interface, navegação e integração com outros apps |
-| `Estilo.kt`, `Movimento.kt`, `OrigensVisual.kt` | Tokens visuais, símbolos (marca incluída), componentes comuns e animações |
-| `Armazenamento.kt` | Interface `Armazem`, cópia conferida por SHA-256, diário e recuperação de migração |
-| `Pastas.kt` | Pasta do MediaFlow (`ArmazemProjeto`: MediaStore no Android 10+, arquivo no 8 e 9) e pasta escolhida (SAF): acesso, descrição, espaço livre, permissão persistida; regra de bloqueio |
-| `Permissoes.kt` | Estado das notificações, canal de downloads, sessões em primeiro plano |
-| `Autorizacao.kt` | Janelas do Android (notificações; armazenamento no 8 e 9), seletor de pastas em Configurações e a confirmação de transferência |
-| `Musica.kt` | Controlador da sessão de música, miniplayer, player e fila de reprodução |
-| `ServicoMusica.kt` | `MediaSessionService` com ExoPlayer; filtro de controladores e de faixas; "Encerrar reprodução" nos controles de mídia |
-| `Registros.kt` | Formato e gravação de `registros.json`, migração da 0.3.0 |
-| `Recuperacao.kt` | Reconciliação conservadora entre registros e arquivos |
-| `Validacao.kt` | Conferência da mídia (MediaExtractor) e miniatura |
-| `Motor.kt` | Consulta, chamada ao Python, FFmpeg (juntar, converter e recortar), verificação do motor |
-| `ServicoFila.kt` | Serviço em primeiro plano e notificação |
-| `Atualizacao.kt`, `AtualizacaoTela.kt` | Aviso de versão nova: consulta, prazos, decisão da pessoa e tela |
-| `Diagnostico.kt` | Registro local de falhas, sanitizado |
+| [Midia.kt](../../android/app/src/main/java/com/mediaflow/android/Midia.kt) | Estados, tarefa, progresso, trecho pedido |
+| [Biblioteca.kt](../../android/app/src/main/java/com/mediaflow/android/Biblioteca.kt) | Fila sequencial, transferência, recorte, publicação, recuperação, exclusão, exportação, pasta de downloads |
+| [MediaFlowApp.kt](../../android/app/src/main/java/com/mediaflow/android/MediaFlowApp.kt), [PoliticaMidia.kt](../../android/app/src/main/java/com/mediaflow/android/PoliticaMidia.kt) | Inicialização da aplicação e regras de mídia/erros |
+| [Trecho.kt](../../android/app/src/main/java/com/mediaflow/android/Trecho.kt) | Regras do trecho: máscara e leitura dos tempos, validação, conferência com a duração real, nome do arquivo |
+| [TrechoTela.kt](../../android/app/src/main/java/com/mediaflow/android/TrechoTela.kt) | "O que baixar": mídia inteira ou trecho, campos, barra e resumo |
+| [Abertura.kt](../../android/app/src/main/java/com/mediaflow/android/Abertura.kt) | Tela de abertura do Android (SplashScreen) e tema da abertura |
+| [ConsultaTela.kt](../../android/app/src/main/java/com/mediaflow/android/ConsultaTela.kt), [DownloadsTela.kt](../../android/app/src/main/java/com/mediaflow/android/DownloadsTela.kt), [BibliotecaTela.kt](../../android/app/src/main/java/com/mediaflow/android/BibliotecaTela.kt), [PlaylistTela.kt](../../android/app/src/main/java/com/mediaflow/android/PlaylistTela.kt), [ConfiguracoesTela.kt](../../android/app/src/main/java/com/mediaflow/android/ConfiguracoesTela.kt) | Telas Compose |
+| [MainActivity.kt](../../android/app/src/main/java/com/mediaflow/android/MainActivity.kt), [Aplicativo.kt](../../android/app/src/main/java/com/mediaflow/android/Aplicativo.kt), [Navegacao.kt](../../android/app/src/main/java/com/mediaflow/android/Navegacao.kt), [AcoesExternas.kt](../../android/app/src/main/java/com/mediaflow/android/AcoesExternas.kt) | Ciclo de vida, coordenação da interface, navegação e integração com outros apps |
+| [Estilo.kt](../../android/app/src/main/java/com/mediaflow/android/Estilo.kt), [Movimento.kt](../../android/app/src/main/java/com/mediaflow/android/Movimento.kt), [OrigensVisual.kt](../../android/app/src/main/java/com/mediaflow/android/OrigensVisual.kt) | Tokens visuais, símbolos (marca incluída), componentes comuns e animações |
+| [Armazenamento.kt](../../android/app/src/main/java/com/mediaflow/android/Armazenamento.kt) | Interface `Armazem`, cópia conferida por SHA-256, diário e recuperação de migração |
+| [Pastas.kt](../../android/app/src/main/java/com/mediaflow/android/Pastas.kt) | Pasta do MediaFlow (`ArmazemProjeto`: MediaStore no Android 10+, arquivo no 8 e 9) e pasta escolhida (SAF): acesso, descrição, espaço livre, permissão persistida; regra de bloqueio |
+| [Permissoes.kt](../../android/app/src/main/java/com/mediaflow/android/Permissoes.kt) | Estado das notificações, canal de downloads, sessões em primeiro plano |
+| [Autorizacao.kt](../../android/app/src/main/java/com/mediaflow/android/Autorizacao.kt) | Janelas do Android (notificações; armazenamento no 8 e 9), seletor de pastas em Configurações e a confirmação de transferência |
+| [Musica.kt](../../android/app/src/main/java/com/mediaflow/android/Musica.kt) | Controlador da sessão de música, miniplayer, player e fila de reprodução |
+| [ServicoMusica.kt](../../android/app/src/main/java/com/mediaflow/android/ServicoMusica.kt) | `MediaSessionService` com ExoPlayer; filtro de controladores e de faixas; "Encerrar reprodução" nos controles de mídia |
+| [Registros.kt](../../android/app/src/main/java/com/mediaflow/android/Registros.kt) | Formato e gravação de `registros.json`, migração da 0.3.0 |
+| [Recuperacao.kt](../../android/app/src/main/java/com/mediaflow/android/Recuperacao.kt) | Reconciliação conservadora entre registros e arquivos |
+| [Validacao.kt](../../android/app/src/main/java/com/mediaflow/android/Validacao.kt) | Conferência da mídia (MediaExtractor) e miniatura |
+| [Motor.kt](../../android/app/src/main/java/com/mediaflow/android/Motor.kt) | Consulta, chamada ao Python, FFmpeg (juntar, converter e recortar), verificação do motor |
+| [ServicoFila.kt](../../android/app/src/main/java/com/mediaflow/android/ServicoFila.kt) | Serviço em primeiro plano e notificação |
+| [Atualizacao.kt](../../android/app/src/main/java/com/mediaflow/android/Atualizacao.kt), [AtualizacaoTela.kt](../../android/app/src/main/java/com/mediaflow/android/AtualizacaoTela.kt) | Aviso de versão nova: consulta, prazos, decisão da pessoa e tela |
+| [Diagnostico.kt](../../android/app/src/main/java/com/mediaflow/android/Diagnostico.kt) | Registro local de falhas, sanitizado |
 | `motor_android.py` | Catálogo de formatos, download das trilhas, mensagens |
 
 ### Ciclo de uma tarefa
