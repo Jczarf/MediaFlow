@@ -119,7 +119,7 @@ especial a apps → Instalar apps desconhecidos → navegador → Permitir desta
 Em versões recentes, **Apps e notificações** pode aparecer como **Apps**.
 
 ✅ download · 🔎 caminho da permissão
-([Tecnoblog](https://tecnoblog.net/responde/fontes-desconhecidas-android-oreo/))
+([Tecnoblog](https://tecnoblog.net/responde/como-permitir-a-instalacao-de-apps-de-fontes-desconhecidas-no-android/))
 
 </details>
 
@@ -160,7 +160,7 @@ verificado, veja [esta parte](#se-aparecer-desenvolvedor-não-verificado).
 - **Edições R, Go, S e T:** Configurações → Apps → Acesso especial a apps →
   Instalar apps desconhecidos.
 
-✅ [realme](https://realme.com/in/support/kw/doc/2070195), traduzido do inglês
+✅ [realme](https://www.realme.com/in/support/kw/doc/2042391), traduzido do inglês
 
 </details>
 
@@ -185,7 +185,7 @@ versões antigas do sistema
 → navegador → Permitir**. Aparelhos sem os serviços do Google não têm a
 verificação de desenvolvedor do Google.
 
-🔎 [EMUI 10](https://www.techbone.net/huawei/smartphone/install-apps-from-external-sources?from=p40-pro)
+🔎 [Suporte oficial Huawei](https://consumer.huawei.com/en/support/content/en-us00696141/)
 
 </details>
 
@@ -195,7 +195,7 @@ verificação de desenvolvedor do Google.
 **Configurações → Apps e notificações → Avançado → Acesso especial a apps →
 Instalar apps desconhecidos → navegador → Permitir desta fonte**.
 
-🔎 [Verizon](https://www.verizon.com/support/knowledge-base-224669)
+🔎 [Verizon](https://www.verizon.com/support/knowledge-base-224669/)
 
 </details>
 
