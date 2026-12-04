@@ -1,9 +1,9 @@
 # Histórico de mudanças
 
 Cada plataforma tem sua própria versão; veja
-[docs/distribuicao.md](docs/distribuicao.md#versionamento).
+[docs/engenharia/distribuicao.md](docs/engenharia/distribuicao.md#versionamento).
 
-## Computador 0.8.2
+## Computador 0.8.2 — 2026-12-04
 
 ### Linux
 

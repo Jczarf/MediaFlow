@@ -10,11 +10,11 @@ A licença do MediaFlow e a de cada componente incluído.
 
 </div>
 
-> **Em resumo:** o código do MediaFlow é [MIT](../LICENSE). Cada componente
+> **Em resumo:** o código do MediaFlow é [MIT](../../LICENSE). Cada componente
 > incluído mantém a sua licença, e os fontes de FFmpeg e LAME acompanham cada
 > versão publicada.
 
-O código próprio do MediaFlow é distribuído sob a [licença MIT](../LICENSE),
+O código próprio do MediaFlow é distribuído sob a [licença MIT](../../LICENSE),
 com aviso de copyright de Júlio Cézar. A MIT permite usar, modificar,
 redistribuir e comercializar o código com a preservação do aviso e da
 licença. Os
@@ -68,8 +68,8 @@ Verificado no APK:
 ### Computador (Linux e Windows)
 
 Os registros de terceiros de cada receita estão em
-[packaging/linux/terceiros.md](../packaging/linux/terceiros.md) e
-[packaging/windows/terceiros.md](../packaging/windows/terceiros.md).
+[packaging/linux/terceiros.md](../../packaging/linux/terceiros.md) e
+[packaging/windows/terceiros.md](../../packaging/windows/terceiros.md).
 Inventário conferido nos pacotes extraídos, com os metadados e avisos dos
 pacotes Python distribuídos:
 
@@ -170,6 +170,6 @@ Legislação brasileira consultada na redação dos
 
 <div align="center">
 
-[Documentação](README.md) · **Próximo: [termos e privacidade](termos-e-privacidade.md)** · [Distribuição](distribuicao.md)
+[Documentação](../README.md) · **Próximo: [termos e privacidade](termos-e-privacidade.md)** · [Distribuição](../engenharia/distribuicao.md)
 
 </div>

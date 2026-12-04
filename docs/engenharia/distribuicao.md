@@ -14,11 +14,13 @@ Como as versões são numeradas, conferidas e publicadas.
 
 </div>
 
-> **Em resumo:** computador e Android têm números próprios, e um número nunca é
+> **Visão geral:** computador e Android têm números próprios, e um número nunca é
 > reaproveitado. Cada pacote sai com o `.sha256` e os arquivos de fontes na
 > mesma página. As receitas estão em [Compilação](compilacao.md).
 
 ## Versionamento
+
+A tabela abaixo descreve a versão do código nesta branch. Os downloads disponíveis aos usuários ficam no [README principal](../../README.md#baixar); uma release em rascunho ainda não é uma versão distribuída.
 
 Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
@@ -145,7 +147,7 @@ rascunho nem pré-lançamento. Para o aviso funcionar:
 Uma release retirada deixa de ser oferecida. Cada versão é um pacote completo, que também
 leva o yt-dlp. O banco migra sozinho para a versão nova; uma versão antiga
 recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
-[uso.md](uso.md#atualização-e-desinstalação).
+[uso.md](../usuario/uso.md#atualização-e-desinstalação).
 
 ## Procedimento de publicação
 
@@ -162,8 +164,6 @@ recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
 
 ---
 
-<div align="center">
+[Documentação](../README.md) · **Próximo: [licenças](../transparencia/licencas.md)** · [Testes e desempenho](testes.md)
 
-[Documentação](README.md) · **Próximo: [licenças](licencas.md)** · [Testes e desempenho](testes.md)
-
-</div>
+Ao publicar, atualize os badges e os cinco links de download no README para as releases efetivamente publicadas, marque a versão no CHANGELOG e rode a conferência documental. Os guias de instalação apontam para a tabela do README; exemplos e capturas identificam a versão utilizada. Antes de divulgar, confirme no GitHub que as releases não estão em rascunho e que cada artefato e seu SHA-256 estão disponíveis.

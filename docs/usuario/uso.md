@@ -4,11 +4,10 @@
 
 Do primeiro link à sua biblioteca.
 
-<img src="ilustracoes/como-usar.svg" width="860" alt="Cole o link, escolha o formato, adicione à fila e aproveite na Biblioteca">
 
 </div>
 
-> **Em resumo:** escolha a origem, cole o link e clique em **Consultar**.
+> **Essencial:** escolha a origem, cole o link e clique em **Consultar**.
 > Escolha o formato e clique em **Adicionar à fila**. O arquivo pronto aparece
 > na **Biblioteca**.
 
@@ -33,7 +32,7 @@ O MediaFlow mostra os **termos de uso e privacidade** e, depois, o **Sobre**.
 Leia, marque a declaração e escolha **Aceitar e continuar**; no Sobre, escolha
 **Continuar**. Funciona sem internet, e o aceite fica só no seu aparelho.
 
-<img src="capturas/desktop/termos.webp" width="720" alt="Computador: termos com o documento e a caixa de aceite desmarcada">
+<img src="../assets/capturas/desktop/termos.webp" width="720" alt="Computador: termos com o documento e a caixa de aceite desmarcada">
 
 <details>
 <summary><strong>Se eu não aceitar, ou quiser rever depois</strong></summary>
@@ -42,7 +41,7 @@ Ao escolher **Não aceitar**, as consultas e os downloads ficam bloqueados; no
 Android, o app fecha. A fila continua guardada, e **Recuperar arquivos existentes**
 deixa copiar o que já estava na biblioteca. Uma mudança nos termos pede novo aceite.
 
-<img src="capturas/desktop/sobre.webp" width="560" alt="Computador: Sobre com versão, termos, licenças e apoio voluntário">
+<img src="../assets/capturas/desktop/sobre.webp" width="560" alt="Computador: Sobre com versão, termos, licenças e apoio voluntário">
 
 Se marcar **Não mostrar novamente**, o Sobre deixa de abrir sozinho. Reveja em
 **Ajuda → Sobre o MediaFlow** no computador ou em **Configurações → Sobre o
@@ -53,7 +52,7 @@ MediaFlow** no Android.
 <details>
 <summary><strong>As permissões que o Android pergunta</strong></summary>
 
-<img src="capturas/android/permissao-notificacoes.png" width="200" align="right" alt="Android: janela do sistema perguntando se o MediaFlow pode enviar notificações">
+<img src="../assets/capturas/android/permissao-notificacoes.png" width="200" align="right" alt="Android: janela do sistema perguntando se o MediaFlow pode enviar notificações">
 
 Depois dos termos e do Sobre, a versão do Android determina se o sistema mostra uma permissão:
 
@@ -92,7 +91,7 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 
 ## Primeiro download
 
-<img src="capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco origens e os três passos">
+<img src="../assets/capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco origens e os três passos">
 
 1. **Escolha a origem:** YouTube, Instagram, TikTok, Facebook ou X. O
    MediaFlow lembra a última.
@@ -102,7 +101,7 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 4. **Escolha** vídeo (MP4) ou áudio (MP3) e a qualidade.
 5. **Adicione à fila.** Quando terminar, o arquivo aparece na Biblioteca.
 
-<img src="capturas/desktop/resultado.webp" width="720" alt="Computador: vídeo consultado, com as qualidades e o botão Adicionar à fila">
+<img src="../assets/capturas/desktop/resultado.webp" width="720" alt="Computador: vídeo consultado, com as qualidades e o botão Adicionar à fila">
 
 > [!TIP]
 > Não sabe qual qualidade escolher? Deixe a sugerida. **1080p** fica ótimo na TV,
@@ -160,7 +159,7 @@ progresso com o app fora de cena.
 
 ## Baixar só um trecho
 
-<img src="capturas/desktop/trecho.webp" width="720" alt="Computador: Opções de download com Trecho escolhido, início 2:30, fim 9:00 e o resumo do trecho">
+<img src="../assets/capturas/desktop/trecho.webp" width="720" alt="Computador: Opções de download com Trecho escolhido, início 2:30, fim 9:00 e o resumo do trecho">
 
 Em vez da mídia inteira, você pode baixar só uma parte, em vídeo (MP4) ou
 em áudio (MP3), das cinco origens. Depois de escolher o formato e a
@@ -209,7 +208,7 @@ como "Aula (2m30s–9m00s).mp3", e a fila e a biblioteca mostram "trecho
 
 ## Playlists do YouTube
 
-<img src="capturas/desktop/playlist.webp" width="720" alt="Computador: confirmação da playlist com a quantidade de vídeos, os indisponíveis e o formato">
+<img src="../assets/capturas/desktop/playlist.webp" width="720" alt="Computador: confirmação da playlist com a quantidade de vídeos, os indisponíveis e o formato">
 
 1. Cole o link da playlist e consulte. A consulta lista até 1.000 vídeos;
    se a playlist tiver mais, a lista sai marcada como parcial.
@@ -231,8 +230,8 @@ falharam, foram cancelados ou interrompidos.
 
 ## Biblioteca
 
-<img src="capturas/desktop/principal-claro.webp" width="720" alt="Computador: fila em seções e biblioteca com mídias de exemplo">
-<img src="capturas/android/biblioteca-sintetica.png" width="240" alt="Android: biblioteca de áudio com uma faixa sintética">
+<img src="../assets/capturas/desktop/principal-claro.webp" width="720" alt="Computador: fila em seções e biblioteca com mídias de exemplo">
+<img src="../assets/capturas/android/biblioteca-sintetica.png" width="240" alt="Android: biblioteca de áudio com uma faixa sintética">
 
 A biblioteca reúne os downloads concluídos de todas as origens, com
 busca, filtro por tipo (vídeos ou áudios) e por origem, e ordem (mais
@@ -300,7 +299,7 @@ Os dois têm o botão de reproduzir, e tocar na linha faz o mesmo.
 
 <br clear="right">
 
-<img src="capturas/android/player.png" width="260" align="right" alt="Android: player expandido com a faixa atual, posição, anterior, pausar, próxima, aleatório e repetição">
+<img src="../assets/capturas/android/player.png" width="260" align="right" alt="Android: player expandido com a faixa atual, posição, anterior, pausar, próxima, aleatório e repetição">
 
 A música em reprodução aparece num miniplayer acima da navegação; tocar
 nele abre o player, com posição, anterior e próxima, aleatório e
@@ -332,7 +331,7 @@ mídia já tem: não busca capas nem artistas na internet.
 
 ## Configurações
 
-<img src="capturas/desktop/configuracoes.webp" width="720" alt="Computador: painel de Configurações com pasta, aparência, formato preferido e atualizações">
+<img src="../assets/capturas/desktop/configuracoes.webp" width="720" alt="Computador: painel de Configurações com pasta, aparência, formato preferido e atualizações">
 
 | Opção | Computador | Android |
 | --- | --- | --- |
@@ -372,7 +371,7 @@ de downloads, e a remoção do programa não apaga nada disso.
 <details>
 <summary><strong>Escolher, trocar e recuperar a pasta</strong></summary>
 
-<img src="capturas/android/armazenamento.png" width="260" align="right" alt="Android: Configurações com a pasta de downloads, o espaço disponível e a seção Permissões e acessos">
+<img src="../assets/capturas/android/armazenamento.png" width="260" align="right" alt="Android: Configurações com a pasta de downloads, o espaço disponível e a seção Permissões e acessos">
 
 Em **Configurações → Armazenamento** aparecem a pasta de downloads (de
 início, **Pasta do MediaFlow**, em Download › MediaFlow), a localização
@@ -400,7 +399,7 @@ guarda só temporários e registros; ela nunca recebe downloads.
 
 <br clear="right">
 
-<img src="capturas/android/pasta.png" width="260" align="right" alt="Android: confirmação da troca de pasta com a pasta atual, a nova, a quantidade e o tamanho dos arquivos">
+<img src="../assets/capturas/android/pasta.png" width="260" align="right" alt="Android: confirmação da troca de pasta com a pasta atual, a nova, a quantidade e o tamanho dos arquivos">
 
 Se já há mídias na biblioteca, a confirmação mostra a pasta atual, a
 nova, quantos arquivos e quanto espaço (ao trazer arquivos para a pasta
@@ -423,7 +422,7 @@ pasta e conferido.
 
 <br clear="right">
 
-<img src="capturas/android/permissoes.png" width="260" align="right" alt="Android: seção Permissões e acessos com acesso ao armazenamento não necessário, disponibilidade da pasta e notificações autorizadas">
+<img src="../assets/capturas/android/permissoes.png" width="260" align="right" alt="Android: seção Permissões e acessos com acesso ao armazenamento não necessário, disponibilidade da pasta e notificações autorizadas">
 
 Em **Configurações → Permissões e acessos**, cada item mostra o estado
 real, lido de novo ao voltar das configurações do Android:
@@ -494,8 +493,4 @@ As versões de computador e Android não têm exatamente os mesmos recursos:
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [o que acontece quando eu fecho](segundo-plano.md)** · [Solução de problemas](solucao-de-problemas.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [o que acontece quando eu fecho](segundo-plano.md)** · [Solução de problemas](solucao-de-problemas.md)

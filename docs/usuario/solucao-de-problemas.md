@@ -14,7 +14,7 @@ Procure a mensagem que apareceu. Use <kbd>Ctrl</kbd>+<kbd>F</kbd>, ou a busca do
 
 </div>
 
-> **Em resumo:** confira a internet, veja se o vídeo abre no navegador **sem
+> **Essencial:** confira a internet, veja se o vídeo abre no navegador **sem
 > entrar na conta** e atualize o MediaFlow. Isso resolve a maioria dos casos.
 
 Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errado),
@@ -126,8 +126,4 @@ computador se você o enviar.
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Não resolveu? [Abra um relato](https://github.com/Jczarf/MediaFlow/issues/new/choose)** · [Como usar](uso.md)
-
-</div>
+[Documentação](../README.md) · **Não resolveu? [Abra um relato](https://github.com/Jczarf/MediaFlow/issues/new/choose)** · [Como usar](uso.md)

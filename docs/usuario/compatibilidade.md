@@ -14,17 +14,19 @@ Onde funciona, onde não funciona e o que esperar de um aparelho mais simples.
 
 </div>
 
-> **Em resumo:** roda no Windows 10 (1809) ou 11 de 64 bits, no Linux x86_64 com
+> **Essencial:** roda no Windows 10 (1809) ou 11 de 64 bits, no Linux x86_64 com
 > glibc 2.35 ou mais recente e no Android 8 ou mais recente de 64 bits. Não há
 > versão para Mac, iPhone, iPad nem sistemas de 32 bits.
 
 ## Resposta rápida
 
+✅ Compatível nos cenários indicados; ⚠️ previsto, não homologado ou com ressalvas; ❌ incompatível. Consulte a matriz de homologação para distinguir testes reais de previsão.
+
 | Aparelho | Roda? | Mínimo | Para usar com folga |
 | --- | --- | --- | --- |
-| **Windows** | ✅ 10 (1809) e 11, de 64 bits | 2 GB de RAM, 200 MB livres e o espaço dos vídeos | 4 GB de RAM |
+| **Windows** | ✅ 11; ⚠️ 10 (1809+) de 64 bits | 2 GB de RAM, 200 MB livres e o espaço dos vídeos | 4 GB de RAM |
 | **Linux** | ✅ x86_64 com glibc 2.35 ou mais recente | 1 GB de RAM (512 MB livres) e 400 MB de disco | 2 GB de RAM |
-| **Celular ou tablet** | ✅ Android 8 ou mais recente, de 64 bits | 2 GB de RAM | 3 GB de RAM |
+| **Celular ou tablet** | ⚠️ Android 8+, 64 bits (emuladores homologados) | 2 GB de RAM | 3 GB de RAM |
 | **Mac, iPhone e iPad** | ❌ Não há versão | | |
 | **Computador de 32 bits** | ❌ | | |
 | **Raspberry Pi e outros ARM com Linux** | ❌ | | |
@@ -33,18 +35,16 @@ Onde funciona, onde não funciona e o que esperar de um aparelho mais simples.
 
 > [!TIP]
 > Não sabe qual é o seu? No Windows, abra **Configurações → Sistema → Sobre**. No
-> Android, **Configurações → Sobre o telefone**. Se o arquivo instala, o
-> aparelho é compatível.
+> Android, **Configurações → Sobre o telefone**. A instalação bem-sucedida não garante que todas as funções foram validadas.
 
-Para instalar, siga o [guia do seu aparelho](instalacao.md). O resultado de cada
-teste está em [Testes e desempenho](testes.md).
+Para instalar, siga o [guia do seu aparelho](instalacao.md). A [matriz de homologação](../engenharia/distribuicao.md#matriz-de-homologação) distingue os ambientes testados. Os resultados estão em [Testes e desempenho](../engenharia/testes.md).
 
 ## Windows
 
 | Situação | Roda? | O que acontece |
 | --- | --- | --- |
 | Windows 11, 64 bits | ✅ | Testado em máquina virtual, com 4 GB e com 2 GB de RAM |
-| Windows 10 1809 ou mais recente, 64 bits | ✅ | Compatível pelos componentes; esta versão não foi testada nele |
+| Windows 10 1809 ou mais recente, 64 bits | ⚠️ | Compatível pelos componentes; esta versão não foi testada nele |
 | Windows 11 em ARM | ⚠️ | Deve rodar pela emulação do Windows; não testado |
 | Windows 10 em ARM | ❌ | Não emula programas de 64 bits |
 | Windows 10 anterior à 1809, 8.1, 8 e 7 | ❌ | O instalador não é para essas versões |
@@ -70,7 +70,7 @@ Na dúvida, rode `ldd --version`: a primeira linha precisa mostrar 2.35 ou mais.
 
 | Situação | Roda? | Observação |
 | --- | --- | --- |
-| Android 8 a 16, 64 bits | ✅ | Android 8, 9, 12, 15 e 16 testados em emulador x86_64 |
+| Android 8 a 16, 64 bits | ⚠️ | Android 8, 9, 12, 15 e 16 testados em emulador x86_64; ARM64 físico ainda não homologado |
 | Android 7 ou anterior | ❌ | O Android recusa a instalação |
 | Celular de 32 bits (muitos Android Go) | ❌ | "App não compatível" |
 | 1 GB de RAM | ⚠️ | Funciona, com lentidão: alguns segundos para abrir e minutos para preparar |
@@ -109,7 +109,7 @@ O MediaFlow é leve parado e usa o processador só para baixar e converter.
 <sub>Medidas com internet rápida. A velocidade da sua conexão costuma pesar mais.
 "Computador fraco" é uma fração de um processador atual (25% a 50% de um
 núcleo); "celular simples" é um emulador com um núcleo, mais rápido que um
-aparelho antigo. Os números completos estão em [Testes e desempenho](testes.md).</sub>
+aparelho antigo. Os números completos estão em [Testes e desempenho](../engenharia/testes.md).</sub>
 
 > [!TIP]
 > **Deixe mais leve:** escolha 360p ou 480p, prefira MP4 a MP3 (o MP4 não é
@@ -143,14 +143,10 @@ aparelho antigo. Os números completos estão em [Testes e desempenho](testes.md
 - **Navegador:** usa Popover API, `:has()` e `AbortSignal.any()`.
 - **Android:** `minSdk` 26, `targetSdk` 36, `arm64-v8a` e `x86_64`, APK de 43 MB.
 - **glibc:** FFmpeg e Node.js são ligados à 2.35. Veja a
-  [distribuição](distribuicao.md#o-que-vai-em-cada-pacote).
+  [distribuição](../engenharia/distribuicao.md#o-que-vai-em-cada-pacote).
 
 </details>
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [instalar](instalacao.md)** · [Testes e desempenho](testes.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [instalar](instalacao.md)** · [Testes e desempenho](../engenharia/testes.md)

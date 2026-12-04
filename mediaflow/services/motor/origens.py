@@ -7,7 +7,7 @@ aqui, já na forma canônica, e o yt-dlp roda restrito aos extratores da
 origem: o extrator genérico nunca é habilitado, para que o MediaFlow não
 vire um cliente HTTP para endereços arbitrários (inclusive da rede local).
 
-Para acrescentar uma origem, veja docs/arquitetura.md, "Novas origens".
+Para acrescentar uma origem, veja docs/engenharia/arquitetura.md, "Novas origens".
 """
 
 import re

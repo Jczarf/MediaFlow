@@ -4,7 +4,7 @@
 
 Computadores de 64 bits (x86_64)
 
-<img src="ilustracoes/linux-passos.svg" width="860" alt="Três passos: baixar o pacote certo, instalar e abrir pelo menu">
+<img src="../assets/ilustracoes/linux-passos.svg" width="860" alt="Três passos: baixar o pacote certo, instalar e abrir pelo menu">
 
 [Escolha o arquivo](#escolha-o-arquivo) ·
 [Passo a passo](#passo-a-passo) ·
@@ -14,17 +14,16 @@ Computadores de 64 bits (x86_64)
 
 </div>
 
-> **Em resumo:** Fedora usa o RPM; Ubuntu, Debian e derivados, o DEB; as outras
-> distribuições, o AppImage. Depois de instalar, o MediaFlow fica no menu de
-> aplicativos e abre no navegador.
+> **Essencial:** Fedora usa o RPM; Ubuntu, Debian e derivados, o DEB; as outras
+> distribuições, o AppImage. Depois de instalar, o MediaFlow abre no navegador. A integração com o menu depende do pacote.
 
 ## Escolha o arquivo
 
 | Sua distribuição | Arquivo |
 | --- | --- |
-| Fedora 36 ou mais recente | [RPM](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.2/mediaflow-0.8.2-1.x86_64.rpm) |
-| Ubuntu 22.04, Debian 12 ou mais recentes, e derivados como o Mint | [DEB](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.2/mediaflow_0.8.2-1_amd64.deb) |
-| Outra distribuição, ou sem instalar nada no sistema | [AppImage](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.2/MediaFlow-0.8.2-linux-x86_64.AppImage) |
+| Fedora 36 ou mais recente | [RPM](../../README.md#baixar) |
+| Ubuntu 22.04, Debian 12 ou mais recentes, e derivados como o Mint | [DEB](../../README.md#baixar) |
+| Outra distribuição, ou sem instalar nada no sistema | [AppImage](../../README.md#baixar) |
 
 É preciso glibc 2.35 ou mais recente. ARM64 e distribuições com musl (como o
 Alpine) não são compatíveis.
@@ -35,22 +34,21 @@ Alpine) não são compatíveis.
 
 1. Na pasta **Downloads**, abra o arquivo com dois cliques.
 
-   <img src="capturas/linux/arquivo.webp" width="560" alt="App Arquivos do Fedora, pasta Downloads, com o arquivo mediaflow-0.8.2-1.x86_64.rpm">
+   <img src="../assets/capturas/linux/arquivo.webp" width="560" alt="App Arquivos do Fedora, pasta Downloads, com o arquivo mediaflow-0.8.2-1.x86_64.rpm">
 
 2. Na loja de programas, clique em **Instalar** e digite sua senha. Nesta tela,
    a loja mostra só o nome do pacote, `mediaflow`, com um ícone genérico.
 
-   <img src="capturas/linux/loja.webp" width="640" alt="Loja de programas do Fedora mostrando mediaflow 0.8.2, Arquivo local, com o botão Instalar">
+   <img src="../assets/capturas/linux/loja.webp" width="640" alt="Loja de programas do Fedora mostrando mediaflow 0.8.2, Arquivo local, com o botão Instalar">
 
-3. Abra pelo menu de aplicativos: procure **MediaFlow**. Ou, na loja, vá em
-   **Instalados** e escolha **MediaFlow** → **Abrir**.
+3. Abra pelo menu de aplicativos: procure **MediaFlow**. Se disponível, também é possível abrir pela loja, em
+   **Instalados** → **MediaFlow** → **Abrir**.
 
-   <img src="capturas/linux/menu.webp" width="560" alt="Busca do menu de aplicativos com o ícone do MediaFlow">
+   <img src="../assets/capturas/linux/menu.webp" width="560" alt="Busca do menu de aplicativos com o ícone do MediaFlow">
 
-   <img src="capturas/linux/instalado.webp" width="560" alt="Loja do Fedora, aba Instalados: MediaFlow, com o ícone, o autor e o botão Abrir">
+   <img src="../assets/capturas/linux/instalado.webp" width="560" alt="Loja do Fedora, aba Instalados: MediaFlow, com o ícone, o autor e o botão Abrir">
 
-<sub>Capturas do Fedora 45. No Ubuntu e no Debian, a loja tem outra aparência,
-mas os passos são os mesmos.</sub>
+<sub>Capturas do Fedora 45 com a versão 0.8.2. No Ubuntu e no Debian, a aparência varia. Abra pelo menu de aplicativos se necessário.</sub>
 
 <details>
 <summary><strong>A loja perguntou sobre repositórios ou disse "Potencialmente inseguro"</strong></summary>
@@ -59,7 +57,7 @@ Na primeira vez, a loja do Fedora pergunta se você quer habilitar
 **repositórios de programas de terceiros**. A pergunta é sobre outros programas:
 **Ignorar** não muda nada para o MediaFlow.
 
-<img src="capturas/linux/repositorios.webp" width="372" alt="Pergunta Habilitar repositórios de programas de terceiros?, com Ignorar e Habilitar">
+<img src="../assets/capturas/linux/repositorios.webp" width="372" alt="Pergunta Habilitar repositórios de programas de terceiros?, com Ignorar e Habilitar">
 
 **Potencialmente inseguro, fornecido por um terceiro** aparece em qualquer
 pacote que não vem do próprio Fedora. Instale só o arquivo baixado da página
@@ -81,7 +79,7 @@ A janela abre no seu navegador.
 <details>
 <summary><strong>Ver os comandos, com conferência do arquivo</strong></summary>
 
-Baixe também o `.sha256` e rode na pasta do download.
+Baixe também o .sha256 da mesma release. Os comandos usam a versão 0.8.2 como exemplo; ajuste os nomes conforme os arquivos baixados. Rode na pasta do download.
 
 ```bash
 # Fedora
@@ -91,9 +89,9 @@ sha256sum -c mediaflow-0.8.2-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow
 sha256sum -c mediaflow_0.8.2-1_amd64.deb.sha256 && sudo apt install ./mediaflow_0.8.2-1_amd64.deb
 
 # AppImage
-sha256sum -c MediaFlow-0.8.2-linux-x86_64.AppImage.sha256
-chmod +x MediaFlow-0.8.2-linux-x86_64.AppImage
-./MediaFlow-0.8.2-linux-x86_64.AppImage
+sha256sum -c MediaFlow-0.8.2-linux-x86_64.AppImage.sha256 && \
+  chmod +x MediaFlow-0.8.2-linux-x86_64.AppImage && \
+  ./MediaFlow-0.8.2-linux-x86_64.AppImage
 ```
 
 Depois, rode `mediaflow` como usuário comum, sem `sudo`.
@@ -142,8 +140,4 @@ AppImage com `--diagnostico`) e veja a [solução de problemas](solucao-de-probl
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)

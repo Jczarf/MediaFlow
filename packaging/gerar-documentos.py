@@ -11,9 +11,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 def gerar(raiz: Path, conferir: bool) -> None:
     pasta = raiz / "mediaflow/documentos"
-    titulo, versao, texto = (raiz / "docs/termos-e-privacidade.md").read_text(encoding="utf-8").split("\n\n", 2)
+    titulo, versao, texto = (raiz / "docs/transparencia/termos-e-privacidade.md").read_text(encoding="utf-8").split("\n\n", 2)
     if titulo != "# Termos de uso e privacidade" or not re.fullmatch(r"Versão \d+\.\d+", versao):
-        raise SystemExit("Cabeçalho inválido em docs/termos-e-privacidade.md.")
+        raise SystemExit("Cabeçalho inválido em docs/transparencia/termos-e-privacidade.md.")
     texto = texto.strip()
     for bloco in texto.split("\n\n"):
         if not bloco or "\n" in bloco or (bloco.startswith("#") and not bloco.startswith(("## ", "### "))):

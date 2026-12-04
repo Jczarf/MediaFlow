@@ -4,13 +4,13 @@
 
 Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits
 
-<img src="ilustracoes/windows-passos.svg" width="860" alt="Três passos: baixar, confirmar o aviso se aparecer e instalar">
+<img src="../assets/ilustracoes/windows-passos.svg" width="860" alt="Três passos: baixar, confirmar o aviso se aparecer e instalar">
 
 <sub>Ilustração: os textos e as cores mudam um pouco conforme a versão do Windows.</sub>
 
 </div>
 
-> **Em resumo:** baixe o instalador, confirme o aviso se aparecer e clique em
+> **Essencial:** baixe o instalador, confirme o aviso se aparecer e clique em
 > **Instalar** e **Concluir**. Não pede senha de administrador. O MediaFlow abre
 > no navegador e deixa um ícone perto do relógio.
 
@@ -18,21 +18,19 @@ Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits
 
 ### 1. Baixe
 
-Baixe o [instalador do MediaFlow](https://github.com/Jczarf/MediaFlow/releases/download/computador-v0.8.2/MediaFlow-0.8.2-windows-x86_64-Setup.exe).
-Se o navegador disser que o arquivo não é baixado com frequência, escolha
-**Manter**.
+Baixe o [instalador do MediaFlow](../../README.md#baixar).
+Baixe também o arquivo .sha256 da mesma release e compare o hash antes de executar o instalador (instruções abaixo). Um aviso de baixa reputação não equivale a uma detecção de ameaça. Se houver detecção, não prossiga.
 
 ### 2. Abra o arquivo
 
 Ele está na pasta **Downloads**. Se aparecer **O Windows protegeu o computador**:
 
 1. Clique em **Mais informações**.
-2. Confira se o nome é `MediaFlow-0.8.2-windows-x86_64-Setup.exe`.
+2. Confirme que o arquivo veio da release oficial e que o SHA-256 corresponde ao publicado.
 3. Clique em **Executar assim mesmo**.
 
 > [!NOTE]
-> O aviso aparece porque o instalador não tem assinatura digital paga. Continue
-> só se o arquivo veio da página oficial.
+> O aviso aparece porque o instalador não tem assinatura digital reconhecida pelo Windows. Continue apenas após verificar a procedência e a integridade. O SHA-256 não substitui uma assinatura digital.
 
 ### 3. Instale
 
@@ -42,8 +40,8 @@ sua conta e não pede senha de administrador.
 
 <table>
 <tr>
-<td width="50%"><img src="capturas/windows/instalador-inicio.webp" alt="Primeira tela do instalador, com o botão Instalar"></td>
-<td width="50%"><img src="capturas/windows/instalador-fim.webp" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir"></td>
+<td width="50%"><img src="../assets/capturas/windows/instalador-inicio.webp" alt="Primeira tela do instalador, com o botão Instalar"></td>
+<td width="50%"><img src="../assets/capturas/windows/instalador-fim.webp" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir"></td>
 </tr>
 </table>
 
@@ -63,7 +61,7 @@ Um ícone do MediaFlow fica perto do relógio. Se não o vir, clique na seta **^
 **Encerrar o MediaFlow**. Fechar o navegador não encerra o programa: veja
 [o que acontece quando você fecha](segundo-plano.md).
 
-<img src="capturas/windows/icone-menu.webp" width="380" alt="Menu do ícone perto do relógio, com Abrir no navegador e Encerrar o MediaFlow">
+<img src="../assets/capturas/windows/icone-menu.webp" width="380" alt="Menu do ícone perto do relógio, com Abrir no navegador e Encerrar o MediaFlow">
 
 ## Atualizar e desinstalar
 
@@ -111,7 +109,7 @@ Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 <details>
 <summary><strong>Para quem usa o terminal: conferir o arquivo e instalar sem janelas</strong></summary>
 
-Baixe também o `.sha256`, rode na pasta do download e compare:
+Exemplo com a versão 0.8.2. Substitua o nome pelo arquivo que você baixou, rode na pasta do download e compare com o .sha256 da mesma release:
 
 ```powershell
 Get-FileHash .\MediaFlow-0.8.2-windows-x86_64-Setup.exe -Algorithm SHA256
@@ -133,8 +131,4 @@ navegador. Ctrl+C encerra o servidor.
 
 ---
 
-<div align="center">
-
-[Documentação](README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)
-
-</div>
+[Documentação](../README.md) · **Próximo: [como usar](uso.md)** · [Outros aparelhos](instalacao.md)

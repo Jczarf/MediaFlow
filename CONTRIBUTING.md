@@ -18,11 +18,12 @@ uma issue pública.
 ## Enviar código
 
 1. Para mudanças grandes, abra uma issue antes de começar.
-2. Prepare o ambiente conforme [docs/desenvolvimento.md](docs/desenvolvimento.md).
+2. Prepare o ambiente conforme [docs/engenharia/desenvolvimento.md](docs/engenharia/desenvolvimento.md).
 3. Mantenha a mudança pequena, com teste que falhe sem ela.
 4. Rode antes de enviar:
 
    ```bash
+   python packaging/conferir-documentacao.py
    python packaging/gerar-documentos.py --conferir
    python -m pytest -q
    python -m pytest -q android/tests
