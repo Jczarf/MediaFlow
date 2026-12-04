@@ -59,11 +59,13 @@ if [[ $("$python" -I -c 'from mediaflow import __version__; print(__version__)')
 fi
 
 raiz="$trabalho/raiz"
-mkdir -p "$raiz"/usr/{bin,lib/mediaflow,share/applications,share/doc/mediaflow,share/icons/hicolor/scalable/apps}
+mkdir -p "$raiz"/usr/{bin,lib/mediaflow,share/applications,share/metainfo,share/doc/mediaflow,share/icons/hicolor/scalable/apps}
 install -m755 "$receita/mediaflow-lancador" "$raiz/usr/bin/mediaflow"
 install -m755 "$extraido/AppRun" "$raiz/usr/lib/mediaflow/AppRun"
 mv -- "$extraido/usr" "$raiz/usr/lib/mediaflow/"
 install -m644 "$receita/mediaflow.desktop" "$raiz/usr/share/applications/"
+# Ficha das lojas de programas: nome, ícone, descrição e botão Abrir.
+install -m644 "$receita/mediaflow.metainfo.xml" "$raiz/usr/share/metainfo/io.github.jczarf.MediaFlow.metainfo.xml"
 install -m644 "$extraido/mediaflow.svg" "$raiz/usr/share/icons/hicolor/scalable/apps/"
 install -m644 "$receita/terceiros.md" "$raiz/usr/share/doc/mediaflow/"
 install -m644 "$fonte/LICENSE" "$raiz/usr/share/doc/mediaflow/MediaFlow-MIT.txt"

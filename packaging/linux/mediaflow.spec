@@ -31,6 +31,7 @@ tar -xf "%{SOURCE0}" -C "%{buildroot}"
 /usr/bin/mediaflow
 /usr/lib/mediaflow/
 /usr/share/applications/mediaflow.desktop
+/usr/share/metainfo/io.github.jczarf.MediaFlow.metainfo.xml
 /usr/share/icons/hicolor/scalable/apps/mediaflow.svg
 %dir /usr/share/doc/mediaflow
 %license /usr/share/doc/mediaflow/terceiros.md

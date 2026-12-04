@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ficha lida pelas lojas de programas do Linux (AppStream). -->
+<component type="desktop-application">
+  <id>io.github.jczarf.MediaFlow</id>
+  <name>MediaFlow</name>
+  <summary>Baixe, recorte e organize vídeos e áudios</summary>
+  <developer id="io.github.jczarf">
+    <name>Júlio Cézar</name>
+  </developer>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Cole o link de um vídeo do YouTube, Instagram, TikTok, Facebook ou X e baixe
+      em MP4 ou MP3 de 320 kbps. Escolha só um trecho, baixe playlists inteiras e
+      organize tudo numa biblioteca com busca e player.
+    </p>
+    <p>
+      O MediaFlow roda no seu computador e abre no navegador. Gratuito, de código
+      aberto, sem anúncios, contas ou telemetria.
+    </p>
+  </description>
+  <launchable type="desktop-id">mediaflow.desktop</launchable>
+  <icon type="stock">mediaflow</icon>
+  <categories>
+    <category>AudioVideo</category>
+  </categories>
+  <url type="homepage">https://github.com/Jczarf/MediaFlow</url>
+  <url type="bugtracker">https://github.com/Jczarf/MediaFlow/issues</url>
+  <provides>
+    <binary>mediaflow</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.8.2" date="2026-12-04">
+      <description>
+        <p>As lojas de programas do Linux mostram o nome, o ícone e a descrição do MediaFlow, e o botão para abrir depois de instalar.</p>
+      </description>
+    </release>
+  </releases>
+</component>
