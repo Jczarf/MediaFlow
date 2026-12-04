@@ -103,8 +103,8 @@ aparelho.
 | Pasta de downloads ausente | Abre e avisa | Pelas suítes |
 | Pasta em exFAT | Recusada, com aviso | Não se aplica |
 
-No Android, os cenários rodaram no 8, no 9, no 12 e no 15; no 16, encerrar à
-força, forçar parada e o limite de 6 horas. O comportamento completo está em
+No Android, os cenários rodaram no 8, no 9 e no 12; no 15, todos menos tirar
+dos recentes; no 16, encerrar à força, forçar parada e o limite de 6 horas. O comportamento completo está em
 [Segundo plano](segundo-plano.md).
 
 ## Falhas corrigidas
