@@ -51,6 +51,7 @@ function prepararDOM(t) {
     };
 
     const botao = { disabled: false };
+    const cancelar = { hidden: true, addEventListener: (evento, fn) => eventos.set("cancelar-" + evento, fn) };
     const status = { textContent: "", dataset: {} };
     const resultado = { hidden: true };
 
@@ -128,6 +129,7 @@ function prepararDOM(t) {
         "form-media": formulario,
         "url-media": campoUrl,
         "consultar-media": botao,
+        "cancelar-consulta": cancelar,
         "status-media": status,
         "resultado-media": resultado,
         "media-titulo": titulo,
@@ -169,6 +171,8 @@ function prepararDOM(t) {
     return {
         campoUrl,
         botao,
+        cancelar,
+        cancelarConsulta: () => eventos.get("cancelar-click")(),
         status,
         resultado,
         titulo,
@@ -896,3 +900,26 @@ for (const [fino, chamadas] of [[true, 1], [false, 0]]) {
         assert.equal(ui.campoUrl.focus.mock.callCount(), chamadas);
     });
 }
+
+test("cancelamento preserva endereço e resposta antiga não libera nova consulta", async t => {
+    const ui = prepararDOM(t);
+    const a = Promise.withResolvers(), b = Promise.withResolvers();
+    let n = 0;
+    t.mock.method(globalThis, "fetch", () => (++n === 1 ? a.promise : b.promise));
+    const primeira = ui.enviar();
+    assert.equal(ui.cancelar.hidden, false);
+    ui.cancelarConsulta();
+    assert.equal(ui.campoUrl.value, URL);
+    assert.equal(ui.botao.disabled, false);
+    assert.equal(ui.cancelar.hidden, true);
+    const segunda = ui.enviar();
+    a.resolve(respostaJSON({...METADADOS, titulo: "Antiga"}));
+    await primeira;
+    assert.equal(ui.botao.disabled, true);
+    assert.equal(ui.resultado.hidden, true);
+    b.resolve(respostaJSON({...METADADOS, titulo: "Nova"}));
+    await segunda;
+    assert.equal(ui.titulo.textContent, "Nova");
+    assert.equal(ui.botao.disabled, false);
+    assert.equal(ui.cancelar.hidden, true);
+});

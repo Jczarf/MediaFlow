@@ -199,6 +199,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     }
 
     function limparProblemas() {
+        if (limpoAte !== null) return;
         const ate = problemaMaisRecente;
         if (!ate) return;
         const desfazer = () => { if (limpoAte === ate) limpoAte = null; };
@@ -211,7 +212,6 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
                 await atualizar();
             },
         });
-        // Depois do aviso: um "Limpar" anterior ainda pendente se confirma ao abrir o novo.
         limpoAte = ate;
         atualizar();
     }

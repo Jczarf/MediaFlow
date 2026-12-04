@@ -150,10 +150,12 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             # Sugestão: melhor qualidade até 1080p (aqui, 480p); a escolha explícita prevalece.
             assert js("return document.querySelector('input[name=formato-media]:checked').value") == "mp4-480"
             js("document.querySelector('input[value=mp4-240]').click(); document.querySelector('#adicionar-fila').click()")
-            # Enfileirado: a consulta volta ao começo, sem link nem resultado, com a confirmação no status.
-            esperar(lambda: js("return document.querySelector('#url-media').value === '' && document.querySelector('#resultado-media').hidden"))
-            assert js("return document.querySelector('#status-media').textContent") == "Adicionado à fila: " + metadata["titulo"]
-            assert js("return document.querySelector('#limpar-url').hidden && !document.querySelector('#media-inicio').hidden")
+            # Enfileirado: resultado e endereço continuam disponíveis para outro formato.
+            esperar(lambda: js("return document.querySelector('#formatos-aviso').textContent.startsWith('Adicionado à fila:')"))
+            assert js("return document.querySelector('#url-media').value") == url
+            assert js("return !document.querySelector('#resultado-media').hidden && !document.querySelector('#limpar-url').hidden")
+            js("document.querySelector('#adicionar-fila').click()")
+            assert js("return document.querySelector('#formatos-aviso').textContent").startswith("Este formato e trecho já foram adicionados")
             esperar(lambda: js("return estadoItem(itens()[0]) === 'Concluído'"))
 
             def consultar_de_novo():
@@ -165,8 +167,7 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert js("return itens()[0].querySelector('.item-titulo').textContent") == metadata["titulo"]
             # O arquivo já está no computador: o menu não oferece salvar uma cópia.
             assert js("return !document.getElementById(menuDe(itens()[0]).getAttribute('aria-controls')).querySelector('[data-acao=salvar]')")
-            # A segunda tarefa usa a aba de áudio.
-            consultar_de_novo()
+            # A segunda tarefa usa a mesma consulta, sem nova requisição.
             js("document.querySelector('#aba-audio').click()")
             assert js("return document.querySelector('#aba-audio').getAttribute('aria-selected')") == "true"
             js("""document.querySelector('input[value=mp3-320]').click();

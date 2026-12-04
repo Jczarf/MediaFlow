@@ -54,6 +54,7 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
     const campoUrl = $("url-media");
     const botaoLimpar = $("limpar-url");
     const botao = $("consultar-media");
+    const cancelar = $("cancelar-consulta");
     const status = $("status-media");
     const resultado = $("resultado-media");
     const inicio = $("media-inicio");
@@ -75,6 +76,7 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
     const divergencia = $("divergencia");
     const escolha = $("escolha-playlist");
     let dadosAtuais = null;
+    let ultimoPedido = null;
     let adicionando = false;
     // Cada consulta recebe um número; respostas de consultas anteriores são descartadas.
     let sequencia = 0;
@@ -82,11 +84,11 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
     // Invalida o aviso da consulta anterior quando o endereço ou a consulta muda.
     let fecharErro = null;
     let seletor = null;
-    // Playlist enfileirada: a consulta volta ao começo, como no vídeo individual.
+    // A seleção permanece disponível para adicionar outro formato.
     const playlist = criarPainelPlaylist({
         aoAdicionar: (resultado, mensagem) => {
             aoAdicionar();
-            if (resultado?.criadas > 0) concluirAdicao(mensagem);
+            if (resultado?.criadas > 0) atualizarStatus(mensagem, "sucesso");
         },
         motorPronto,
         avisarErro,
@@ -107,7 +109,10 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
         const opcao = Array.isArray(dadosAtuais?.formatos) ? dadosAtuais.formatos.find(o => o?.id === id) : null;
         trecho.definirFormato(id?.split("-")[0], opcao?.tamanho_estimado_bytes ?? null);
     }
-    const formatos = criarSeletorFormatos({aoMudar: () => { informarFormato(); atualizarAdicionar(); }});
+    const formatos = criarSeletorFormatos({aoMudar: () => {
+        if (aviso?.textContent.startsWith("Adicionado à fila:")) aviso.textContent = "";
+        informarFormato(); atualizarAdicionar();
+    }});
 
     async function adicionarFila() {
         if (!adicionar || adicionar.disabled || adicionando) return;
@@ -116,6 +121,11 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
         const pedido = trecho.obter();
         if (!pedido.valido) {
             aviso.textContent = `Corrija o trecho: ${pedido.erro}`;
+            return;
+        }
+        const identidade = JSON.stringify([formato_id, pedido.trecho]);
+        if (ultimoPedido === identidade) {
+            aviso.textContent = "Este formato e trecho já foram adicionados. Escolha outro ou consulte novamente para repetir.";
             return;
         }
         adicionando = true;
@@ -132,8 +142,9 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
             });
             aoAdicionar();
             if (dadosAtuais === dados) {
+                ultimoPedido = identidade;
                 const titulo = typeof dados.titulo === "string" ? dados.titulo : "Mídia";
-                concluirAdicao(`Adicionado à fila: ${titulo}`);
+                aviso.textContent = `Adicionado à fila: ${titulo}`;
             }
         } catch (erro) {
             if (dadosAtuais === dados) {
@@ -233,6 +244,16 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
         sequencia += 1;
         controlador?.abort();
         controlador = null;
+        liberarConsulta();
+    }
+
+    function liberarConsulta() {
+        botao.disabled = false;
+        botao.ariaBusy = "false";
+        botaoLimpar.disabled = false;
+        campoUrl.readOnly = false;
+        if (cancelar) cancelar.hidden = true;
+        atualizarBotaoLimpar();
     }
 
     function invalidarResultado() {
@@ -240,6 +261,7 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
         esconderDivergencia();
         playlist.limpar();
         dadosAtuais = null;
+        ultimoPedido = null;
         if (aviso) aviso.textContent = "";
         atualizarAdicionar();
         mostrar("inicio");
@@ -247,19 +269,6 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
         limparMiniatura();
         formatos.limpar();
         trecho.limpar();
-    }
-
-    /**
-     * Depois de enfileirar, a consulta volta ao começo: sem link, sem
-     * resultado e sem trecho, com a confirmação na linha de status. Para
-     * outro formato do mesmo vídeo, basta colar o link de novo.
-     */
-    function concluirAdicao(mensagem) {
-        campoUrl.value = "";
-        invalidarResultado();
-        atualizarBotaoLimpar();
-        atualizarStatus(mensagem, "sucesso");
-        if (globalThis.matchMedia?.("(pointer: fine)").matches) campoUrl.focus();
     }
 
     function alterarUrl() {
@@ -319,7 +328,6 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
             return;
         }
         const url = campoUrl.value.trim();
-        const origem = seletor?.atual()?.id ?? null;
         abandonarConsulta();
         esconderDivergencia();
         const minha = sequencia;
@@ -327,24 +335,31 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
         const playlistPedida = modo === "playlist" || (modo === null && /[?&]list=/.test(url));
 
         dadosAtuais = null;
+        ultimoPedido = null;
         if (aviso) aviso.textContent = "";
         atualizarAdicionar();
         botao.disabled = true;
         botao.ariaBusy = "true";
         botaoLimpar.disabled = true;
         campoUrl.readOnly = true;
+        if (cancelar) cancelar.hidden = false;
         mostrar("carregando");
         limparMiniatura();
+        playlist.limpar();
         formatos.limpar();
         trecho.limpar();
         atualizarStatus("Analisando mídia…", "carregando");
 
         try {
             const dados = await obterMetadados(url, {
-                origem, modo, sinal: controlador.signal,
+                modo, sinal: controlador.signal,
                 limiteMs: playlistPedida ? LIMITE_PLAYLIST_MS : LIMITE_CONSULTA_MS,
             });
             if (minha !== sequencia) return;
+            if (dados.origem && seletor?.origem(dados.origem)) {
+                seletor.selecionar(dados.origem, {avisar: false});
+                aplicarOrigem(seletor.atual());
+            }
             if (dados.tipo === "escolha") {
                 mostrar("escolha");
                 atualizarStatus("O link tem um vídeo e uma playlist. Escolha o que consultar.", "leitor");
@@ -379,14 +394,18 @@ export function inicializarMedia({aoAdicionar = () => {}, motorPronto = () => tr
                 fecharErro = avisarErro?.("Não foi possível consultar", erro, [...[acaoAtualizar(erro.message)].filter(Boolean), {rotulo: "Tentar novamente", aoEscolher: () => consultar({modo})}]) ?? null;
             }
         } finally {
-            botao.disabled = false;
-            botao.ariaBusy = "false";
-            botaoLimpar.disabled = false;
-            campoUrl.readOnly = false;
-            atualizarBotaoLimpar();
+            if (minha === sequencia) {
+                controlador = null;
+                liberarConsulta();
+            }
         }
     }
 
+    cancelar?.addEventListener("click", () => {
+        invalidarResultado();
+        atualizarStatus("Consulta cancelada. Você pode tentar novamente.");
+        campoUrl.focus();
+    });
     formulario.addEventListener("submit", consultarMedia);
     campoUrl.addEventListener("input", alterarUrl);
     botaoLimpar.addEventListener("click", limparUrl);

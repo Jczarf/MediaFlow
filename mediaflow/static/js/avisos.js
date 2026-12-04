@@ -3,49 +3,57 @@
 
 const $ = id => document.getElementById(id);
 const DURACAO_DESFAZER_MS = 7000;
-let atual = null;
+const pendentes = [];
 
 function digitando(alvo) {
     return alvo instanceof HTMLElement && (alvo.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(alvo.tagName));
 }
 
-function finalizar(desfeito) {
-    const aviso = atual;
-    if (!aviso) return;
-    atual = null;
-    clearTimeout(aviso.temporizador);
+function atualizarAviso() {
     const caixa = $("aviso-desfazer");
-    delete caixa.dataset.visivel;
-    caixa.inert = true;
-    if (desfeito) aviso.aoDesfazer?.();
-    else aviso.aoConfirmar?.();
+    const atual = pendentes[0];
+    caixa.inert = !atual;
+    if (!atual) { delete caixa.dataset.visivel; return; }
+    $("aviso-desfazer-texto").textContent = pendentes.length > 1
+        ? atual.texto + " · " + pendentes.length + " ações pendentes" : atual.texto;
+    $("aviso-desfazer-acao").hidden = !pendentes.some(a => a.aoDesfazer);
+    $("aviso-desfazer-acao").firstChild.textContent = pendentes.length > 1 ? "Desfazer todas " : "Desfazer ";
+    caixa.dataset.visivel = "";
+    // O prazo começa quando a operação chega à frente da fila de avisos.
+    atual.temporizador ??= setTimeout(() => confirmar(atual), atual.duracaoMs);
 }
 
-/**
- * Mostra `texto` com "Desfazer" por alguns segundos. Sem desfazer, `aoConfirmar` roda
- * quando o aviso sai (tempo esgotado, outro aviso no lugar ou a página fechando).
- * Desfazer em vez de confirmar antes: a ação é imediata e o engano custa um clique.
- */
+function confirmar(aviso) {
+    if (pendentes[0] !== aviso) return;
+    pendentes.shift();
+    clearTimeout(aviso.temporizador);
+    atualizarAviso();
+    aviso.aoConfirmar?.();
+}
+
+function desfazerTudo() {
+    const avisos = pendentes.splice(0);
+    for (const aviso of avisos) clearTimeout(aviso.temporizador);
+    atualizarAviso();
+    for (const aviso of avisos.reverse()) aviso.aoDesfazer?.();
+}
+
+/** Mantém cada operação reversível até seu próprio prazo; outro aviso não a confirma. */
 export function avisarComDesfazer(texto, {aoDesfazer = null, aoConfirmar = null, duracaoMs = DURACAO_DESFAZER_MS} = {}) {
-    finalizar(false);
-    const caixa = $("aviso-desfazer");
-    $("aviso-desfazer-texto").textContent = texto;
-    $("aviso-desfazer-acao").hidden = !aoDesfazer;
-    caixa.inert = false;
-    caixa.dataset.visivel = "";
-    atual = {aoDesfazer, aoConfirmar, temporizador: setTimeout(() => finalizar(false), duracaoMs)};
+    pendentes.push({texto, aoDesfazer, aoConfirmar, duracaoMs, temporizador: null});
+    atualizarAviso();
 }
 
 export function inicializarAvisos() {
-    $("aviso-desfazer-acao").addEventListener("click", () => finalizar(true));
+    $("aviso-desfazer-acao").addEventListener("click", desfazerTudo);
     addEventListener("keydown", evento => {
         if (!(evento.ctrlKey || evento.metaKey) || evento.shiftKey || evento.key.toLowerCase() !== "z") return;
-        if (digitando(evento.target) || !atual?.aoDesfazer) return;
+        if (digitando(evento.target) || !pendentes.some(a => a.aoDesfazer)) return;
         evento.preventDefault();
-        finalizar(true);
+        desfazerTudo();
     });
-    // Fechar ou recarregar a página com uma ação pendente: ela segue, como se o tempo tivesse acabado.
-    addEventListener("pagehide", () => finalizar(false));
+    // Navegação ou fechamento não equivale a confirmar uma exclusão.
+    addEventListener("pagehide", desfazerTudo);
 }
 
 // Selo no ícone da aba: quantos downloads estão na fila ou em andamento.

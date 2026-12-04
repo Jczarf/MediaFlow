@@ -44,6 +44,7 @@ internal fun ConsultaTela(
     aoDigitar: (TextFieldValue) -> Unit,
     aoColar: () -> Unit,
     aoConsultar: () -> Unit,
+    aoCancelarConsulta: () -> Unit,
     consultando: Boolean,
     erro: String?,
     consulta: Consulta?,
@@ -111,6 +112,10 @@ internal fun ConsultaTela(
             if (consultando) "Consultando…" else "Consultar", Icons.Outlined.Search, iniciar,
             habilitado = endereco.text.isNotBlank(), carregando = consultando,
         )
+
+        if (consultando) {
+            TextButton(onClick = aoCancelarConsulta, modifier = Modifier.fillMaxWidth()) { Text("Cancelar consulta") }
+        }
 
         // Enquanto consulta, um esqueleto no formato do resultado mostra onde ele vai aparecer.
         if (consultando && consulta == null && escolha == null) {

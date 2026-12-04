@@ -18,6 +18,11 @@ Cada plataforma tem sua própria versão; veja
 - Testes de navegador, Ruff e ESLint na CI.
 - Revisão da documentação, dos comentários e dos guias de instalação e uso.
 
+- Identificação automática da origem, cancelamento explícito de consultas e
+  reaproveitamento do resultado para outros formatos.
+- Avisos de exclusão independentes: outra ação não encerra antecipadamente
+  o prazo de desfazer.
+
 Os instaladores disponíveis continuam sendo os das versões publicadas abaixo.
 
 ## Computador 0.8.2 — 2026-12-04

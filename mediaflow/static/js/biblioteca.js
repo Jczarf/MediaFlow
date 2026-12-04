@@ -134,7 +134,7 @@ export function inicializarBiblioteca({tocar = () => {}} = {}) {
         if (!alvo.length) return;
         for (const id of alvo) { ocultos.add(id); selecionados.delete(id); }
         redesenhar();
-        avisarComDesfazer(alvo.length === 1 ? "Item excluído" : `${formatarContagem(alvo.length)} itens excluídos`, {
+        avisarComDesfazer(alvo.length === 1 ? "Exclusão pendente" : `Exclusão pendente de ${formatarContagem(alvo.length)} itens`, {
             aoDesfazer: () => {
                 for (const id of alvo) ocultos.delete(id);
                 redesenhar();
