@@ -1,7 +1,7 @@
-"""Regras do DESIGN.md verificadas diretamente nas folhas de estilo.
+"""Regras visuais verificadas diretamente nas folhas de estilo.
 
-Cada teste corresponde a uma proibição do Design System. Uma regra
-verificada roda a cada execução; uma frase no documento pode ser esquecida.
+Cada teste corresponde a uma proibição de estilo. Uma regra verificada roda
+a cada execução; uma frase num documento pode ser esquecida.
 """
 
 import re

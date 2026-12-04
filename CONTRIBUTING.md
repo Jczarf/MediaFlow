@@ -31,8 +31,8 @@ uma issue pública.
 
 5. Atualize o [CHANGELOG](CHANGELOG.md) se o comportamento mudar.
 
-Código, interface e documentação são em português. O visual segue o
-[DESIGN.md](DESIGN.md). Não são aceitas mudanças para contornar DRM, login
+Código, interface e documentação são em português. Mudanças visuais seguem a
+marca, as cores e os componentes que já existem. Não são aceitas mudanças para contornar DRM, login
 ou conteúdo pago, nem telemetria ou anúncios.
 
 Ao contribuir, você concorda em licenciar sua parte sob a [MIT](LICENSE).

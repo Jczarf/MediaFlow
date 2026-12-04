@@ -63,7 +63,6 @@ O que cada mensagem quer dizer e o que fazer
 | [Desenvolvimento](desenvolvimento.md) | Execução local, testes e manutenção |
 | [Arquitetura](arquitetura.md) | Componentes, persistência, rede e fluxo da fila |
 | [Compilação](compilacao.md) | Receitas de Linux, Windows e Android |
-| [Design](../DESIGN.md) | Marca, componentes e acessibilidade |
 | [Contribuição](../CONTRIBUTING.md) | Relatos, sugestões e envio de código |
 | [Distribuição](distribuicao.md) | Versões, requisitos, assinaturas e publicação |
 | [Licenças](licencas.md) | Componentes de terceiros e obrigações |
