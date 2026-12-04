@@ -6,7 +6,7 @@ from datetime import date
 import subprocess
 
 NODE_MINIMO = 22
-# Folga para a primeira execução num disco lento: estourar o limite pararia os downloads à toa.
+# Margem para a primeira execução em discos lentos, evitando falhas de prontidão.
 LIMITE_VERIFICACAO_S = 30
 
 

@@ -383,9 +383,8 @@ private fun Aplicativo(
     }
 
     /**
-     * Exclusão com "Desfazer" (em vez de só confirmar): os itens somem da tela na hora e os arquivos só
-     * são apagados quando o aviso sai sem desfazer. Se a tela for recriada no meio (rotação), a exclusão
-     * segue mesmo assim; se o app for encerrado antes, nada é apagado.
+     * Oculta os itens e adia a exclusão até expirar o prazo de desfazer.
+     * A operação sobrevive à recriação da tela, mas não ao encerramento do app.
      */
     fun excluirComDesfazer(ids: List<String>) {
         if (ids.isEmpty()) return
@@ -420,7 +419,7 @@ private fun Aplicativo(
         }
     }
 
-    /** Um item: some na hora, com "Desfazer". Vários: confirmação antes (o alcance é maior), e depois o mesmo "Desfazer". */
+    /** Exclusões individuais e em lote permitem desfazer; o lote exige confirmação prévia. */
     fun pedirExclusao(itens: List<Midia>) {
         if (itens.isEmpty()) return
         if (itens.size == 1) {
@@ -531,8 +530,7 @@ private fun Aplicativo(
         } else abrirExterno(item)
     }
 
-    // Download concluído: confirmação tátil, o cartão comemora em Downloads e, nas outras telas, um aviso
-    // com a ação de tocar. Itens de playlist só avisam quando a playlist inteira termina.
+    // Confirmação tátil e visual de conclusão. Playlists notificam apenas ao concluir o grupo.
     val concluidos = remember { mutableStateMapOf<String, Long>() }
     val telaAtual by rememberUpdatedState(tela)
     val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -625,7 +623,7 @@ private fun Aplicativo(
         containerColor = cores.background,
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
         topBar = { CabecalhoGlobal(configuracoes) { configuracoes = !configuracoes } },
-        // Ação em linha própria: o texto nunca é espremido em telas estreitas ou com fonte grande.
+        // Mantém a ação em linha própria para telas estreitas e fontes ampliadas.
         snackbarHost = { SnackbarHost(avisos) { Snackbar(it, actionOnNewLine = it.visuals.actionLabel != null) } },
         bottomBar = {
             // Navegação e miniplayer descem com o teclado e com Configurações, e voltam do mesmo jeito.
@@ -816,7 +814,7 @@ private fun Aplicativo(
             }
         }
     }
-    // O player sobe a partir do miniplayer e desce de volta (também arrastando para baixo).
+    // Transição entre miniplayer e player expandido, com gesto de fechamento.
     var ultimaNoPlayer by remember { mutableStateOf(musica) }
     if (musica.ativa) ultimaNoPlayer = musica
     AnimatedVisibility(
@@ -829,7 +827,7 @@ private fun Aplicativo(
 
     val pendente = acao
     val item = midias.firstOrNull { it.id == alvo }
-    // Exclusão de vários (seleção): só os que ainda existem.
+    // Ignora itens removidos durante a seleção.
     val varios = if (pendente == Acao.Excluir) midias.filter { it.id in alvos } else emptyList()
     if (pendente != null && (pendente == Acao.Limpar || item != null || varios.isNotEmpty())) {
         val fechar = { acao = null; alvo = null; alvos = emptyList() }
@@ -913,7 +911,6 @@ private fun CabecalhoGlobal(configuracoes: Boolean, aoAbrir: () -> Unit) {
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
             contentAlignment = Alignment.Center,
         ) {
-            // Barra compacta: a marca é discreta (16 sp) e o título da página segue sendo a hierarquia principal.
             Row(
                 Modifier.widthIn(max = LarguraMaxima).fillMaxWidth().heightIn(min = 52.dp)
                     .padding(start = if (configuracoes) 4.dp else Margem, end = 4.dp),
@@ -949,7 +946,6 @@ private fun Rodape(tela: Tela, novos: Int, aoSelecionar: (Tela) -> Unit, minipla
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // O botão aparece com o resultado da consulta e some quando ele é descartado.
             var ultimaAcao by remember { mutableStateOf(enfileirar) }
             if (enfileirar != null) ultimaAcao = enfileirar
             AnimatedVisibility(

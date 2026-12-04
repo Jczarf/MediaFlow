@@ -101,7 +101,6 @@ internal fun DownloadsTela(
     var expandidos by rememberSaveable { mutableStateOf(listOf<String>()) }
     val vazia = midias.none { it.estado != Estado.Disponivel } && ativas.isEmpty()
     val pendentes = midias.count { it.estado == Estado.Pendente }
-    // Itens entram aparecendo e saem esmaecendo; os de baixo deslizam para o lugar.
     val entrada = tween<Float>(Movimento.Media, easing = Movimento.Entrada)
     val saida = tween<Float>(Movimento.Longa, easing = Movimento.Saida)
     LazyColumn(
@@ -222,7 +221,6 @@ private fun LinhaAtiva(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(80.dp).aspectRatio(16f / 10), contentAlignment = Alignment.Center) {
                     Miniatura(if (midia.audio) null else imagem, midia.duracao, midia.audio, Modifier.matchParentSize())
-                    // A confirmação nasce sobre a miniatura, com um véu que escurece a imagem.
                     androidx.compose.animation.AnimatedVisibility(visible = concluida, modifier = Modifier.matchParentSize(), enter = fadeIn(tween(Movimento.Media)), exit = fadeOut()) {
                         Box(Modifier.fillMaxSize().clip(FormaCampo).background(Color.Black.copy(alpha = .38f)), contentAlignment = Alignment.Center) {
                             MarcaConcluido(cores.sucesso, tamanho = 30.dp, corVisto = cores.sucessoContainer)
@@ -368,7 +366,7 @@ private fun ResumoDaMidia(midia: Midia, modifier: Modifier) {
             }
         }
         if (midia.grupo.isNotBlank() && !midia.estado.ativo) Medida("Item ${midia.posicao} da playlist")
-        // Estado: em vermelho só o que pede atenção; a saída guardada aguardando a pasta é dita como tal.
+        // Reserva a cor de erro para estados que exigem atenção.
         val estado = when {
             midia.estado == Estado.Pendente && midia.pendente.isNotBlank() -> "Baixado; aguardando a pasta de downloads"
             midia.estado == Estado.Pendente && midia.fonte.isNotBlank() -> "Baixado; aguardando o recorte"
@@ -477,7 +475,7 @@ internal fun BibliotecaTela(
     val videosVisiveis = visiveis(videos)
     val audiosVisiveis = visiveis(todosAudios)
 
-    // Seleção: só ids que ainda existem; sem nenhum marcado, a seleção termina.
+    // Descarta IDs ausentes e encerra seleções vazias.
     val ids = remember(salvos) { salvos.mapTo(HashSet()) { it.id } }
     val marcados = selecionados.filter { it in ids }
     val selecionando = marcados.isNotEmpty()
@@ -654,7 +652,6 @@ internal fun BibliotecaTela(
                     )
                 }
             }
-            // Filtros presos ao topo: com listas longas, mudar de seção não exige voltar ao começo.
             stickyHeader("filtros") {
                 val solto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 } }
                 // Seção sob a barra: com a lista rolada, a barra diz onde se está (Vídeos ou Áudios).
@@ -705,7 +702,7 @@ internal fun BibliotecaTela(
                 item("audios") {
                     Column(Modifier.animateItem().padding(top = if (videos.isNotEmpty()) 16.dp else 4.dp, bottom = 4.dp)) {
                         CabecalhoSecao("Áudios", icone = Simbolo.Nota, contagem = todosAudios.size) {
-                            // Em seleção, a barra flutuante toca o que foi marcado; o atalho sai de cena.
+                            // Na seleção, a reprodução fica a cargo da barra flutuante.
                             androidx.compose.animation.AnimatedVisibility(audios.isNotEmpty() && !selecionando, enter = fadeIn(), exit = fadeOut()) {
                                 FilledTonalButton(
                                     onClick = { aoTocarAudios(audios, 0, acompanhar) },
@@ -871,7 +868,6 @@ private fun BarraFiltros(
             )
             MenuSelecao(ordem.rotulo, "Ordenar biblioteca", Ordem.entries, { it.rotulo }, aoOrdem)
         }
-        // Cabeçalho da seção preso junto com os filtros, só com a lista rolada.
         AnimatedVisibility(
             secao != null,
             enter = expandVertically(tween(Movimento.Media, easing = Movimento.Entrada)) + fadeIn(tween(Movimento.Media)),

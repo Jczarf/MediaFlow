@@ -37,7 +37,7 @@ test("criação e cancelamento usam cabeçalho de proteção", async t => {
     assert.equal(f.mock.calls[1].arguments[1].headers["X-MediaFlow"],"1");
 });
 
-// Casos extremos (break-ui): valores reais que quebravam a apresentação.
+// Regressões de apresentação com valores extremos.
 test("unidade escolhida após o arredondamento", () => {
     assert.equal(formatarBytes(999), "999\u00A0B");
     assert.equal(formatarBytes(999_999), "1\u00A0MB");

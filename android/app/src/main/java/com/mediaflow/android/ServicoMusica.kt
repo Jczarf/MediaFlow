@@ -168,7 +168,7 @@ class ServicoMusica : MediaSessionService() {
             if (customCommand.customAction != AcaoEncerrar) {
                 return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
-            // Parada deliberada: fila de música vazia; sem mídia, a notificação some e o serviço pode terminar.
+            // Uma parada explícita esvazia a fila, remove a notificação e permite encerrar o serviço.
             session.player.stop()
             session.player.clearMediaItems()
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

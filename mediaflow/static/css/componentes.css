@@ -1,4 +1,4 @@
-/* Controles reutilizáveis e a única fonte de movimento da interface. */
+/* Controles reutilizáveis e transições compartilhadas. */
 
 .icone { display: block; width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -268,9 +268,7 @@
 
 mark.realce { background: var(--cor-realce); color: inherit; border-radius: 3px; padding-inline: 1px; }
 
-/* Movimento — única fonte das transições da interface.
-   Somente transform, opacity e cor; nunca transition: all.
-   Pressão lenta (160 ms) e retorno rápido (100 ms) com curva forte. */
+/* Transições com propriedades explícitas; duração e curva definidas pelos tokens. */
 .botao, .botao-secundario, .botao-icone, .aba, .menu-item, .botao-tocar {
     transition:
         transform var(--duracao-retorno) var(--ease-out),
@@ -296,7 +294,7 @@ mark.realce { background: var(--cor-realce); color: inherit; border-radius: 3px;
 /* Barra de progresso: escala no compositor, sem animar largura. */
 .progresso-valor { transition: transform var(--duracao-progresso) var(--ease-out); }
 
-/* Menu surge do canto do botão que o abriu (origem no gatilho), não do nada. */
+/* Origem da transição do menu no controle acionador. */
 .menu {
     transform-origin: top right;
     opacity: 0;

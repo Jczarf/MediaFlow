@@ -94,7 +94,7 @@ def test_cabecalhos_com_quebra_de_linha_sao_descartados(busca_simulada):
     assert busca_simulada[0][1] == {"User-Agent": "MF"}
 
 
-# --- Busca real por faixas, com servidor local e MP4 sintético --------------
+# Busca por faixas com servidor local e MP4 sintético
 
 class _Faixas(BaseHTTPRequestHandler):
     arquivo: Path = None

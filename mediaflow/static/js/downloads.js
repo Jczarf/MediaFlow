@@ -18,7 +18,7 @@ const estados = {
     processando: "Processando", concluido: "Concluído", falhou: "Falhou",
     cancelando: "Cancelando", cancelado: "Cancelado", interrompido: "Interrompido",
 };
-// Rótulos da lista: reticências indicam trabalho em andamento.
+// Reticências indicam estados ativos.
 const rotulosItem = {
     pendente: "Na fila", preparando: "Preparando…", baixando: "Baixando…",
     processando: "Processando…", concluido: "Concluído", falhou: "Falhou",
@@ -27,7 +27,7 @@ const rotulosItem = {
 const cancelaveis = new Set(["pendente", "preparando", "baixando", "processando"]);
 const repetiveis = new Set(["falhou", "cancelado", "interrompido"]);
 const ATIVOS = new Set(["preparando", "baixando", "processando"]);
-// Itens mostrados de início em cada seção e quantos "Mostrar mais" acrescenta.
+// Limites iniciais e incrementos da paginação.
 const POR_SECAO = {fila: 20, problemas: 20, playlist: 50};
 const LIMITE_SECAO = 1000;
 const LIMITE_ABERTAS = 50;
@@ -200,7 +200,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     let novamente = false;
     let focoPendente = null;
     let haAndamento = false;
-    // Estado anterior de cada tarefa: a passagem para "concluido" vira a comemoração.
+    // Detecta a transição para concluído entre consultas.
     const estadosAnteriores = new Map();
     // Concluídos que já cumpriram o tempo na tela; o servidor deixa de enviá-los logo depois.
     const dispensados = new Set();
@@ -254,7 +254,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     function avisarRemocao(tarefa) {
         if (!mensagemAberta("removidos")) removidosAvisados = 0;
         removidosAvisados += 1;
-        // A pergunta da falha anterior deste link ficou velha.
+        // Invalida a confirmação associada à falha anterior.
         if (falhasAvisadas.length <= 1) fecharMensagem("falha");
         mostrarMensagem({
             chave: "removidos", tipo: "aviso",
@@ -311,7 +311,6 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         campo.scrollIntoView({block: "center", behavior: "instant"});
     });
 
-    // Menu do cabeçalho da fila.
     const menuFila = criarMenu({rotulo: "Ações da fila", itens: [
         {id: "pasta", rotulo: "Abrir pasta de downloads", icone: "pasta", aoEscolher: () => { abrirPasta(); }},
     ]});
@@ -322,7 +321,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         catch (erro) { mostrarErro("Não foi possível abrir a pasta", erro); }
     }
 
-    /** Some na hora; o servidor só recebe se a pessoa não desfizer. */
+    /** Adia a operação no servidor até expirar o prazo de desfazer. */
     function removerItem(tarefa) {
         removidos.add(tarefa.id);
         avisarComDesfazer("Item removido da fila", {
@@ -591,7 +590,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         const andamento = resposta.andamento.filter(visivel);
         const problemas = resposta.problemas.filter(visivel);
         const emAndamento = new Set(andamento.map(t => t.grupo_id));
-        // Playlist inteira concluída: sai junto com o último item, sem esperar o servidor.
+        // Retira o grupo concluído junto com seu último item, antes da próxima consulta.
         const grupos = resposta.grupos.filter(g => emAndamento.has(g.id)
             || Object.entries(g.contagem).some(([estado, n]) => estado !== "concluido" && n > 0));
         const recebidas = [...resposta.andamento, ...resposta.fila, ...resposta.problemas, ...Object.values(resposta.itens_grupos).flat()];
@@ -684,7 +683,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             // Mudar de seção move o elemento, e o navegador tira o foco dele.
             foco.focus({preventScroll: true});
         }
-        // O controle em foco saiu com a seção dele.
+        // Restaura o foco quando a seção é ocultada.
         if (foco instanceof HTMLElement && foco.closest(".fila-secao[hidden]")) menuFila.botao.focus({preventScroll: true});
         for (const [id, estado] of estadosAnteriores) {
             if (ids.has(id)) continue;
@@ -701,7 +700,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         texto(status, "");
         tentativasSemResposta = 0;
         fecharMensagem("conexao");
-        // Na fila ou em andamento: selo no ícone da aba e, com a aba oculta, a consulta leve continua.
+        // Atualiza o indicador da aba e o polling em segundo plano.
         const emCurso = totais.ativas + totais.pendentes;
         haAndamento = emCurso > 0;
         marcarIconeDaAba(emCurso);
@@ -734,7 +733,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             renderizar(resposta);
         } catch {
             atualizarMotor(false, false);
-            // Uma consulta perdida não interrompe ninguém; duas seguidas, sim. Some sozinha ao reconectar.
+            // Exibe o aviso após duas falhas consecutivas de consulta; limpa ao reconectar.
             if (++tentativasSemResposta === 2) {
                 mostrarMensagem({
                     chave: "conexao", fixa: true, titulo: "Sem resposta do MediaFlow",
@@ -758,11 +757,10 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     repetirTodos.addEventListener("click", tentarTodos);
     limparTodos.addEventListener("click", limparProblemas);
 
-    // Sem polling concorrente; DOM preservado entre atualizações.
-    // Aba oculta não consulta a API; ao voltar, atualiza imediatamente.
+    // Polling serializado. Ao voltar à aba, atualiza imediatamente.
     let timer = null;
     let timerOculta = null;
-    // Aba oculta: só uma consulta a cada 5 s, e só se houver download em curso e aviso do sistema permitido.
+    // Em segundo plano, consulta a cada 5 s apenas durante downloads com notificações autorizadas.
     function ajustarConsultaOculta() {
         const precisa = document.hidden && haAndamento && avisosDoSistemaPermitidos();
         if (precisa && timerOculta === null) timerOculta = setInterval(atualizar, INTERVALO_OCULTA_MS);

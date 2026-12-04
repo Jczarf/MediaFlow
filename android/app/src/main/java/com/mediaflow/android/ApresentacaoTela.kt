@@ -56,7 +56,7 @@ private enum class AcessoInicial { Abertura, Termos, Sobre, Pronto }
 /** Qual tela de apresentação está por cima do app (ou do fundo vazio, antes do aceite). */
 private enum class TelaInicial { TermosObrigatorios, TermosLeitura, Licencas, Recuperacao, Sobre, Atualizacao }
 
-/** Resposta que chega depois disso não abre a tela sozinha: a pessoa já pode estar no meio de algo. */
+/** Após este prazo, uma resposta tardia não abre o diálogo automaticamente. */
 private const val EsperaAtualizacao = 2_500L
 
 /** Granada da marca, o mesmo fundo do ícone do app. */
@@ -412,7 +412,7 @@ private fun TelaTermos(
     val cores = MaterialTheme.colorScheme
     var marcada by rememberSaveable { mutableStateOf(false) }
     val rolagem = rememberScrollState()
-    // Tempo de leitura aproximado (200 palavras por minuto), para a pessoa saber o tamanho do texto.
+    // Estimativa de leitura: 200 palavras por minuto.
     val minutos = remember(termos) { termos?.texto?.split(Regex("\\s+"))?.size?.let { (it / 200.0).roundToInt().coerceAtLeast(1) } }
     TelaApresentacao(
         voltar = { if (!gravando) sair() },
@@ -515,7 +515,6 @@ private fun TelaSobre(
             BotaoPrincipal("Continuar", Simbolo.Avancar, { fechar(automatico && ocultar) }, carregando = gravando)
         },
     ) {
-        // Cabeçalho: a marca, o nome e a versão, centralizados.
         Column(
             Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),

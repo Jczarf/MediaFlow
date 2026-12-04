@@ -134,7 +134,7 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):  # noqa: F811
         p.esperar("return document.querySelector('#estado-motor')?.textContent === 'Motor local ativo'")
         p.js(AJUDANTES)
 
-        # --- Seleção -------------------------------------------------------
+        # Seleção
         consultar_playlist(p, base)
         assert p.js("return document.querySelector('#playlist-titulo').textContent") == "Curso de teste"
         # Padrão: todos os disponíveis, uma vez cada. Indisponível e repetido ficam desmarcados.
@@ -152,7 +152,7 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):  # noqa: F811
         p.js("const s = document.querySelector('#playlist-qualidade'); s.value = 'mp4-ate-360'; s.dispatchEvent(new Event('change'))")
         assert "3" in p.js("return selecao()")
 
-        # --- Confirmação ---------------------------------------------------
+        # Confirmação
         p.js("document.querySelector('#playlist-adicionar').click()")
         p.esperar("return !!dialogo()")
         linhas = p.js("return linhas()")
@@ -164,7 +164,7 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):  # noqa: F811
         p.esperar("return document.querySelector('#status-media').textContent === '3 vídeos adicionados à fila.'")
         assert p.js("return document.querySelector('#url-media').value === '' && document.querySelector('#resultado-playlist').hidden")
 
-        # --- Fila agrupada, execução sequencial e repetição de falhas -------
+        # Fila agrupada e repetição de falhas
         p.esperar("return !!grupo()")
         assert p.js("return grupo().querySelector('.grupo-titulo').textContent") == "Curso de teste"
         p.esperar("return resumo() === '2 de 3 concluídos · 1 com falha'", timeout=60)
@@ -195,7 +195,7 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):  # noqa: F811
         # Playlist concluída: sai da fila com o último item.
         p.esperar("return !grupo()", timeout=20)
 
-        # --- Biblioteca: filtro por origem e player ------------------------
+        # Biblioteca, filtro por origem e player
         # Origem num seletor (uma biblioteca só; a origem é propriedade de cada mídia).
         p.esperar("return document.querySelectorAll('#biblioteca-origem option').length > 1")
         filtro = """const s = document.querySelector('#biblioteca-origem');
@@ -209,7 +209,7 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):  # noqa: F811
         p.esperar("const m = document.querySelector('#player-midia > *'); return document.querySelector('#player').open && m && m.readyState >= 1")
         p.js("document.querySelector('#player .fechar-dialogo').click()")
 
-        # --- Já baixados, cancelamento coletivo e tarefa independente -------
+        # Duplicatas, cancelamento coletivo e tarefa independente
         consultar_playlist(p, base)
         assert p.js("return caixas().filter(c => c.checked).length") == 4
         p.js("const s = document.querySelector('#playlist-qualidade'); s.value = 'mp4-ate-360'; s.dispatchEvent(new Event('change'))")
