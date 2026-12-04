@@ -22,7 +22,8 @@ InstallDir "$LOCALAPPDATA\Programs\MediaFlow"
 !define MUI_WELCOMEPAGE_TITLE "Instalar o MediaFlow ${VERSAO}"
 !define MUI_WELCOMEPAGE_TEXT "Baixe vídeos e áudios para guardar no seu computador.$\r$\n$\r$\nA instalação vale só para esta conta do Windows e não pede senha de administrador. Se uma versão anterior estiver aberta, ela é fechada e atualizada; seus downloads e o histórico ficam.$\r$\n$\r$\nClique em Instalar para continuar."
 !define MUI_FINISHPAGE_TITLE "MediaFlow instalado"
-!define MUI_FINISHPAGE_TEXT "Clique em Concluir para abrir o MediaFlow no seu navegador. Nas próximas vezes, procure MediaFlow no menu Iniciar.$\r$\n$\r$\nEnquanto ele estiver aberto, um ícone fica perto do relógio. Para fechar de vez, clique nele com o botão direito e escolha Encerrar o MediaFlow."
+!define MUI_FINISHPAGE_TEXT_LARGE
+!define MUI_FINISHPAGE_TEXT "Clique em Concluir para abrir o MediaFlow no navegador. Depois, ele fica no menu Iniciar.$\r$\n$\r$\nEnquanto estiver aberto, um ícone fica perto do relógio. Para fechar de vez, clique nele com o botão direito e escolha Encerrar o MediaFlow."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES

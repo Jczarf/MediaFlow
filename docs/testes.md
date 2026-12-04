@@ -22,7 +22,7 @@ Quer só saber se roda no seu aparelho? Veja [Compatibilidade](compatibilidade.m
 
 ## Como foi testado
 
-| Plataforma | Ambiente | Limites aplicados |
+| Sistema | Ambiente | Limites aplicados |
 | --- | --- | --- |
 | Linux | AppImage no Fedora 45, Intel i5-13420H | De 96 MB a 2 GB de RAM; de 25% de um núcleo a todos |
 | Outras distribuições | AppImage extraído no sistema de arquivos de 12 distribuições | — |

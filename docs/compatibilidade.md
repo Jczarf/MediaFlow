@@ -117,12 +117,12 @@ aparelho antigo. Os números completos estão em [Testes e desempenho](testes.md
 | Limite | Por quê | O que fazer |
 | --- | --- | --- |
 | A pasta de downloads não pode ficar em pendrive **exFAT** ou **FAT32** (computador) | O MediaFlow precisa de um recurso que esses formatos não têm | Baixe no disco do computador e copie depois, ou use NTFS, ext4 ou Btrfs |
-| Um download por vez | Evita bloqueios das plataformas e poupa aparelhos simples | A fila segue sozinha |
+| Um download por vez | Evita bloqueios das origens e poupa aparelhos simples | A fila segue sozinha |
 | Download interrompido recomeça do início | Os arquivos parciais são descartados | Use **Tentar novamente** |
 | Android 15 ou mais recente: 6 horas de download em segundo plano a cada 24 horas | Regra do sistema | Abra o app e use **Tentar novamente** |
 | MP4 só em H.264; no Android, até 1080p | O MediaFlow não converte vídeo | Escolha outra qualidade ou MP3 |
 | Sem login, sem DRM, sem transmissões ao vivo | Só conteúdo acessível sem conta | |
-| Muitos downloads seguidos podem ser limitados pela plataforma | Limite temporário da origem | Espere alguns minutos |
+| Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | Espere alguns minutos |
 | No Android, não aparece em **Compartilhar** do YouTube | Ainda não implementado | Copie o link e toque em **Colar link** |
 
 <details>

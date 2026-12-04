@@ -88,7 +88,7 @@ regra vale para playlists, **Tentar novamente** e **Repetir falhas**.
 
 ## Primeiro download
 
-<img src="capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco plataformas e os três passos">
+<img src="capturas/desktop/inicio.webp" width="720" alt="Computador: tela inicial com o campo do link, as cinco origens e os três passos">
 
 1. **Escolha a origem:** YouTube, Instagram, TikTok, Facebook ou X. O
    MediaFlow lembra a última.

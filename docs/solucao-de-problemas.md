@@ -45,7 +45,7 @@ Não consegue **instalar**? Veja [Windows](instalar-windows.md#se-algo-der-errad
 | "…codec incompatível com o MP4 do MediaFlow" | A origem não informava o codec e entregou outro. Tente outra qualidade ou o MP3. |
 | "Nenhuma qualidade compatível até …p" | Na playlist, o vídeo não tem nenhuma versão em H.264 até o limite escolhido. Escolha um limite maior. |
 | "Não foi possível conectar…" | Confira a internet. Se outros sites abrem, a origem pode estar fora do ar. |
-| "…o extrator pode estar desatualizado" | A plataforma mudou e o yt-dlp incluído precisa de atualização. Instale a versão mais recente do MediaFlow; na instalação por Python, atualize o yt-dlp. |
+| "…o extrator pode estar desatualizado" | O site de origem mudou, e o yt-dlp incluído precisa de atualização. Instale a versão mais recente do MediaFlow; na instalação por Python, atualize o yt-dlp. |
 | "Espaço insuficiente" | Libere espaço e use **Tentar novamente**. No computador, também é possível trocar a pasta de downloads. |
 | "O … limitou temporariamente esta conexão" | Muitos pedidos seguidos. Espere alguns minutos e use **Tentar novamente**. |
 | Download interrompido | Aparece como "Interrompido", em **Com problema** no computador. Use **Tentar novamente**; a transferência recomeça do início. |
