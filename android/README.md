@@ -6,7 +6,7 @@ App Android do MediaFlow, em Kotlin com Jetpack Compose e Material 3. O motor us
 o yt-dlp em Python, pelo Chaquopy, e dois executáveis nativos próprios (FFmpeg com
 LAME e QuickJS-NG), chamados como subprocessos.
 
-Versão 1.0.0 (`versionCode 21`), Android 8.0 (API 26) como mínimo e SDK alvo 36,
+Versão 1.0.1 (`versionCode 22`), Android 8.0 (API 26) como mínimo e SDK alvo 36,
 com código para `arm64-v8a` e `x86_64`.
 
 ## Estrutura

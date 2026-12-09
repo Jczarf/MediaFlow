@@ -7,8 +7,9 @@ Cada plataforma tem sua própria versão; veja
 
 ## Em desenvolvimento (não publicado)
 
-Mudanças internas, sem alteração de funcionalidade ou de formato de dados. Os
-números de versão continuam 1.0.0 até a próxima publicação.
+Candidato 1.0.1 para computador e Android (código 22). Mudanças internas,
+sem alteração de funcionalidade ou de formato de dados pretendida. Os novos
+pacotes ainda serão validados.
 
 - O aplicativo do computador passou para `desktop/` (`desktop/src/mediaflow/` e
   `desktop/tests/`); `pyproject.toml` continua na raiz, e o pacote, o comando
@@ -45,7 +46,7 @@ números de versão continuam 1.0.0 até a próxima publicação.
 - Conferência de licenças, binários e fontes do motor no empacotamento.
 - Atualização do Guava para 33.7.2-android (CVE-2026-102554).
 
-A [release Android 1.0.0](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.0.0) inclui APK assinado, fontes do motor e SHA-256. O acesso depende da disponibilidade pública de cada origem; não há contorno de login.
+A distribuição anterior do Android 1.0.0 incluiu APK assinado, fontes do motor e SHA-256. O acesso depende da disponibilidade pública de cada origem; não há contorno de login.
 
 ## Computador 1.0.0 — 2026-12-06
 
@@ -86,7 +87,7 @@ A [release Android 1.0.0](https://github.com/Jczarf/MediaFlow/releases/tag/andro
   Linux e conferência da identidade do código entre os pacotes.
 - Revisão dos guias de instalação, uso e desenvolvimento.
 
-A [release 1.0.0](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.0.0) inclui quatro instaladores, fontes correspondentes e SHA-256. Windows 10 permanece como alvo previsto, sem homologação definitiva. Os pacotes desktop não têm assinatura digital.
+A distribuição anterior do computador 1.0.0 incluiu quatro instaladores, fontes correspondentes e SHA-256. Windows 10 permanece como alvo previsto, sem homologação definitiva. Os pacotes desktop não têm assinatura digital.
 
 ## Computador 0.8.2 — 2026-12-04
 

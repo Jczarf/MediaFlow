@@ -27,9 +27,9 @@ estão em [Desenvolvimento](desenvolvimento.md#testes-do-computador).
 ## Computador 1.0.0
 
 Publicada em 6 de dezembro de 2026, a partir do
-[build `35e3f80`](https://github.com/Jczarf/MediaFlow/actions/runs/47677226718),
+build `35e3f80` (CI 47677226718 do repositório original),
 que passou nos nove jobs da CI, gerou os quatro instaladores e os dois arquivos de
-fontes. A [CI do candidato anterior `40072c3`](https://github.com/Jczarf/MediaFlow/actions/runs/47592764504)
+fontes. A CI do candidato anterior `40072c3` (47592764504)
 registrou 963 testes Python aprovados (6 ignorados, específicos do Windows),
 122 JavaScript, 19 do adaptador Android, Ruff, ESLint e documentação.
 
@@ -143,9 +143,10 @@ cobertura de telas.
 ## Código em desenvolvimento
 
 A reorganização do projeto (o aplicativo do computador passou para `desktop/`, sem
-mudança funcional pretendida) foi integrada à `main` no commit `1abe7e8` e **ainda não
-foi publicada**: os números de versão continuam 1.0.0. Validação de 8 de dezembro de 2026,
-com o mesmo código da `main`:
+mudança funcional pretendida) foi integrada à `main` do repositório original no commit `1abe7e8` e **ainda não
+foi publicada**. A nova base foi importada com essa reorganização e será
+distribuída como 1.0.1 após a validação dos novos pacotes. Resultados históricos
+de 8 de dezembro de 2026, no repositório original:
 
 | Verificação | Resultado |
 | --- | --- |

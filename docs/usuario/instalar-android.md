@@ -31,7 +31,7 @@ detecção de ameaça, não prossiga.
 Toque na notificação do download. Se ela sumiu, abra o app **Arquivos** (ou **Meus
 Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 
-<img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o arquivo MediaFlow-1.0.0-android.apk">
+<img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o APK do MediaFlow (captura da versão 1.0.0)">
 
 <sub>O APK na pasta Download.</sub>
 
@@ -206,8 +206,8 @@ O APK contém código para `arm64-v8a` e `x86_64` (API 26 ou mais recente). Com 
 ferramentas do Android:
 
 ```bash
-sha256sum -c MediaFlow-1.0.0-android.apk.sha256
-apksigner verify --print-certs MediaFlow-1.0.0-android.apk
+sha256sum -c MediaFlow-1.0.1-android.apk.sha256
+apksigner verify --print-certs MediaFlow-1.0.1-android.apk
 ```
 
 Compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).

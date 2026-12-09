@@ -7,17 +7,18 @@ Gratuito, de código aberto, sem anúncios, contas ou telemetria.
 
 ## Baixar
 
-Versão 1.0.0, publicada em dezembro de 2026, com checksums SHA-256 na página de cada versão.
+Versão 1.0.1 em preparação para lançamento. Os links abaixo ficarão disponíveis
+quando as releases forem publicadas, com seus checksums SHA-256.
 
-[![Baixar para Windows (instalador EXE, 64 bits)](docs/assets/marca/botoes/windows.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.0/MediaFlow-1.0.0-windows-x86_64-Setup.exe)
-[![Baixar para Fedora (pacote RPM, x86_64)](docs/assets/marca/botoes/fedora.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.0/mediaflow-1.0.0-1.x86_64.rpm)
-[![Baixar para Ubuntu e Debian (pacote DEB, x86_64)](docs/assets/marca/botoes/ubuntu-debian.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.0/mediaflow_1.0.0-1_amd64.deb)
-[![Baixar para Linux (AppImage, x86_64)](docs/assets/marca/botoes/appimage.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.0/MediaFlow-1.0.0-linux-x86_64.AppImage)
-[![Baixar para Android (APK, Android 8 ou superior)](docs/assets/marca/botoes/android.svg)](https://github.com/Jczarf/MediaFlow/releases/download/android-v1.0.0/MediaFlow-1.0.0-android.apk)
+[![Baixar para Windows (instalador EXE, 64 bits)](docs/assets/marca/botoes/windows.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.1/MediaFlow-1.0.1-windows-x86_64-Setup.exe)
+[![Baixar para Fedora (pacote RPM, x86_64)](docs/assets/marca/botoes/fedora.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.1/mediaflow-1.0.1-1.x86_64.rpm)
+[![Baixar para Ubuntu e Debian (pacote DEB, x86_64)](docs/assets/marca/botoes/ubuntu-debian.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.1/mediaflow_1.0.1-1_amd64.deb)
+[![Baixar para Linux (AppImage, x86_64)](docs/assets/marca/botoes/appimage.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.1/MediaFlow-1.0.1-linux-x86_64.AppImage)
+[![Baixar para Android (APK, Android 8 ou superior)](docs/assets/marca/botoes/android.svg)](https://github.com/Jczarf/MediaFlow/releases/download/android-v1.0.1/MediaFlow-1.0.1-android.apk)
 
 [![Guias de instalação](docs/assets/marca/botoes/instalacao.svg)](docs/README.md#instalação)
-[![Computador 1.0.0](docs/assets/marca/botoes/notas-computador.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.0.0)
-[![Android 1.0.0](docs/assets/marca/botoes/notas-android.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.0.0)
+[![Computador 1.0.1](docs/assets/marca/botoes/notas-computador.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.0.1)
+[![Android 1.0.1](docs/assets/marca/botoes/notas-android.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.0.1)
 
 > [!NOTE]
 > O instalador do Windows não tem assinatura digital e o APK não vem de uma loja, por

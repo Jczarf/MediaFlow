@@ -17,8 +17,8 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
-| Computador (Linux e Windows) | `desktop/src/mediaflow/__init__.py` | 1.0.0 |
-| Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 1.0.0 (21) |
+| Computador (Linux e Windows) | `desktop/src/mediaflow/__init__.py` | 1.0.1 |
+| Android | `versionName` e `versionCode` em `android/app/build.gradle.kts` | 1.0.1 (22) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
   outro componente incluído.
@@ -27,8 +27,8 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 - O `versionCode` sobe em toda versão do Android distribuída.
 - Nos pacotes Linux, o sufixo `-N` (`0.8.2-1`) é a revisão do empacotamento.
 
-Cada release tem a tag do commit que a gerou: `computador-v1.0.0` ou
-`android-v1.0.0`.
+Cada release tem a tag do commit que a gerou: `computador-v1.0.1` ou
+`android-v1.0.1`.
 
 ## O que vai em cada pacote
 

@@ -15,8 +15,8 @@ não há prazo garantido de resposta.
 
 ## Versões mantidas
 
-Só a versão mais recente de cada plataforma recebe correções: hoje, **computador 1.0.0** e
-**Android 1.0.0**. Atualize antes de relatar, quando possível.
+Só a versão publicada mais recente de cada plataforma recebe correções.
+O candidato 1.0.1 ainda está em validação. Atualize antes de relatar, quando possível.
 
 > [!NOTE]
 > As versões 0.8.1 e 0.8.2 do computador e 0.8.1 do Android podiam repetir a verificação
