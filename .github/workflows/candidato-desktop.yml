@@ -1,0 +1,248 @@
+name: Candidato desktop
+
+# Gera artefatos de homologação; não cria tags nem releases.
+on:
+  push:
+    branches:
+      - 'release/desktop-*'
+  workflow_dispatch:
+    inputs:
+      versao_anterior:
+        description: Versão desktop pública anterior (sem prefixo)
+        required: true
+        type: string
+      revisao_anterior:
+        description: Revisão RPM/DEB anterior
+        required: true
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  testes:
+    uses: ./.github/workflows/testes.yml
+
+  anterior:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      versao: ${{ steps.selecionar.outputs.versao }}
+      revisao: ${{ steps.selecionar.outputs.revisao }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Selecionar versão pública anterior
+        id: selecionar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANTERIOR: ${{ inputs.versao_anterior }}
+          REVISAO: ${{ inputs.revisao_anterior }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 packaging/selecionar-anterior.py "$RUNNER_TEMP/releases.json" >> "$GITHUB_OUTPUT"
+
+  appimage:
+    needs: testes
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 120
+    steps:
+      - name: Ferramentas
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git curl ca-certificates xz-utils file gcc make nasm pkg-config libc6-dev python3
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compilar e validar
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          packaging/linux/construir.sh dist
+          (cd dist && sha256sum -c ./*.sha256)
+          versao=$(PYTHONPATH=desktop/src python3 -c 'from mediaflow import __version__; print(__version__)')
+          python3 packaging/linux/validar.py "dist/MediaFlow-$versao-linux-x86_64.AppImage" --versao "$versao"
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: appimage
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  nativos:
+    needs: appimage
+    runs-on: ubuntu-24.04
+    container: fedora:45
+    timeout-minutes: 40
+    steps:
+      - name: Ferramentas
+        run: dnf install -y git rpm-build dpkg python3 findutils diffutils tar gzip
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: appimage
+          path: entrada/
+      - name: Gerar RPM e DEB
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          versao=$(PYTHONPATH=desktop/src python3 -c 'from mediaflow import __version__; print(__version__)')
+          imagem="entrada/MediaFlow-$versao-linux-x86_64.AppImage"
+          chmod +x "$imagem"
+          packaging/linux/construir-nativos.sh "$imagem" dist 1
+          (cd dist && sha256sum -c ./*.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nativos
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  windows:
+    needs: testes
+    runs-on: ubuntu-24.04
+    container: fedora:45
+    timeout-minutes: 120
+    steps:
+      - name: Ferramentas
+        run: |
+          dnf install -y git python3-pip gcc make binutils patch unzip tar xz findutils diffutils 7zip
+          command -v curl
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compilar
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          python3 -m venv /tmp/mediaflow-build
+          MEDIAFLOW_PYTHON=/tmp/mediaflow-build/bin/python bash packaging/windows/construir.sh dist
+          (cd dist && sha256sum -c ./*.sha256)
+          versao=$(PYTHONPATH=desktop/src python3 -c 'from mediaflow import __version__; print(__version__)')
+          7z x -y -o/tmp/mediaflow-exe "dist/MediaFlow-$versao-windows-x86_64-Setup.exe"
+          diff -qr --exclude=__pycache__ --exclude='*.pyc' desktop/src/mediaflow /tmp/mediaflow-exe/.mediaflow-preparo/runtime/Lib/site-packages/mediaflow
+          test -s /tmp/mediaflow-exe/.mediaflow-preparo/licencas/NSIS-copyright.txt
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  matriz-linux:
+    needs: [nativos, anterior]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - imagem: fedora:45
+            formato: rpm
+          - imagem: ubuntu:22.04
+            formato: deb
+          - imagem: debian:12
+            formato: deb
+    container: ${{ matrix.imagem }}
+    timeout-minutes: 25
+    steps:
+      - name: Ferramentas
+        env:
+          FORMATO: ${{ matrix.formato }}
+        run: |
+          if [[ $FORMATO == rpm ]]; then
+            dnf install -y git python3
+            command -v curl
+          else
+            apt-get update
+            apt-get install -y --no-install-recommends git ca-certificates curl python3 libstdc++6
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: nativos
+          path: entrada/
+      - name: Instalar e validar
+        env:
+          FORMATO: ${{ matrix.formato }}
+        run: |
+          (cd entrada && sha256sum -c ./*.sha256)
+          versao=$(PYTHONPATH=desktop/src python3 -c 'from mediaflow import __version__; print(__version__)')
+          if [[ $FORMATO == rpm ]]; then
+            rpm --define '_pkgverify_level digest' -i "entrada/mediaflow-$versao-1.x86_64.rpm"
+            rpm -V mediaflow
+          else
+            dpkg -i "entrada/mediaflow_${versao}-1_amd64.deb"
+          fi
+          python3 packaging/linux/validar.py /usr/bin/mediaflow --versao "$versao" --nativo
+          if [[ $FORMATO == rpm ]]; then rpm -e mediaflow; else dpkg -r mediaflow; fi
+          test ! -e /usr/bin/mediaflow
+      - name: Atualizar a versão pública e conferir persistência
+        env:
+          FORMATO: ${{ matrix.formato }}
+          ANTERIOR: ${{ needs.anterior.outputs.versao }}
+          REVISAO: ${{ needs.anterior.outputs.revisao }}
+        run: |
+          [[ $ANTERIOR =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $REVISAO =~ ^[0-9]+$ ]]
+          versao=$(PYTHONPATH=desktop/src python3 -c 'from mediaflow import __version__; print(__version__)')
+          python3 -c 'import sys; assert tuple(map(int,sys.argv[1].split("."))) < tuple(map(int,sys.argv[2].split(".")))' "$ANTERIOR" "$versao"
+          if [[ $FORMATO == rpm ]]; then
+            antigo="mediaflow-$ANTERIOR-$REVISAO.x86_64.rpm"
+            novo="entrada/mediaflow-$versao-1.x86_64.rpm"
+          else
+            antigo="mediaflow_${ANTERIOR}-${REVISAO}_amd64.deb"
+            novo="entrada/mediaflow_${versao}-1_amd64.deb"
+          fi
+          mkdir anterior
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/computador-v$ANTERIOR"
+          curl --fail --location --silent --show-error --retry 2 --proto '=https' "$base/$antigo" -o "anterior/$antigo"
+          curl --fail --location --silent --show-error --retry 2 --proto '=https' "$base/$antigo.sha256" -o "anterior/$antigo.sha256"
+          (cd anterior && sha256sum --strict -c "$antigo.sha256")
+          MEDIAFLOW_LAB_DESCARTAVEL=1 packaging/linux/validar-atualizacao.sh "$FORMATO" "anterior/$antigo" "$ANTERIOR" "$novo" "$versao"
+
+  conjunto:
+    needs: [appimage, nativos, windows, matriz-linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: appimage
+          path: conjunto/
+      - uses: actions/download-artifact@v8
+        with:
+          name: nativos
+          path: conjunto/
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: conjunto/
+      - name: Conferir conjunto do candidato
+        run: python3 packaging/conferir-candidato.py conjunto
+      - uses: actions/upload-artifact@v7
+        with:
+          name: candidato-desktop
+          path: conjunto/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true

@@ -1,0 +1,5 @@
+92102b15f5149d124b5b4b2f00f1ff2f827cf1a99dc1a22447ad52861bd80ace python.tar.gz https://github.com/astral-sh/python-build-standalone/releases/download/20261123/cpython-3.14.10%2B20261123-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8 node-v22.23.5-linux-x64.tar.xz https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz
+ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1 runtime-LICENSE https://raw.githubusercontent.com/AppImage/type2-runtime/20251108/LICENSE

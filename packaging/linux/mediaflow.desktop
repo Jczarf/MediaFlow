@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MediaFlow
+Comment=Gerenciador local de mídia
+Exec=mediaflow
+Icon=mediaflow
+Terminal=false
+Categories=AudioVideo;

@@ -1,0 +1,126 @@
+package com.mediaflow.android.biblioteca
+
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+import com.mediaflow.android.motor.ErroMidia
+
+internal data class ColecaoBiblioteca(val id: String, val nome: String, val automatica: Boolean)
+
+/** Sobreposição organizacional. O lote de download permanece em Midia.grupo. */
+internal data class OrganizacaoBiblioteca(
+    val colecoes: Map<String, ColecaoBiblioteca> = emptyMap(),
+    val vinculos: Map<String, String> = emptyMap(),
+) {
+    fun grupo(midia: Midia): String = vinculos[midia.id] ?: midia.grupo
+
+    fun colecao(midia: Midia): ColecaoBiblioteca? = grupo(midia).takeIf { it.isNotBlank() }?.let { id ->
+        colecoes[id] ?: ColecaoBiblioteca(id, midia.grupoTitulo.ifBlank { "Playlist" }, true)
+    }
+
+    fun grupos(midias: List<Midia>): List<ColecaoBiblioteca> =
+        midias.asSequence().filter { it.estado == Estado.Disponivel }.mapNotNull(::colecao).distinctBy { it.id }.toList()
+
+    fun membros(midias: List<Midia>, id: String): List<Midia> =
+        midias.filter { it.estado == Estado.Disponivel && grupo(it) == id }
+
+    fun limpar(midias: List<Midia>): OrganizacaoBiblioteca {
+        val ids = midias.mapTo(HashSet()) { it.id }
+        val grupos = midias.mapTo(HashSet(), ::grupo)
+        return copy(colecoes = colecoes.filterKeys { it in grupos }, vinculos = vinculos.filterKeys { it in ids })
+    }
+
+    private fun exigirMidias(midias: List<Midia>, ids: Collection<String>): Set<String> {
+        val pedidos = ids.toSet()
+        val existentes = midias.filter { it.estado == Estado.Disponivel }.mapTo(HashSet()) { it.id }
+        if (pedidos.isEmpty() || !existentes.containsAll(pedidos)) throw ErroMidia("Selecione arquivos disponíveis na biblioteca.")
+        return pedidos
+    }
+
+    fun criar(midias: List<Midia>, ids: Collection<String>, nome: String): OrganizacaoBiblioteca {
+        val pedidos = exigirMidias(midias, ids)
+        val c = ColecaoBiblioteca(UUID.randomUUID().toString(), nomeColecao(nome), false)
+        return copy(colecoes = colecoes + (c.id to c), vinculos = vinculos + pedidos.associateWith { c.id }).limpar(midias)
+    }
+
+    fun mover(midias: List<Midia>, ids: Collection<String>, destino: String): OrganizacaoBiblioteca {
+        val pedidos = exigirMidias(midias, ids)
+        val c = if (destino.isBlank()) null else grupos(midias).firstOrNull { it.id == destino }
+            ?: throw ErroMidia("O agrupamento não está mais disponível.")
+        return copy(
+            colecoes = if (c == null) colecoes else colecoes + (c.id to c),
+            vinculos = vinculos + pedidos.associateWith { destino },
+        ).limpar(midias)
+    }
+
+    fun renomear(midias: List<Midia>, id: String, nome: String): OrganizacaoBiblioteca {
+        val c = grupos(midias).firstOrNull { it.id == id } ?: throw ErroMidia("Agrupamento indisponível.")
+        return copy(colecoes = colecoes + (id to c.copy(nome = nomeColecao(nome))))
+    }
+
+    fun desagrupar(midias: List<Midia>, id: String): OrganizacaoBiblioteca {
+        if (grupos(midias).none { it.id == id }) throw ErroMidia("Agrupamento indisponível.")
+        val ids = midias.filter { grupo(it) == id }.map { it.id }
+        return copy(colecoes = colecoes - id, vinculos = vinculos + ids.associateWith { "" }).limpar(midias)
+    }
+
+    fun codificar(): JSONObject = JSONObject()
+        .put("colecoes", JSONArray(colecoes.values.map { JSONObject().put("id", it.id).put("nome", it.nome).put("automatica", it.automatica) }))
+        .put("vinculos", JSONObject(vinculos))
+}
+
+internal fun nomeColecao(nome: String): String = nome.trim().takeIf { it.isNotEmpty() && it.length <= 120 && it.none(Char::isISOControl) }
+    ?: throw ErroMidia("Informe um nome de 1 a 120 caracteres.")
+
+internal fun decodificarOrganizacao(json: JSONObject?): OrganizacaoBiblioteca {
+    if (json == null) return OrganizacaoBiblioteca()
+    val cs = json.getJSONArray("colecoes")
+    val colecoes = (0 until cs.length()).map { i ->
+        val c = cs.getJSONObject(i)
+        val id = UUID.fromString(c.getString("id")).toString()
+        val automatica = c.getBoolean("automatica")
+        val nome = c.getString("nome")
+        require(nome.isNotBlank() && nome.length <= (if (automatica) 240 else 120))
+        ColecaoBiblioteca(id, nome, automatica)
+    }
+    require(colecoes.map { it.id }.distinct().size == colecoes.size)
+    val vs = json.getJSONObject("vinculos")
+    val vinculos = vs.keys().asSequence().associate { id ->
+        val destino = vs.getString(id)
+        UUID.fromString(id).toString() to destino.also { if (it.isNotBlank()) require(colecoes.any { c -> c.id == it }) }
+    }
+    return OrganizacaoBiblioteca(colecoes.associateBy { it.id }, vinculos)
+}
+
+/** Fila global ou contextual: cada arquivo acessível uma única vez. */
+internal fun audiosReproduziveis(midias: List<Midia>, indisponiveis: Map<String, String>) =
+    midias.filter { it.estado == Estado.Disponivel && it.audio && it.id !in indisponiveis }.distinctBy { it.id }
+
+/** Ações de reprodução respeitam o contexto filtrado e nunca incluem vídeos ou mídias inacessíveis. */
+internal fun rotuloReproducao(itens: List<Midia>, faixas: List<Midia>, filtrando: Boolean): String? = when {
+    faixas.isEmpty() -> null
+    filtrando -> "Reproduzir resultados (áudio)"
+    itens.any { !it.audio } || faixas.size < itens.size -> "Reproduzir áudios disponíveis"
+    else -> "Reproduzir tudo"
+}
+
+internal const val ItensNaPrevia = 4
+
+internal data class SecoesBiblioteca(val videos: List<Midia>, val audios: List<Midia>)
+
+/** Itens já filtrados no contexto atual; cartões fechados não entram nas seções avulsas. */
+internal fun secoesBiblioteca(itens: List<Midia>, organizacao: OrganizacaoBiblioteca, ocultarAgrupados: Boolean): SecoesBiblioteca {
+    val elegiveis = if (ocultarAgrupados) itens.filter { organizacao.grupo(it).isBlank() } else itens
+    val (videos, audios) = elegiveis.partition { !it.audio }
+    return SecoesBiblioteca(videos, audios)
+}
+
+internal fun itensDaSecao(itens: List<Midia>, previa: Boolean, aberta: Boolean): List<Midia> =
+    if (previa && !aberta && itens.size > ItensNaPrevia + 1) itens.take(ItensNaPrevia) else itens
+
+/** Alterna somente a seção pedida, inclusive os itens recolhidos. */
+internal fun alternarSelecaoSecao(selecionados: List<String>, secao: List<Midia>): List<String> {
+    val ids = secao.mapTo(linkedSetOf()) { it.id }
+    val marcados = selecionados.toSet()
+    return if (marcados.containsAll(ids)) (marcados - ids).toList() else (marcados + ids).toList()
+}

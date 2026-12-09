@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 570" role="img" aria-labelledby="titulo descricao" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+<title id="titulo">Componentes do MediaFlow</title>
+<desc id="descricao">Visão conceitual: desktop com navegador, API local, supervisor e worker; Android com interface Compose e serviço de fila coordenando a Biblioteca e o motor. A persistência é local em ambos.</desc>
+<style>
+  .base{fill:#f6f6f4;stroke:#dededa}.panel{fill:#fff;stroke:#dededa}
+  .label{fill:#1d1d1b;font-size:22px;font-weight:650}
+  .muted{fill:#5c5c57;font-size:17px}
+  .tag{fill:#8e1c2a;font-size:17px;font-weight:700}
+  .edge{fill:none;stroke:#777770;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .head{fill:#777770}.accent{fill:#fbeceb;stroke:#e8b9ba}
+  @media (prefers-color-scheme:dark){
+    .base{fill:#1b1b19;stroke:#484844}.panel{fill:#242422;stroke:#484844}
+    .label{fill:#eeeeeb}.muted{fill:#c4c4bd}.tag{fill:#f28e95}
+    .edge{stroke:#a9a9a2}.head{fill:#a9a9a2}.accent{fill:#46272a;stroke:#92515a}
+  }
+</style>
+<defs><marker id="seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8Z"/></marker></defs>
+<rect class="base" x="1" y="1" width="758" height="568" rx="14"/>
+<text class="tag" x="190" y="34" text-anchor="middle">COMPUTADOR</text>
+<text class="tag" x="565" y="34" text-anchor="middle">ANDROID</text>
+<rect class="panel" x="20" y="52" width="340" height="70" rx="8"/><text class="label" x="190.0" y="81" text-anchor="middle">Navegador</text><text class="muted" x="190.0" y="105" text-anchor="middle">HTML · CSS · JavaScript</text>
+<rect class="accent" x="20" y="148" width="340" height="70" rx="8"/><text class="label" x="190.0" y="177" text-anchor="middle">API local</text><text class="muted" x="190.0" y="201" text-anchor="middle">FastAPI · 127.0.0.1</text>
+<rect class="panel" x="20" y="244" width="340" height="70" rx="8"/><text class="label" x="190.0" y="273" text-anchor="middle">Supervisor</text><text class="muted" x="190.0" y="297" text-anchor="middle">Reserva e acompanha a fila</text>
+<rect class="panel" x="20" y="340" width="340" height="70" rx="8"/><text class="label" x="190.0" y="369" text-anchor="middle">Worker isolado</text><text class="muted" x="190.0" y="393" text-anchor="middle">yt-dlp · FFmpeg · Node.js</text>
+<path class="edge" d="M190 122 V145" marker-end="url(#seta)"/>
+<path class="edge" d="M190 218 V241" marker-end="url(#seta)"/>
+<path class="edge" d="M190 314 V337" marker-end="url(#seta)"/>
+<rect class="panel" x="400" y="52" width="330" height="70" rx="8"/><text class="label" x="565.0" y="81" text-anchor="middle">Interface nativa</text><text class="muted" x="565.0" y="105" text-anchor="middle">Kotlin · Jetpack Compose</text>
+<rect class="panel" x="400" y="148" width="330" height="70" rx="8"/><text class="label" x="565.0" y="177" text-anchor="middle">Serviço de fila</text><text class="muted" x="565.0" y="201" text-anchor="middle">Foreground Service · dataSync</text>
+<rect class="accent" x="400" y="244" width="330" height="70" rx="8"/><text class="label" x="565.0" y="273" text-anchor="middle">Biblioteca e fila</text><text class="muted" x="565.0" y="297" text-anchor="middle">Estado e registros locais</text>
+<rect class="panel" x="400" y="340" width="330" height="70" rx="8"/><text class="label" x="565.0" y="369" text-anchor="middle">Motor de mídia</text><text class="muted" x="565.0" y="393" text-anchor="middle">yt-dlp · FFmpeg · QuickJS</text>
+<path class="edge" d="M730 87 H745 V266 H733" marker-end="url(#seta)"/>
+<path class="edge" d="M565 218 V241" marker-end="url(#seta)"/>
+<path class="edge" d="M565 314 V337" marker-end="url(#seta)"/>
+<rect class="panel" x="20" y="453" width="340" height="70" rx="8"/><text class="label" x="190.0" y="482" text-anchor="middle">Dados locais</text><text class="muted" x="190.0" y="506" text-anchor="middle">SQLite · arquivos publicados</text>
+<rect class="panel" x="400" y="453" width="330" height="70" rx="8"/><text class="label" x="565.0" y="482" text-anchor="middle">Dados locais</text><text class="muted" x="565.0" y="506" text-anchor="middle">JSON · MediaStore / SAF</text>
+<path class="edge" d="M360 279 H374 V488 H365" marker-end="url(#seta)"/>
+<path class="edge" d="M730 289 H745 V488 H733" marker-end="url(#seta)"/>
+<text class="muted" x="380" y="551" text-anchor="middle">Implementações independentes. Setas representam coordenação e acesso.</text>
+</svg>

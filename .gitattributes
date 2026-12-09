@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.bat -text
+*.cmd -text
+*.patch -text
+*.png binary
+*.jar binary
+*.mp3 binary
+*.mp4 binary
+*.webp binary
+*.jpg binary

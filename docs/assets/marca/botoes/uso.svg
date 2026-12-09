@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="56" viewBox="0 0 240 56" role="img" aria-labelledby="t">
+  <title id="t">Guia de uso</title>
+  <rect x="0.5" y="0.5" width="239" height="55" rx="10" fill="#ffffff" stroke="#83837c"/>
+  <g fill="none" stroke="#b4232c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M28 20c-3-2-7-3-10-2v19c3-1 7 0 10 2 3-2 7-3 10-2V18c-3-1-7 0-10 2z"/><path d="M28 20v19"/></g>
+  <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif" fill="#20201e">
+    <text x="52" y="25" font-size="16" font-weight="700">Guia de uso</text>
+    <text x="52" y="42" font-size="12" opacity="1">Do link à biblioteca</text>
+  </g>
+</svg>

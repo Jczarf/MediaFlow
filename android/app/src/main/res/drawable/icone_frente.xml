@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Marca do MediaFlow: um "m" de traço contínuo (mídia fluindo) cuja última perna vira uma seta de download. -->
+    <path
+        android:pathData="M32.0,68.882 V47.314 A9.059,9.059 0 0 1 50.118,47.314 V63.706 M50.118,47.314 A9.059,9.059 0 0 1 68.235,47.314 V69.745 M60.471,61.98 L68.235,69.745 L76.0,61.98"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

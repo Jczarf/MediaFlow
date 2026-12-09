@@ -1,0 +1,46 @@
+Componentes de terceiros incluídos no APK do MediaFlow para Android
+====================================================================
+
+Cada componente mantém a própria licença. Os textos completos estão nesta
+pasta (assets/licencas) e, para FFmpeg, LAME e QuickJS-NG, na raiz de assets.
+
+Motor de mídia (executáveis nativos, arm64-v8a e x86_64)
+  FFmpeg 9.1 ............................ LGPL 2.1 ou posterior  -> FFmpeg-LGPL-2.1
+  LAME 3.100 (estático no FFmpeg) ....... LGPL 2 ou posterior    -> LAME-LGPL
+  QuickJS-NG 0.12.0 ..................... MIT                    -> QuickJS-NG-MIT
+  Fontes correspondentes e receita de compilação: arquivo
+  MediaFlow-<versão>-android-fontes-motor.tar.gz distribuído com cada APK.
+
+Python e extrator (via Chaquopy)
+  Python 3.15.0 ......................... PSF License 2.0        -> Python-PSF-2.0.txt
+  Chaquopy 17.2.0 (runtime) ............. MIT                    -> Chaquopy-MIT.txt
+  OpenSSL 3.5.9 (libssl e libcrypto) .... Apache 2.0             -> Apache-2.0.txt
+  SQLite (libsqlite3 do Python) ......... domínio público
+  Certificados CA (cacert.pem) .......... MPL 2.0                -> MPL-2.0.txt
+  yt-dlp 2026.11.23 ..................... Unlicense              -> yt-dlp-Unlicense.txt
+  yt-dlp-ejs 0.8.0 ...................... Unlicense, MIT e ISC   -> yt-dlp-ejs.txt
+    (avisos de meriyah, ISC, e astring, MIT, embutidos em yt_dlp_ejs/yt/solver/lib.min.js)
+
+Bibliotecas Android e Kotlin
+  Kotlin stdlib e kotlinx.coroutines .... Apache 2.0             -> Apache-2.0.txt
+  AndroidX (Activity, Core, Core
+    SplashScreen, AppCompat Resources,
+    VectorDrawable, Lifecycle, SavedState,
+    Collection, Annotation, Media) ...... Apache 2.0             -> Apache-2.0.txt
+  AndroidX Media3 1.11.1 (ExoPlayer,
+    Session, Common, Datasource, Decoder,
+    Extractor, Container, Database) ..... Apache 2.0             -> Apache-2.0.txt
+  Jetpack Compose e Material 3 .......... Apache 2.0             -> Apache-2.0.txt
+  Coil 3.3.0 ............................ Apache 2.0             -> Apache-2.0.txt
+  OkHttp 4.12.0 e Okio 3.15.0 ........... Apache 2.0             -> Apache-2.0.txt
+  Guava 33.7.2-android (com failureaccess,
+    via Media3), Accompanist
+    DrawablePainter, JSpecify ........... Apache 2.0             -> Apache-2.0.txt
+
+Símbolos das plataformas
+  Simple Icons 16.39.0 ................... CC0 1.0
+  https://creativecommons.org/publicdomain/zero/1.0/
+  As marcas pertencem aos respectivos titulares.
+
+A lista completa de dependências Java/Kotlin de uma versão pode ser gerada
+com: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath

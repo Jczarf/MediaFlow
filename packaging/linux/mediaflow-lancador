@@ -1,0 +1,4 @@
+#!/bin/sh
+# Mesmo ponto de entrada do AppImage, em um diretório fixo do pacote.
+export MEDIAFLOW_PACOTE_NATIVO=1
+exec /usr/lib/mediaflow/AppRun "$@"

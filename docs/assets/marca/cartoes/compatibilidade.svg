@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64" role="img" aria-labelledby="t">
+  <title id="t">Compatibilidade: Requisitos e ambientes testados</title>
+  <rect x="0.5" y="0.5" width="299" height="63" rx="10" fill="#ffffff" stroke="#83837c"/>
+  <g transform="translate(18 20)" fill="none" stroke="#b4232c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></g>
+  <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif">
+    <text x="58" y="28" font-size="15" font-weight="700" fill="#20201e">Compatibilidade</text>
+    <text x="58" y="46" font-size="12" fill="#5c5c57">Requisitos e ambientes testados</text>
+  </g>
+</svg>

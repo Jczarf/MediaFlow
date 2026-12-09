@@ -1,0 +1,14 @@
+<resources>
+    <!--
+      Tela de abertura do Android (SplashScreen, androidx.core:core-splashscreen).
+      O próprio sistema a desenha antes do primeiro quadro do app; depois, a
+      atividade passa para o tema de sempre (postSplashScreenTheme).
+    -->
+    <style name="Tema.MediaFlow.Abertura" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/abertura_fundo</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/abertura_marca</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/abertura_icone</item>
+        <item name="windowSplashScreenAnimationDuration">880</item>
+        <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>
+    </style>
+</resources>

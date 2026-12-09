@@ -1,0 +1,89 @@
+/* Estrutura: cabeçalho, grade de duas colunas e cartões. */
+
+.cabecalho {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--cor-superficie);
+    border-bottom: 1px solid var(--cor-borda);
+}
+.cabecalho-conteudo {
+    width: min(100% - 2 * var(--margem-pagina), var(--largura-pagina));
+    margin-inline: auto;
+    min-height: 76px;
+    padding-block: var(--espacamento-sm);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--espacamento-lg);
+}
+
+.marca { display: flex; align-items: center; gap: var(--espacamento-sm); color: var(--cor-texto); text-decoration: none; }
+.marca-simbolo { width: 34px; height: 34px; flex-shrink: 0; color: var(--cor-primaria-texto); }
+.marca-texto { display: grid; }
+.marca-nome { font-size: var(--fonte-tamanho-xl); font-weight: var(--fonte-peso-bold); letter-spacing: -0.03em; line-height: 1.1; }
+.marca-descricao { font-size: var(--fonte-tamanho-sm); color: var(--cor-texto-secundario); }
+.marca:focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 4px; border-radius: var(--radius-sm); }
+
+.utilitarios { display: flex; align-items: center; gap: var(--espacamento-2xs); }
+
+/* Estado do motor: aviso visível só quando o motor não pode baixar.
+   Pronto ou com aviso não bloqueante (central de notificações), fica só para leitores de tela. */
+.estado-motor {
+    width: min(100% - 2 * var(--margem-pagina), var(--largura-pagina));
+    margin: var(--espacamento-md) auto 0;
+    padding: var(--espacamento-sm) var(--espacamento-md);
+    border: 1px solid var(--cor-primaria-borda); border-radius: var(--radius-md);
+    background: var(--cor-primaria-suave); color: var(--cor-erro); font-weight: var(--fonte-peso-medio);
+}
+.estado-motor:not([data-estado="indisponivel"]) {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+.pagina {
+    width: min(100% - 2 * var(--margem-pagina), var(--largura-pagina));
+    margin: var(--espacamento-lg) auto var(--espacamento-2xl);
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--espacamento-lg);
+}
+.coluna-principal, .coluna-lateral { display: grid; gap: var(--espacamento-md); min-width: 0; }
+#resultado-media:not([hidden]) { display: grid; gap: var(--espacamento-md); }
+
+.cartao {
+    background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--sombra-cartao);
+    padding: var(--espacamento-lg);
+    min-width: 0;
+}
+.cartao-cabecalho { display: flex; align-items: flex-start; gap: var(--espacamento-sm); margin-bottom: var(--espacamento-md); }
+.cartao-cabecalho > div:not(.cartao-acoes) { flex: 1; min-width: 0; }
+.cartao-cabecalho h2 { display: flex; align-items: center; gap: var(--espacamento-xs); font-size: var(--fonte-tamanho-xl); }
+.cartao-subtitulo { margin: 2px 0 0; color: var(--cor-texto-secundario); font-size: var(--fonte-tamanho-sm); }
+.cartao-icone { width: 30px; height: 30px; color: var(--cor-primaria-texto); stroke-width: 2; }
+.cartao-icone-neutro { color: var(--cor-texto); }
+.cartao-acoes { display: flex; align-items: center; gap: var(--espacamento-xs); margin-inline-start: auto; }
+
+@media (max-width: 1100px) {
+    .pagina { grid-template-columns: minmax(0, 1fr); }
+    /* Uma coluna: o que está baixando vem antes do que já foi baixado. */
+    .coluna-principal, .coluna-lateral { display: contents; }
+    .coluna-lateral > * { order: 1; }
+    .biblioteca { order: 2; }
+}
+
+@media (max-width: 760px) {
+    .cabecalho { position: static; }
+    .cabecalho-conteudo { grid-template-columns: minmax(0, 1fr) auto; gap: var(--espacamento-sm); }
+    .consulta { grid-column: 1 / -1; grid-row: 2; }
+    .marca-descricao { display: none; }
+    /* Campo com espaço para o link: o botão mostra só a lupa (o nome segue para leitores de tela). */
+    .consulta .botao { padding-inline: var(--espacamento-md); }
+    .consulta .botao > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .cartao { padding: var(--espacamento-md); }
+    .pagina { margin-top: var(--espacamento-md); gap: var(--espacamento-md); }
+    .coluna-principal, .coluna-lateral { gap: var(--espacamento-md); }
+}

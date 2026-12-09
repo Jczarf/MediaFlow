@@ -1,0 +1,193 @@
+package com.mediaflow.android.biblioteca
+
+import java.io.InputStream
+import org.json.JSONObject
+import com.mediaflow.android.armazenamento.Copia
+import com.mediaflow.android.armazenamento.Local
+import com.mediaflow.android.motor.Origem
+import com.mediaflow.android.motor.TipoEndereco
+import com.mediaflow.android.motor.identificarOrigem
+
+private const val TipoManifesto = "mediaflow-biblioteca"
+private const val VersaoManifesto = 1
+internal const val LimiteManifesto = 8 * 1024 * 1024
+internal const val LimiteItensManifesto = 10_000
+private val HashValido = Regex("[0-9a-f]{64}")
+
+internal data class ManifestoBiblioteca(val midias: List<Midia>, val organizacao: OrganizacaoBiblioteca)
+
+/** O manifesto transporta metadados, nunca permissões, caminhos ou tarefas executáveis. */
+private fun metadadosPortaveis(midia: Midia): Midia {
+    val origem = runCatching { identificarOrigem(midia.origem, Origem.porId(midia.plataforma)) }.getOrNull()
+        ?.takeIf { it.tipo != TipoEndereco.Playlist }
+    return midia.copy(
+        origem = origem?.url.orEmpty(), plataforma = origem?.origem?.id.orEmpty(),
+        origemResolvida = resolverOrigemCurta(origem?.url.orEmpty(), origem?.origem?.id.orEmpty(), midia.origemResolvida),
+        arquivo = "", documento = "", miniatura = "", erro = "", pendente = "", fonte = "",
+        transferencia = Transferencia(), vinculoRecuperado = false,
+    )
+}
+
+private fun elegivelManifesto(midia: Midia) = midia.estado == Estado.Disponivel &&
+    midia.tamanho > 0 && HashValido.matches(midia.sha256) && midia.formato in FormatosAceitos &&
+    midia.pendente.isBlank() && midia.fonte.isBlank()
+
+internal fun prepararManifesto(midias: List<Midia>, organizacao: OrganizacaoBiblioteca): ManifestoBiblioteca {
+    val validas = midias.filter(::elegivelManifesto).map(::metadadosPortaveis)
+    require(validas.size <= LimiteItensManifesto && validas.map { it.id }.distinct().size == validas.size)
+    return ManifestoBiblioteca(validas, organizacao.limpar(validas))
+}
+
+/** Preserva a identidade de mídias concluídas cujo arquivo desapareceu. */
+internal fun prepararManifestoRecuperavel(midias: List<Midia>, organizacao: OrganizacaoBiblioteca): ManifestoBiblioteca =
+    prepararManifesto(midias.map {
+        if (it.estado == Estado.Interrompido && it.erro == ErroArquivoAusente && it.pendente.isBlank() && it.fonte.isBlank())
+            it.copy(estado = Estado.Disponivel) else it
+    }, organizacao)
+
+internal fun codificarManifesto(manifesto: ManifestoBiblioteca): ByteArray {
+    val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao)
+    return JSONObject().put("tipo", TipoManifesto).put("versao", VersaoManifesto)
+        .put("biblioteca", JSONObject(codificarRegistros(seguro.midias, organizacao = seguro.organizacao)))
+        .toString().toByteArray(Charsets.UTF_8).also { require(it.size <= LimiteManifesto) }
+}
+
+/** Entrada limitada, inclusive para provedores que não informam o tamanho. */
+internal fun lerManifesto(entrada: InputStream): ManifestoBiblioteca {
+    val bytes = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(32 * 1024)
+    while (true) {
+        val n = entrada.read(buffer)
+        if (n < 0) break
+        require(n > 0 && bytes.size() <= LimiteManifesto - n) { "Manifesto excede o limite de leitura." }
+        bytes.write(buffer, 0, n)
+    }
+    val texto = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes.toByteArray())).toString()
+    limitarProfundidade(texto)
+    val raiz = JSONObject(texto)
+    require(raiz.getString("tipo") == TipoManifesto && raiz.opt("versao") == VersaoManifesto) { "Manifesto incompatível." }
+    val biblioteca = raiz.getJSONObject("biblioteca")
+    require(biblioteca.getJSONArray("midias").length() <= LimiteItensManifesto)
+    val lida = decodificarRegistros(biblioteca.toString()) as? Registros.Leitura.Lida ?: error("Biblioteca inválida no manifesto.")
+    require(lida.preservados.isEmpty() && lida.midias.all(::elegivelManifesto)) { "Manifesto contém registros inválidos." }
+    return prepararManifesto(lida.midias, lida.organizacao)
+}
+
+/** Evita entregar árvores arbitrariamente profundas ao parser de JSON. */
+private fun limitarProfundidade(texto: String) {
+    var nivel = 0
+    var cadeia = false
+    var escape = false
+    for (c in texto) {
+        if (cadeia) {
+            if (escape) escape = false
+            else if (c == '\\') escape = true
+            else if (c == '"') cadeia = false
+        } else when (c) {
+            '"' -> cadeia = true
+            '{', '[' -> { nivel++; require(nivel <= 32) { "Manifesto excessivamente aninhado." } }
+            '}', ']' -> { nivel--; require(nivel >= 0) }
+        }
+    }
+    require(nivel == 0 && !cadeia)
+}
+
+/** O nome de exibição de um documento pode mudar sem alterar seu identificador. */
+internal fun localRecuperavel(local: Local) = local.externo && nomeSimples(local.nome) && documentoValido(local.documento)
+
+internal fun chaveLocal(local: Local): Pair<Boolean, String> =
+    local.externo to if (local.externo) identidadeDocumento(local.documento)?.let { "documento:$it" } ?: local.documento else local.nome
+
+/** Evidência obtida de um arquivo aberto pelo aplicativo, não de um caminho declarado no manifesto. */
+internal data class ArquivoConferido(val local: Local, val copia: Copia)
+internal enum class SituacaoRecuperacao { Recuperavel, JaRegistrada, Ausente, Ambigua, Conflito }
+internal data class CandidatoRecuperacao(val midia: Midia, val situacao: SituacaoRecuperacao, val local: Local? = null)
+
+/**
+ * Correspondência um a um, por bytes e SHA-256. Nome, título e diretório não provam identidade.
+ * Cópias indistinguíveis, IDs conflitantes e arquivos já reivindicados exigem revisão.
+ * O planejamento não altera os registros nem lê, move ou apaga arquivos.
+ */
+internal fun planejarRecuperacao(
+    manifesto: ManifestoBiblioteca,
+    atuais: List<Midia>,
+    arquivos: List<ArquivoConferido>,
+    relincaveis: Set<String> = emptySet(),
+    identificarLocal: (Local) -> Pair<Boolean, String> = ::chaveLocal,
+): List<CandidatoRecuperacao> {
+    val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao)
+    fun chave(m: Midia) = Copia(m.tamanho, m.sha256)
+    val porId = atuais.groupBy { it.id }
+    val porHash = atuais.filter { HashValido.matches(it.sha256) }.groupBy(::chave)
+        .mapValues { (_, itens) -> itens.mapTo(hashSetOf()) { it.id } }
+    val reivindicados = atuais.filter { it.arquivo.isNotBlank() || it.externa }.mapTo(hashSetOf()) { identificarLocal(it.local) }
+    val chavesGerenciadas = atuais.filter { it.externa && !it.vinculoRecuperado }.mapTo(hashSetOf()) { identificarLocal(it.local).second }
+    val ativas = atuais.filter { it.estado.ativo || it.estado == Estado.Pendente }
+    val porArquivo = arquivos.groupBy { identificarLocal(it.local) }
+    val contraditorios = hashSetOf<Copia>()
+    val livres = mutableListOf<ArquivoConferido>()
+    for ((local, observacoes) in porArquivo) {
+        val copias = observacoes.mapTo(hashSetOf()) { it.copia }
+        if (copias.size > 1) contraditorios.addAll(copias)
+        else if (local !in reivindicados) {
+            val arquivo = observacoes.first()
+            if (localRecuperavel(arquivo.local)) livres += arquivo else contraditorios.addAll(copias)
+        }
+    }
+    val porConteudo = livres.groupBy { it.copia }
+    val porConteudoManifesto = seguro.midias.groupingBy(::chave).eachCount()
+    return seguro.midias.map { m ->
+        val registros = porId[m.id].orEmpty()
+        val atual = registros.singleOrNull()
+        val mesmo = atual != null && chave(atual) == chave(m)
+        val podeRelincar = mesmo && m.id in relincaveis && atual!!.estado != Estado.Pendente && !atual.estado.ativo &&
+            atual.pendente.isBlank() && atual.fonte.isBlank()
+        val candidatos = porConteudo[chave(m)].orEmpty()
+        val idsComHash = porHash[chave(m)].orEmpty()
+        val situacao = when {
+            registros.size > 1 || atual != null && !mesmo -> SituacaoRecuperacao.Conflito
+            mesmo && !podeRelincar -> SituacaoRecuperacao.JaRegistrada
+            idsComHash.size > 1 || idsComHash.isNotEmpty() && m.id !in idsComHash -> SituacaoRecuperacao.Conflito
+            chave(m) in contraditorios -> SituacaoRecuperacao.Conflito
+            ativas.any { it.id != m.id && mesmaOrigem(it, m) &&
+                (mesmaVariante(it, m) || variantePossivelNaFila(it, m)) } -> SituacaoRecuperacao.Conflito
+            candidatos.isEmpty() -> SituacaoRecuperacao.Ausente
+            candidatos.size != 1 || porConteudoManifesto.getValue(chave(m)) != 1 -> SituacaoRecuperacao.Ambigua
+            chavesGerenciadas.any { aliasLocalIncerto(it, identificarLocal(candidatos.single().local).second) } -> SituacaoRecuperacao.Conflito
+            else -> SituacaoRecuperacao.Recuperavel
+        }
+        CandidatoRecuperacao(m, situacao, candidatos.singleOrNull()?.local?.takeIf { situacao == SituacaoRecuperacao.Recuperavel })
+    }
+}
+
+/** Mescla somente os itens escolhidos. A organização e os metadados atuais têm precedência. */
+internal fun restaurarVinculos(
+    atuais: List<Midia>, organizacao: OrganizacaoBiblioteca, manifesto: ManifestoBiblioteca,
+    candidatos: List<CandidatoRecuperacao>,
+): Pair<List<Midia>, OrganizacaoBiblioteca> {
+    val porId = atuais.associateBy { it.id }
+    val novos = candidatos.map { c ->
+        require(c.situacao == SituacaoRecuperacao.Recuperavel)
+        val local = requireNotNull(c.local)
+        require(localRecuperavel(local))
+        val m = porId[c.midia.id] ?: c.midia
+        m.copy(estado = Estado.Disponivel, arquivo = local.nome, documento = local.documento,
+            erro = "", pendente = "", fonte = "", transferencia = Transferencia(), vinculoRecuperado = true)
+    }
+    val substitutos = novos.associateBy { it.id }
+    require(substitutos.size == novos.size)
+    val lista = atuais.map { substitutos[it.id] ?: it } + novos.filter { it.id !in porId }
+    val colecoes = organizacao.colecoes.toMutableMap()
+    val vinculos = organizacao.vinculos.toMutableMap()
+    val gruposAtuais = atuais.mapNotNull(organizacao::colecao).distinctBy { it.id }.associateBy { it.id }
+    for (m in novos.filter { it.id !in porId }) {
+        val grupo = manifesto.organizacao.grupo(m)
+        if (grupo.isNotBlank()) {
+            val atual = gruposAtuais[grupo]
+            if (atual != null) colecoes.putIfAbsent(grupo, atual)
+            else if (m.id in manifesto.organizacao.vinculos) colecoes.putIfAbsent(grupo, manifesto.organizacao.colecoes.getValue(grupo))
+        }
+        if (m.id in manifesto.organizacao.vinculos) vinculos[m.id] = grupo
+    }
+    return lista to OrganizacaoBiblioteca(colecoes, vinculos).limpar(lista)
+}

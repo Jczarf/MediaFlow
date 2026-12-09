@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64" role="img" aria-labelledby="t">
+  <title id="t">Linux: RPM, DEB e AppImage</title>
+  <rect x="0.5" y="0.5" width="299" height="63" rx="10" fill="#ffffff" stroke="#83837c"/>
+  <g transform="translate(18 20)" fill="none" stroke="#b4232c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></g>
+  <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif">
+    <text x="58" y="28" font-size="15" font-weight="700" fill="#20201e">Linux</text>
+    <text x="58" y="46" font-size="12" fill="#5c5c57">RPM, DEB e AppImage</text>
+  </g>
+</svg>

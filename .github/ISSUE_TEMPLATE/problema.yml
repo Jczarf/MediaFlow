@@ -1,0 +1,38 @@
+name: Relatar um problema
+description: Algo não funciona como deveria
+labels: [problema]
+body:
+  - type: markdown
+    attributes:
+      value: "Não publique links privados, cookies, tokens ou dados pessoais. Vulnerabilidades: use o [relato privado](https://github.com/Jczarf/MediaFlow/security/advisories/new)."
+  - type: dropdown
+    id: plataforma
+    attributes:
+      label: Plataforma
+      options: [Windows 11, Windows 10, Fedora (RPM), Ubuntu ou Debian (DEB), Linux (AppImage), Android, Execução a partir do código, Outro]
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do MediaFlow
+      description: "Em Sobre o MediaFlow"
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Sistema e ambiente
+      description: "Versão do sistema, arquitetura e navegador (computador) ou modelo do aparelho (Android)."
+  - type: textarea
+    id: passos
+    attributes:
+      label: O que aconteceu e como repetir
+      description: "Passos, resultado esperado e resultado observado. Cite a origem (YouTube, Instagram etc.)."
+    validations:
+      required: true
+  - type: textarea
+    id: relatorio
+    attributes:
+      label: Relatório ou diagnóstico (opcional)
+      description: "Computador: Ajuda → Gerar relatório de problema. Android: Configurações → Diagnóstico. Revise antes de anexar."

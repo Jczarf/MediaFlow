@@ -1,0 +1,149 @@
+<sub>[Documentação](docs/README.md) › Projeto</sub>
+
+# Histórico de mudanças
+
+Cada plataforma tem sua própria versão; veja
+[Versionamento e distribuição](docs/engenharia/distribuicao.md#versionamento).
+
+## Em desenvolvimento (não publicado)
+
+Mudanças internas, sem alteração de funcionalidade ou de formato de dados. Os
+números de versão continuam 1.0.0 até a próxima publicação.
+
+- O aplicativo do computador passou para `desktop/` (`desktop/src/mediaflow/` e
+  `desktop/tests/`); `pyproject.toml` continua na raiz, e o pacote, o comando
+  `mediaflow` e a instalação por `pip install -e .` não mudaram.
+- Código Kotlin do Android agrupado em subpacotes por área; os componentes
+  declarados no manifesto mantêm os nomes.
+- Remoção de código sem uso e ajustes de organização interna.
+- Documentação revisada, com botões de download próprios no README.
+
+## Android 1.0.0 (21) — 2026-12-08
+
+### Destaques
+
+- Agrupamentos de playlists, coleções manuais e reprodução contínua de áudio.
+- Reaproveitamento de consultas e refinamento do primeiro acesso, do player e
+  da confirmação de playlists em telas pequenas e com fontes ampliadas.
+- Recuperação de publicações interrompidas, preservação dos arquivos e
+  retomada da fila após nova autorização da pasta de downloads.
+- Notificações independentes por mídia e por grupo, sem colisão de ações.
+- Backup portátil dos registros, recuperação com conferência de conteúdo e
+  busca de mídias existentes sem manifesto, sem mover os originais.
+- Reprodução de áudio respeitando filtros, correção de comandos tardios do
+  controlador e solicitação automática de notificações uma única vez.
+- Proteção contra pedidos equivalentes na fila, cancelamento de chamadas HTTP
+  bloqueadas e recuperação após encerramento do processo.
+
+- Identificação automática da origem ao colar e suporte a links de
+  compartilhamento oficiais do Facebook, Instagram e TikTok.
+
+### Manutenção
+
+- Testes de transferência HTTPS e isolamento das cinco origens, de publicação
+  local, de recuperação e de compatibilidade com páginas de 16 KB.
+- Conferência de licenças, binários e fontes do motor no empacotamento.
+- Atualização do Guava para 33.7.2-android (CVE-2026-102554).
+
+A [release Android 1.0.0](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.0.0) inclui APK assinado, fontes do motor e SHA-256. O acesso depende da disponibilidade pública de cada origem; não há contorno de login.
+
+## Computador 1.0.0 — 2026-12-06
+
+### Destaques
+
+- Biblioteca com agrupamentos de playlists, coleções manuais e reprodução
+  contínua de áudio por grupo ou em toda a biblioteca.
+- Identificação automática da origem, cancelamento de consultas e seleção
+  de outros formatos.
+- Player não modal, com minimização, troca de mídia e recuperação de erros.
+- Fila e playlists com progresso por itens, cancelamento e repetição.
+- Aviso de versão não bloqueante, com verificação manual e lembrete
+  de instalação ainda não confirmada.
+
+### Correções
+
+- Proteção contra pedidos duplicados, respostas atrasadas, conflitos
+  entre abas e exclusões acidentais; recibos transacionais de downloads.
+- Seleção limitada ao contexto da biblioteca, confirmação de exclusões
+  coletivas, indicação de arquivos indisponíveis e distinção entre
+  recortes e arquivos completos.
+- Foco imediato no botão Desfazer, prazo independente para cada exclusão
+  e prioridade à paginação manual sobre a atualização periódica.
+- Contagem de itens de playlists, recuperação de falhas de armazenamento
+  e indicação de fila desatualizada.
+- Verificação automática de versão limitada a uma tentativa por 24 horas,
+  inclusive após falhas.
+- Atualização Windows com preparação separada, recuperação e preservação
+  da instalação anterior e dos dados.
+
+### Manutenção
+
+- Instalador Windows único com nome compatível com o atualizador anterior.
+- Separação dos componentes da interface web e Android.
+- CI com testes de navegador e análise estática; pipeline de geração e
+  homologação dos quatro pacotes desktop.
+- Avisos de licença NSIS e certifi; retirada de pip e ensurepip do runtime
+  Linux e conferência da identidade do código entre os pacotes.
+- Revisão dos guias de instalação, uso e desenvolvimento.
+
+A [release 1.0.0](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.0.0) inclui quatro instaladores, fontes correspondentes e SHA-256. Windows 10 permanece como alvo previsto, sem homologação definitiva. Os pacotes desktop não têm assinatura digital.
+
+## Computador 0.8.2 — 2026-12-04
+
+### Linux
+
+- As lojas de programas, como a do Fedora, mostram o MediaFlow com o nome, o
+  ícone, a descrição e o botão **Abrir** depois de instalar. Antes aparecia
+  "mediaflow", com um ícone genérico e sem **Abrir**.
+
+O pacote Windows acompanha a versão 0.8.2, sem mudança funcional específica.
+O Android permanece na 0.8.1 (20).
+
+## Computador 0.8.1 e Android 0.8.1 (20) — 2026-12-04
+
+Primeiras releases públicas no GitHub.
+
+### Nas duas plataformas
+
+- Consulta e download de YouTube (vídeos, Shorts e playlists), Instagram,
+  TikTok, Facebook e X, em MP4 (H.264 com AAC) ou MP3 de 320 kbps.
+- Recorte de um trecho, feito no próprio dispositivo.
+- Playlists com seleção de vídeos, qualidade máxima e repetição só das
+  falhas.
+- Fila sequencial com progresso, cancelamento e nova tentativa, dividida em
+  **Em andamento**, **Na fila**, **Playlists** e **Com problema**.
+- Biblioteca com busca, filtros por tipo e origem, ordem, seleção de vários
+  itens e **Desfazer** ao excluir.
+- Escolha da pasta de downloads, tema claro e escuro.
+- Aviso de versão nova, com novidades, adiar e ignorar. Pode ser desativado, e
+  nada é instalado sozinho.
+- Termos com aceite local, **Sobre**, licenças e relato de problemas pelo
+  GitHub. Sem anúncios, contas ou telemetria.
+
+### Computador
+
+- Pacotes para Windows 10 (1809) e 11 x64, e para Linux x86_64 (AppImage,
+  RPM e DEB), com todo o motor incluído.
+- Player integrado, lista ou grade, e colar ou arrastar um link para
+  consultar.
+- Erros e falhas em cartões, com o motivo e o próximo passo.
+- O download concluído sai da fila sozinho. Um link que falha duas vezes
+  oferece a remoção e, na terceira em 24 horas, sai sozinho. Falhas de
+  internet, de limite temporário da origem, de disco ou do próprio programa
+  não contam.
+- Ao abrir uma versão nova, o lançador tenta encerrar a anterior se não houver download ativo.
+- **Encerrar o MediaFlow**, em Configurações e, no Windows, no ícone perto do
+  relógio. Fechar o navegador não para o programa.
+- Tratamento de interrupções, registros danificados e destino desconectado,
+  com avisos e possibilidade de nova tentativa.
+- Aviso em navegadores antigos demais para a interface.
+
+### Android
+
+- Android 8.0 ou mais recente, `arm64-v8a` e `x86_64`.
+- Player de áudio com fila, miniplayer e controles do sistema.
+- Links HTTPS diretos e exportação de cópias.
+- Serviço de downloads em primeiro plano, inclusive com tela apagada,
+  sujeito às restrições do Android.
+- APKs de teste com outra assinatura não são atualizados pelo APK oficial.
+  Exporte os arquivos que deseja manter antes de desinstalar.

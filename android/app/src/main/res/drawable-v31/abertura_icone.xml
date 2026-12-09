@@ -1,0 +1,93 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <!--
+      Abertura (Android 12+): o "m" se desenha num traço só (o fluxo), a perna
+      do meio entra em seguida e a seta de download cai no lugar. 880 ms no
+      total, abaixo do limite de 1 s recomendado pelo Android; com "Remover
+      animações" o sistema mostra o quadro final.
+    -->
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="240dp"
+            android:height="240dp"
+            android:viewportWidth="240"
+            android:viewportHeight="240">
+            <group android:name="marca">
+            <path
+                android:name="fluxo"
+                android:pathData="M70.0,153.82 V104.8 A20.59,20.59 0 0 1 111.18,104.8 A20.59,20.59 0 0 1 152.35,104.8 V155.78"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="15.69"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:trimPathEnd="0" />
+            <path
+                android:name="perna"
+                android:pathData="M111.18,104.8 V142.06"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="15.69"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:trimPathEnd="0" />
+                <group
+                    android:name="queda"
+                    android:translateY="-23.53">
+                <path
+                    android:name="seta"
+                    android:pathData="M134.71,138.14 L152.35,155.78 L170.0,138.14"
+                    android:strokeColor="#FFFFFF"
+                    android:strokeWidth="15.69"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:strokeAlpha="0" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="fluxo">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="560"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="trimPathEnd"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="perna">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="300"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="trimPathEnd"
+                android:startOffset="260"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seta">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="120"
+                android:propertyName="strokeAlpha"
+                android:startOffset="520"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="queda">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="360"
+                android:interpolator="@android:interpolator/decelerate_cubic"
+                android:propertyName="translateY"
+                android:startOffset="520"
+                android:valueFrom="-23.53"
+                android:valueTo="0"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>
