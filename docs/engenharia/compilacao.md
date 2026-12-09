@@ -28,7 +28,10 @@ O workflow **Candidato desktop** usa a CI e gera os quatro pacotes.
 Um push em `release/desktop-*` dispara a homologação, com seleção da
 última release desktop estável anterior. Também é possível informar
 manualmente a versão e a revisão RPM/DEB (para 1.0.0: 0.8.2 e 1),
-quando o workflow estiver na branch padrão.
+quando o workflow estiver na branch padrão. Para a primeira publicação em
+um repositório vazio, habilite `primeira_publicacao`: a matriz valida instalação
+limpa e remoção; a atualização a partir de instaladores históricos deve ser
+validada à parte com os pacotes preservados.
 
 A matriz Linux testa instalação limpa, atualização, migração e remoção.
 O artefato `candidato-desktop` contém quatro instaladores, dois arquivos

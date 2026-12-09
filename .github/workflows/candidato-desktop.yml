@@ -7,9 +7,13 @@ on:
       - 'release/desktop-*'
   workflow_dispatch:
     inputs:
+      primeira_publicacao:
+        description: Primeira publicação deste repositório, sem release anterior
+        type: boolean
+        default: false
       versao_anterior:
         description: Versão desktop pública anterior (sem prefixo)
-        required: true
+        required: false
         type: string
       revisao_anterior:
         description: Revisão RPM/DEB anterior
@@ -38,7 +42,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Confirmar primeira publicação
+        if: ${{ inputs.primeira_publicacao == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 -c 'import json,sys; assert not any(json.load(open(sys.argv[1]))), "Já existe uma release"' "$RUNNER_TEMP/releases.json"
       - name: Selecionar versão pública anterior
+        if: ${{ inputs.primeira_publicacao != true }}
         id: selecionar
         env:
           GH_TOKEN: ${{ github.token }}
@@ -195,6 +207,7 @@ jobs:
           if [[ $FORMATO == rpm ]]; then rpm -e mediaflow; else dpkg -r mediaflow; fi
           test ! -e /usr/bin/mediaflow
       - name: Atualizar a versão pública e conferir persistência
+        if: ${{ inputs.primeira_publicacao != true }}
         env:
           FORMATO: ${{ matrix.formato }}
           ANTERIOR: ${{ needs.anterior.outputs.versao }}
