@@ -30,7 +30,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
-| Computador (Linux e Windows) | [`mediaflow.__version__`](../../desktop/src/mediaflow/__init__.py) | 1.0.1 |
+| Computador (Linux e Windows) | [`mediaflow.__version__`](../../desktop/src/mediaflow/__init__.py) | 1.1.0 |
 | Android | `versionName` e `versionCode` no [Gradle do app](../../android/app/build.gradle.kts) | 1.1.0 (23) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de

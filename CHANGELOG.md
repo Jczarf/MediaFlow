@@ -9,6 +9,15 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Computador 1.1.0 — não publicada
+
+- Até uma consulta automática de atualização por execução do servidor local.
+- O diálogo automático abre após a confirmação de uma nova versão, e as
+  verificações simultâneas compartilham a consulta em andamento.
+- Termos de uso e política de privacidade na versão 1.2.
+
+---
+
 ## Android 1.1.0 (23) — 2026-12-10
 
 ### Destaques
