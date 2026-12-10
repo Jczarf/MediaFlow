@@ -2,16 +2,11 @@ package com.mediaflow.android.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,47 +68,66 @@ internal fun IconeOrigem(origem: Origem, modifier: Modifier = Modifier, tamanho:
     Image(simbolos.getValue(origem), contentDescription = null, modifier = modifier.size(tamanho))
 }
 
-/**
- * Seletor das cinco origens acima do campo de endereço. Em larguras comuns,
- * as cinco aparecem lado a lado, com ícone sobre o nome; com fonte ampliada
- * ou tela estreita, viram cápsulas roláveis. Cada alvo tem pelo menos 48 dp.
- */
+private val EspacoOrigens = 6.dp
+private val RecuoEmpilhado = 3.dp
+private val RecuoCapsula = 12.dp
+private val EspacoIconeOrigem = 7.dp
+private val TamanhoIconeCapsula = 18.dp
+
 @Composable
 internal fun SeletorOrigens(atual: Origem, aoSelecionar: (Origem) -> Unit, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Os nomes são medidos com a fonte e a escala atuais: em colunas iguais, só se
-        // o maior nome couber inteiro; senão, cápsulas roláveis com o nome completo.
+        val origens = Origem.entries
         val medidor = rememberTextMeasurer()
-        val estilo = MaterialTheme.typography.labelSmall
+        val estiloEmpilhado = MaterialTheme.typography.labelSmall
+        val estiloCapsula = MaterialTheme.typography.labelLarge
         val densidade = LocalDensity.current
-        val maiorNome = remember(medidor, estilo, densidade) {
-            Origem.entries.maxOf { medidor.measure(it.nome, estilo, maxLines = 1, softWrap = false).size.width }
-        }
-        val colunas = Origem.entries.size
-        val largura = with(densidade) { ((maxWidth - 6.dp * (colunas - 1)) / colunas - 4.dp - 2.dp).toPx() }
-        val cabe = maiorNome <= largura
-        if (cabe) {
-            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Origem.entries.forEach { origem ->
-                    OpcaoOrigem(origem, origem == atual, aoSelecionar, Modifier.weight(1f), empilhada = true)
-                }
+        val espaco = with(densidade) { EspacoOrigens.roundToPx() }
+        val largura = constraints.maxWidth
+        val largurasEmpilhadas = with(densidade) {
+            origens.associateWith { origem ->
+                val estilo = if (origem == Origem.X) estiloCapsula else estiloEmpilhado
+                val nome = medidor.measure(origem.nome, estilo, maxLines = 1, softWrap = false).size.width
+                maxOf(AlvoMinimo.roundToPx(), nome + 2 * RecuoEmpilhado.roundToPx()) + 1
             }
-        } else {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Origem.entries.forEach { origem ->
-                    val trazer = remember(origem) { BringIntoViewRequester() }
-                    LaunchedEffect(atual) {
-                        if (origem == atual) trazer.bringIntoView()
+        }
+        val empilhada = largurasEmpilhadas.values.sum() + espaco * (origens.size - 1) <= largura
+        val larguras = if (empilhada) largurasEmpilhadas else with(densidade) {
+            origens.associateWith { origem ->
+                val nome = medidor.measure(origem.nome, estiloCapsula, maxLines = 1, softWrap = false).size.width
+                val icone = if (origem == Origem.X) 0 else TamanhoIconeCapsula.roundToPx() + EspacoIconeOrigem.roundToPx()
+                maxOf(AlvoMinimo.roundToPx(), nome + icone + 2 * RecuoCapsula.roundToPx()) + 1
+            }
+        }
+        val linhas = if (empilhada) listOf(origens) else linhasDeOrigens(larguras, largura, espaco)
+        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(EspacoOrigens)) {
+            for (linha in linhas) {
+                val disponivel = largura - espaco * (linha.size - 1)
+                val iguais = disponivel / linha.size >= linha.maxOf { larguras.getValue(it) }
+                val sobra = (disponivel - linha.sumOf { larguras.getValue(it) }).coerceAtLeast(0)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EspacoOrigens)) {
+                    for (origem in linha) {
+                        val peso = if (iguais) 1f else larguras.getValue(origem) + sobra.toFloat() / linha.size
+                        OpcaoOrigem(origem, origem == atual, aoSelecionar, Modifier.weight(peso), empilhada)
                     }
-                    OpcaoOrigem(origem, origem == atual, aoSelecionar,
-                        Modifier.bringIntoViewRequester(trazer), empilhada = false)
                 }
             }
         }
     }
+}
+
+private fun linhasDeOrigens(larguras: Map<Origem, Int>, largura: Int, espaco: Int): List<List<Origem>> {
+    val origens = Origem.entries
+    for (quantidade in 2 until origens.size) {
+        // Distribui os itens em ordem, variando quais linhas recebem o item extra.
+        for (deslocamento in 0 until quantidade) {
+            val linhas = origens.groupBy { (it.ordinal * quantidade + deslocamento) / origens.size }.values
+            if (linhas.all { linha -> linha.sumOf { larguras.getValue(it) } + espaco * (linha.size - 1) <= largura }) {
+                return linhas.toList()
+            }
+        }
+    }
+    return origens.map { listOf(it) }
 }
 
 @Composable
@@ -124,31 +138,36 @@ private fun OpcaoOrigem(
     val forma = if (empilhada) FormaCampo else FormaCapsula
     Surface(
         // Sem o recorte, o realce do toque e do foco vaza pelos cantos arredondados.
-        modifier = modifier.heightIn(min = if (empilhada) 58.dp else 48.dp).clip(forma).selectable(
-            selected = selecionada, role = Role.RadioButton, onClick = { aoSelecionar(origem) },
-        ),
+        modifier = modifier.sizeIn(minWidth = AlvoMinimo, minHeight = if (empilhada) 56.dp else AlvoMinimo)
+            .clip(forma).selectable(
+                selected = selecionada, role = Role.RadioButton, onClick = { aoSelecionar(origem) },
+            ),
         shape = forma,
         color = if (selecionada) cores.primaryContainer else cores.surface,
         contentColor = if (selecionada) cores.onPrimaryContainer else cores.onSurface,
-        border = BorderStroke(if (selecionada) 1.5.dp else 1.dp, if (selecionada) cores.primary else cores.outlineVariant),
+        border = BorderStroke(1.dp, if (selecionada) cores.primary else cores.outlineVariant),
     ) {
-        if (empilhada) {
+        if (origem == Origem.X) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                Text(origem.nome, style = MaterialTheme.typography.labelLarge)
+            }
+        } else if (empilhada) {
             Column(
-                Modifier.padding(vertical = 7.dp, horizontal = 2.dp),
+                Modifier.padding(vertical = 6.dp, horizontal = RecuoEmpilhado),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             ) {
                 IconeOrigem(origem, tamanho = 22.dp)
                 Text(origem.nome, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
             }
         } else {
             Row(
-                Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp),
+                Modifier.padding(horizontal = RecuoCapsula, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(EspacoIconeOrigem, Alignment.CenterHorizontally),
             ) {
-                IconeOrigem(origem, tamanho = 18.dp)
-                Text(origem.nome, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+                IconeOrigem(origem, tamanho = TamanhoIconeCapsula)
+                Text(origem.nome, style = MaterialTheme.typography.labelLarge)
             }
         }
     }

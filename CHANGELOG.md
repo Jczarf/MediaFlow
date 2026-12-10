@@ -9,6 +9,23 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Android 1.1.0 (23) — 2026-12-10
+
+### Destaques
+
+- Importação de mídias por pasta, com opção de agrupar por subpastas, e
+  exportação da biblioteca com arquivos e registros substituem o backup
+  automático, que foi removido.
+- Consulta com layout adaptável para as cinco plataformas e ajustes de
+  hierarquia visual e espaçamento. Biblioteca com rolagem refinada e opção
+  de recolher grupos de áudio e vídeo.
+- A Biblioteca distingue **Remover vínculo da biblioteca** de
+  **Excluir arquivo**.
+- O cancelamento do download também funciona durante a preparação.
+- Consulta automática de versão limitada a uma tentativa por sessão de abertura.
+
+---
+
 ## Computador e Android 1.0.1 (22) — 2026-12-10
 
 Primeira publicação da nova base. A alteração de

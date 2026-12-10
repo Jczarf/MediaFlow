@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import java.io.IOException
@@ -16,6 +17,7 @@ import com.mediaflow.android.biblioteca.LimiteBuscaRecuperacao
 import com.mediaflow.android.biblioteca.LimiteProfundidadeRecuperacao
 import com.mediaflow.android.biblioteca.LimiteRecuperacao
 import com.mediaflow.android.biblioteca.Midia
+import com.mediaflow.android.biblioteca.MetadadosImportacao
 import com.mediaflow.android.biblioteca.chaveDocumentoPrimario
 import com.mediaflow.android.biblioteca.chaveLocal
 import com.mediaflow.android.biblioteca.identidadeDocumento
@@ -28,20 +30,20 @@ import com.mediaflow.android.motor.avaliarTrilhas
 internal class ArmazenamentoRecuperacao(private val app: Context) {
     private val resolver = app.contentResolver
 
-    fun daArvore(arvore: Uri, verificarCancelamento: () -> Unit = {}): Sequence<EntradaRecuperacao> = sequence {
+    fun daArvore(arvore: Uri, verificarCancelamento: () -> Unit = {}, incluirOutros: Boolean = false): Sequence<EntradaRecuperacao> = sequence {
         if (!resolver.persistedUriPermissions.any { it.uri == arvore && it.isReadPermission })
             throw ErroMidia("Autorize a leitura da pasta antes de procurar mídias.")
         val raiz = DocumentsContract.getTreeDocumentId(arvore)
-        val pendentes = ArrayDeque<Pair<String, Int>>().apply { add(raiz to 0) }
+        val pendentes = ArrayDeque<Pair<String, List<String>>>().apply { add(raiz to emptyList()) }
         val visitadas = hashSetOf<String>()
         var contagem = 0
         val colunas = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_FLAGS)
         while (pendentes.isNotEmpty()) {
             verificarCancelamento()
-            val (id, nivel) = pendentes.removeFirst()
+            val (id, pasta) = pendentes.removeFirst()
             if (!visitadas.add(id)) continue
-            if (nivel > LimiteProfundidadeRecuperacao) throw LimiteRecuperacao()
+            if (pasta.size > LimiteProfundidadeRecuperacao) throw LimiteRecuperacao()
             val filhos = DocumentsContract.buildChildDocumentsUriUsingTree(arvore, id)
             val entradas = mutableListOf<EntradaRecuperacao>()
             // Fecha o cursor antes de abrir ou conferir cada arquivo.
@@ -53,10 +55,10 @@ internal class ArmazenamentoRecuperacao(private val app: Context) {
                     val nome = c.getString(1) ?: continue
                     val mime = c.getString(2).orEmpty()
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        pendentes.add(filho to nivel + 1)
-                    } else if (nomeSimples(nome) && (c.getInt(4) and DocumentsContract.Document.FLAG_VIRTUAL_DOCUMENT) == 0 && pareceMidia(nome, mime)) {
+                        pendentes.add(filho to (pasta + nome))
+                    } else if (nomeSimples(nome) && (c.getInt(4) and DocumentsContract.Document.FLAG_VIRTUAL_DOCUMENT) == 0 && (incluirOutros || pareceMidia(nome, mime))) {
                         val uri = DocumentsContract.buildDocumentUriUsingTree(arvore, filho)
-                        entradas += EntradaRecuperacao(Local(nome, uri.toString()), if (c.isNull(3)) null else c.getLong(3).takeIf { it >= 0 })
+                        entradas += EntradaRecuperacao(Local(nome, uri.toString()), if (c.isNull(3)) null else c.getLong(3).takeIf { it >= 0 }, pasta)
                     }
                 }
             } ?: throw IOException("Não foi possível listar a pasta autorizada.")
@@ -64,7 +66,7 @@ internal class ArmazenamentoRecuperacao(private val app: Context) {
         }
     }
 
-    fun doProjeto(verificarCancelamento: () -> Unit = {}): Sequence<EntradaRecuperacao> = sequence {
+    fun doProjeto(verificarCancelamento: () -> Unit = {}, incluirOutros: Boolean = false): Sequence<EntradaRecuperacao> = sequence {
         if (acessoDoProjeto(app) !in setOf(Acesso.Autorizado, Acesso.NaoNecessario)) throw ErroMidia("Pasta do MediaFlow indisponível.")
         if (Build.VERSION.SDK_INT >= 29) {
             val colecao = MediaStore.Downloads.EXTERNAL_CONTENT_URI
@@ -77,7 +79,7 @@ internal class ArmazenamentoRecuperacao(private val app: Context) {
                     verificarCancelamento()
                     if (++n > LimiteBuscaRecuperacao) throw LimiteRecuperacao()
                     val nome = c.getString(1) ?: continue
-                    if (!nomeSimples(nome) || !pareceMidia(nome, c.getString(2).orEmpty())) continue
+                    if (!nomeSimples(nome) || (!incluirOutros && !pareceMidia(nome, c.getString(2).orEmpty()))) continue
                     val uri = android.content.ContentUris.withAppendedId(colecao, c.getLong(0))
                     entradas += EntradaRecuperacao(Local(nome, uri.toString()), if (c.isNull(3)) null else c.getLong(3).takeIf { it >= 0 })
                 }
@@ -90,7 +92,7 @@ internal class ArmazenamentoRecuperacao(private val app: Context) {
                 if (arquivos.size > LimiteBuscaRecuperacao) throw LimiteRecuperacao()
                 for (arquivo in arquivos) {
                     verificarCancelamento()
-                    if (arquivo.isFile && arquivo.canonicalFile.parentFile == pasta.canonicalFile && pareceMidia(arquivo.name, ""))
+                    if (arquivo.isFile && arquivo.canonicalFile.parentFile == pasta.canonicalFile && (incluirOutros || pareceMidia(arquivo.name, "")))
                         yield(EntradaRecuperacao(Local(arquivo.name, Uri.fromFile(arquivo).toString()), arquivo.length()))
                 }
             }
@@ -143,26 +145,43 @@ internal class ArmazenamentoRecuperacao(private val app: Context) {
 
     fun validar(local: Local, midia: Midia): Boolean = somenteAudio(local) == midia.audio
 
-    fun somenteAudio(local: Local): Boolean {
+    fun somenteAudio(local: Local): Boolean = metadados(local).audio
+
+    fun metadados(local: Local): MetadadosImportacao {
         val extrator = MediaExtractor()
         return try {
             val uri = Uri.parse(local.documento)
             if (uri.scheme == "file" && localDoProjeto(local.documento)) {
                 val f = File(requireNotNull(uri.path)); require(f.canonicalFile.parentFile == diretorioDoProjeto().canonicalFile)
                 extrator.setDataSource(f.path)
-                tiposDeMidia(extrator)
+                examinarTrilhas(extrator)
             } else {
                 resolver.openFileDescriptor(uri, "r")?.use { fd ->
                     extrator.setDataSource(fd.fileDescriptor)
-                    tiposDeMidia(extrator)
+                    examinarTrilhas(extrator)
                 } ?: throw IOException("Documento indisponível para leitura.")
             }
         } finally { extrator.release() }
     }
 
-    private fun tiposDeMidia(extrator: MediaExtractor): Boolean {
-        val tipos = List(extrator.trackCount) { extrator.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty() }
-        return avaliarTrilhas(tipos, Esperado.Qualquer)
+    private fun examinarTrilhas(extrator: MediaExtractor): MetadadosImportacao {
+        val formatos = List(extrator.trackCount) { extrator.getTrackFormat(it) }
+        val tipos = formatos.map { it.getString(MediaFormat.KEY_MIME).orEmpty() }
+        val audio = avaliarTrilhas(tipos, Esperado.Qualquer)
+        val decodificadores = MediaCodecList(MediaCodecList.REGULAR_CODECS)
+        fun suporta(prefixo: String): Boolean = formatos.indices.filter { tipos[it].startsWith(prefixo) }.any { i ->
+            runCatching { decodificadores.findDecoderForFormat(formatos[i]) != null }.getOrDefault(false)
+        }
+        if (tipos.any { it.startsWith("audio/") } && !suporta("audio/") ||
+            !audio && !suporta("video/")) throw ErroMidia("Codec sem decodificador compatível neste aparelho")
+        fun inteiro(f: MediaFormat, chave: String): Int = runCatching { f.getInteger(chave) }.getOrDefault(0)
+        val duracao = formatos.maxOfOrNull { runCatching { it.getLong(MediaFormat.KEY_DURATION) }.getOrDefault(0L) }?.coerceAtLeast(0L) ?: 0L
+        val trilha = formatos.firstOrNull { it.getString(MediaFormat.KEY_MIME).orEmpty().startsWith(if (audio) "audio/" else "video/") }
+        val qualidade = trilha?.let {
+            if (audio) (inteiro(it, MediaFormat.KEY_BIT_RATE) / 1000).takeIf { n -> n > 0 }?.let { n -> "$n kbps" }
+            else minOf(inteiro(it, MediaFormat.KEY_WIDTH), inteiro(it, MediaFormat.KEY_HEIGHT)).takeIf { n -> n > 0 }?.let { n -> "${n}p" }
+        }.orEmpty()
+        return MetadadosImportacao(audio, (duracao / 1_000_000), qualidade)
     }
 
     private fun armazem(local: Local): Armazem = when {

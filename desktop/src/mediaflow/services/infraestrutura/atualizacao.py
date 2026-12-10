@@ -1,7 +1,7 @@
 """Aviso de versão nova: consulta as releases públicas e lembra a decisão da pessoa.
 
 Nada é baixado nem instalado aqui. A consulta só acontece depois do aceite dos
-termos, no máximo uma vez por dia, e uma falha nunca atrapalha o uso: sem
+termos, uma vez por execução do servidor local, e uma falha nunca atrapalha o uso: sem
 resposta, vale o que já se sabia. O endereço do arquivo é montado a partir do
 repositório oficial e do nome esperado, e não copiado da resposta.
 """
@@ -12,6 +12,7 @@ import os
 import re
 import ssl
 import sys
+from concurrent.futures import Future
 from datetime import UTC, datetime, timedelta
 from http.client import HTTPException
 from pathlib import Path
@@ -28,7 +29,6 @@ from mediaflow.services.infraestrutura.privado import gravar_json, ler_json
 
 logger = logging.getLogger("mediaflow.atualizacao")
 
-INTERVALO = timedelta(days=1)
 LEMBRETE = timedelta(days=7)
 # Baixou e continua na versão antiga: a instalação provavelmente ficou pela metade.
 LEMBRETE_BAIXADA = timedelta(days=1)
@@ -161,14 +161,15 @@ class Atualizacoes:
         self._formato = formato or formato_instalado()
         self._repositorio = links_oficiais()["repositorio"]
         self._lock = Lock()
-        self._consulta = Lock()
+        self._consulta: Future[str | None] | None = None
+        self._tentativa_automatica = False
         self._dados = self._carregar()
 
     def _carregar(self):
         """O arquivo é local e alterável: cada campo só vale se tiver a forma esperada."""
         lido = ler_json(self._arquivo)
         dados = {"ativada": lido.get("ativada") is not False}
-        for chave in ("verificado_em", "tentado_em", "lembrar_em"):
+        for chave in ("verificado_em", "lembrar_em"):
             if _instante(lido.get(chave)):
                 dados[chave] = lido[chave]
         for chave in ("lembrar_versao", "ignorada", "baixada"):
@@ -233,38 +234,46 @@ class Atualizacoes:
             resposta["mostrar"] = dados["ativada"] and dados.get("ignorada") != versao and not calado
             return resposta
 
-    def _na_hora(self):
-        agora = self._agora()
-        for chave in ("verificado_em", "tentado_em"):
-            ultima = _instante(self._dados.get(chave))
-            if ultima is not None and timedelta(0) <= agora - ultima < INTERVALO:
-                return False
-        return True
-
     def verificar(self, *, manual: bool = False) -> dict:
-        """
-        Consulta o GitHub. A automática respeita a preferência e o intervalo e
-        nunca falha; a pedida levanta FalhaVerificacao com o motivo.
-        """
-        with self._consulta:
-            with self._lock:
-                if not manual and not (self._dados["ativada"] and self._na_hora()):
-                    consultar = False
-                else:
-                    gravou = self._salvar(tentado_em=self._agora().isoformat(timespec="seconds"))
-                    # Sem persistência do prazo, não iniciar uma consulta automática.
-                    consultar = manual or gravou
-            if consultar:
-                try:
-                    novidade = mais_nova(self._consultar(), self._atual)
-                except FalhaVerificacao:
-                    if manual:
-                        raise
-                else:
-                    with self._lock:
-                        # Release retirada do ar: deixa de ser oferecida.
-                        self._salvar(novidade=novidade, verificado_em=self._agora().isoformat(timespec="seconds"))
-        return self.estado()
+        """Compartilha a consulta em andamento e entrega o aviso automático uma vez."""
+        with self._lock:
+            if manual or (self._dados["ativada"] and not self._tentativa_automatica):
+                if not manual:
+                    self._tentativa_automatica = True
+                consulta = self._consulta
+                iniciar = consulta is None
+                if iniciar:
+                    consulta = self._consulta = Future()
+            else:
+                consulta = None
+                iniciar = False
+
+        if iniciar:
+            try:
+                novidade = mais_nova(self._consultar(), self._atual)
+                with self._lock:
+                    self._salvar(novidade=novidade, verificado_em=self._agora().isoformat(timespec="seconds"))
+            except Exception as erro:
+                with self._lock:
+                    self._consulta = None
+                    consulta.set_exception(erro)
+            else:
+                with self._lock:
+                    self._consulta = None
+                    consulta.set_result(novidade["versao"] if novidade else None)
+
+        confirmada = None
+        if consulta is not None:
+            try:
+                confirmada = consulta.result()
+            except FalhaVerificacao:
+                if manual:
+                    raise
+
+        estado = self.estado()
+        if not manual and estado["mostrar"] and estado["novidade"]["versao"] == confirmada:
+            estado["abrir_automaticamente"] = True
+        return estado
 
     def _consultar(self):
         if self._repositorio is None:

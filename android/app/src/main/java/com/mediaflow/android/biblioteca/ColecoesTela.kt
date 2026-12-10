@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mediaflow.android.ui.AlvoMinimo
+import com.mediaflow.android.ui.FormaBotao
+import com.mediaflow.android.ui.FormaCampo
 
 @Composable
 internal fun EscolherColecaoDialogo(
@@ -36,10 +38,11 @@ internal fun EscolherColecaoDialogo(
                 }
                 if (destino == null) OutlinedTextField(
                     nome, { nome = it.take(120) }, Modifier.fillMaxWidth(),
-                    label = { Text("Nome da coleção") }, singleLine = true,
+                    label = { Text("Nome da coleção") }, singleLine = true, shape = FormaCampo,
                 )
                 if (existentes.isNotEmpty()) {
-                    Text("Agrupamentos existentes", style = MaterialTheme.typography.labelMedium)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Agrupamentos existentes", style = MaterialTheme.typography.titleSmall)
                     LazyColumn(Modifier.heightIn(max = 200.dp)) {
                         items(existentes, key = { it.id }) { c ->
                             Row(Modifier.fillMaxWidth().heightIn(min = AlvoMinimo).selectable(destino == c.id, role = Role.RadioButton) { destino = c.id }, verticalAlignment = Alignment.CenterVertically) {
@@ -55,12 +58,13 @@ internal fun EscolherColecaoDialogo(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
+                shape = FormaBotao,
                 enabled = destino?.let { id -> existentes.any { it.id == id } } ?: nome.isNotBlank(),
                 onClick = { destino?.let(aoMover) ?: aoCriar(nome) },
             ) { Text(if (destino == null) "Criar" else "Mover") }
         },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Voltar") } },
+        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
     )
 }
 
@@ -70,9 +74,9 @@ internal fun NomeColecaoDialogo(nomeAtual: String, aoConfirmar: (String) -> Unit
     AlertDialog(
         onDismissRequest = aoFechar,
         title = { Text("Renomear agrupamento") },
-        text = { OutlinedTextField(nome, { nome = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { aoConfirmar(nome) }, enabled = nome.isNotBlank()) { Text("Salvar") } },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Voltar") } },
+        text = { OutlinedTextField(nome, { nome = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true, shape = FormaCampo) },
+        confirmButton = { Button(onClick = { aoConfirmar(nome) }, enabled = nome.isNotBlank(), shape = FormaBotao) { Text("Salvar") } },
+        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
     )
 }
 
@@ -93,8 +97,8 @@ internal fun AdicionarAColecaoDialogo(nome: String, candidatos: List<Midia>, aoC
         title = { Text("Adicionar a $nome", maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Selecione os arquivos que serão movidos para este agrupamento.")
-                OutlinedTextField(busca, { busca = it }, Modifier.fillMaxWidth(), label = { Text("Buscar arquivos") }, singleLine = true)
+                Text("Selecione as mídias que entrarão neste agrupamento. Os arquivos permanecem no mesmo local.")
+                OutlinedTextField(busca, { busca = it }, Modifier.fillMaxWidth(), label = { Text("Buscar arquivos") }, singleLine = true, shape = FormaCampo)
                 if (encontrados.isEmpty()) Text("Nenhum arquivo encontrado.")
                 LazyColumn(Modifier.heightIn(max = 280.dp)) {
                     items(encontrados, key = { it.id }) { midia ->
@@ -110,7 +114,7 @@ internal fun AdicionarAColecaoDialogo(nome: String, candidatos: List<Midia>, aoC
                 Text("${marcados.size} selecionados", style = MaterialTheme.typography.labelMedium)
             }
         },
-        confirmButton = { TextButton(onClick = { aoConfirmar(marcados.toList()) }, enabled = marcados.isNotEmpty()) { Text("Mover") } },
-        dismissButton = { TextButton(onClick = aoFechar) { Text("Voltar") } },
+        confirmButton = { Button(onClick = { aoConfirmar(marcados.toList()) }, enabled = marcados.isNotEmpty(), shape = FormaBotao) { Text("Mover") } },
+        dismissButton = { TextButton(onClick = aoFechar) { Text("Cancelar") } },
     )
 }

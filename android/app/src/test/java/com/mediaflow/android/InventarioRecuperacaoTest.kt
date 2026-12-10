@@ -96,6 +96,53 @@ class InventarioRecuperacaoTest {
         assertEquals(2, i.inacessiveis)
     }
 
+    @Test fun descobertaDePastaMistaExplicaIncompativeisEConservaMetadados() {
+        val formatos = listOf("mp3", "mp4", "m4a", "webm", "ogg", "wav", "flac", "pdf", "mp3")
+        val entradas = formatos.mapIndexed { i, formato ->
+            EntradaRecuperacao(Local("arquivo-$i.$formato", "content://provedor/tree/a/document/$i"), null, listOf("Pasta", "Subpasta"))
+        }
+        val (m, inventario) = descobrirMidias(entradas.asSequence(),
+            { arquivo -> arquivo.nome.toByteArray().inputStream() }, { error("deve usar metadados") },
+            metadados = { arquivo ->
+                if (arquivo.nome == "arquivo-8.mp3") throw com.mediaflow.android.motor.ErroMidia("Codec não suportado")
+                com.mediaflow.android.biblioteca.MetadadosImportacao(
+                    audio = arquivo.nome.substringAfterLast('.') !in setOf("mp4", "webm"), duracao = 12, qualidade = "qualidade")
+            })
+        assertEquals(6, m.midias.size)
+        assertEquals(2, inventario.ignorados)
+        assertEquals(1, inventario.inacessiveis)
+        assertEquals(3, inventario.problemas.size)
+        assertTrue(inventario.problemas.any { "Codec não suportado" in it })
+        assertTrue(m.midias.all { it.duracao == 12L && it.qualidade == "qualidade" && it.origem.isEmpty() })
+        assertTrue(inventario.pastas.values.all { it == listOf("Pasta", "Subpasta") })
+        assertEquals(2, m.midias.count { !it.audio })
+    }
+
+    @Test fun organizacaoDaImportacaoReutilizaColecoesESomenteNovosItens() {
+        val itens = listOf(m, m.copy(id = "21111111-2222-4333-8444-555555555555"),
+            m.copy(id = "31111111-2222-4333-8444-555555555555"), m.copy(id = "41111111-2222-4333-8444-555555555555"))
+        val novos = itens.drop(1).mapIndexed { i, midia ->
+            com.mediaflow.android.biblioteca.CandidatoRecuperacao(midia, SituacaoRecuperacao.Recuperavel,
+                Local("$i.mp3", "content://provedor/tree/a/document/$i"))
+        }
+        val inicial = OrganizacaoBiblioteca().criar(itens, listOf(m.id), "Existente")
+        val pastas = novos.associate { requireNotNull(it.local) to if (it == novos.last()) emptyList() else listOf("Álbuns", "Rock") }
+        val porPastas = com.mediaflow.android.biblioteca.organizarImportadas(inicial, itens, novos, pastas,
+            com.mediaflow.android.biblioteca.OrganizacaoImportacao(com.mediaflow.android.biblioteca.ModoImportacao.Pastas))
+        assertEquals("Existente", porPastas.colecao(m)?.nome)
+        assertEquals("Álbuns › Rock", porPastas.colecao(itens[1])?.nome)
+        assertEquals(porPastas.grupo(itens[1]), porPastas.grupo(itens[2]))
+        assertEquals("", porPastas.grupo(itens[3]))
+        val destino = inicial.grupo(m)
+        val movida = com.mediaflow.android.biblioteca.organizarImportadas(inicial, itens, novos, pastas,
+            com.mediaflow.android.biblioteca.OrganizacaoImportacao(com.mediaflow.android.biblioteca.ModoImportacao.Existente, destino))
+        assertTrue(itens.all { movida.grupo(it) == destino })
+        val criada = com.mediaflow.android.biblioteca.organizarImportadas(inicial, itens, novos, pastas,
+            com.mediaflow.android.biblioteca.OrganizacaoImportacao(com.mediaflow.android.biblioteca.ModoImportacao.Nova, nome = "Importadas"))
+        assertEquals("Importadas", criada.colecao(itens[1])?.nome)
+        assertEquals("Existente", criada.colecao(m)?.nome)
+    }
+
     @Test fun mesmaIdentidadeEmArvoresDistintasNaoReivindicaDocumentoDuasVezes() {
         val alias = local.copy(documento = "content://provedor/tree/b/document/x%3Ay")
         assertEquals(identidadeDocumento(local.documento), identidadeDocumento(alias.documento))

@@ -446,9 +446,10 @@ gravado atomicamente. A preferência da tela Sobre fica separada.
 
 - **Desktop.** A API confere sessão, CSRF e aceite para consultar e criar
   ou repetir tarefas e playlists. O runtime usa o aceite para autorizar a reserva.
-- **Android.** A Biblioteca valida o aceite nas mesmas operações, e o
-  serviço da fila valida de novo ao iniciar. A recuperação de arquivos
-  locais está disponível antes do aceite.
+- **Android.** A Biblioteca também exige o aceite ao confirmar a importação,
+  consultar, criar ou repetir tarefas e playlists. O serviço da fila
+  confere o aceite ao iniciar. A exportação individual de arquivos
+  acessíveis está disponível na tela de termos.
 
 ### Ordem das telas
 
@@ -558,8 +559,8 @@ autorizado), [música](#música) (serviço exportado) e
   identificador. No computador, redirecionamentos para fora da API são recusados; no
   Android, o host da resposta final é conferido. A resposta tem limite de 4 MiB, os dados
   de versão são validados e o endereço de download é montado a partir do repositório
-  oficial. Sem conseguir gravar o horário da tentativa, a verificação automática não
-  começa.
+  oficial. O limite da tentativa automática fica em memória. As consultas
+  simultâneas compartilham a requisição em andamento.
 
 ---
 
@@ -604,7 +605,8 @@ seu próprio `MediaController` e serviço. Veja o
 | Arquivo em [`com/mediaflow/android/`](../../android/app/src/main/java/com/mediaflow/android/) | Responsabilidade |
 | --- | --- |
 | `biblioteca/Midia.kt` | Estados, tarefa, progresso, trecho pedido |
-| `biblioteca/Biblioteca.kt` | Fila sequencial, transferência, recorte, publicação, recuperação, exclusão, exportação, pasta de downloads |
+| `biblioteca/Biblioteca.kt` | Fila sequencial, transferência, recorte, publicação, implementação da recuperação (importação) e da exportação da biblioteca, exclusão e pasta de downloads |
+| `biblioteca/RecuperacaoTela.kt`, `InventarioRecuperacao.kt`, `ManifestoBiblioteca.kt` | Importação e exportação, inventário de pastas autorizadas e conferência de vínculos por tamanho e SHA-256 |
 | `MediaFlowApp.kt`, `transferencias/PoliticaMidia.kt` | Inicialização da aplicação e regras de mídia/erros |
 | `transferencias/Trecho.kt` | Regras do trecho: máscara e leitura dos tempos, validação, conferência com a duração real, nome do arquivo |
 | `transferencias/TrechoTela.kt` | "O que baixar": mídia inteira ou trecho, campos, barra e resumo |

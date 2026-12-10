@@ -21,10 +21,9 @@ const novidade = extra => ({versao: "0.9.0", publicada: "2027-01-09T10:00:00Z", 
     arquivo: `${BASE}/download/computador-v0.9.0/a.rpm`, pagina: `${BASE}/tag/computador-v0.9.0`, baixada: false, ignorada: false, ...extra});
 const estadoCom = (n, extra) => ({ativada: true, atual: "0.8.0", formato: "rpm", verificado_em: null, novidade: n, mostrar: Boolean(n), ...extra});
 
-async function montar({inicial, verificar = async () => respostaJSON(inicial), campo = ""}) {
+async function montar({inicial, verificar = async () => respostaJSON(inicial)}) {
     const elementos = new Map();
     const $ = id => { if (!elementos.has(id)) elementos.set(id, no("div")); return elementos.get(id); };
-    $("url-media").value = campo;
     const chamadas = [];
     globalThis.document = {getElementById: $, createElement: no, createElementNS: (_, t) => no(t), hidden: false, activeElement: null,
         querySelector: () => null};
@@ -37,18 +36,27 @@ async function montar({inicial, verificar = async () => respostaJSON(inicial), c
     };
     const espera = globalThis.setTimeout;
     globalThis.setTimeout = f => { queueMicrotask(f); return 0; };
-    globalThis.setInterval = () => 0;
+    const intervalo = globalThis.setInterval;
+    let repeticoes = 0;
+    globalThis.setInterval = () => { repeticoes += 1; return 0; };
     const modulo = await import(`../../src/mediaflow/static/js/atualizacao.js?${Math.random()}`);
     let versao;
-    await modulo.inicializarAtualizacao({aoMudar: v => { versao = v; }});
-    globalThis.setTimeout = espera;
+    try {
+        await modulo.inicializarAtualizacao({aoMudar: v => { versao = v; }});
+    } finally {
+        globalThis.setTimeout = espera;
+        globalThis.setInterval = intervalo;
+    }
+    assert.equal(repeticoes, 0);
     return {$, chamadas, modulo, versao: () => versao};
 }
 
-test("o aviso não abre a tela; a abertura explícita explica a instalação", async () => {
-    const {$, chamadas, versao} = await montar({inicial: estadoCom(novidade())});
-    assert.equal($("atualizacao").open, false);
-    await $("ver-novidades-atualizacao").emitir("click");
+test("consulta silenciosa abre a tela elegível e explica a instalação", async () => {
+    const {$, chamadas, versao} = await montar({
+        inicial: estadoCom(novidade()),
+        verificar: async () => respostaJSON(estadoCom(novidade(), {abrir_automaticamente: true})),
+    });
+    assert.equal(chamadas.filter(([rota]) => rota.endsWith("/verificar")).length, 1);
     assert.equal($("atualizacao").open, true);
     assert.equal($("titulo-atualizacao").textContent, "MediaFlow 0.9.0");
     assert.equal($("lista-novidades").filhos.length, 2);
@@ -75,8 +83,8 @@ for (const [botao, acao] of [["fechar-atualizacao", "adiar"], ["adiar-atualizaca
     });
 }
 
-test("no meio de algo, em dia ou calada, a tela não se abre", async () => {
-    for (const caso of [{inicial: estadoCom(novidade()), campo: "https://youtu.be/x"}, {inicial: estadoCom(null)},
+test("outra aba, em dia ou calada, a tela não se abre", async () => {
+    for (const caso of [{inicial: estadoCom(novidade())}, {inicial: estadoCom(null)},
         {inicial: estadoCom(novidade(), {mostrar: false})}]) {
         assert.equal((await montar(caso)).$("atualizacao").open, false);
     }

@@ -2,10 +2,36 @@
 
 # Testes e homologação
 
-Consulte a [validação do candidato 1.0.1](#candidato-101), os
+Consulte a [homologação do Android 1.1.0](#android-110), a
+[validação do candidato 1.0.1](#candidato-101), os
 [workflows atuais](#validação-contínua) e as evidências históricas por versão.
 Os [requisitos por aparelho](../usuario/compatibilidade.md) distinguem
 compatibilidade prevista de ambientes ensaiados.
+
+---
+
+## Android 1.1.0
+
+Homologação local de 10 de dezembro de 2026 do candidato **1.1.0 (23)**
+para a tag `android-v1.1.0`.
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| JVM, Python e lint | 163 testes JVM e 57 testes Python aprovados. Lint com 0 erros e 50 avisos. |
+| Instrumentados, emulador API 35, pacote isolado | 35 casos selecionados aprovados. Na primeira rodada, 33 passaram. Os dois condicionados ao acesso pelo seletor do Android passaram após conceder escrita persistente em pasta de teste para exportação e leitura para o caso de ambiguidade. |
+| APK oficial, Galaxy S25 | Atualização direta da 1.0.1 com o mesmo certificado e preservação do registro da primeira instalação. Consulta real aprovada. O estado **Cancelado** apareceu 2,4 s após a confirmação. |
+| Biblioteca, MP3 sintético | Importação, exportação, prevenção de duplicidade, retirada de vínculo e recuperação pela interface aprovadas. Os hashes SHA-256 do original, da cópia e do manifesto permaneceram iguais após a recuperação. A exportação também conferiu a organização e a origem dos registros. |
+
+No Galaxy S25, a coleção tinha 159 mídias (7 vídeos, 152 áudios, 1,4 GB).
+O jank medido foi de 2,47% na navegação (405 quadros), 0,42% na consulta
+(953), 3,46% na rolagem de áudios (665, P95 de 10 ms) e 2,09% ao expandir,
+rolar e recolher (430, P95 de 8 ms). Na amostra de rolagem, o Perfetto
+registrou 17 apresentações atrasadas por `App Deadline Missed`.
+
+**Limites.** A biblioteca oficial não foi contada antes da atualização.
+Os ensaios cobrem uma seleção de cenários e origens. As medições de fluidez
+valem para o aparelho e a taxa de atualização ensaiados. A conferência da CI
+e a definição do commit final estavam pendentes ao fim da rodada.
 
 ---
 

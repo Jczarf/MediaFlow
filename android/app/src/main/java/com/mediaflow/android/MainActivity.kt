@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.mediaflow.android.biblioteca.Aparencia
 import com.mediaflow.android.biblioteca.RecuperacaoEstado
+import com.mediaflow.android.sistema.SessaoAtualizacao
 import com.mediaflow.android.ui.Abertura
 import com.mediaflow.android.ui.Aplicativo
 import com.mediaflow.android.ui.ApresentacaoMediaFlow
@@ -24,6 +25,7 @@ import com.mediaflow.android.ui.Tela
 import com.mediaflow.android.ui.Tipografia
 
 class MainActivity : ComponentActivity() {
+    private val janelaEmFoco = MutableStateFlow(false)
     private val destino = MutableStateFlow<Tela?>(null)
     /** Mídia pedida pela ação "Tocar"/"Reproduzir" da notificação de concluído. */
     private val reproduzirPedido = MutableStateFlow<String?>(null)
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
         val abertura = Abertura.instalar(this, recriada = savedInstanceState != null) { biblioteca.inicializada.value }
         super.onCreate(savedInstanceState)
         val estadoRecuperacao = ViewModelProvider(this)[RecuperacaoEstado::class.java]
+        val sessaoAtualizacao = ViewModelProvider(this)[SessaoAtualizacao::class.java]
         enableEdgeToEdge()
         receberDestino(intent)
         setContent {
@@ -49,7 +52,8 @@ class MainActivity : ComponentActivity() {
             }
             MaterialTheme(colorScheme = if (escuro) Escuro else Claro, typography = Tipografia) {
                 val pedido by destino.collectAsStateWithLifecycle()
-                ApresentacaoMediaFlow(biblioteca, app.sessoes, aberta, sair = ::finish) { abrirSobre, abrirAtualizacao ->
+                val emFoco by janelaEmFoco.collectAsStateWithLifecycle()
+                ApresentacaoMediaFlow(biblioteca, app.sessoes, aberta, sessaoAtualizacao, emFoco, sair = ::finish) { abrirSobre, abrirAtualizacao ->
                     val tocarPedido by reproduzirPedido.collectAsStateWithLifecycle()
                     Aplicativo(biblioteca, app.sessoes, aparencia, pedido, estadoRecuperacao, abrirSobre, abrirAtualizacao, tocarPedido, { reproduzirPedido.value = null }) { destino.value = null }
                 }
@@ -62,7 +66,11 @@ class MainActivity : ComponentActivity() {
         val biblioteca = (application as MediaFlowApp).biblioteca
         // Permissões e arquivos podem ter mudado fora do app (pasta revogada, cartão removido).
         biblioteca.revalidarAcessos()
-        biblioteca.verificarBackupAutomatico()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        janelaEmFoco.value = hasFocus
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -105,6 +105,8 @@ class ManifestoBibliotecaTest {
         assertEquals(SituacaoRecuperacao.JaRegistrada, planejarRecuperacao(m, listOf(midia), listOf(novo)).single().situacao)
         assertEquals(SituacaoRecuperacao.Conflito, planejarRecuperacao(m, listOf(midia.copy(sha256 = "b".repeat(64))), listOf(novo)).single().situacao)
         assertEquals(SituacaoRecuperacao.Conflito, planejarRecuperacao(m, listOf(midia.copy(id = outro)), listOf(novo)).single().situacao)
+        val descoberta = planejarRecuperacao(m, listOf(midia.copy(id = outro)), listOf(novo), semManifesto = true)
+        assertEquals(SituacaoRecuperacao.JaRegistrada, descoberta.single().situacao)
         val reivindicado = midia.copy(id = outro, arquivo = novo.local.nome, documento = novo.local.documento, sha256 = "")
         assertEquals(SituacaoRecuperacao.Ausente, planejarRecuperacao(m, listOf(reivindicado), listOf(novo)).single().situacao)
     }

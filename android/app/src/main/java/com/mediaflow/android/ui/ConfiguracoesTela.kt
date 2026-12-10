@@ -37,6 +37,7 @@ import kotlinx.coroutines.withContext
 import com.mediaflow.android.BuildConfig
 import com.mediaflow.android.armazenamento.Acesso
 import com.mediaflow.android.armazenamento.Bloqueio
+import com.mediaflow.android.armazenamento.avisoPastaDownloads
 import com.mediaflow.android.armazenamento.ControleNotificacoes
 import com.mediaflow.android.armazenamento.ControlePermissaoArmazenamento
 import com.mediaflow.android.armazenamento.DiarioMigracao
@@ -66,6 +67,7 @@ internal fun ConfiguracoesTela(
     aoRecuperar: (Int) -> Unit,
     /** Chamado antes de transferir a biblioteca: a reprodução de áudio é encerrada. */
     antesDeTransferir: () -> Unit = {},
+    voltarDaImportacao: () -> Unit = {},
 ) {
     val cores = MaterialTheme.colorScheme
     val contexto = LocalContext.current
@@ -118,7 +120,7 @@ internal fun ConfiguracoesTela(
             pasta.bloqueio?.let { bloqueio ->
                 Divisor()
                 Text(
-                    if (bloqueio == Bloqueio.SemPermissao) "Permita o acesso ao armazenamento para baixar nesta pasta." else bloqueio.mensagem,
+                    if (bloqueio == Bloqueio.SemPermissao) "Permita o acesso ao armazenamento para baixar nesta pasta." else bloqueio.avisoPastaDownloads ?: bloqueio.mensagem,
                     Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.bodyMedium, color = cores.error,
                 )
@@ -126,6 +128,13 @@ internal fun ConfiguracoesTela(
             Divisor()
             Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
                 val ocupado = migracao != null || armazenamento.ocupado
+                if (!pasta.projeto && pasta.bloqueio in setOf(Bloqueio.AcessoRevogado, Bloqueio.Indisponivel)) {
+                    TextButton(onClick = armazenamento.reautorizarPasta, enabled = !ocupado, modifier = Modifier.heightIn(min = AlvoMinimo)) {
+                        Icon(Simbolo.Pasta, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Restabelecer acesso")
+                    }
+                }
                 TextButton(onClick = armazenamento.escolherPasta, enabled = !ocupado, modifier = Modifier.heightIn(min = AlvoMinimo)) {
                     Icon(Simbolo.Pasta, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -133,9 +142,9 @@ internal fun ConfiguracoesTela(
                 }
                 if (!pasta.projeto) {
                     TextButton(onClick = armazenamento.usarPastaDoProjeto, enabled = !ocupado, modifier = Modifier.heightIn(min = AlvoMinimo)) {
-                        Icon(Simbolo.Voltar, null, Modifier.size(18.dp))
+                        Icon(Simbolo.Pasta, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Voltar para a pasta do MediaFlow")
+                        Text("Usar a pasta do MediaFlow")
                     }
                 }
                 if (foraDaPasta > 0 && pasta.liberada) {
@@ -193,7 +202,7 @@ internal fun ConfiguracoesTela(
 
         TituloSecao("Biblioteca")
         GrupoConfiguracao {
-            LinhaConfiguracao("Backup e recuperação", "Salvar os registros ou localizar mídias anteriores") { estadoRecuperacao.abrir(biblioteca, sessoes) }
+            LinhaConfiguracao("Importar e exportar", "Vincular mídias ou exportar a biblioteca completa") { estadoRecuperacao.abrir(biblioteca, sessoes) }
         }
 
         TituloSecao("Permissões e acessos")
@@ -209,20 +218,19 @@ internal fun ConfiguracoesTela(
                         "O Android permite ao MediaFlow salvar na pasta Download/MediaFlow sem pedir permissão."
                     pasta.projeto -> "No Android 8 e 9, gravar em Download/MediaFlow depende desta permissão."
                     pasta.acesso == Acesso.Autorizado -> "Concedido pelo seletor de pastas do Android, só para a pasta escolhida."
-                    else -> "O acesso de leitura e escrita precisa ser concedido pelo seletor de pastas do Android."
+                    else -> "Consulte a pasta de downloads acima."
                 },
             )
             permissaoArmazenamento.acao?.takeIf { pasta.projeto }?.let { rotulo ->
                 TextButton(onClick = permissaoArmazenamento.executar, modifier = Modifier.padding(start = 6.dp)) { Text(rotulo) }
             }
             if (!pasta.projeto && pasta.acesso == Acesso.Autorizado) {
-                TextButton(onClick = { retirar = true }, modifier = Modifier.padding(start = 6.dp)) { Text("Retirar autorização") }
+                TextButton(onClick = { retirar = true }, modifier = Modifier.padding(start = 6.dp), colors = ButtonDefaults.textButtonColors(contentColor = cores.error)) { Text("Retirar autorização") }
             }
-            Divisor()
-            LinhaConfiguracao(
-                "Disponibilidade da pasta",
-                if (pasta.utilizavel) "Disponível para gravação" else "Indisponível",
-            )
+            if (pasta.bloqueio == null) {
+                Divisor()
+                LinhaConfiguracao("Disponibilidade da pasta", if (pasta.utilizavel) "Disponível para gravação" else "Indisponível")
+            }
             Divisor()
             LinhaConfiguracao(
                 "Notificações de downloads", notificacoes.estado.rotulo,
@@ -291,7 +299,7 @@ internal fun ConfiguracoesTela(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Avisar quando houver uma versão nova", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "Consulta a página de versões no GitHub uma vez por dia, sem conta nem identificador. Nada é instalado sozinho.",
+                        "Consulta o GitHub até uma vez por sessão, sem conta nem identificador. Você pode verificar manualmente a qualquer momento. Nada é instalado automaticamente.",
                         style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
                     )
                 }
@@ -323,14 +331,17 @@ internal fun ConfiguracoesTela(
                 TextButton(onClick = {
                     retirar = false
                     try { biblioteca.retirarAutorizacao() } catch (erro: ErroMidia) { aviso = erro.message }
-                }) { Text("Retirar") }
+                }, colors = ButtonDefaults.textButtonColors(contentColor = cores.error)) { Text("Retirar acesso") }
             },
-            dismissButton = { TextButton(onClick = { retirar = false }) { Text("Voltar") } },
+            dismissButton = { TextButton(onClick = { retirar = false }) { Text("Cancelar") } },
         )
     }
 
     recuperacao?.let { sessao ->
-        RecuperacaoTela(biblioteca, sessoes, sessao, voltar = estadoRecuperacao::fechar, aoRecuperar = { total ->
+        RecuperacaoTela(biblioteca, sessoes, sessao, voltar = {
+            estadoRecuperacao.fechar()
+            if (sessao.daBiblioteca) voltarDaImportacao()
+        }, aoRecuperar = { total ->
             estadoRecuperacao.fechar()
             aoRecuperar(total)
         })

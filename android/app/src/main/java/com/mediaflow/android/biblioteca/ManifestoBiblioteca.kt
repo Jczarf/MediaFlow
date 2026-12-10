@@ -113,6 +113,7 @@ internal fun planejarRecuperacao(
     atuais: List<Midia>,
     arquivos: List<ArquivoConferido>,
     relincaveis: Set<String> = emptySet(),
+    semManifesto: Boolean = false,
     identificarLocal: (Local) -> Pair<Boolean, String> = ::chaveLocal,
 ): List<CandidatoRecuperacao> {
     val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao)
@@ -146,6 +147,7 @@ internal fun planejarRecuperacao(
         val idsComHash = porHash[chave(m)].orEmpty()
         val situacao = when {
             registros.size > 1 || atual != null && !mesmo -> SituacaoRecuperacao.Conflito
+            semManifesto && idsComHash.isNotEmpty() && !podeRelincar -> SituacaoRecuperacao.JaRegistrada
             mesmo && !podeRelincar -> SituacaoRecuperacao.JaRegistrada
             idsComHash.size > 1 || idsComHash.isNotEmpty() && m.id !in idsComHash -> SituacaoRecuperacao.Conflito
             chave(m) in contraditorios -> SituacaoRecuperacao.Conflito

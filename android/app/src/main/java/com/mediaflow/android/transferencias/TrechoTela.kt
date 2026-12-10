@@ -12,7 +12,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -60,7 +60,7 @@ internal fun SeletorTrecho(
     val duracao = consulta.duracao
     val disponivel = podeRecortar(consulta, opcao)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("O que baixar", style = MaterialTheme.typography.titleSmall)
+        Text("O que baixar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().selectableGroup()) {
             listOf(if (opcao.audio) "Áudio inteiro" else "Vídeo inteiro", "Trecho").forEachIndexed { i, rotulo ->
                 SegmentedButton(
@@ -97,15 +97,16 @@ internal fun SeletorTrecho(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CamposTrecho(opcao: Opcao, duracao: Long, pedido: PedidoTrecho, aoMudar: (PedidoTrecho) -> Unit) {
     val cores = MaterialTheme.colorScheme
     val foco = LocalFocusManager.current
     val avaliacao = avaliarTrecho(pedido.inicio, pedido.fim, duracao)
-    // A barra mostra os últimos valores válidos de cada campo.
     val a = ((lerTempo(pedido.inicio) as? LeituraTempo.Valido)?.segundos ?: 0L).coerceIn(0L, duracao)
     val b = ((lerTempo(pedido.fim) as? LeituraTempo.Valido)?.segundos ?: duracao).coerceIn(0L, duracao)
-    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val trecho = avaliacao.trecho
+    Column(Modifier.fillMaxWidth().padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         RangeSlider(
             value = a.toFloat()..maxOf(a, b).toFloat(),
             onValueChange = { faixa ->
@@ -116,7 +117,11 @@ private fun CamposTrecho(opcao: Opcao, duracao: Long, pedido: PedidoTrecho, aoMu
             valueRange = 0f..duracao.toFloat(),
             modifier = Modifier.fillMaxWidth().semantics {
                 contentDescription = "Trecho"
-                stateDescription = "de ${relogio(a)} a ${relogio(b)}"
+                stateDescription = if (trecho != null) {
+                    "de ${relogio(trecho.inicio)} a ${relogio(trecho.fim)}"
+                } else {
+                    "Intervalo inválido. Verifique Início e Fim."
+                }
             },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -129,26 +134,28 @@ private fun CamposTrecho(opcao: Opcao, duracao: Long, pedido: PedidoTrecho, aoMu
                 { aoMudar(pedido.copy(fim = it)) }, { foco.clearFocus() },
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = { aoMudar(pedido.copy(inicio = "0")) }, label = { Text("Do início") })
             AssistChip(onClick = { aoMudar(pedido.copy(fim = digitosDe(duracao))) }, label = { Text("Até o fim (${relogio(duracao)})") })
         }
-        val trecho = avaliacao.trecho
         if (trecho != null) {
-            val estimado = if (opcao.tamanho > 0) " · ≈ ${tamanho(opcao.tamanho * trecho.duracao / duracao)}" else ""
-            Text(
-                if (trecho.cobreTudo(duracao)) "É a mídia inteira; ela será baixada sem recorte."
-                else "Trecho de ${relogio(trecho.duracao)}, de ${relogio(trecho.inicio)} a ${relogio(trecho.fim)}$estimado",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            if (trecho.cobreTudo(duracao)) {
+                Text("A mídia inteira será baixada sem recorte.", style = MaterialTheme.typography.bodyMedium)
+            } else {
+                val estimado = if (opcao.tamanho > 0) " · ≈ ${tamanho(opcao.tamanho * trecho.duracao / duracao)}" else ""
+                Text(
+                    "${relogio(trecho.inicio)} a ${relogio(trecho.fim)} · ${relogio(trecho.duracao)} de duração$estimado",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                )
+                Text(
+                    buildString {
+                        append("A mídia inteira é baixada para o recorte. Só o trecho é salvo.")
+                        if (!opcao.audio) append(" O vídeo pode começar no quadro-chave anterior ao ponto escolhido.")
+                    },
+                    style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                )
+            }
         }
-        Text(
-            buildString {
-                append("A mídia inteira é baixada, recortada no aparelho e apagada em seguida; fica só o trecho.")
-                if (!opcao.audio) append(" O vídeo pode começar alguns segundos antes do início, no quadro-chave anterior.")
-            },
-            style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
-        )
     }
 }
 

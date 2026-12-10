@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+from yt_dlp.extractor.youtube import YoutubeIE
+from yt_dlp.networking.common import RequestDirector
+from yt_dlp.networking.exceptions import TransportError
 from yt_dlp.utils import DownloadError
 
 CAMINHO = Path(__file__).resolve().parents[1] / "app/src/main/python/motor_android.py"
@@ -53,6 +56,9 @@ class Extrator:
         if self.erro:
             raise self.erro
         return self.info
+
+    def urlopen(self, _pedido):
+        raise AssertionError("O extrator simulado não usa rede")
 
     def dl(self, caminho, dados):
         quantidade = dados.get("filesize") or 10
@@ -223,6 +229,32 @@ def test_cancelamento_durante_a_trilha_nao_e_tratado_como_falha_de_disco(monkeyp
                                        json.dumps([str(tmp_path / "v")]), observador))
     assert resposta == {"erro": "Transferência cancelada."}
     assert not issubclass(motor.Cancelado, OSError)
+
+
+def test_cancelamento_na_extracao_impede_nova_tentativa(monkeypatch, tmp_path):
+    url = "https://www.youtube.com/watch?v=abcdefghijk"
+    pedidos = []
+    cancelado = False
+
+    def extrair(self, endereco):
+        self._download_webpage_with_retries(endereco, "abcdefghijk", retry_fatal=True)
+
+    def enviar(_diretor, pedido):
+        nonlocal cancelado
+        pedidos.append(pedido.url)
+        cancelado = True
+        raise TransportError("timed out")
+
+    monkeypatch.setattr(YoutubeIE, "_real_extract", extrair)
+    monkeypatch.setattr(RequestDirector, "send", enviar)
+    observador = SimpleNamespace(cancelado=lambda: cancelado, informar=lambda *_: None)
+    saida = tmp_path / "trilha"
+    resposta = json.loads(motor.baixar(url, "youtube", "q", None, "720", sem_sondagem(),
+                                       json.dumps([str(saida)]), observador))
+
+    assert pedidos == [url]
+    assert resposta == {"erro": "Transferência cancelada."}
+    assert not saida.exists()
 
 
 def test_playlist_lista_itens_disponiveis_e_indisponiveis(monkeypatch):

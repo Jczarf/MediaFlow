@@ -29,7 +29,7 @@ _SEGREDO = re.compile(
 
 
 class Cancelado(Exception):
-    """Levantada pelo gancho de progresso. Não deriva de OSError para não ser
+    """Levantada nos pontos de cancelamento. Não deriva de OSError para não ser
     confundida com falha de rede ou de disco dentro do yt-dlp."""
 
 
@@ -536,16 +536,24 @@ def baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_es
     registro = Registro()
     try:
         with _motor(qjs, cache, origem, registro, progress_hooks=[progresso]) as motor:
+            urlopen = motor.urlopen
+
+            def abrir_requisicao(req):
+                # Extração e retries podem fazer novas requisições sem emitir progresso.
+                checar_cancelamento()
+                return urlopen(req)
+
+            motor.urlopen = abrir_requisicao
             checar_cancelamento()
             inicio_extracao = time.monotonic_ns()
             info = _extrair(motor, url, origem)
+            checar_cancelamento()
             extracao_ms = (time.monotonic_ns() - inicio_extracao) // 1_000_000
             if not info or info.get("_type") == "playlist" or info.get("entries") is not None:
                 return json.dumps({"erro": "O conteúdo não está mais disponível."})
             if id_esperado and (origem != "tiktok" or not _destino_tiktok(info)
                                 or str(info.get("id")) != id_esperado):
                 return json.dumps({"erro": "O endereço não corresponde mais ao vídeo consultado. Consulte novamente."})
-            checar_cancelamento()
             candidatos = _para_sondar(info, origem)
             sondagens = json.loads(sondador.sondar(json.dumps(candidatos))) if candidatos else {}
             checar_cancelamento()

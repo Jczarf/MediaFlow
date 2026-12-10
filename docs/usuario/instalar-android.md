@@ -127,7 +127,9 @@ A biblioteca, a fila e as preferências continuam.
 
 ### Desinstalar
 
-Antes de desinstalar, [salve os registros da Biblioteca](uso.md#backup-e-recuperação-no-android).
+Antes de desinstalar a 1.1.0, [exporte a biblioteca completa](uso.md#exportar-e-importar-a-biblioteca-completa).
+Na 1.0.1, salve o manifesto em **Configurações → Biblioteca → Backup e recuperação**
+e guarde as mídias.
 Depois segure o ícone e escolha **Desinstalar**. As mídias em **Download › MediaFlow**
 permanecem no aparelho.
 
@@ -137,7 +139,7 @@ permanecem no aparelho.
 
 | Mensagem ou situação | O que fazer |
 | --- | --- |
-| **"App não instalado"** | Confira o espaço livre. Uma assinatura diferente pode impedir a atualização. Antes de remover um APK de teste, confira [como preservar sua biblioteca](uso.md#backup-e-recuperação-no-android). |
+| **"App não instalado"** | Confira o espaço livre. Uma assinatura diferente pode impedir a atualização. Antes de remover um APK de teste, confira [como preservar sua biblioteca](#desinstalar). |
 | **"Houve um problema ao analisar o pacote"** | Verifique o SHA-256, a versão do Android e se o arquivo foi baixado por completo. |
 | **"App não compatível"** | Verifique se o sistema aceita APKs ARM64 ou x86_64 e se atende ao Android 8+. |
 | **A opção de permitir está apagada** | Consulte o [guia por marca](#guia-por-marca). Em aparelho gerenciado, consulte o administrador ou responsável. |
@@ -159,8 +161,8 @@ O APK contém código para `arm64-v8a` e `x86_64` (API 26 ou mais recente). Com 
 ferramentas do Android:
 
 ```bash
-sha256sum -c MediaFlow-1.0.1-android.apk.sha256
-apksigner verify --print-certs MediaFlow-1.0.1-android.apk
+sha256sum -c MediaFlow-1.1.0-android.apk.sha256
+apksigner verify --print-certs MediaFlow-1.1.0-android.apk
 ```
 
 Compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).

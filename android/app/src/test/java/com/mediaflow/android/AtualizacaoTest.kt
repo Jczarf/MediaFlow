@@ -14,6 +14,7 @@ import org.junit.rules.TemporaryFolder
 import com.mediaflow.android.sistema.Atualizador
 import com.mediaflow.android.sistema.FalhaVerificacao
 import com.mediaflow.android.sistema.RespostaRecusada
+import com.mediaflow.android.sistema.SessaoAtualizacao
 import com.mediaflow.android.sistema.maisNova
 import com.mediaflow.android.sistema.pedeVersaoNova
 
@@ -38,7 +39,14 @@ class AtualizacaoTest {
 
     private fun passar(horas: Long) { instante = instante.plus(Duration.ofHours(horas)) }
 
-    private fun Atualizador.checar(manual: Boolean = false) = runBlocking { verificar(manual) }
+    private fun Atualizador.checar(manual: Boolean = false) = runBlocking {
+        if (manual) verificar() else {
+            verificarAutomaticamente(SessaoAtualizacao())
+            estado.value
+        }
+    }
+
+    private fun Atualizador.automatica(sessao: SessaoAtualizacao) = runBlocking { verificarAutomaticamente(sessao) }
 
     @Test
     fun `escolhe a maior versao do Android e ignora o resto`() {
@@ -53,16 +61,17 @@ class AtualizacaoTest {
     }
 
     @Test
-    fun `consulta uma vez por dia so a API do GitHub e monta enderecos oficiais`() {
+    fun `consulta uma vez por sessao so a API do GitHub e monta enderecos oficiais`() {
         val a = abrir()
-        val novidade = a.checar().novidade!!
+        val sessao = SessaoAtualizacao()
+        assertEquals("0.9.0", a.automatica(sessao))
+        val novidade = a.estado.value.novidade!!
         assertTrue(a.estado.value.mostrar)
         assertEquals("$base/releases/download/android-v0.9.0/MediaFlow-0.9.0-android.apk", a.arquivo(novidade))
         assertEquals("$base/releases/tag/android-v0.9.0", a.pagina(novidade))
-        passar(23)
-        abrir().checar()
+        passar(25)
+        assertNull(a.automatica(sessao))
         assertEquals(listOf("https://api.github.com/repos/Jczarf/MediaFlow/releases?per_page=30"), pedidos)
-        passar(2)
         resposta = { lista(release("0.9.0", apk = false)) }
         assertNull(a.arquivo(a.checar().novidade!!))
         assertEquals(2, pedidos.size)
@@ -109,38 +118,35 @@ class AtualizacaoTest {
         )) {
             passar(48)
             resposta = { throw erro }
-            assertEquals("0.9.0", a.checar().novidade?.versao)
+            assertNull(a.automatica(SessaoAtualizacao()))
+            assertEquals("0.9.0", a.estado.value.novidade?.versao)
             val falha = assertThrows(FalhaVerificacao::class.java) { a.checar(manual = true) }
             assertTrue(falha.message!!.contains(trecho))
         }
-        val antes = pedidos.size
-        passar(5)
-        a.checar()
-        assertEquals(antes, pedidos.size)
     }
 
     @Test
-    fun `falha automatica respeita 24 horas mesmo ao reabrir`() {
+    fun `falha consome a tentativa e nova abertura pode tentar imediatamente`() {
+        val a = abrir()
+        val sessao = SessaoAtualizacao()
         resposta = { throw IOException("sem rede") }
-        abrir().checar()
-        passar(6)
-        abrir().checar()
-        passar(17)
-        abrir().checar()
-        assertEquals(1, pedidos.size)
-        passar(1)
+        assertNull(a.automatica(sessao))
         resposta = { lista(release("0.9.0")) }
-        assertTrue(abrir().checar().mostrar)
+        assertNull(a.automatica(sessao))
+        assertEquals(1, pedidos.size)
+        // O mesmo Atualizador pode sobreviver ao encerramento da Activity.
+        assertEquals("0.9.0", a.automatica(SessaoAtualizacao()))
         assertEquals(2, pedidos.size)
+        assertEquals("0.9.0", abrir().automatica(SessaoAtualizacao()))
+        assertEquals(3, pedidos.size)
     }
 
     @Test
-    fun `consulta automatica exige persistencia do prazo`() {
-        val raiz = pasta.root.resolve("inexistente")
-        abrir(raiz = raiz).checar()
-        abrir(raiz = raiz).checar()
-        assertTrue(pedidos.isEmpty())
-        assertTrue(abrir(raiz = raiz).checar(manual = true).mostrar)
+    fun `consulta automatica funciona sem gravacao`() {
+        val a = abrir(raiz = pasta.root.resolve("inexistente"))
+        val sessao = SessaoAtualizacao()
+        assertEquals("0.9.0", a.automatica(sessao))
+        assertNull(a.automatica(sessao))
         assertEquals(1, pedidos.size)
     }
 

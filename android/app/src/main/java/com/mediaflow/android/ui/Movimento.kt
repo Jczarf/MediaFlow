@@ -32,6 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -307,12 +310,21 @@ internal fun BarraDownload(progresso: Float?, modifier: Modifier = Modifier, con
         ).value
     } else null
     val trilho = cores.primary.copy(alpha = .14f)
-    Canvas(modifier.fillMaxWidth().height(8.dp)) {
+    Canvas(modifier.fillMaxWidth().height(8.dp).semantics {
+        progressBarRangeInfo = when {
+            concluida -> ProgressBarRangeInfo(1f, 0f..1f)
+            progresso == null -> ProgressBarRangeInfo.Indeterminate
+            else -> ProgressBarRangeInfo(progresso.coerceIn(0f, 1f), 0f..1f)
+        }
+    }) {
         val raio = CornerRadius(size.height / 2)
         drawRoundRect(trilho, cornerRadius = raio)
         val indeterminado = progresso == null && !concluida
         val preenchido = if (indeterminado) size.width else size.width * valor
         if (!indeterminado && preenchido > 0f) drawRoundRect(cor, size = Size(preenchido.coerceAtLeast(size.height), size.height), cornerRadius = raio)
+        if (indeterminado && reduzido) {
+            drawRoundRect(cor, topLeft = Offset(size.width * .36f, 0f), size = Size(size.width * .28f, size.height), cornerRadius = raio)
+        }
         if (brilho != null) {
             val faixa = size.width * .28f
             val centro = size.width * brilho

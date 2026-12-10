@@ -4,7 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -13,6 +15,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,10 +45,18 @@ internal enum class ResultadoAutorizacao {
     AindaBloqueado,
 }
 
-/** Troca de pasta de downloads, sempre por ação do usuário em Configurações. */
+internal val Bloqueio?.avisoPastaDownloads: String?
+    get() = when (this) {
+        Bloqueio.AcessoRevogado -> "O MediaFlow perdeu o acesso à pasta de downloads."
+        Bloqueio.Indisponivel -> "A pasta de downloads está indisponível."
+        else -> null
+    }
+
+/** Ações sobre a pasta de downloads em Configurações. */
 internal class ControleArmazenamento(
     /** Abre o seletor de pastas do Android para escolher outra pasta. */
     val escolherPasta: () -> Unit,
+    val reautorizarPasta: () -> Unit,
     /** Volta a gravar na pasta do MediaFlow (Download/MediaFlow). */
     val usarPastaDoProjeto: () -> Unit,
     /** Traz para a pasta atual as mídias que estão em outro lugar (área interna antiga, pasta anterior). */
@@ -73,6 +84,8 @@ internal fun lembrarControleArmazenamento(
     var plano by remember { mutableStateOf<PlanoMigracao?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
+    var seletorAberto by rememberSaveable { mutableStateOf(false) }
+    var pastaParaReautorizar by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     fun concluir() = terminar(if (biblioteca.bloqueioAtual() == null) ResultadoAutorizacao.Liberado else ResultadoAutorizacao.AindaBloqueado)
 
@@ -98,14 +111,21 @@ internal fun lembrarControleArmazenamento(
     }
 
     val seletor = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { arvore ->
+        sessoes.fluxoProprioConcluido()
+        val esperada = pastaParaReautorizar
+        pastaParaReautorizar = null
+        seletorAberto = false
         if (arvore == null) {
             terminar(ResultadoAutorizacao.Cancelado)
+        } else if (esperada != null && (arvore != esperada || biblioteca.destinoConfigurado() != Destino.Pasta(esperada))) {
+            aviso = "Selecione a pasta de downloads atual para restabelecer o acesso."
+            terminar(ResultadoAutorizacao.AindaBloqueado)
         } else try {
             // A autorização vale só se o Android a persistir com leitura e escrita; isso é conferido em aplicar().
             persistirArvore(contexto, arvore)
             aplicar(Destino.Pasta(arvore))
         } catch (_: SecurityException) {
-            aviso = "O Android não concedeu acesso permanente a esta pasta. Escolha outra."
+            aviso = "O Android não concedeu acesso permanente a esta pasta."
             terminar(ResultadoAutorizacao.AindaBloqueado)
         }
     }
@@ -158,22 +178,33 @@ internal fun lembrarControleArmazenamento(
         }
     }
 
+    fun abrirSeletor(reautorizar: Boolean) {
+        if (ocupado || seletorAberto) return
+        val atual = (biblioteca.destinoConfigurado() as? Destino.Pasta)?.arvore
+        if (reautorizar && atual == null) return
+        val inicial = atual?.let {
+            DocumentsContract.buildDocumentUri(it.authority, DocumentsContract.getTreeDocumentId(it))
+        } ?: pastaSugerida()
+        pastaParaReautorizar = atual.takeIf { reautorizar }
+        seletorAberto = true
+        sessoes.abrindoFluxoProprio()
+        try {
+            seletor.launch(inicial)
+        } catch (_: ActivityNotFoundException) {
+            seletorAberto = false
+            pastaParaReautorizar = null
+            sessoes.fluxoProprioConcluido()
+            aviso = "O seletor de pastas do Android não está disponível."
+            terminar(ResultadoAutorizacao.AindaBloqueado)
+        }
+    }
+
     return ControleArmazenamento(
         usarPastaDoProjeto = { if (!ocupado) aplicar(Destino.Projeto) },
         trazerArquivos = { if (!ocupado) planejarTransferencia() },
-        escolherPasta = {
-            if (!ocupado) {
-                sessoes.abrindoFluxoProprio()
-                try {
-                    seletor.launch((biblioteca.destinoConfigurado() as? Destino.Pasta)?.arvore ?: pastaSugerida())
-                } catch (_: ActivityNotFoundException) {
-                    sessoes.fluxoProprioConcluido()
-                    aviso = "Este aparelho não tem o seletor de pastas do Android. Os downloads continuam na pasta do MediaFlow."
-                    terminar(ResultadoAutorizacao.AindaBloqueado)
-                }
-            }
-        },
-        ocupado = ocupado,
+        escolherPasta = { abrirSeletor(reautorizar = false) },
+        reautorizarPasta = { abrirSeletor(reautorizar = true) },
+        ocupado = ocupado || seletorAberto,
     )
 }
 

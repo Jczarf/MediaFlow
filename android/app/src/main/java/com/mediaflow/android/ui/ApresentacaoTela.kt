@@ -56,6 +56,7 @@ import com.mediaflow.android.motor.ErroMidia
 import com.mediaflow.android.sistema.ApresentacaoLocal
 import com.mediaflow.android.sistema.DocumentoTermos
 import com.mediaflow.android.sistema.FalhaVerificacao
+import com.mediaflow.android.sistema.SessaoAtualizacao
 import com.mediaflow.android.sistema.Sessoes
 
 private enum class Leitura { Termos, Licencas, Recuperacao }
@@ -69,7 +70,8 @@ private val Granada = Color(0xff8e1c2a)
 
 @Composable
 internal fun ApresentacaoMediaFlow(
-    biblioteca: Biblioteca, sessoes: Sessoes, aberta: Boolean, sair: () -> Unit,
+    biblioteca: Biblioteca, sessoes: Sessoes, aberta: Boolean,
+    sessaoAtualizacao: SessaoAtualizacao, janelaEmFoco: Boolean, sair: () -> Unit,
     conteudo: @Composable (abrirSobre: () -> Unit, abrirAtualizacao: () -> Unit) -> Unit,
 ) {
     val contexto = LocalContext.current
@@ -78,6 +80,7 @@ internal fun ApresentacaoMediaFlow(
     val oculta by local.ocultarSobre.collectAsStateWithLifecycle()
     val inicializada by biblioteca.inicializada.collectAsStateWithLifecycle()
     val sessao by sessoes.sessao.collectAsStateWithLifecycle()
+    val emFluxoProprio by sessoes.emFluxoProprio.collectAsStateWithLifecycle()
     val estados = rememberSaveableStateHolder()
     val escopo = rememberCoroutineScope()
     var sobreConcluido by remember { mutableIntStateOf(sessoes.sobreConcluido) }
@@ -88,6 +91,10 @@ internal fun ApresentacaoMediaFlow(
     val atualizador = biblioteca.atualizador
     val atualizacao by atualizador.estado.collectAsStateWithLifecycle()
     var atualizacaoAberta by rememberSaveable { mutableStateOf(false) }
+    var versaoAutomatica by rememberSaveable { mutableStateOf<String?>(null) }
+    val candidata by sessaoAtualizacao.candidata.collectAsStateWithLifecycle()
+    val automaticoAberto = sessaoAtualizacao.apresentada && versaoAutomatica != null &&
+        versaoAutomatica == atualizacao.novidade?.versao
     var situacao by remember { mutableStateOf<SituacaoAtualizacao>(SituacaoAtualizacao.Nova) }
     var consulta by remember { mutableStateOf<Job?>(null) }
 
@@ -135,20 +142,39 @@ internal fun ApresentacaoMediaFlow(
         }
     }
 
-    // Após o aceite, verifica em silêncio; o aviso já existente fica no conteúdo.
     LaunchedEffect(sessao, etapa == AcessoInicial.Pronto) {
-        if (etapa != AcessoInicial.Pronto) return@LaunchedEffect
-        atualizador.reavaliar()
-        atualizador.verificar()
+        if (etapa == AcessoInicial.Pronto) atualizador.reavaliar()
+    }
+    LaunchedEffect(etapa, atualizacao.ativada) {
+        if (etapa == AcessoInicial.Pronto && atualizacao.ativada && candidata == null) {
+            sessaoAtualizacao.iniciar(atualizador)
+        }
+    }
+    val podeApresentar = etapa == AcessoInicial.Pronto && sessoes.configuracaoApresentada == sessao &&
+        janelaEmFoco && !emFluxoProprio && leitura == null && !sobreAberto && !atualizacaoAberta
+    LaunchedEffect(candidata, podeApresentar, atualizacao) {
+        val versao = candidata ?: return@LaunchedEffect
+        if (podeApresentar && !sessaoAtualizacao.apresentada &&
+            atualizador.estado.value.let { it.mostrar && it.novidade?.versao == versao }
+        ) {
+            sessaoAtualizacao.apresentada = true
+            versaoAutomatica = versao
+            erro = null
+            situacao = SituacaoAtualizacao.Nova
+        }
     }
 
     fun verificarVersao() {
         if (consulta?.isActive == true) return
         erro = null
+        if (automaticoAberto) {
+            atualizacaoAberta = true
+            versaoAutomatica = null
+        }
         situacao = SituacaoAtualizacao.Verificando
         consulta = escopo.launch {
             situacao = try {
-                atualizador.verificar(manual = true)
+                atualizador.verificar()
                 SituacaoAtualizacao.Nova
             } catch (falha: FalhaVerificacao) {
                 SituacaoAtualizacao.Erro(falha.message.orEmpty())
@@ -160,7 +186,9 @@ internal fun ApresentacaoMediaFlow(
     LaunchedEffect(Unit) { if (atualizacaoAberta && atualizador.estado.value.novidade == null) verificarVersao() }
 
     fun abrirAtualizacao() {
-        if (atualizacaoAberta) return
+        if (atualizacaoAberta || automaticoAberto) return
+        sessaoAtualizacao.apresentada = true
+        versaoAutomatica = null
         erro = null
         atualizacaoAberta = true
         if (atualizador.estado.value.novidade != null) situacao = SituacaoAtualizacao.Nova else verificarVersao()
@@ -171,6 +199,7 @@ internal fun ApresentacaoMediaFlow(
         consulta?.cancel()
         consulta = null
         atualizacaoAberta = false
+        versaoAutomatica = null
         erro = null
         if (decisao != null) escopo.launch(Dispatchers.IO) { decisao() }
     }
@@ -182,7 +211,7 @@ internal fun ApresentacaoMediaFlow(
         leitura == Leitura.Termos -> TelaInicial.TermosLeitura
         leitura == Leitura.Licencas -> TelaInicial.Licencas
         sobreAberto -> TelaInicial.Sobre
-        etapa == AcessoInicial.Pronto && atualizacaoAberta -> TelaInicial.Atualizacao
+        etapa == AcessoInicial.Pronto && (atualizacaoAberta || automaticoAberto) -> TelaInicial.Atualizacao
         else -> null
     }
 
@@ -523,7 +552,7 @@ private fun TelaSobre(
         rodape = {
             if (automatico) CaixaDeclaracao("Não mostrar novamente", ocultar, !gravando) { ocultar = it }
             if (erro != null) Text(erro, style = MaterialTheme.typography.bodySmall, color = cores.error)
-            BotaoPrincipal("Continuar", Simbolo.Avancar, { fechar(automatico && ocultar) }, carregando = gravando)
+            BotaoPrincipal(if (automatico) "Continuar" else "Fechar", if (automatico) Simbolo.Avancar else Icons.Outlined.Close, { fechar(automatico && ocultar) }, carregando = gravando)
         },
     ) {
         Column(
@@ -649,12 +678,12 @@ private fun ExportarArquivosExistentes(biblioteca: Biblioteca, sessoes: Sessoes,
     TelaApresentacao(voltar, titulo = "Exportar arquivos existentes") {
         val disponiveis = midias.filter { it.estado == Estado.Disponivel && it.id !in indisponiveis }
         Text(
-            "Exporte uma cópia dos arquivos ainda acessíveis na biblioteca, sem precisar aceitar os termos. Para reconstruir registros de uma instalação anterior, após aceitar os termos, acesse Configurações › Biblioteca › Backup e recuperação. Os arquivos compartilhados também podem ser acessados pelo gerenciador de arquivos.",
+            "Exporte uma cópia dos arquivos ainda acessíveis na biblioteca, sem precisar aceitar os termos. Para reconstruir registros de uma instalação anterior, após aceitar os termos, acesse Configurações › Biblioteca › Importar e exportar. Os arquivos compartilhados também podem ser acessados pelo gerenciador de arquivos.",
             style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant,
         )
         mensagem?.let { AvisoAcao(it, grave = false) }
         if (disponiveis.isEmpty()) {
-            MensagemVazia("Nenhum arquivo acessível", "Não há registros acessíveis nesta instalação. Se você reinstalou o MediaFlow, use Backup e recuperação nas configurações ou abra os arquivos compartilhados pelo gerenciador de arquivos.", Simbolo.Pasta)
+            MensagemVazia("Nenhum arquivo acessível", "Não há registros acessíveis nesta instalação. Se você reinstalou o MediaFlow, use Importar e exportar nas configurações ou abra os arquivos compartilhados pelo gerenciador de arquivos.", Simbolo.Pasta)
         }
         val mostrados = disponiveis.take(pagina * 20)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

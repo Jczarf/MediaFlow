@@ -2,11 +2,9 @@
 import { enviar, requisitar } from "./api.js";
 import { formatarBytes } from "./formatacao.js";
 import { icone } from "./menu.js";
-import { fecharMensagem, mostrarErro, mostrarMensagem } from "./mensagens.js";
+import { mostrarErro } from "./mensagens.js";
 
-const CHAVE = "atualizacao";
 const ESPERA_ABERTURA_MS = 1_200;
-const REVER_MS = 6 * 3_600_000;
 
 const ESPERE = "Conclua as tarefas ativas e encerre o MediaFlow antes de instalar.";
 const PASSOS = {
@@ -74,7 +72,6 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
     const tela = $("atualizacao");
     let estado = null;
     let situacao = "nova";
-    let avisada = null;
     let verificacao = 0;
 
     function itens(lista, textos, marcar) {
@@ -138,7 +135,6 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
 
     function abrir(nova = "nova", motivo) {
         situacao = typeof nova === "string" ? nova : "nova";
-        fecharMensagem(CHAVE);
         renderizar(motivo);
         if (!tela.open) tela.showModal();
         tela.scrollTop = 0;
@@ -176,23 +172,14 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
         }
     }
 
-    /** A verificação automática nunca abre um diálogo nem rouba o foco. */
-    function anunciar() {
-        const n = estado?.novidade;
-        if (!estado?.mostrar || !n || avisada === n.versao) return;
-        avisada = n.versao;
-        mostrarMensagem({
-            chave: CHAVE, tipo: "aviso", titulo: `MediaFlow ${n.versao} disponível`,
-            texto: n.baixada && n.arquivo ? "O link foi acionado anteriormente; a instalação ainda não foi confirmada." : `Você usa a ${estado.atual}.`,
-            acoes: [{rotulo: "Ver novidades", aoEscolher: () => abrir("nova")}, {rotulo: "Agora não", aoEscolher: () => decidir("adiar")}],
-        });
-    }
-
     async function verificarEmSilencio() {
+        const antes = verificacao;
         try {
-            receber(await enviar("/api/atualizacao/verificar", {}));
-            anunciar();
-        } catch { /* sem resposta, segue o que já se sabia */ }
+            const novo = await enviar("/api/atualizacao/verificar", {});
+            if (antes !== verificacao || tela.open) return;
+            receber(novo);
+            if (novo.abrir_automaticamente && novo.mostrar && novo.novidade) abrir("nova");
+        } catch { /* a consulta automática pode ser tentada na próxima execução */ }
     }
 
     sugerir = () => estado?.novidade
@@ -236,10 +223,7 @@ export function inicializarAtualizacao({aoMudar = () => {}} = {}) {
         try { receber(await requisitar("/api/atualizacao")); }
         catch { $("verificar-atualizacao").disabled = false; return; }
         await new Promise(pronto => setTimeout(pronto, ESPERA_ABERTURA_MS));
-        anunciar();
         await verificarEmSilencio();
-        // A aba pode ficar aberta por dias; o servidor limita a uma consulta por dia.
-        setInterval(verificarEmSilencio, REVER_MS);
     }
     return iniciar();
 }

@@ -20,9 +20,10 @@ Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenhar
 
 > [!NOTE]
 > As versões 0.8.1 e 0.8.2 do computador e 0.8.1 do Android podiam repetir a verificação
-> de versão nova seis horas depois de uma falha. Nas versões atuais, o intervalo é de 24
-> horas, inclusive após falhas. Para evitar verificações automáticas nas versões antigas,
-> desative o aviso em Configurações.
+> de versão nova seis horas depois de uma falha. No computador 1.0.1 publicado,
+> o intervalo é de 24 horas, inclusive após falhas. No Android 1.1.0, há até
+> uma tentativa automática por sessão de abertura. Veja as
+> [regras de atualização](docs/engenharia/distribuicao.md#atualizações).
 
 ---
 
@@ -62,9 +63,9 @@ Os mecanismos de cada proteção estão em
 - Um **proxy** configurado no sistema (variáveis `HTTPS_PROXY` etc. no
   computador) é aceito mesmo na rede local; o bloqueio vale para o destino
   das conexões que o próprio MediaFlow abre.
-- O intervalo de verificação de versões depende do relógio e do registro
-  local. A alteração do relógio para trás, a remoção ou a corrupção do
-  registro podem antecipar uma consulta.
+- No computador 1.0.1 publicado, o intervalo de verificação de versões depende do
+  relógio e do registro local. A alteração do relógio para trás, a remoção
+  ou a corrupção do registro podem antecipar uma consulta.
 - A resolução DNS em si não é bloqueada: a consulta ao servidor DNS
   configurado acontece normalmente; só a conexão ao IP resolvido é
   conferida.

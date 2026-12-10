@@ -92,18 +92,15 @@ def test_oferece_o_arquivo_da_instalacao(tmp_path, formato, nome):
     assert estado["novidade"]["arquivo"] == (f"{base}/download/computador-v0.9.0/{nome}" if nome else None)
 
 
-def test_consulta_no_maximo_uma_vez_por_dia_e_so_a_api_do_github(cenario):
-    cenario.a.verificar()
-    cenario.passar(hours=23)
-    cenario.reabrir().verificar()
-    assert cenario.pedidos == ["https://api.github.com/repos/Jczarf/MediaFlow/releases?per_page=30"]
-    cenario.passar(hours=2)
-    cenario.a.verificar()
-    assert len(cenario.pedidos) == 2
-    # Relógio que voltou no tempo não bloqueia a consulta.
-    cenario.passar(days=-400)
-    cenario.a.verificar()
-    assert len(cenario.pedidos) == 3
+def test_consulta_uma_vez_por_execucao_e_so_a_api_do_github(cenario):
+    assert cenario.a.verificar()["abrir_automaticamente"]
+    assert not cenario.a.verificar().get("abrir_automaticamente")
+    cenario.passar(days=2)
+    assert not cenario.a.verificar().get("abrir_automaticamente")
+    url = "https://api.github.com/repos/Jczarf/MediaFlow/releases?per_page=30"
+    assert cenario.pedidos == [url]
+    assert cenario.reabrir().verificar()["abrir_automaticamente"]
+    assert cenario.pedidos == [url, url]
 
 
 def test_desativada_nao_consulta_nem_mostra_mas_a_pedida_funciona(cenario):
@@ -124,7 +121,7 @@ def test_quem_adia_e_lembrado_em_sete_dias_e_avisado_de_outra_versao(cenario):
     assert cenario.a.estado()["mostrar"]
     cenario.a.decidir("adiar", "0.9.0")
     cenario.resposta = [release("0.9.1")]
-    assert cenario.a.verificar()["mostrar"]
+    assert cenario.reabrir().verificar()["mostrar"]
 
 
 def test_quem_ignora_so_e_avisado_da_proxima(cenario):
@@ -135,7 +132,7 @@ def test_quem_ignora_so_e_avisado_da_proxima(cenario):
     assert not estado["mostrar"] and estado["novidade"]["ignorada"]
     cenario.resposta = [release("0.9.1")]
     cenario.passar(days=2)
-    assert cenario.a.verificar()["mostrar"]
+    assert cenario.reabrir().verificar()["mostrar"]
 
 
 def test_quem_baixa_e_nao_instala_e_lembrado_no_dia_seguinte(cenario):
@@ -165,33 +162,30 @@ def test_falha_automatica_e_silenciosa_e_preserva_o_que_se_sabia(cenario, respos
     cenario.a.verificar()
     cenario.passar(days=2)
     cenario.resposta = resposta
-    assert cenario.a.verificar()["novidade"]["versao"] == "0.9.0"
+    estado = cenario.reabrir().verificar()
+    assert estado["novidade"]["versao"] == "0.9.0"
+    assert not estado.get("abrir_automaticamente")
     with pytest.raises(FalhaVerificacao, match=trecho):
         cenario.a.verificar(manual=True)
 
 
-def test_depois_de_falhar_espera_24_horas(cenario):
+def test_falha_so_tenta_novamente_ao_reabrir(cenario):
     cenario.resposta = URLError("sem rede")
-    cenario.a.verificar()
-    for horas in (6, 17):
-        cenario.passar(hours=horas)
-        cenario.reabrir().verificar()
-        assert len(cenario.pedidos) == 1
-    cenario.passar(hours=1)
+    assert not cenario.a.verificar().get("abrir_automaticamente")
     cenario.resposta = [release()]
-    assert cenario.reabrir().verificar()["mostrar"]
+    assert not cenario.a.verificar().get("abrir_automaticamente")
+    assert len(cenario.pedidos) == 1
+    assert cenario.reabrir().verificar()["abrir_automaticamente"]
     assert len(cenario.pedidos) == 2
 
 
-def test_consulta_automatica_exige_persistencia_do_prazo(cenario, monkeypatch):
+def test_consulta_automatica_funciona_sem_gravacao(cenario, monkeypatch):
     def cheio(*_):
         raise OSError("disco cheio")
 
     monkeypatch.setattr(atualizacao, "gravar_json", cheio)
-    cenario.a.verificar()
-    cenario.reabrir().verificar()
-    assert not cenario.pedidos
-    assert cenario.a.verificar(manual=True)["mostrar"]
+    assert cenario.a.verificar()["abrir_automaticamente"]
+    assert not cenario.a.verificar().get("abrir_automaticamente")
     assert len(cenario.pedidos) == 1
 
 
@@ -199,7 +193,7 @@ def test_release_retirada_deixa_de_ser_oferecida(cenario):
     cenario.a.verificar()
     cenario.passar(days=2)
     cenario.resposta = []
-    assert cenario.a.verificar()["novidade"] is None
+    assert cenario.reabrir().verificar()["novidade"] is None
 
 
 @pytest.mark.parametrize("conteudo", [

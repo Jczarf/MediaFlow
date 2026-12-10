@@ -7,11 +7,14 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONArray
@@ -57,7 +60,6 @@ internal data class EstadoAtualizacao(
 internal const val MaximoDestaques = 6
 internal const val MaximoTexto = 180
 private const val TamanhoMaximo = 4L * 1024 * 1024
-private val Intervalo: Duration = Duration.ofDays(1)
 private val Lembrete: Duration = Duration.ofDays(7)
 /** Link acionado e versão ainda antiga: lembrete, sem confirmação de download. */
 private val LembreteBaixada: Duration = Duration.ofDays(1)
@@ -132,12 +134,22 @@ private fun buscarNoGitHub(url: String): String {
     }
 }
 
-/**
- * Aviso de versão nova: consulta as releases públicas e lembra a decisão da
- * pessoa. Nada é baixado nem instalado aqui; o download abre no navegador. A
- * consulta automática acontece no máximo uma vez por dia, e uma falha nunca
- * atrapalha o uso: sem resposta, vale o que já se sabia.
- */
+/** A Activity conserva este estado na rotação e o descarta ao ser encerrada. */
+internal class SessaoAtualizacao : ViewModel() {
+    internal var tentada = false
+    private val resultado = MutableStateFlow<String?>(null)
+    val candidata = resultado.asStateFlow()
+    var apresentada = false
+
+    fun iniciar(atualizador: Atualizador) {
+        if (tentada) return
+        viewModelScope.launch {
+            atualizador.verificarAutomaticamente(this@SessaoAtualizacao)?.let { resultado.value = it }
+        }
+    }
+}
+
+/** Consulta as releases públicas e lembra a decisão da pessoa. O download abre no navegador. */
 internal class Atualizador(
     raiz: File,
     private val repositorio: String?,
@@ -146,7 +158,7 @@ internal class Atualizador(
     private val agora: () -> Instant = Instant::now,
 ) {
     private val arquivo = File(raiz, "atualizacao.json")
-    private val consulta = Mutex()
+    private var consulta: CompletableDeferred<Result<EstadoAtualizacao>>? = null
     private var dados = runCatching { JSONObject(arquivo.readText()) }.getOrDefault(JSONObject())
     private val fluxo = MutableStateFlow(calcular())
     val estado = fluxo.asStateFlow()
@@ -183,31 +195,48 @@ internal class Atualizador(
     }
 
     /** Os prazos dependem da hora: reavalia ao voltar ao app. */
+    @Synchronized
     fun reavaliar() { fluxo.value = calcular() }
 
-    private fun naHora(): Boolean = listOf("verificado_em", "tentado_em").none { chave ->
-        val ultima = instante(chave)
-        ultima != null && Duration.between(ultima, agora()).let { !it.isNegative && it < Intervalo }
+    /** A falha consome a tentativa nesta sessão e conserva a última versão conhecida. */
+    suspend fun verificarAutomaticamente(sessao: SessaoAtualizacao): String? {
+        val (pedido, iniciar) = synchronized(this) {
+            if (sessao.tentada || dados.opt("ativada") == false) return null
+            sessao.tentada = true
+            prepararConsulta()
+        }
+        return executarConsulta(pedido, iniciar).getOrNull()?.takeIf { it.mostrar }?.novidade?.versao
     }
 
-    /** A automática respeita a preferência e o intervalo e nunca falha; a pedida explica o motivo. */
     @Throws(FalhaVerificacao::class)
-    suspend fun verificar(manual: Boolean = false): EstadoAtualizacao = consulta.withLock {
-        withContext(Dispatchers.IO) {
-            if (manual || (dados.opt("ativada") != false && naHora())) {
-                val gravou = salvar("tentado_em" to marca(agora()))
-                if (!manual && !gravou) return@withContext fluxo.value
-                try {
-                    val novidade = maisNova(consultar(), atual)
-                    // Release retirada do ar: deixa de ser oferecida.
-                    salvar("novidade" to novidade?.json(), "verificado_em" to marca(agora()))
-                } catch (erro: FalhaVerificacao) {
-                    if (manual) throw erro
-                }
+    suspend fun verificar(): EstadoAtualizacao {
+        val (pedido, iniciar) = synchronized(this) { prepararConsulta() }
+        return executarConsulta(pedido, iniciar).getOrThrow()
+    }
+
+    private fun prepararConsulta(): Pair<CompletableDeferred<Result<EstadoAtualizacao>>, Boolean> {
+        consulta?.let { return it to false }
+        val pedido = CompletableDeferred<Result<EstadoAtualizacao>>()
+        consulta = pedido
+        return pedido to true
+    }
+
+    private suspend fun executarConsulta(
+        pedido: CompletableDeferred<Result<EstadoAtualizacao>>, iniciar: Boolean,
+    ): Result<EstadoAtualizacao> {
+        if (iniciar) withContext(NonCancellable + Dispatchers.IO) {
+            // Uma Activity pode fechar enquanto outra ou a consulta manual aguarda a mesma resposta.
+            val resultado = runCatching {
+                val novidade = maisNova(consultar(), atual)
+                salvar("novidade" to novidade?.json(), "verificado_em" to marca(agora()), "tentado_em" to null)
+                fluxo.value
             }
-            reavaliar()
-            fluxo.value
+            synchronized(this@Atualizador) {
+                consulta = null
+                pedido.complete(resultado)
+            }
         }
+        return pedido.await()
     }
 
     private fun consultar(): String {

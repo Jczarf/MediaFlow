@@ -12,6 +12,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,22 +96,21 @@ internal class Sessoes : Application.ActivityLifecycleCallbacks {
     val sessao = atual.asStateFlow()
     private var visiveis = 0
     private var recriando = false
-    @Volatile private var fluxoProprio = false
+    private val fluxoProprio = MutableStateFlow(false)
+    val emFluxoProprio = fluxoProprio.asStateFlow()
 
     /** Sessão em que os pedidos de abertura (notificações, pasta) já foram feitos. */
-    var configuracaoApresentada = -1
+    var configuracaoApresentada by mutableIntStateOf(-1)
     var sobreConcluido = -1
-    /** Sessão em que a tela de atualização já se abriu sozinha (ou deixou de poder). */
-    var atualizacaoApresentada = -1
 
     /** Chamado antes de abrir o seletor de pastas ou as configurações do Android. */
     fun abrindoFluxoProprio() {
-        fluxoProprio = true
+        fluxoProprio.value = true
     }
 
     /** A janela de permissão não tira o app de cena: ao receber o resultado, o fluxo terminou. */
     fun fluxoProprioConcluido() {
-        if (visiveis > 0) fluxoProprio = false
+        if (visiveis > 0) fluxoProprio.value = false
     }
 
     /** Alguma tela do app está visível agora (a notificação de concluído fica para quando não está). */
@@ -118,7 +120,7 @@ internal class Sessoes : Application.ActivityLifecycleCallbacks {
         if (visiveis++ > 0) return
         when {
             recriando -> recriando = false
-            fluxoProprio -> fluxoProprio = false
+            fluxoProprio.value -> fluxoProprio.value = false
             else -> atual.value++
         }
     }

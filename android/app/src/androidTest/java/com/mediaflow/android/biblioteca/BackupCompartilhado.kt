@@ -47,11 +47,3 @@ internal fun salvarBackupCompartilhado(resolver: ContentResolver, manifesto: Man
         if (!publicado) runCatching { resolver.delete(uri, null, null) }
     }
 }
-
-
-private const val IntervaloBackupAutomatico = 24L * 60 * 60 * 1000
-
-/** Cópia automática somente se houver conteúdo novo e pelo menos um dia desde a última. */
-internal fun deveSalvarBackupAutomatico(agora: Long, ultimo: Long, hash: String, hashAnterior: String, total: Int): Boolean =
-    total > 0 && hash.isNotBlank() && hash != hashAnterior &&
-        (ultimo <= 0 || agora >= ultimo && agora - ultimo >= IntervaloBackupAutomatico)

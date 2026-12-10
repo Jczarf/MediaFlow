@@ -42,6 +42,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.mediaflow.android.armazenamento.ArmazenamentoNaoAutorizado
 import com.mediaflow.android.armazenamento.Bloqueio
+import com.mediaflow.android.armazenamento.avisoPastaDownloads
 import com.mediaflow.android.armazenamento.Destino
 import com.mediaflow.android.armazenamento.lembrarControleNotificacoes
 import com.mediaflow.android.armazenamento.lembrarPermissaoArmazenamento
@@ -225,7 +226,7 @@ internal fun Aplicativo(
             }
             else -> {
                 tato.recusar()
-                avisar(bloqueio.mensagem)
+                resolverArmazenamento(bloqueio)
             }
         }
     }
@@ -536,33 +537,38 @@ internal fun Aplicativo(
                 enter = expandVertically(tween(Movimento.Media, easing = Movimento.Entrada), expandFrom = Alignment.Top) + fadeIn(tween(Movimento.Media)),
                 exit = shrinkVertically(tween(Movimento.Curta, easing = Movimento.Saida), shrinkTowards = Alignment.Top) + fadeOut(tween(Movimento.Curta)),
             ) {
-                Rodape(tela, novosNaBiblioteca, { tela = it }, {
-                    // O miniplayer guarda a última faixa enquanto sai, para não sumir vazio.
-                    var ultima by remember { mutableStateOf(musica) }
-                    if (musica.ativa) ultima = musica
-                    AnimatedVisibility(
-                        musica.ativa,
-                        enter = slideInVertically(tween(Movimento.Media, easing = Movimento.Entrada)) { it } + fadeIn(tween(Movimento.Media)) +
-                            expandVertically(tween(Movimento.Media, easing = Movimento.Entrada)),
-                        exit = slideOutVertically(tween(Movimento.Curta, easing = Movimento.Saida)) { it } + fadeOut(tween(Movimento.Curta)) +
-                            shrinkVertically(tween(Movimento.Media, easing = Movimento.Saida)),
-                    ) { Miniplayer(reprodutor, ultima) { playerAberto = true } }
-                }, if (tela == Tela.Consultar && consultaAtual != null && opcaoAtual != null) {
-                    {
-                        comArmazenamento {
-                            // Um toque antigo ou autorização tardia não envia outra consulta nem troca a tela atual.
-                            if (tela != Tela.Consultar || configuracoes || consulta !== consultaAtual || opcao != opcaoAtual) return@comArmazenamento
-                            val avaliacao = trecho.takeIf { podeRecortar(consultaAtual, opcaoAtual) }?.avaliar(consultaAtual.duracao)
-                            if (avaliacao != null && !avaliacao.valida) {
-                                tato.recusar()
-                                avisar("Corrija o trecho: ${avaliacao.erroInicio ?: avaliacao.erroFim}")
-                            } else {
-                                val recorte = avaliacao?.trecho?.takeUnless { it.cobreTudo(consultaAtual.duracao) }
-                                enviarDownload(consultaAtual, opcaoAtual, recorte)
+                Column {
+                    if (tela == Tela.Consultar && consultaAtual != null && opcaoAtual != null) {
+                        HorizontalDivider(color = cores.outlineVariant)
+                    }
+                    Rodape(tela, novosNaBiblioteca, { tela = it }, {
+                        // O miniplayer guarda a última faixa enquanto sai, para não sumir vazio.
+                        var ultima by remember { mutableStateOf(musica) }
+                        if (musica.ativa) ultima = musica
+                        AnimatedVisibility(
+                            musica.ativa,
+                            enter = slideInVertically(tween(Movimento.Media, easing = Movimento.Entrada)) { it } + fadeIn(tween(Movimento.Media)) +
+                                expandVertically(tween(Movimento.Media, easing = Movimento.Entrada)),
+                            exit = slideOutVertically(tween(Movimento.Curta, easing = Movimento.Saida)) { it } + fadeOut(tween(Movimento.Curta)) +
+                                shrinkVertically(tween(Movimento.Media, easing = Movimento.Saida)),
+                        ) { Miniplayer(reprodutor, ultima) { playerAberto = true } }
+                    }, if (tela == Tela.Consultar && consultaAtual != null && opcaoAtual != null) {
+                        {
+                            comArmazenamento {
+                                // Um toque antigo ou autorização tardia não envia outra consulta nem troca a tela atual.
+                                if (tela != Tela.Consultar || configuracoes || consulta !== consultaAtual || opcao != opcaoAtual) return@comArmazenamento
+                                val avaliacao = trecho.takeIf { podeRecortar(consultaAtual, opcaoAtual) }?.avaliar(consultaAtual.duracao)
+                                if (avaliacao != null && !avaliacao.valida) {
+                                    tato.recusar()
+                                    avisar("Corrija o trecho: ${avaliacao.erroInicio ?: avaliacao.erroFim}")
+                                } else {
+                                    val recorte = avaliacao?.trecho?.takeUnless { it.cobreTudo(consultaAtual.duracao) }
+                                    enviarDownload(consultaAtual, opcaoAtual, recorte)
+                                }
                             }
                         }
-                    }
-                } else null)
+                    } else null)
+                }
             }
         },
     ) { entrada ->
@@ -583,8 +589,11 @@ internal fun Aplicativo(
                 }
                 // A pasta de downloads escolhida ficou inacessível: os downloads esperam e nada volta sozinho para a pasta padrão.
                 val bloqueio = pasta.bloqueio
-                if (inicializada && (bloqueio == Bloqueio.AcessoRevogado || bloqueio == Bloqueio.Indisponivel) && !configuracoes) {
-                    AvisoPasta(bloqueio.mensagem, midias.any { it.estado == Estado.Pendente }) { configuracoes = true }
+                val resultadoComAviso = tela == Tela.Consultar && consulta != null && playlist == null
+                if (inicializada && !configuracoes && tela != Tela.Biblioteca && !resultadoComAviso) {
+                    bloqueio.avisoPastaDownloads?.let { mensagem ->
+                        AvisoPasta(mensagem, midias.any { it.estado == Estado.Pendente }) { resolverArmazenamento(bloqueio) }
+                    }
                 }
                 // Uma chave por destino: Configurações abre por cima; entre abas, a tela desliza para o lado escolhido.
                 val destinoVisivel: Any = if (configuracoes) "configuracoes" else tela
@@ -613,8 +622,10 @@ internal fun Aplicativo(
                             aoRecuperar = { total ->
                                 configuracoes = false
                                 tela = Tela.Biblioteca
-                                avisar("$total ${if (total == 1) "mídia recuperada" else "mídias recuperadas"}.")
-                            }, antesDeTransferir = { reprodutor.encerrar() })
+                                avisar("$total ${if (total == 1) "mídia adicionada" else "mídias adicionadas"} à biblioteca.")
+                            }, antesDeTransferir = { reprodutor.encerrar() },
+                            voltarDaImportacao = { configuracoes = false },
+                        )
                     }
                 } else estados.SaveableStateProvider((alvo as Tela).name) {
                     when (alvo) {
@@ -711,6 +722,10 @@ internal fun Aplicativo(
                             },
                             ::pedirExclusao,
                             ::abrirLocal,
+                            aoImportar = {
+                                configuracoes = true
+                                estadoRecuperacao.abrir(biblioteca, sessoes, daBiblioteca = true)
+                            },
                             filaAtiva = musica.ativa,
                             aoTocarASeguir = { lista -> if (lista.isNotEmpty()) { reprodutor.tocarASeguir(lista); avisarFila(lista.size, true) } },
                             aoAdicionarAFila = { lista -> if (lista.isNotEmpty()) { reprodutor.adicionarAFila(lista); avisarFila(lista.size, false) } },
@@ -880,8 +895,8 @@ private fun DetalhesMidia(item: Midia, local: String, indisponivel: String?) {
 @Composable
 private fun AvisoPasta(mensagem: String, esperando: Boolean, aoResolver: () -> Unit) {
     AvisoAcao(
-        mensagem + if (esperando) " Os downloads pendentes esperam na fila." else "",
-        Modifier.padding(horizontal = Margem, vertical = 6.dp).surgir(), acao = "Resolver", aoAgir = aoResolver,
+        mensagem + if (esperando) " Downloads aguardando." else " Novos downloads indisponíveis.",
+        Modifier.padding(horizontal = Margem, vertical = 4.dp).surgir(), acao = "Restabelecer acesso", grave = esperando, aoAgir = aoResolver,
     )
 }
 

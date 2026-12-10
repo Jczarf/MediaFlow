@@ -22,8 +22,8 @@ hashes, das fontes correspondentes e das notas.
 Os números abaixo identificam a versão do código em desenvolvimento. A branch
 `main` pode conter mudanças posteriores às tags publicadas, descritas no
 [changelog](../../CHANGELOG.md). Os downloads do
-[README principal](../../README.md#baixar) indicam se os pacotes estão
-em preparação. Quando uma versão for publicada, faça as correções em uma
+[README principal](../../README.md#baixar) apontam para os pacotes
+publicados. Quando uma versão for publicada, faça as correções em uma
 nova versão.
 
 Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
@@ -31,7 +31,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
 | Computador (Linux e Windows) | [`mediaflow.__version__`](../../desktop/src/mediaflow/__init__.py) | 1.0.1 |
-| Android | `versionName` e `versionCode` no [Gradle do app](../../android/app/build.gradle.kts) | 1.0.1 (22) |
+| Android | `versionName` e `versionCode` no [Gradle do app](../../android/app/build.gradle.kts) | 1.1.0 (23) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
   outro componente incluído.
@@ -40,8 +40,8 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 - O `versionCode` sobe em toda versão do Android distribuída.
 - Nos pacotes Linux, o sufixo `-N` (`0.8.2-1`) é a revisão do empacotamento.
 
-Cada release tem a tag do commit que a gerou: `computador-v1.0.1` ou
-`android-v1.0.1`.
+As tags das releases atuais são `computador-v1.0.1` e `android-v1.1.0`.
+Cada tag deve apontar para o commit que gerou os pacotes.
 
 ---
 
@@ -508,8 +508,12 @@ deve usar chave e `applicationId` próprios.
 O aplicativo abre no navegador a página da versão ou o arquivo da
 release. No [desktop](../../desktop/src/mediaflow/services/infraestrutura/atualizacao.py)
 e no [Android](../../android/app/src/main/java/com/mediaflow/android/sistema/Atualizacao.kt),
-o aviso consulta as 30 releases públicas mais recentes. A verificação
-automática tem intervalo de 24 h, inclusive após falha. O desktop procura
+o aviso consulta as 30 releases públicas mais recentes. Após o aceite e com
+o aviso ativo, há até uma tentativa automática por sessão de abertura no
+Android 1.1.0 e por execução do servidor local no computador em desenvolvimento.
+Uma falha consome essa tentativa. No Android, a sessão dura até o encerramento
+da atividade principal e sobrevive à rotação. A verificação manual independe
+desse limite. O desktop procura
 `computador-vX.Y.Z` e o Android procura `android-vX.Y.Z`. Cada um seleciona
 a maior versão publicada que supere a instalada, excluindo pré-lançamentos
 e rascunhos.

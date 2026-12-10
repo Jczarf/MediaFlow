@@ -8,12 +8,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -23,6 +21,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -87,7 +87,6 @@ import com.mediaflow.android.ui.MenuSelecao
 import com.mediaflow.android.ui.Miniatura
 import com.mediaflow.android.ui.Movimento
 import com.mediaflow.android.ui.Simbolo
-import com.mediaflow.android.ui.TrocaVertical
 import com.mediaflow.android.ui.VermelhoMarca
 import com.mediaflow.android.ui.alfaAnimado
 import com.mediaflow.android.ui.duracao
@@ -144,6 +143,7 @@ internal fun BibliotecaTela(
     aoMoverColecao: (List<String>, String) -> Boolean = { _, _ -> false },
     aoRenomearColecao: (String, String) -> Boolean = { _, _ -> false },
     aoDesagruparColecao: (String) -> Boolean = { false },
+    aoImportar: (() -> Unit)? = null,
 ) {
     var busca by rememberSaveable { mutableStateOf("") }
     var filtro by rememberSaveable { mutableStateOf(Filtro.Todos) }
@@ -169,7 +169,7 @@ internal fun BibliotecaTela(
         filtro = Filtro.Todos
         origemFiltro = ""
         selecionados = emptyList()
-        escopo.launch { lista.scrollToItem(0) }
+        lista.requestScrollToItem(0)
     }
     LaunchedEffect(grupoAberto, grupoAtual) {
         if (grupoAberto != null && grupoAtual == null) abrirGrupo(null)
@@ -186,7 +186,7 @@ internal fun BibliotecaTela(
         ordenar(salvosContexto.asReversed().filter {
             (it.titulo.contains(termo, ignoreCase = true) || organizacao.colecao(it)?.nome?.contains(termo, ignoreCase = true) == true) &&
                 (filtro == Filtro.Todos || it.audio == (filtro == Filtro.Audios)) &&
-                (origemFiltro.isEmpty() || it.plataforma == origemFiltro)
+                (origemFiltro.isEmpty() || if (origemFiltro == "local") it.vinculoRecuperado && it.origemConhecida == null else it.plataforma == origemFiltro)
         })
     }
     val gruposApresentados = remember(encontrados, organizacao, grupoAtual, busca.isBlank()) {
@@ -203,11 +203,16 @@ internal fun BibliotecaTela(
     val filtrando = busca.isNotBlank() || filtro != Filtro.Todos || origemFiltro.isNotEmpty()
     val acompanhar = grupoAtual == null && !filtrando
     val temGrupos = gruposApresentados.isNotEmpty()
+    val resultadosPorGrupo = remember(filtrando, temGrupos, encontrados, organizacao) {
+        if (filtrando && temGrupos) encontrados.groupBy(organizacao::grupo) else emptyMap()
+    }
     val previa = !filtrando
     var videosAbertos by rememberSaveable(grupoAberto, busca, filtro, origemFiltro) { mutableStateOf(false) }
     var audiosAbertos by rememberSaveable(grupoAberto, busca, filtro, origemFiltro) { mutableStateOf(false) }
     val videosExpansiveis = previa && videos.size > ItensNaPrevia + 1
     val audiosExpansiveis = previa && todosAudios.size > ItensNaPrevia + 1
+    val recolherVideos = videosExpansiveis && videosAbertos
+    val recolherAudios = audiosExpansiveis && audiosAbertos
     val videosVisiveis = remember(videos, previa, videosAbertos) { itensDaSecao(videos, previa, videosAbertos) }
     val audiosVisiveis = remember(todosAudios, previa, audiosAbertos) { itensDaSecao(todosAudios, previa, audiosAbertos) }
     val visiveisAgora = remember(videosVisiveis, audiosVisiveis) { videosVisiveis + audiosVisiveis }
@@ -232,34 +237,56 @@ internal fun BibliotecaTela(
         selecionados = alternarSelecaoSecao(marcados, itens)
     }
 
-    // Ordem das chaves exatamente como a lista as emite: índice de letras e seção atual dependem dela.
-    val chavesOrdem = remember(gruposApresentados, filtrando, encontrados, videos, todosAudios, videosVisiveis, audiosVisiveis, videosExpansiveis, audiosExpansiveis) {
+    // Mesmas chaves e condições da LazyColumn para os saltos de seção e de letra.
+    val chavesOrdem = remember(gruposApresentados, filtrando, encontrados.isEmpty(), videosVisiveis, audiosVisiveis, videosExpansiveis, audiosExpansiveis) {
         buildList {
-            add("cabecalho"); add("filtros")
-            if (filtrando && encontrados.isNotEmpty()) add("contagem")
+            add("cabecalho")
+            add("filtros")
+            if (filtrando) add("contagem")
             if (encontrados.isEmpty()) add("vazio")
             if (gruposApresentados.isNotEmpty()) {
                 add("agrupamentos")
                 gruposApresentados.forEach { add("colecao-${it.id}") }
             }
-            if (videos.isNotEmpty()) {
-                add("videos"); videosVisiveis.forEach { add(it.id) }
+            if (videosVisiveis.isNotEmpty()) {
+                add("videos")
+                videosVisiveis.forEach { add(it.id) }
                 if (videosExpansiveis) add("videos-mais")
             }
-            if (todosAudios.isNotEmpty()) {
-                add("audios"); audiosVisiveis.forEach { add(it.id) }
+            if (audiosVisiveis.isNotEmpty()) {
+                add("audios")
+                audiosVisiveis.forEach { add(it.id) }
                 if (audiosExpansiveis) add("audios-mais")
             }
         }
     }
-    val indiceAudios = chavesOrdem.indexOf("audios")
-    val indiceVideos = chavesOrdem.indexOf("videos")
+    val indicesDaLista = remember(chavesOrdem) { chavesOrdem.withIndex().associate { it.value to it.index } }
+    var alturaFiltros by remember { mutableIntStateOf(0) }
+    var alturaLinhaFiltros by remember { mutableIntStateOf(0) }
+    fun irAbaixoDosFiltros(indice: Int) {
+        lista.requestScrollToItem(indice, -alturaFiltros)
+    }
+    fun ancorarAoRecolher(chave: String, outraSecaoAberta: Boolean) {
+        val indice = indicesDaLista[chave] ?: return
+        // Ao fechar a última seção, a linha de recolher sai da barra fixa.
+        val altura = if (outraSecaoAberta) alturaFiltros else alturaLinhaFiltros
+        lista.requestScrollToItem(indice, -altura)
+    }
+    fun alternarVideos() {
+        if (videosAbertos) ancorarAoRecolher("videos", recolherAudios)
+        videosAbertos = !videosAbertos
+    }
+    fun alternarAudios() {
+        if (audiosAbertos) ancorarAoRecolher("audios", recolherVideos)
+        audiosAbertos = !audiosAbertos
+    }
+
     // Ids na ordem da tela, para a seleção por arraste.
     val idsNaTela = remember(visiveisAgora) { visiveisAgora.map { it.id } }
     val termo = busca.trim()
 
-    fun linhas(itens: List<Midia>, temMais: Boolean, escopoLista: LazyListScope) = with(escopoLista) {
-        itemsIndexed(itens, key = { _, item -> item.id }) { i, midia ->
+    fun linhas(itens: List<Midia>, temRodape: Boolean, escopoLista: LazyListScope) = with(escopoLista) {
+        itemsIndexed(itens, key = { _, item -> item.id }, contentType = { _, item -> if (item.audio) "audio" else "video" }) { i, midia ->
             val acessivel = midia.id !in indisponiveis
             val atual = midia.id == tocandoId
             val tocarEste = {
@@ -272,12 +299,12 @@ internal fun BibliotecaTela(
             }
             ItemDaBiblioteca(
                 midia, imagemDaLinha(midia, imagem), indisponiveis[midia.id], atual, atual && reproduzindo,
-                primeiro = i == 0, ultimo = i == itens.lastIndex && !temMais,
+                primeiro = i == 0, ultimo = i == itens.lastIndex && !temRodape,
                 selecionando = selecionando, selecionado = midia.id in marcadosSet,
                 aoTocar = tocarEste,
                 aoSelecionar = { alternarSelecao(midia) },
                 aoSegurar = {
-                    if (midia.id !in marcados) {
+                    if (midia.id !in marcadosSet) {
                         tato.segurar()
                         selecionados = marcados + midia.id
                     }
@@ -290,16 +317,19 @@ internal fun BibliotecaTela(
                     ItemMenu("Adicionar à fila de reprodução", Simbolo.AdicionarFila) { aoAdicionarAFila(listOf(midia)) }.takeIf { midia.audio && acessivel && filaAtiva && !atual },
                     ItemMenu("Selecionar", Simbolo.Selecionar) { tato.segurar(); selecionados = marcados + midia.id },
                     ItemMenu("Adicionar à coleção", Simbolo.Pasta) { pedidoAgrupar = listOf(midia.id) },
-                    ItemMenu("Retirar do agrupamento", Simbolo.Camadas) {
+                    ItemMenu("Remover do agrupamento", Simbolo.Camadas) {
                         aoMoverColecao(listOf(midia.id), "")
                     }.takeIf { organizacao.grupo(midia).isNotBlank() },
                     ItemMenu("Compartilhar", Simbolo.Compartilhar) { aoCompartilhar(listOf(midia)) }.takeIf { acessivel },
                     ItemMenu("Abrir local do arquivo", Simbolo.Pasta) { aoAbrirLocal(midia) }.takeIf { acessivel },
                     ItemMenu("Informações do arquivo", Simbolo.Info) { aoDetalhar(midia) },
                     ItemMenu("Exportar para pasta…", Simbolo.Baixar) { aoExportar(midia) }.takeIf { acessivel },
-                    ItemMenu("Excluir", Simbolo.Excluir, destrutivo = true) { aoExcluir(listOf(midia)) },
+                    ItemMenu(
+                        if (midia.vinculoRecuperado) "Remover vínculo da biblioteca" else "Excluir arquivo",
+                        Simbolo.Excluir, destrutivo = true,
+                    ) { aoExcluir(listOf(midia)) },
                 ),
-                modifier = Modifier.animateItem().padding(bottom = if (i == itens.lastIndex && !temMais) 4.dp else 2.dp),
+                modifier = Modifier.padding(bottom = if (i == itens.lastIndex && !temRodape) 4.dp else 2.dp),
             )
         }
     }
@@ -307,17 +337,18 @@ internal fun BibliotecaTela(
     // Seleção por arraste (como no Google Fotos): depois do toque longo, arrastar marca a faixa entre o
     // item de partida e o que está sob o dedo; perto das bordas, a lista rola sozinha.
     val idsAtuais by rememberUpdatedState(idsNaTela)
+    val indicesNaSelecao by rememberUpdatedState(remember(idsNaTela) { idsNaTela.withIndex().associate { it.value to it.index } })
     var autoRolagem by remember { mutableFloatStateOf(0f) }
     var ultimoY by remember { mutableFloatStateOf(0f) }
     var ancora by remember { mutableIntStateOf(-1) }
     var ultimoAlvo by remember { mutableIntStateOf(-1) }
     var base by remember { mutableStateOf(emptySet<String>()) }
     fun idEm(y: Float): String? = lista.layoutInfo.visibleItemsInfo
-        .firstOrNull { y >= it.offset && y < it.offset + it.size }?.key?.let { it as? String }?.takeIf { it in idsAtuais }
+        .firstOrNull { y >= it.offset && y < it.offset + it.size }?.key?.let { it as? String }?.takeIf { it in indicesNaSelecao }
     fun aplicarFaixa(y: Float) {
         val id = idEm(y) ?: return
-        val i = idsAtuais.indexOf(id)
-        if (i < 0 || ancora < 0 || i == ultimoAlvo) return
+        val i = indicesNaSelecao[id] ?: return
+        if (ancora !in idsAtuais.indices || i == ultimoAlvo) return
         ultimoAlvo = i
         tato.marcar()
         selecionados = (base + idsAtuais.subList(minOf(ancora, i), maxOf(ancora, i) + 1)).toList()
@@ -329,7 +360,7 @@ internal fun BibliotecaTela(
             withFrameNanos { }
         }
     }
-    val arrastarParaSelecionar = Modifier.pointerInput(Unit) {
+    val arrastarParaSelecionar = Modifier.pointerInput(idsNaTela) {
         awaitEachGesture {
             val toque = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             // Antes do toque longo, mover ou soltar é rolagem ou toque comum: nada a fazer aqui.
@@ -342,7 +373,7 @@ internal fun BibliotecaTela(
             }
             if (encerrou != null) return@awaitEachGesture
             val id = idEm(toque.position.y) ?: return@awaitEachGesture
-            ancora = idsAtuais.indexOf(id)
+            ancora = indicesNaSelecao[id] ?: return@awaitEachGesture
             ultimoAlvo = ancora
             base = selecionados.toSet() + id
             try {
@@ -368,11 +399,17 @@ internal fun BibliotecaTela(
         }
     }
 
+    val densidade = LocalDensity.current
+    var alturaSelecao by remember { mutableStateOf(96.dp) }
+    val folgaTopo = if (chavesOrdem.size > 9) 48.dp else 0.dp
     Box(Modifier.fillMaxSize()) {
-        val inferior by animateDpAsState(if (selecionando) 96.dp else Margem, tween(Movimento.Media), label = "espaco-selecao")
+        val inferior by animateDpAsState(
+            if (selecionando) alturaSelecao + 24.dp else Margem,
+            tween(Movimento.Media), label = "espaco-selecao",
+        )
         LazyColumn(
             Modifier.fillMaxSize().then(arrastarParaSelecionar), state = lista,
-            contentPadding = PaddingValues(start = Margem, end = Margem, top = 8.dp, bottom = inferior),
+            contentPadding = PaddingValues(start = Margem, end = Margem, top = 8.dp, bottom = inferior + folgaTopo),
         ) {
             item("cabecalho") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -393,8 +430,15 @@ internal fun BibliotecaTela(
                             ItemMenu("Adicionar arquivos", Simbolo.AdicionarFila) { adicionando = true },
                             ItemMenu("Selecionar resultados do agrupamento", Simbolo.Selecionar) { selecionados = elegiveis.map { it.id } },
                             ItemMenu("Desagrupar", Simbolo.Camadas) { desagrupando = true },
-                            ItemMenu("Excluir agrupamento e arquivos", Simbolo.Excluir, destrutivo = true) { aoExcluir(salvosContexto) },
+                            ItemMenu(rotuloExclusao(salvosContexto), Simbolo.Excluir, destrutivo = true) { aoExcluir(salvosContexto) },
                         ))
+                    }
+                    if (grupoAtual == null && salvos.isNotEmpty() && aoImportar != null && !selecionando) {
+                        TextButton(onClick = aoImportar) {
+                            Icon(Simbolo.AdicionarFila, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Importar mídias")
+                        }
                     }
                     val rotulo = rotuloReproducao(encontrados, audios, filtrando)
                     if (rotulo != null && !selecionando) {
@@ -404,7 +448,7 @@ internal fun BibliotecaTela(
                         ) {
                             Icon(Simbolo.Reproduzir, null, Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(rotulo)
+                            Text(rotulo, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
                     if (grupoAtual != null && encontrados.isNotEmpty() && !selecionando) {
@@ -427,26 +471,26 @@ internal fun BibliotecaTela(
             }
             stickyHeader("filtros") {
                 val solto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 } }
-                // Seção sob a barra: com a lista rolada, a barra diz onde se está (Vídeos ou Áudios).
-                val primeiro by remember { derivedStateOf { lista.firstVisibleItemIndex } }
-                val secao = when {
-                    !solto -> null
-                    indiceAudios in 0..primeiro -> Filtro.Audios
-                    indiceVideos in 0..primeiro -> Filtro.Videos
-                    else -> null
-                }
                 BarraFiltros(
-                    filtro, { selecionados = emptyList(); filtro = it }, Origem.porId(origemFiltro), { selecionados = emptyList(); origemFiltro = it?.id.orEmpty() },
+                    filtro, { selecionados = emptyList(); filtro = it }, origemFiltro, { selecionados = emptyList(); origemFiltro = it },
                     ordem, { selecionados = emptyList(); ordem = it }, elevada = solto,
-                    secao = secao, contagem = if (secao == Filtro.Audios) todosAudios.size else videos.size,
-                    aoReproduzirTudo = if (filtrando && secao == Filtro.Audios && audios.isNotEmpty() && !selecionando) ({ aoTocarAudios(audios, 0, false) }) else null,
+                    modifier = Modifier.onSizeChanged { alturaFiltros = it.height },
+                    aoMedirLinhaFiltros = { alturaLinhaFiltros = it },
+                    aoRecolherVideos = if (recolherVideos) ::alternarVideos else null,
+                    aoRecolherAudios = if (recolherAudios) ::alternarAudios else null,
                 )
             }
-            if (filtrando && encontrados.isNotEmpty()) {
+            if (filtrando) {
                 item("contagem") {
                     Text(
-                        if (encontrados.size == 1) "1 resultado" else "${encontrados.size} resultados",
-                        Modifier.animateItem().padding(bottom = 4.dp),
+                        buildString {
+                            append(if (encontrados.size == 1) "1 resultado" else "${encontrados.size} resultados")
+                            if (origemFiltro.isNotEmpty()) {
+                                val nomeOrigem = if (origemFiltro == "local") "Arquivos locais" else Origem.porId(origemFiltro)?.nome.orEmpty()
+                                if (nomeOrigem.isNotBlank()) append(" · $nomeOrigem")
+                            }
+                        },
+                        Modifier.padding(bottom = 4.dp),
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -454,9 +498,18 @@ internal fun BibliotecaTela(
             }
             if (encontrados.isEmpty()) {
                 item("vazio") {
-                    Box(Modifier.animateItem().padding(top = 8.dp).surgir()) {
+                    Box(Modifier.padding(top = 8.dp).surgir()) {
                         if (salvos.isEmpty()) {
-                            MensagemVazia("Biblioteca vazia", "Vídeos e áudios concluídos ficam disponíveis aqui.", Simbolo.Pasta, "Consultar mídia", aoConsultar)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                MensagemVazia(
+                                    "Biblioteca vazia",
+                                    "Importe vídeos e áudios que já estão no aparelho.",
+                                    Simbolo.Pasta,
+                                    if (aoImportar != null) "Importar mídias" else "Consultar mídia",
+                                    aoImportar ?: aoConsultar,
+                                )
+                                if (aoImportar != null) TextButton(onClick = aoConsultar) { Text("Consultar mídia") }
+                            }
                         } else {
                             MensagemVazia("Nenhum arquivo encontrado", "Tente buscar outro nome ou mudar o filtro.", Icons.Outlined.Search)
                         }
@@ -467,32 +520,30 @@ internal fun BibliotecaTela(
                 item("agrupamentos") {
                     CabecalhoSecao("Agrupamentos", Modifier.padding(top = 4.dp, bottom = 4.dp), icone = Simbolo.Camadas, contagem = gruposApresentados.size)
                 }
-                itemsIndexed(gruposApresentados, key = { _, c -> "colecao-${c.id}" }) { _, c ->
-                    val itens = membros[c.id].orEmpty()
-                    val resultados = if (filtrando) encontrados.filter { organizacao.grupo(it) == c.id } else itens
+                itemsIndexed(gruposApresentados, key = { _, c -> "colecao-${c.id}" }, contentType = { _, _ -> "colecao" }) { _, c ->
+                    val resultados = (if (filtrando) resultadosPorGrupo else membros)[c.id].orEmpty()
                     val faixas = remember(resultados, indisponiveis, ordem) { audiosReproduziveis(ordenar(resultados.asReversed()), indisponiveis) }
                     CartaoColecao(c, resultados, { abrirGrupo(c.id) },
-                        if (faixas.isNotEmpty() && !selecionando) ({ aoTocarAudios(faixas, 0, false) }) else null,
-                        Modifier.animateItem())
+                        if (faixas.isNotEmpty() && !selecionando) ({ aoTocarAudios(faixas, 0, false) }) else null)
                 }
             }
             if (videos.isNotEmpty()) {
                 item("videos") {
-                    CabecalhoSecao(if (grupoAtual == null && temGrupos) "Vídeos avulsos" else "Vídeos", Modifier.animateItem().padding(top = 4.dp, bottom = 4.dp), icone = Simbolo.Filme, contagem = videos.size) {
+                    CabecalhoSecao(if (grupoAtual == null && temGrupos) "Vídeos avulsos" else "Vídeos", Modifier.padding(top = 4.dp, bottom = 4.dp), icone = Simbolo.Filme, contagem = videos.size) {
                         SelecionarSecao("vídeos", videos, marcadosSet) { alternarSecao(videos) }
                     }
                 }
                 linhas(videosVisiveis, videosExpansiveis, this)
-                if (videosExpansiveis) item("videos-mais") {
-                    VerTodos(if (videosAbertos) "Recolher vídeos" else "Ver todos os ${videos.size} vídeos", videosAbertos, Modifier.animateItem()) {
-                        videosAbertos = !videosAbertos
-                        if (!videosAbertos) escopo.launch { lista.scrollToItem(indiceVideos.coerceAtLeast(0)) }
-                    }
+                if (videosExpansiveis) item("videos-mais", contentType = "ver-todos") {
+                    VerTodos(
+                        if (videosAbertos) "Recolher vídeos" else "Ver todos os ${videos.size} vídeos",
+                        videosAbertos, ::alternarVideos,
+                    )
                 }
             }
             if (todosAudios.isNotEmpty()) {
                 item("audios") {
-                    Column(Modifier.animateItem().padding(top = if (videos.isNotEmpty()) 16.dp else 4.dp, bottom = 4.dp)) {
+                    Column(Modifier.padding(top = if (videos.isNotEmpty()) 16.dp else 4.dp, bottom = 4.dp)) {
                         CabecalhoSecao(if (grupoAtual == null && temGrupos) "Áudios avulsos" else "Áudios", icone = Simbolo.Nota, contagem = todosAudios.size) {
                             Column(horizontalAlignment = Alignment.End) {
                                 SelecionarSecao("áudios", todosAudios, marcadosSet) { alternarSecao(todosAudios) }
@@ -523,27 +574,22 @@ internal fun BibliotecaTela(
                     }
                 }
                 linhas(audiosVisiveis, audiosExpansiveis, this)
-                if (audiosExpansiveis) item("audios-mais") {
-                    VerTodos(if (audiosAbertos) "Recolher áudios" else "Ver todos os ${todosAudios.size} áudios", audiosAbertos, Modifier.animateItem()) {
-                        audiosAbertos = !audiosAbertos
-                        if (!audiosAbertos) escopo.launch { lista.scrollToItem(indiceAudios.coerceAtLeast(0)) }
-                    }
+                if (audiosExpansiveis) item("audios-mais", contentType = "ver-todos") {
+                    VerTodos(
+                        if (audiosAbertos) "Recolher áudios" else "Ver todos os ${todosAudios.size} áudios",
+                        audiosAbertos, ::alternarAudios,
+                    )
                 }
             }
         }
 
         // Índice de letras na ordem por nome, com listas longas: tocar ou arrastar leva à letra.
         if (ordem == Ordem.Nome && idsNaTela.size >= 20 && (!temGrupos || busca.isNotBlank())) {
-            val porId = remember(encontrados) { encontrados.associateBy { it.id } }
-            val letras = remember(idsNaTela, chavesOrdem) {
-                idsNaTela.groupBy { inicial(porId[it]?.titulo.orEmpty()) }.mapValues { (_, ids) -> chavesOrdem.indexOf(ids.first()) }
-                    .toList()
+            val letras = remember(visiveisAgora, indicesDaLista) {
+                visiveisAgora.distinctBy { inicial(it.titulo) }
+                    .mapNotNull { midia -> indicesDaLista[midia.id]?.let { inicial(midia.titulo) to it } }
             }
-            IndiceLetras(letras, Modifier.align(Alignment.CenterEnd).padding(bottom = inferior / 2)) { indice ->
-                // A primeira mídia da letra fica logo abaixo da barra presa, não escondida atrás dela.
-                val barra = lista.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "filtros" }?.size ?: 0
-                escopo.launch { lista.scrollToItem(indice, -barra) }
-            }
+            IndiceLetras(letras, Modifier.align(Alignment.CenterEnd).padding(bottom = inferior / 2), ::irAbaixoDosFiltros)
         }
 
         // Voltar ao topo aparece depois de algumas telas de rolagem; sobe acima da barra de seleção.
@@ -588,6 +634,8 @@ internal fun BibliotecaTela(
                 },
                 aoCompartilhar = { aoCompartilhar(acessiveis) },
                 aoExcluir = { if (marcadasMidias.isNotEmpty()) aoExcluir(marcadasMidias) },
+                rotuloExcluir = rotuloExclusao(ultimas),
+                modifier = Modifier.onSizeChanged { alturaSelecao = with(densidade) { it.height.toDp() } },
             )
         }
     }
@@ -620,25 +668,33 @@ private fun CartaoColecao(
 ) {
     val cores = MaterialTheme.colorScheme
     Surface(modifier.fillMaxWidth().padding(bottom = 4.dp), color = cores.surface, shape = FormaCartao) {
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(onClick = aoAbrir, modifier = Modifier.weight(1f), color = cores.surface) {
-                Row(Modifier.heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (colecao.automatica) Simbolo.Camadas else Simbolo.Pasta, null, Modifier.size(24.dp), tint = cores.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Surface(onClick = aoAbrir, modifier = Modifier.weight(1f).semantics { contentDescription = "Abrir agrupamento ${colecao.nome}" }, color = cores.surface) {
+                Row(
+                    Modifier.heightIn(min = 64.dp).padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(if (colecao.automatica) Simbolo.Camadas else Simbolo.Pasta, null, Modifier.size(20.dp), tint = cores.primary)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(colecao.nome, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         val resumo = remember(itens) { resumirBiblioteca(itens) }
                         Text("${if (colecao.automatica) "Playlist" else "Coleção"} · $resumo",
                             style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                     }
+                    Icon(Simbolo.Avancar, null, Modifier.size(18.dp), tint = cores.onSurfaceVariant)
                 }
             }
             if (aoTocar != null) IconButton(onClick = aoTocar) {
                 Icon(Simbolo.Reproduzir, "Reproduzir áudios disponíveis de ${colecao.nome}", tint = cores.primary)
             }
-            IconButton(onClick = aoAbrir) { Icon(Simbolo.Avancar, "Abrir agrupamento ${colecao.nome}") }
         }
     }
+}
+
+private fun rotuloExclusao(itens: List<Midia>): String = when {
+    itens.all { it.vinculoRecuperado } -> "Remover vínculos da biblioteca"
+    itens.any { it.vinculoRecuperado } -> "Excluir arquivos e remover vínculos"
+    else -> "Excluir arquivos"
 }
 
 /** "12 vídeos · 150 áudios · 1,4 GB" */
@@ -661,110 +717,151 @@ private fun SelecionarSecao(tipo: String, itens: List<Midia>, selecionados: Set<
         itens.size -> ToggleableState.On
         else -> ToggleableState.Indeterminate
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Todos", style = MaterialTheme.typography.labelMedium)
-        TriStateCheckbox(estado, aoAlternar, modifier = Modifier.semantics {
+    Row(
+        Modifier.heightIn(min = AlvoMinimo).clip(FormaCapsula)
+            .triStateToggleable(state = estado, role = Role.Checkbox, onClick = aoAlternar)
+            .semantics {
             contentDescription = if (estado == ToggleableState.On) "Desmarcar todos os $tipo desta seção" else "Selecionar todos os $tipo desta seção"
             stateDescription = "$quantidade de ${itens.size} selecionados"
-        })
+            }.padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        TriStateCheckbox(estado, onClick = null)
+        Text("Todos", style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/** Último segmento da seção: expande ou recolhe sem trocar o filtro. */
+/** Último segmento da seção, na prévia ou na lista completa. */
 @Composable
-private fun VerTodos(rotulo: String, aberto: Boolean, modifier: Modifier = Modifier, aoClicar: () -> Unit) {
+private fun VerTodos(rotulo: String, aberta: Boolean, aoClicar: () -> Unit) {
     Surface(
-        onClick = aoClicar, modifier = modifier.fillMaxWidth(), shape = formaSegmento(primeiro = false, ultimo = true),
+        onClick = aoClicar, modifier = Modifier.fillMaxWidth(), shape = formaSegmento(primeiro = false, ultimo = true),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Row(Modifier.heightIn(min = 52.dp).padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(rotulo, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Icon(if (aberto) Simbolo.Recolher else Simbolo.Expandir, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(if (aberta) Simbolo.Recolher else Simbolo.Expandir, null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
 
 /**
- * Filtros numa linha só, rolável na horizontal: tipo, origem e ordem. Fica
- * presa ao topo da lista e ganha sombra quando há conteúdo passando por baixo.
+ * Linha rolável de filtros e ação de recolher quando há seção expandida.
+ * A barra fica presa ao topo e ganha sombra quando o conteúdo passa por baixo.
  */
 @Composable
 private fun BarraFiltros(
     filtro: Filtro, aoFiltro: (Filtro) -> Unit,
-    origem: Origem?, aoOrigem: (Origem?) -> Unit,
+    origem: String, aoOrigem: (String) -> Unit,
     ordem: Ordem, aoOrdem: (Ordem) -> Unit,
     elevada: Boolean,
-    secao: Filtro? = null, contagem: Int = 0, aoReproduzirTudo: (() -> Unit)? = null,
+    aoMedirLinhaFiltros: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    aoRecolherVideos: (() -> Unit)? = null,
+    aoRecolherAudios: (() -> Unit)? = null,
 ) {
     val cores = MaterialTheme.colorScheme
     val sombra by animateDpAsState(if (elevada) 3.dp else 0.dp, tween(Movimento.Curta), label = "sombra-filtros")
     // A barra vai de borda a borda da tela, apesar da margem da lista: os chips rolam por baixo das bordas.
-    Surface(Modifier.sangrar(Margem), color = cores.background, shadowElevation = sombra) { Column {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()
-                .padding(horizontal = Margem, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Filtro.entries.forEach { item ->
-                val icone = when (item) {
-                    Filtro.Todos -> Simbolo.Camadas
-                    Filtro.Videos -> Simbolo.Filme
-                    Filtro.Audios -> Simbolo.Nota
+    Surface(modifier.sangrar(Margem), color = cores.background, shadowElevation = sombra) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = AlvoMinimo).onSizeChanged { aoMedirLinhaFiltros(it.height) }
+                    .horizontalScroll(rememberScrollState()).selectableGroup()
+                    .padding(horizontal = Margem, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Filtro.entries.forEach { item ->
+                    val icone = when (item) {
+                        Filtro.Todos -> Simbolo.Camadas
+                        Filtro.Videos -> Simbolo.Filme
+                        Filtro.Audios -> Simbolo.Nota
+                    }
+                    val marcado = item == filtro
+                    FilterChip(
+                        selected = marcado,
+                        onClick = { aoFiltro(item) },
+                        label = { Text(item.rotulo, style = MaterialTheme.typography.bodyMedium) },
+                        leadingIcon = { Icon(icone, null, Modifier.size(18.dp)) },
+                        shape = FormaCapsula,
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = cores.primary,
+                            selectedLabelColor = cores.onPrimary,
+                            selectedLeadingIconColor = cores.onPrimary,
+                            containerColor = cores.surface,
+                            iconColor = cores.onSurfaceVariant,
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = marcado, borderColor = cores.outlineVariant),
+                    )
                 }
-                val marcado = item == filtro
-                FilterChip(
-                    selected = marcado,
-                    onClick = { aoFiltro(item) },
-                    label = { Text(item.rotulo, style = MaterialTheme.typography.bodyMedium) },
-                    leadingIcon = { Icon(icone, null, Modifier.size(18.dp)) },
-                    shape = FormaCapsula,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = cores.primary,
-                        selectedLabelColor = cores.onPrimary,
-                        selectedLeadingIconColor = cores.onPrimary,
-                        containerColor = cores.surface,
-                        iconColor = cores.onSurfaceVariant,
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(enabled = true, selected = marcado, borderColor = cores.outlineVariant),
+                Box(Modifier.width(1.dp).height(24.dp).background(cores.outlineVariant))
+                fun rotuloOrigem(id: String) = when (id) {
+                    "" -> "Todas as origens"
+                    "local" -> "Arquivos locais"
+                    else -> Origem.porId(id)?.nome.orEmpty()
+                }
+                MenuSelecao(
+                    rotuloOrigem(origem), "Filtrar por origem", listOf("") + Origem.entries.map { it.id } + "local",
+                    ::rotuloOrigem, aoOrigem,
+                    icone = { item ->
+                        val plataforma = Origem.porId(item)
+                        if (plataforma != null) IconeOrigem(plataforma, tamanho = 18.dp)
+                        else Icon(if (item == "local") Simbolo.Pasta else Simbolo.Camadas, null, Modifier.size(18.dp))
+                    },
+                )
+                MenuSelecao(ordem.rotulo, "Ordenar biblioteca", Ordem.entries, { it.rotulo }, aoOrdem)
+            }
+            if (aoRecolherVideos != null || aoRecolherAudios != null) {
+                AcaoRecolherSecoes(
+                    aoRecolherVideos, aoRecolherAudios,
+                    Modifier.align(Alignment.CenterHorizontally).padding(horizontal = Margem),
                 )
             }
-            Box(Modifier.width(1.dp).height(24.dp).background(cores.outlineVariant))
-            MenuSelecao(
-                origem?.nome ?: "Todas as origens", "Filtrar por origem", listOf<Origem?>(null) + Origem.entries,
-                { it?.nome ?: "Todas as origens" }, aoOrigem,
-                icone = { item -> if (item != null) IconeOrigem(item, tamanho = 18.dp) else Icon(Simbolo.Camadas, null, Modifier.size(18.dp)) },
-            )
-            MenuSelecao(ordem.rotulo, "Ordenar biblioteca", Ordem.entries, { it.rotulo }, aoOrdem)
         }
-        AnimatedVisibility(
-            secao != null,
-            enter = expandVertically(tween(Movimento.Media, easing = Movimento.Entrada)) + fadeIn(tween(Movimento.Media)),
-            exit = shrinkVertically(tween(Movimento.Curta, easing = Movimento.Saida)) + fadeOut(tween(Movimento.Curta)),
+    }
+}
+
+@Composable
+private fun AcaoRecolherSecoes(
+    aoRecolherVideos: (() -> Unit)?, aoRecolherAudios: (() -> Unit)?, modifier: Modifier,
+) {
+    val ambasAbertas = aoRecolherVideos != null && aoRecolherAudios != null
+    var menuAberto by remember(ambasAbertas) { mutableStateOf(false) }
+    val rotulo = when {
+        ambasAbertas -> "Recolher"
+        aoRecolherVideos != null -> "Recolher vídeos"
+        else -> "Recolher áudios"
+    }
+    Box(modifier) {
+        TextButton(
+            onClick = {
+                if (ambasAbertas) menuAberto = true
+                else (aoRecolherVideos ?: aoRecolherAudios)?.invoke()
+            },
+            modifier = Modifier.heightIn(min = AlvoMinimo),
         ) {
-            var ultima by remember { mutableStateOf(secao ?: Filtro.Videos) }
-            if (secao != null) ultima = secao
-            TrocaVertical(ultima) { atual ->
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = Margem, end = Margem - 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(if (atual == Filtro.Audios) Simbolo.Nota else Simbolo.Filme, null, Modifier.size(16.dp), tint = cores.onSurfaceVariant)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "${atual.rotulo} · $contagem", Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant,
-                    )
-                    if (atual == Filtro.Audios && aoReproduzirTudo != null) {
-                        TextButton(onClick = aoReproduzirTudo, contentPadding = PaddingValues(horizontal = 10.dp)) {
-                            Icon(Simbolo.Reproduzir, null, Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Reproduzir resultados", style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                }
+            Icon(if (ambasAbertas) Simbolo.Expandir else Simbolo.Recolher, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(rotulo)
+        }
+        if (aoRecolherVideos != null && aoRecolherAudios != null) {
+            DropdownMenu(
+                expanded = menuAberto, onDismissRequest = { menuAberto = false },
+                shape = RoundedCornerShape(16.dp), containerColor = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp,
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Recolher vídeos") },
+                    leadingIcon = { Icon(Simbolo.Filme, null, Modifier.size(20.dp)) },
+                    onClick = { menuAberto = false; aoRecolherVideos() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Recolher áudios") },
+                    leadingIcon = { Icon(Simbolo.Nota, null, Modifier.size(20.dp)) },
+                    onClick = { menuAberto = false; aoRecolherAudios() },
+                )
             }
         }
-    } }
+    }
 }
 
 /** Letra do índice: a inicial sem acento; números e símbolos vão para "#". */
@@ -851,10 +948,12 @@ private fun BarraSelecao(
     aoTocarASeguir: () -> Unit, aoAdicionarAFila: () -> Unit,
     aoFechar: () -> Unit, aoAlternarTodos: (() -> Unit)?, aoTocar: () -> Unit, aoCompartilhar: () -> Unit, aoExcluir: () -> Unit,
     aoAgrupar: () -> Unit, aoRetirar: (() -> Unit)?,
+    rotuloExcluir: String,
+    modifier: Modifier = Modifier,
 ) {
     val cores = MaterialTheme.colorScheme
     Surface(
-        Modifier.widthIn(max = LarguraMaxima).fillMaxWidth(), shape = RoundedCornerShape(28.dp),
+        modifier.widthIn(max = LarguraMaxima).fillMaxWidth(), shape = RoundedCornerShape(28.dp),
         color = cores.inverseSurface, contentColor = cores.inverseOnSurface, shadowElevation = 8.dp,
     ) {
         Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -868,14 +967,15 @@ private fun BarraSelecao(
                 },
             ) { n ->
                 Text(
-                    if (n == 1) "1 selecionado" else "$n selecionados",
-                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    "$n",
+                    Modifier.clearAndSetSemantics { contentDescription = if (n == 1) "1 selecionado" else "$n selecionados" },
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                 )
             }
             IconButton(onClick = aoCompartilhar, enabled = compartilhaveis > 0) {
                 Icon(Simbolo.Compartilhar, "Compartilhar selecionados", Modifier.alpha(alfaAnimado(compartilhaveis > 0, .38f)))
             }
-            IconButton(onClick = aoExcluir) { Icon(Simbolo.Excluir, "Excluir selecionados") }
+            IconButton(onClick = aoExcluir) { Icon(Simbolo.Excluir, rotuloExcluir) }
             // Menos usados no menu: marcar todos e, com uma fila tocando, as ações de fila.
             CompositionLocalProvider(LocalContentColor provides cores.inverseOnSurface) {
                 MenuAcoes("Mais ações da seleção", listOfNotNull(
@@ -982,12 +1082,14 @@ private fun ItemDaBiblioteca(
                         tamanho(midia.tamanho).takeIf { midia.tamanho > 0 }.orEmpty(),
                     ).filter { it.isNotBlank() }.joinToString(" · "))
                     val origem = midia.origemConhecida
+                    val local = origem == null && midia.vinculoRecuperado
                     Row(
                         // O símbolo da origem não tem texto: o nome vai na leitura de tela.
-                        Modifier.clearAndSetSemantics { contentDescription = listOfNotNull(origem?.nome, detalhes).joinToString(", ") },
+                        Modifier.clearAndSetSemantics { contentDescription = listOfNotNull(origem?.nome ?: "Arquivo local".takeIf { local }, detalhes).joinToString(", ") },
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        origem?.let { IconeOrigem(it, tamanho = 14.dp) }
+                        if (origem != null) IconeOrigem(origem, tamanho = 14.dp)
+                        else if (local) Icon(Simbolo.Pasta, null, Modifier.size(14.dp), tint = cores.onSurfaceVariant)
                         Text(
                             detalhes, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                             color = cores.onSurfaceVariant, maxLines = 2,

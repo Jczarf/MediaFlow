@@ -32,7 +32,7 @@ ser feito sem internet.
 <summary><strong>Recusar os termos ou rever a tela Sobre</strong></summary>
 
 **Não aceitar** bloqueia consultas e downloads. No Android, o app fecha.
-A fila fica guardada e **Recuperar arquivos existentes** permite copiar
+A fila fica guardada e **Exportar arquivos existentes** permite copiar
 as mídias já na biblioteca. Uma mudança no documento pede novo aceite.
 
 Com **Não mostrar novamente**, a tela Sobre deixa de abrir sozinha.
@@ -137,7 +137,7 @@ Biblioteca. No Android, abra a aba **Downloads**.
 | --- | --- | --- |
 | Durante a transferência | `Computador e Android` | Use **Tentar novamente**. O download começa do início. |
 | Durante o recorte, com a mídia inteira guardada | `Android` | Reabra o app. A fila pode retomar o recorte com o arquivo já baixado. Se faltou espaço, libere espaço e use **Tentar novamente**. |
-| Com a mídia pronta, após perder acesso à pasta | `Android` | Em **Resolver**, restabeleça o acesso ou escolha outra pasta. O app pode publicar a mídia guardada sem baixar de novo. |
+| Com a mídia pronta, após perder acesso à pasta | `Android` | [Restabeleça o acesso](#restabelecer-o-acesso) ou escolha outra pasta. O app pode publicar a mídia guardada sem baixar de novo. |
 | Durante o recorte | `Computador` | A tarefa fica **Interrompida**. Use **Tentar novamente** para baixar e recortar de novo. |
 
 ### Fechar, suspender ou desligar
@@ -265,9 +265,9 @@ ordenação por data, nome ou tamanho. A busca realça o trecho encontrado.
 - **Adicionar à coleção** cria uma coleção ou move as mídias selecionadas
   para um grupo existente. Abra o grupo para adicionar ou selecionar arquivos,
   tocar seus áudios ou renomear.
-- **Retirar** e **Desagrupar** deixam as mídias avulsas na Biblioteca,
-  com os arquivos no mesmo local e a procedência preservada. Grupos
-  vazios deixam de aparecer. **Excluir** apaga os arquivos.
+- **Desagrupar** deixa as mídias avulsas na Biblioteca. No Android, use
+  **Remover do agrupamento** no item ou **Retirar do agrupamento** na
+  seleção. Os arquivos ficam no mesmo local e grupos vazios somem.
 
 ### No computador
 
@@ -342,7 +342,8 @@ autorizadas podem oferecer **Tocar** ou **Reproduzir**.
   temporária só daquele arquivo. Se nenhum app abrir, use
   **Compartilhar** ou **Exportar para pasta…** no menu **⋮**.
 - **Áudio.** Toca no MediaFlow. **Reproduzir tudo** usa os áudios
-  acessíveis na visão atual, com busca e filtros. Ao tocar a Biblioteca
+  acessíveis da visão atual. Com busca ou filtros, use **Reproduzir
+  resultados**. Ao tocar a Biblioteca
   inteira, downloads novos entram ao fim da fila. Na faixa, o
   menu **⋮** oferece **Tocar a seguir** e **Adicionar à fila de reprodução**
   quando há uma sessão ativa.
@@ -353,10 +354,10 @@ autorizadas podem oferecer **Tocar** ou **Reproduzir**.
   menu **⋮**. Marque os outros com toques ou arrastando. A barra
   permite compartilhar, excluir ou tocar os áudios da seleção. Mudar
   busca, origem, tipo ou ordem desmarca a visão anterior.
-- **Excluir.** Um item sai da lista com prazo para **Desfazer**. Vários
-  arquivos pedem confirmação antes. O prazo é independente por ação.
-  Sair da tela antes do prazo preserva os arquivos. Excluir uma faixa
-  em uso também pede confirmação e pode mudar ou encerrar a reprodução.
+- **Excluir arquivo** apaga a mídia. **Remover vínculo da biblioteca**
+  tira o registro importado e preserva o original. Há prazo para
+  **Desfazer** em cada ação. Vários itens ou uma faixa em uso pedem
+  confirmação. A ação numa faixa em uso pode mudar ou encerrar a reprodução.
 - **Buscar numa lista longa.** Em **Todos**, cada seção tem
   **Ver todos**. Os filtros e a seção atual acompanham a rolagem.
   Na ordem por nome, o índice de letras pula até a letra.
@@ -438,7 +439,7 @@ A pasta inicial é **Download › MediaFlow**.
    e a pasta Download inteira. Se cancelar, a pasta atual continua.
 3. Se a Biblioteca já tiver arquivos, escolha se quer transferi-los ou
    **Usar só para novos downloads**. Para reverter a escolha, use
-   **Voltar para a pasta do MediaFlow**.
+   **Usar a pasta do MediaFlow**.
 
 <img src="../assets/capturas/android/armazenamento.webp" width="240" alt="Configurações no Android com a pasta de downloads, espaço disponível e permissões">
 <img src="../assets/capturas/android/pasta.webp" width="240" alt="Confirmação de troca de pasta com a pasta nova, quantidade e tamanho dos arquivos">
@@ -465,10 +466,10 @@ quantidade e o espaço na confirmação.
 #### Restabelecer o acesso
 
 Se mover a pasta, retirar o cartão ou revogar a autorização, a fila
-aguarda e os arquivos aparecem como **Indisponível**. Toque em
-**Resolver** para escolher de novo a pasta, selecionar outra ou
-voltar para a pasta do MediaFlow. Reconectar a pasta original
-também pode restaurar o acesso.
+aguarda e os arquivos aparecem como **Indisponível**. Em **Configurações
+→ Armazenamento**, use **Restabelecer acesso** e selecione a pasta atual.
+Para outro destino, use **Trocar de pasta** ou **Usar a pasta do MediaFlow**.
+Reconectar a pasta original pode restaurar o acesso.
 
 > [!NOTE]
 > **Baixado; aguardando a pasta de downloads** indica que a mídia já
@@ -499,40 +500,46 @@ Os estados são conferidos de novo ao voltar ao MediaFlow.
 
 </details>
 
-### Backup e recuperação no Android
+### Importação e exportação no Android
 
 > [!IMPORTANT]
 > Desinstalar apaga os registros privados. As mídias no armazenamento
 > compartilhado permanecem e uma nova instalação pode precisar de
-> autorização para lê-las. Antes de remover o app, salve o backup dos
-> registros e preserve os arquivos de mídia que quiser levar.
+> autorização para lê-las. Antes de remover o app, exporte a biblioteca
+> para uma pasta compartilhada que permanecerá acessível.
 
-Em **Configurações → Biblioteca → Backup e recuperação**, o manifesto
-guarda títulos, origens, hashes e agrupamentos. Os arquivos de mídia
-ficam na pasta de downloads.
+Na 1.1.0, abra **Importar e exportar** por **Importar mídias**
+na Biblioteca ou por **Configurações → Biblioteca**.
 
-#### Salvar um backup
+1. Em **Mídias do aparelho**, use **Escolher pasta** e autorize a leitura.
+   A busca começa ao escolher. **Buscar na pasta do MediaFlow** procura em
+   **Download › MediaFlow**. Se faltar acesso, escolha a pasta pelo seletor.
+2. Confira a seleção e o destino, toque em **Adicionar** e depois em
+   **Confirmar importação**. A Biblioteca mostra quantas mídias entraram.
 
-Use **Salvar backup em outro local** para escolher onde guardar o
-manifesto. A partir do Android 10, **Salvar cópia em Backups** grava
-em **Download › MediaFlow › Backups**.
+Os arquivos ficam no lugar. O MediaFlow cria vínculos sem copiar, mover ou
+apagar os originais. MP3, MP4, M4A, WEBM, OGG e WAV são examinados pelo
+Android; a disponibilidade de decodificadores varia conforme o aparelho.
+Formatos ignorados e arquivos com falhas aparecem no resumo da busca.
+A importação não converte arquivos. A reprodução ainda pode falhar em
+arquivos parcialmente corrompidos.
 
-O **Backup automático** é opcional e vem desligado. No Android 10+,
-ao ativar ou abrir o app, ele salva quando há alterações e passaram
-24 h desde a última cópia automática. Cada cópia é preservada.
+Escolha **Mídias avulsas**, **Agrupar por subpastas**, **Nova coleção** ou
+**Coleção existente**. Cada subpasta vira uma coleção e os arquivos da
+pasta principal ficam avulsos. Registros novos sem origem conhecida usam
+o filtro **Arquivos locais** e recebem títulos dos nomes dos arquivos.
 
-#### Recuperar a Biblioteca
+#### Exportar e importar a biblioteca completa
 
-1. Use **Abrir backup existente** ou **Usar registros da biblioteca
-   atual**. Se perdeu o manifesto, toque em **Procurar sem backup**.
-2. Escolha as pastas e toque em **Procurar mídias**. A busca tem acesso
-   de leitura e lista correspondências, cópias ambíguas e conflitos.
-3. Confira os resultados, selecione os itens recuperáveis e toque em
-   **Recuperar**, depois em **Confirmar recuperação**.
+Em **Biblioteca completa**, toque em **Exportar biblioteca** e escolha uma
+pasta. O MediaFlow cria uma subpasta com cópias conferidas das mídias e
+`MediaFlow-biblioteca.json`, com títulos, origens, links, hashes e
+agrupamentos. Uma falha ou um cancelamento pode deixar a cópia incompleta.
+Os originais permanecem intactos.
 
-Os vínculos são restaurados com os arquivos no lugar. Sem manifesto, os
-títulos vêm dos nomes dos arquivos. Links e agrupamentos perdidos não
-são reconstruídos.
+Para recuperar os metadados e agrupamentos, use **Importar biblioteca**,
+selecione o JSON exportado ou o manifesto de um backup antigo, autorize a
+pasta das mídias e confirme os vínculos encontrados.
 
 ---
 
@@ -547,7 +554,9 @@ navegador. Siga o procedimento de instalação do seu sistema.
   abrir o link, antes de o navegador concluir o download.
 - Uma falha na verificação não bloqueia o uso. Se um download de mídia falhar
   porque a versão ficou antiga, a mensagem oferece a atualização.
-- Em **Configurações → Atualizações**, verifique na hora ou desative o aviso.
+- Em **Configurações → Atualizações**, use **Verificar agora** ou desative
+  o aviso. No Android, se aparecer **Ver novidades**, abra essa tela para
+  verificar de novo.
 
 Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 [Windows](instalar-windows.md#atualizar-e-desinstalar),

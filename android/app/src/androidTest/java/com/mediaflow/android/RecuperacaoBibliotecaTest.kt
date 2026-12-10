@@ -2,6 +2,7 @@ package com.mediaflow.android
 
 import android.app.Application
 import android.os.Build
+import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
@@ -18,10 +19,11 @@ import com.mediaflow.android.armazenamento.ArmazenamentoRecuperacao
 import com.mediaflow.android.armazenamento.hashDe
 import com.mediaflow.android.biblioteca.Biblioteca
 import com.mediaflow.android.biblioteca.Estado
+import com.mediaflow.android.biblioteca.PastaBackupCompartilhado
+import com.mediaflow.android.biblioteca.salvarBackupCompartilhado
 import com.mediaflow.android.biblioteca.ManifestoBiblioteca
 import com.mediaflow.android.biblioteca.Midia
 import com.mediaflow.android.biblioteca.OrganizacaoBiblioteca
-import com.mediaflow.android.biblioteca.PastaBackupCompartilhado
 import com.mediaflow.android.biblioteca.Registros
 import com.mediaflow.android.biblioteca.SituacaoRecuperacao
 import com.mediaflow.android.biblioteca.chaveDocumentoPrimario
@@ -30,7 +32,6 @@ import com.mediaflow.android.biblioteca.identidadeDocumento
 import com.mediaflow.android.biblioteca.lerManifesto
 import com.mediaflow.android.biblioteca.planejarRecuperacao
 import com.mediaflow.android.biblioteca.prepararManifesto
-import com.mediaflow.android.biblioteca.salvarBackupCompartilhado
 import com.mediaflow.android.biblioteca.sincronizarDiretorio
 import com.mediaflow.android.motor.ErroMidia
 
@@ -189,55 +190,67 @@ class RecuperacaoBibliotecaTest {
         }
     }
 
-    @Test fun backupAutomaticoExigeAdesaoENaoDuplicaCopia() = runBlocking {
-        assumeTrue(Build.VERSION.SDK_INT >= 29)
-        val id = UUID.randomUUID().toString()
-        val raiz = File(app.cacheDir, "auto-backup-$id").apply { mkdirs() }
-        val nomePrefs = "auto-backup-$id"
-        val prefs = app.getSharedPreferences(nomePrefs, 0)
+    @Test fun exportaBibliotecaEmPastasDistintasComManifestoEMidiasConferidos() = runBlocking {
+        val arvore = InstrumentationRegistry.getArguments().getString("arvore_exportacao")
+        assumeTrue(!arvore.isNullOrBlank())
+        val uri = android.net.Uri.parse(arvore)
         val resolver = app.contentResolver
-        val colecao = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
-        val col = android.provider.MediaStore.MediaColumns._ID
-        val caminho = android.provider.MediaStore.MediaColumns.RELATIVE_PATH
-        fun copias(): Set<android.net.Uri> {
-            val encontradas = mutableSetOf<android.net.Uri>()
-            requireNotNull(resolver.query(colecao, arrayOf(col), "$caminho=?", arrayOf(PastaBackupCompartilhado), null)).use { c ->
-                while (c.moveToNext()) {
-                    val uri = android.content.ContentUris.withAppendedId(colecao, c.getLong(0))
-                    val m = runCatching { resolver.openInputStream(uri)?.use(::lerManifesto) }.getOrNull()
-                    if (m?.midias?.singleOrNull()?.id == id) encontradas += uri
-                }
-            }
-            return encontradas
-        }
+        val id = UUID.randomUUID().toString()
+        val raiz = File(app.cacheDir, "exportacao-$id").apply { mkdirs() }
+        val criadas = mutableListOf<android.net.Uri>()
         try {
             val arquivo = File(raiz, "midia/$id.mp3").apply { parentFile?.mkdirs() }
-            ins.context.assets.open("sintetico.mp3").use { entrada -> arquivo.outputStream().use { entrada.copyTo(it) } }
-            val copia = arquivo.inputStream().use(::hashDe)
-            val midia = Midia(id, "Backup automático de ensaio", "", Estado.Disponivel,
+            val bytes = ins.context.assets.open("sintetico.mp3").use { it.readBytes() } + ByteArray(128).apply { "TAG$id".toByteArray().copyInto(this) }
+            arquivo.writeBytes(bytes)
+            val copia = bytes.inputStream().use(::hashDe)
+            val midia = Midia(id, "Ensaio exportação", "https://www.youtube.com/watch?v=BaW_jenozKc", Estado.Disponivel, plataforma = "youtube",
                 arquivo = arquivo.name, formato = "mp3", audio = true, tamanho = copia.bytes, sha256 = copia.sha256)
-            Registros(File(raiz, "registros.json")).gravar(listOf(midia), emptyList())
-            val b = Biblioteca(app, raiz, preferencias = prefs, apresentacao = aceiteDeTeste(app, raiz))
-            b.aguardarRecuperacao()
-            assertFalse(b.backupAutomatico.value)
-            assertNull(b.verificarBackupAutomatico())
-            assertTrue(copias().isEmpty())
-            kotlinx.coroutines.withTimeout(15_000) { requireNotNull(b.definirBackupAutomatico(true)).join() }
-            assertTrue(prefs.getBoolean("backup_automatico", false))
-            assertTrue(prefs.getLong("backup_ultimo", 0) > 0)
-            assertEquals(1, copias().size)
-            val primeira = copias().single()
-            assertEquals(b.manifestoAtual(), requireNotNull(resolver.openInputStream(primeira)).use(::lerManifesto))
-            kotlinx.coroutines.withTimeout(15_000) { requireNotNull(b.verificarBackupAutomatico()).join() }
-            assertEquals(setOf(primeira), copias())
-            b.definirBackupAutomatico(false)
-            assertFalse(prefs.getBoolean("backup_automatico", true))
-            assertNull(b.verificarBackupAutomatico())
-            assertEquals(setOf(primeira), copias())
+            val org = OrganizacaoBiblioteca().criar(listOf(midia), listOf(id), "Ensaio coleção")
+            Registros(File(raiz, "registros.json")).gravar(listOf(midia), emptyList(), org)
+            val b = Biblioteca(app, raiz, preferencias = app.getSharedPreferences("exportacao-$id", 0), apresentacao = aceiteDeTeste(app, raiz))
+            repeat(2) {
+                val exportacao = b.exportarBiblioteca(uri)
+                criadas += exportacao.pasta
+                assertEquals(1, exportacao.total)
+                val pasta = exportacao.pasta
+                val filhos = DocumentsContract.buildChildDocumentsUriUsingTree(uri, DocumentsContract.getDocumentId(pasta))
+                val coluna = DocumentsContract.Document.COLUMN_DOCUMENT_ID
+                val arquivos = requireNotNull(resolver.query(filhos, arrayOf(coluna), null, null, null)).use { c ->
+                    buildList { while (c.moveToNext()) add(DocumentsContract.buildDocumentUriUsingTree(uri, c.getString(0))) }
+                }
+                assertEquals(2, arquivos.size)
+                val json = arquivos.single { resolver.getType(it) == "application/json" }
+                val lido = b.abrirManifesto(json)
+                assertEquals(b.manifestoAtual(), lido)
+                assertEquals(copia, requireNotNull(resolver.openInputStream(arquivos.single { it != json })).use(::hashDe))
+                if (pasta == criadas.first()) {
+                    val destino = File(raiz, "reimportacao").apply { mkdirs() }
+                    val restaurada = Biblioteca(app, destino, preferencias = app.getSharedPreferences("reimportacao-$id", 0),
+                        apresentacao = aceiteDeTeste(app, destino))
+                    restaurada.aguardarRecuperacao()
+                    val busca = restaurada.buscarRecuperacao(lido, listOf(uri), false)
+                    assertEquals(SituacaoRecuperacao.Recuperavel, busca.candidatos.single().situacao)
+                    assertEquals(1, restaurada.aplicarRecuperacao(busca, setOf(id)))
+                    val item = restaurada.midias.value.single()
+                    assertEquals(midia.origem, item.origem)
+                    assertEquals("youtube", item.plataforma)
+                    assertEquals("Ensaio coleção", restaurada.organizacao.value.colecao(item)?.nome)
+                    assertTrue(item.vinculoRecuperado)
+                    val relida = Biblioteca(app, destino, preferencias = app.getSharedPreferences("reimportacao-$id", 0),
+                        apresentacao = aceiteDeTeste(app, destino))
+                    relida.aguardarRecuperacao()
+                    assertEquals(id, relida.midias.value.single().id)
+                    assertTrue(relida.acessivel(relida.midias.value.single()))
+                    assertEquals(copia, requireNotNull(resolver.openInputStream(relida.uriReproducao(relida.midias.value.single()))).use(::hashDe))
+                }
+            }
+            assertNotEquals(criadas[0], criadas[1])
+            assertArrayEquals(bytes, arquivo.readBytes())
         } finally {
-            copias().forEach { resolver.delete(it, null, null) }
+            criadas.forEach { android.provider.DocumentsContract.deleteDocument(resolver, it) }
             raiz.deleteRecursively()
-            app.deleteSharedPreferences(nomePrefs)
+            app.deleteSharedPreferences("exportacao-$id")
+            app.deleteSharedPreferences("reimportacao-$id")
         }
     }
 
@@ -393,6 +406,102 @@ class RecuperacaoBibliotecaTest {
             armazem.apagar(local)
             raiz.deleteRecursively()
             app.deleteSharedPreferences(preferencias)
+        }
+    }
+
+    @Test fun classificaFormatosReaisERecusaArquivoIncompativel() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+        val id = UUID.randomUUID().toString()
+        val armazem = ArmazemProjeto(app.contentResolver)
+        val armazenamento = ArmazenamentoRecuperacao(app)
+        val entradas = mutableListOf<com.mediaflow.android.biblioteca.EntradaRecuperacao>()
+        val criados = mutableListOf<com.mediaflow.android.armazenamento.Local>()
+        val amostras = listOf(
+            "sintetico.mp3" to "audio/mpeg", "sintetico.mp4" to "video/mp4",
+            "importacao.m4a" to "audio/mp4", "importacao.wav" to "audio/wav",
+            "importacao.ogg" to "audio/ogg", "importacao.webm" to "video/webm",
+            "importacao.flac" to "audio/flac", "invalido.mp3" to "audio/mpeg",
+        )
+        try {
+            for ((nome, mime) in amostras) {
+                val arquivo = armazem.criar("ensaio-$id-$nome", mime)
+                criados += arquivo
+                val bytes = if (nome == "invalido.mp3") "Não é mídia".toByteArray()
+                    else ins.context.assets.open(nome).use { it.readBytes() }
+                armazem.escrever(arquivo).use { it.write(bytes) }
+                entradas += com.mediaflow.android.biblioteca.EntradaRecuperacao(arquivo, bytes.size.toLong())
+            }
+            val (manifesto, inventario) = com.mediaflow.android.biblioteca.descobrirMidias(
+                entradas.asSequence(), armazenamento::abrir, armazenamento::somenteAudio,
+                metadados = armazenamento::metadados)
+            assertEquals(inventario.problemas.toString(), 6, manifesto.midias.size)
+            assertEquals(setOf("mp3", "mp4", "m4a", "wav", "ogg", "webm"), manifesto.midias.map { it.formato }.toSet())
+            assertEquals(2, manifesto.midias.count { !it.audio })
+            assertTrue(manifesto.midias.all { it.duracao > 0 })
+            assertEquals(1, inventario.ignorados)
+            assertEquals(1, inventario.inacessiveis)
+            assertTrue(manifesto.midias.all { it.origem.isBlank() && it.plataforma.isBlank() })
+            for (entrada in entradas) assertTrue(armazem.existe(entrada.local))
+        } finally {
+            criados.forEach { armazem.apagar(it) }
+        }
+    }
+
+    @Test fun reproduzSeisFormatosReaisAteOFim() = runBlocking {
+        val armazem = ArmazemProjeto(app.contentResolver)
+        val id = UUID.randomUUID().toString()
+        val amostras = listOf(
+            "sintetico.mp3" to "audio/mpeg", "sintetico.mp4" to "video/mp4",
+            "importacao.m4a" to "audio/mp4", "importacao.wav" to "audio/wav",
+            "importacao.ogg" to "audio/ogg", "importacao.webm" to "video/webm",
+        )
+        for ((nome, mime) in amostras) {
+            val local = armazem.criar("ensaio-player-$id-$nome", mime)
+            var player: androidx.media3.exoplayer.ExoPlayer? = null
+            var textura: android.graphics.SurfaceTexture? = null
+            var surface: android.view.Surface? = null
+            try {
+                ins.context.assets.open(nome).use { entrada ->
+                    armazem.escrever(local).use { saida -> entrada.copyTo(saida) }
+                }
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    textura = android.graphics.SurfaceTexture(0)
+                    surface = android.view.Surface(textura)
+                    player = androidx.media3.exoplayer.ExoPlayer.Builder(app).build().also {
+                        it.volume = 0f
+                        it.setVideoSurface(surface)
+                        it.setMediaItem(androidx.media3.common.MediaItem.fromUri(android.net.Uri.parse(local.documento)))
+                        it.prepare()
+                        it.play()
+                    }
+                }
+                kotlinx.coroutines.withTimeout(15000) {
+                    while (true) {
+                        val terminou = kotlinx.coroutines.withContext(Dispatchers.Main) {
+                            val p = requireNotNull(player)
+                            assertNull("$nome: ${p.playerError}", p.playerError)
+                            p.playbackState == androidx.media3.common.Player.STATE_ENDED
+                        }
+                        if (terminou) break
+                        kotlinx.coroutines.delay(50)
+                    }
+                }
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    val p = requireNotNull(player)
+                    assertTrue("$nome: posição final", p.currentPosition > 0)
+                    if (mime.startsWith("video/")) {
+                        assertTrue("$nome: quadros renderizados", (p.videoDecoderCounters?.renderedOutputBufferCount ?: 0) > 0)
+                    }
+                }
+                android.util.Log.i("MF-Importacao", "Reprodução concluída: $nome")
+            } finally {
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    player?.release()
+                    surface?.release()
+                    textura?.release()
+                }
+                armazem.apagar(local)
+            }
         }
     }
 

@@ -10,7 +10,7 @@ from mediaflow.app import criar_app
 from mediaflow.services.infraestrutura.atualizacao import Atualizacoes
 
 
-def test_aviso_de_versao_nao_bloqueia_consulta_e_nao_confirma_download(tmp_path):
+def test_consulta_silenciosa_abre_versao_nova_sem_confirmar_download(tmp_path):
     chromium()
     agora = datetime(2027, 1, 10, 12, tzinfo=UTC)
     release = {
@@ -39,15 +39,9 @@ def test_aviso_de_versao_nao_bloqueia_consulta_e_nao_confirma_download(tmp_path)
             p.js("document.querySelector('#confirmar-termos').click(); document.querySelector('#aceitar-termos').click()")
             p.esperar("return document.querySelector('#sobre')?.open")
             p.js("document.querySelector('#continuar-sobre').click()")
-            p.esperar("return [...document.querySelectorAll('.mensagem-titulo')].some(e => e.textContent === 'MediaFlow 1.0.0 disponível')")
-            assert not p.js("return document.querySelector('#atualizacao').open")
-            p.js("const campo = document.querySelector('#url-media'); campo.focus(); campo.value = 'https://www.youtube.com/watch?v=jNQXAC9IVRw'; campo.dispatchEvent(new Event('input'))")
-            assert p.js("return document.activeElement.id") == "url-media"
-            assert p.js("return !document.querySelector('#interface-mediaflow').inert")
-            assert len(chamadas) == 1
-
-            p.js("[...document.querySelectorAll('#mensagens button')].find(b => b.textContent === 'Ver novidades').click()")
             p.esperar("return document.querySelector('#atualizacao').open")
+            assert len(chamadas) == 1
+            p.js("document.querySelector('#url-media').value = 'https://www.youtube.com/watch?v=jNQXAC9IVRw'")
             assert p.js("return document.querySelector('#titulo-atualizacao').textContent") == "MediaFlow 1.0.0"
             assert p.js("return document.querySelector('#baixar-atualizacao').href").endswith("/mediaflow-1.0.0-1.x86_64.rpm")
             # Bloqueia deliberadamente a navegação: acionar o link não transfere o RPM.

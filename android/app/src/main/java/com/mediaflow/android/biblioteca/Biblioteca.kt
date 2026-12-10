@@ -174,11 +174,6 @@ internal class Biblioteca(
         Aparencia.entries.firstOrNull { it.name == preferencias.getString("tema", null) } ?: Aparencia.Sistema
     )
     val aparencia = tema.asStateFlow()
-    private val automatico = MutableStateFlow(preferencias.getBoolean("backup_automatico", false))
-    val backupAutomatico = automatico.asStateFlow()
-    private val resultadoBackup = MutableStateFlow<String?>(null)
-    val estadoBackupAutomatico = resultadoBackup.asStateFlow()
-    private val mutexBackup = Mutex()
     private val sessao = Mutex()
     private var tarefa: Job? = null
     private var observador: ObservadorTransferencia? = null
@@ -1023,46 +1018,69 @@ internal class Biblioteca(
         }
     }
 
-    fun definirBackupAutomatico(ativado: Boolean): Job? {
-        if (Build.VERSION.SDK_INT < 29) return null
-        preferencias.edit().putBoolean("backup_automatico", ativado).apply()
-        automatico.value = ativado
-        resultadoBackup.value = null
-        return if (ativado) verificarBackupAutomatico() else null
-    }
+    internal data class ExportacaoBiblioteca(val pasta: Uri, val total: Int, val nome: String)
 
-    /** Verificação na abertura do app; não agenda serviço nem executa fora do processo. */
-    fun verificarBackupAutomatico(): Job? {
-        if (Build.VERSION.SDK_INT < 29 || !automatico.value) return null
-        return escopo.launch {
-            aguardarRecuperacao()
-            if (!mutexBackup.tryLock()) return@launch
-            try {
-                if (!automatico.value) return@launch
-                val manifesto = synchronized(this@Biblioteca) {
-                    if (gravacaoBloqueada || preservados.isNotEmpty() || falha.value != null) null else manifestoAtual()
-                } ?: return@launch
-                if (manifesto.midias.isEmpty()) return@launch
-                val hash = codificarManifesto(manifesto).inputStream().use(::hashDe).sha256
-                val agora = System.currentTimeMillis()
-                if (!deveSalvarBackupAutomatico(agora, preferencias.getLong("backup_ultimo", 0),
-                        hash, preferencias.getString("backup_hash", "").orEmpty(), manifesto.midias.size)) return@launch
-                if (!automatico.value) return@launch
-                salvarBackupCompartilhado(resolver, manifesto)
-                if (!preferencias.edit().putLong("backup_ultimo", agora).putString("backup_hash", hash).commit())
-                    throw IOException("Não foi possível registrar a última cópia.")
-                resultadoBackup.value = "Última cópia automática conferida."
-            } catch (erro: CancellationException) { throw erro }
-            catch (erro: Exception) {
-                diagnostico.registrar("backup automático", erro)
-                resultadoBackup.value = "Não foi possível concluir a verificação automática. As cópias anteriores permanecem disponíveis."
-            } finally { mutexBackup.unlock() }
-        }
-    }
-
-    suspend fun salvarBackupNaPastaDoProjeto(): String = withContext(Dispatchers.IO) {
+    /** Exporta uma fotografia dos registros e suas mídias para uma pasta nova. */
+    suspend fun exportarBiblioteca(arvore: Uri, aoAvancar: (Int) -> Unit = {}): ExportacaoBiblioteca = withContext(Dispatchers.IO) {
+        require(arvore.scheme == "content" && DocumentsContract.isTreeUri(arvore))
         aguardarRecuperacao()
-        salvarBackupCompartilhado(resolver, manifestoAtual())
+        exigirSemMigracao()
+        if (!sessao.tryLock()) throw ErroMidia("Aguarde os downloads ou a transferência de pasta terminarem.")
+        try {
+            revalidar()
+            val (itens, manifesto) = synchronized(this@Biblioteca) {
+                dados.value.filter { it.estado == Estado.Disponivel || (it.estado == Estado.Interrompido && it.erro == ErroArquivoAusente) } to manifestoAtual()
+            }
+            if (itens.isEmpty()) throw ErroMidia("Não há mídias para exportar.")
+            if (itens.size != manifesto.midias.size || itens.any { !acessivel(it) })
+                throw ErroMidia("Há mídias indisponíveis ou sem registros conferidos. Recupere os arquivos antes de exportar a biblioteca.")
+            val bytesManifesto = codificarManifesto(manifesto)
+            val contexto = kotlinx.coroutines.currentCoroutineContext()
+            val raiz = DocumentsContract.buildDocumentUriUsingTree(arvore, DocumentsContract.getTreeDocumentId(arvore))
+            val data = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
+            val nome = "MediaFlow-biblioteca-$data-${UUID.randomUUID().toString().take(8)}"
+            val pasta = DocumentsContract.createDocument(resolver, raiz, DocumentsContract.Document.MIME_TYPE_DIR, nome)
+                ?: throw IOException("Não foi possível criar a pasta.")
+            if (pasta == raiz || resolver.getType(pasta) != DocumentsContract.Document.MIME_TYPE_DIR)
+                throw IOException("O provedor não criou uma pasta nova.")
+            val coluna = DocumentsContract.Document.COLUMN_DOCUMENT_ID
+            val filhos = DocumentsContract.buildChildDocumentsUriUsingTree(arvore, DocumentsContract.getDocumentId(pasta))
+            val vazia = resolver.query(filhos, arrayOf(coluna), null, null, null)?.use { !it.moveToFirst() } == true
+            if (!vazia) throw IOException("O provedor não confirmou uma pasta vazia.")
+            val criados = mutableSetOf<Uri>()
+            fun criar(nome: String, mime: String): Uri {
+                val uri = DocumentsContract.createDocument(resolver, pasta, mime, nome)
+                    ?: throw IOException("Não foi possível criar o documento.")
+                if (uri == pasta || uri == raiz || !criados.add(uri) || !podeExportarPara(tamanhoDocumento(uri)))
+                    throw IOException("O provedor não confirmou um documento novo.")
+                return uri
+            }
+            for ((i, midia) in itens.withIndex()) {
+                contexto.ensureActive()
+                val origem = armazemDe(midia.local) ?: throw IOException("Mídia indisponível.")
+                val destino = criar(midia.nomeArquivo, mimeDe(midia.formato, midia.audio))
+                val copia = resolver.openOutputStream(destino, "w")?.use { saida ->
+                    origem.ler(midia.local).use { entrada ->
+                        com.mediaflow.android.armazenamento.copiarComHash(entrada, saida) { contexto.ensureActive() }
+                    }
+                } ?: throw IOException("Destino indisponível.")
+                val relida = resolver.openInputStream(destino)?.use(::hashDe) ?: throw IOException("Cópia indisponível.")
+                if (copia.bytes != midia.tamanho || copia.sha256 != midia.sha256 || relida != copia)
+                    throw IOException("A cópia da mídia não confere.")
+                aoAvancar(i + 1)
+            }
+            contexto.ensureActive()
+            val json = criar("MediaFlow-biblioteca.json", "application/json")
+            resolver.openOutputStream(json, "w")?.use { it.write(bytesManifesto) } ?: throw IOException("Destino indisponível.")
+            val relido = resolver.openInputStream(json)?.use(::lerManifesto) ?: throw IOException("Registros indisponíveis.")
+            if (relido != manifesto) throw IOException("Os registros exportados não conferem.")
+            ExportacaoBiblioteca(pasta, itens.size, com.mediaflow.android.armazenamento.nomeDoDocumento(resolver, pasta) ?: nome)
+        } catch (erro: CancellationException) { throw erro }
+        catch (erro: ErroMidia) { throw erro }
+        catch (erro: Exception) {
+            diagnostico.registrar("exportação da biblioteca", erro)
+            throw ErroMidia("Não foi possível concluir a exportação. Pode ter ficado uma pasta incompleta; os originais permanecem intactos.")
+        } finally { sessao.unlock() }
     }
 
     suspend fun abrirManifesto(documento: Uri): ManifestoBiblioteca = withContext(Dispatchers.IO) {
@@ -1108,7 +1126,13 @@ internal class Biblioteca(
         liberarArvoresSemUso(somenteLeitura = true)
     }
 
-    private data class BuscaAutorizada(val manifesto: ManifestoBiblioteca, val arvores: List<Uri>, val projeto: Boolean, val busca: BuscaRecuperacao)
+    private data class BuscaAutorizada(
+        val manifesto: ManifestoBiblioteca,
+        val arvores: List<Uri>,
+        val projeto: Boolean,
+        val busca: BuscaRecuperacao,
+        val semManifesto: Boolean = false,
+    )
     private data class ConferenciaRecuperacao(val busca: BuscaRecuperacao, val midias: List<Midia>, val organizacao: OrganizacaoBiblioteca)
     private var ultimaBusca: BuscaAutorizada? = null
     private var geracaoBusca = 0L
@@ -1123,7 +1147,7 @@ internal class Biblioteca(
         val geracao = synchronized(this@Biblioteca) { ultimaBusca = null; ++geracaoBusca }
         val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao)
         val pastas = arvores.distinct().toList()
-        val resultado = examinarRecuperacao(seguro, pastas, incluirProjeto, aoAvancar).busca
+        val resultado = examinarRecuperacao(seguro, pastas, incluirProjeto, aoAvancar = aoAvancar).busca
         synchronized(this@Biblioteca) {
             if (geracao != geracaoBusca) throw ErroMidia("Outra busca foi iniciada. Use o resultado mais recente.")
             ultimaBusca = BuscaAutorizada(seguro, pastas, incluirProjeto, resultado)
@@ -1142,20 +1166,33 @@ internal class Biblioteca(
         val checar = { contexto.ensureActive() }
         val armazenamento = ArmazenamentoRecuperacao(app)
         val entradas = sequence {
-            if (incluirProjeto) yieldAll(armazenamento.doProjeto(checar))
-            for (arvore in pastas) yieldAll(armazenamento.daArvore(arvore, checar))
+            if (incluirProjeto) yieldAll(armazenamento.doProjeto(checar, incluirOutros = true))
+            for (arvore in pastas) yieldAll(armazenamento.daArvore(arvore, checar, incluirOutros = true))
         }
-        val (manifesto, inventario) = descobrirMidias(entradas, armazenamento::abrir, armazenamento::somenteAudio, checar, aoAvancar)
-        val resultado = planejarInventario(manifesto, inventario, armazenamento, checar).busca
+        val (descoberta, inventario) = descobrirMidias(entradas, armazenamento::abrir, armazenamento::somenteAudio, checar, aoAvancar,
+            metadados = armazenamento::metadados)
+        // Se o conteúdo pertencia a um registro único que perdeu acesso, recupere sua identidade original.
+        revalidar()
+        val atuais = dados.value.groupBy { it.tamanho to it.sha256 }
+        val manifesto = prepararManifesto(descoberta.midias.map { nova ->
+            val anterior = atuais[nova.tamanho to nova.sha256]?.singleOrNull()
+            if (anterior != null && anterior.audio == nova.audio &&
+                (anterior.id in indisponiveis.value || anterior.estado == Estado.Interrompido && anterior.erro == ErroArquivoAusente)) {
+                anterior.copy(estado = Estado.Disponivel, duracao = anterior.duracao.takeIf { it > 0 } ?: nova.duracao,
+                    qualidade = anterior.qualidade.ifBlank { nova.qualidade })
+            } else nova
+        }, OrganizacaoBiblioteca())
+        val resultado = planejarInventario(manifesto, inventario, armazenamento, checar, semManifesto = true).busca
         synchronized(this@Biblioteca) {
             if (geracao != geracaoBusca) throw ErroMidia("Outra busca foi iniciada. Use o resultado mais recente.")
-            ultimaBusca = BuscaAutorizada(manifesto, pastas, incluirProjeto, resultado)
+            ultimaBusca = BuscaAutorizada(manifesto, pastas, incluirProjeto, resultado, semManifesto = true)
         }
         resultado
     }
 
     private suspend fun examinarRecuperacao(
-        manifesto: ManifestoBiblioteca, arvores: List<Uri>, incluirProjeto: Boolean, aoAvancar: (Int, Long) -> Unit,
+        manifesto: ManifestoBiblioteca, arvores: List<Uri>, incluirProjeto: Boolean,
+        semManifesto: Boolean = false, aoAvancar: (Int, Long) -> Unit,
     ): ConferenciaRecuperacao {
         aguardarRecuperacao()
         require(arvores.size <= 16)
@@ -1167,12 +1204,12 @@ internal class Biblioteca(
             for (arvore in arvores) yieldAll(armazenamento.daArvore(arvore, checar))
         }
         val inventario = conferirArquivos(manifesto, entradas, armazenamento::abrir, armazenamento::validar, checar, aoAvancar)
-        return planejarInventario(manifesto, inventario, armazenamento, checar)
+        return planejarInventario(manifesto, inventario, armazenamento, checar, semManifesto)
     }
 
     private fun planejarInventario(
         manifesto: ManifestoBiblioteca, inventario: InventarioRecuperacao,
-        armazenamento: ArmazenamentoRecuperacao, checar: () -> Unit,
+        armazenamento: ArmazenamentoRecuperacao, checar: () -> Unit, semManifesto: Boolean,
     ): ConferenciaRecuperacao {
         revalidar()
         val (atuais, org, relincaveis) = synchronized(this) {
@@ -1180,12 +1217,12 @@ internal class Biblioteca(
                 dados.value.filter { it.estado == Estado.Interrompido && it.erro == ErroArquivoAusente }.map { it.id })
         }
         val chaves = (atuais.map { it.local } + inventario.arquivos.map { it.local }).distinct().associateWith { checar(); armazenamento.chave(it) }
-        val candidatos = planejarRecuperacao(manifesto, atuais, inventario.arquivos, relincaveis) { chaves.getValue(it) }
+        val candidatos = planejarRecuperacao(manifesto, atuais, inventario.arquivos, relincaveis, semManifesto) { chaves.getValue(it) }
         return ConferenciaRecuperacao(BuscaRecuperacao(inventario, candidatos), atuais, org)
     }
 
     /** Reexamina a busca autorizada. Uma mudança de dados ou de candidato invalida o aceite. */
-    suspend fun aplicarRecuperacao(busca: BuscaRecuperacao, ids: Set<String>): Int = withContext(Dispatchers.IO) {
+    suspend fun aplicarRecuperacao(busca: BuscaRecuperacao, ids: Set<String>, pedido: OrganizacaoImportacao = OrganizacaoImportacao()): Int = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext 0
         exigirTermos()
         aguardarRecuperacao()
@@ -1196,15 +1233,27 @@ internal class Biblioteca(
         if (escolhidos.size != ids.size) throw ErroMidia("Selecione somente mídias com correspondência confirmada.")
         if (!sessao.tryLock()) throw ErroMidia("Aguarde os downloads ou a transferência de pasta terminarem.")
         try {
-            val nova = examinarRecuperacao(autorizada.manifesto, autorizada.arvores, autorizada.projeto) { _, _ -> }
+            val nova = examinarRecuperacao(
+                autorizada.manifesto, autorizada.arvores, autorizada.projeto, autorizada.semManifesto,
+            ) { _, _ -> }
             val confirmados = nova.busca.candidatos.filter { it.midia.id in ids }
-            if (confirmados != escolhidos) throw ErroMidia("Os arquivos ou registros mudaram. Faça uma nova busca.")
+            if (confirmados != escolhidos || autorizada.semManifesto && escolhidos.any {
+                    autorizada.busca.inventario.pastas[it.local] != nova.busca.inventario.pastas[it.local]
+                }) throw ErroMidia("Os arquivos ou registros mudaram. Faça uma nova busca.")
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             synchronized(this@Biblioteca) {
                 exigirSemMigracao()
                 if (migracaoAnterior.value != null || ultimaBusca !== autorizada || dados.value != nova.midias || organizacaoInterna.value != nova.organizacao)
                     throw ErroMidia("A biblioteca mudou. Faça uma nova busca.")
-                val (lista, org) = restaurarVinculos(nova.midias, nova.organizacao, autorizada.manifesto, confirmados)
+                val (restauradas, orgRestaurada) = restaurarVinculos(nova.midias, nova.organizacao, autorizada.manifesto, confirmados)
+                val idsAnteriores = nova.midias.mapTo(hashSetOf()) { it.id }
+                val novas = confirmados.filter { it.midia.id !in idsAnteriores }
+                val idsNovos = novas.mapTo(hashSetOf()) { it.midia.id }
+                val lista = if (autorizada.semManifesto) restauradas.map {
+                    if (it.id in idsNovos && it.concluido == 0L) it.copy(concluido = System.currentTimeMillis()) else it
+                } else restauradas
+                val org = if (autorizada.semManifesto) organizarImportadas(orgRestaurada, lista, novas, nova.busca.inventario.pastas, pedido)
+                    else orgRestaurada
                 if (!gravar(lista, org)) {
                     // A sincronização do diretório pode falhar depois da substituição do JSON.
                     // Se a releitura confirma a nova lista, não apresente um estado antigo em memória.
@@ -1218,6 +1267,7 @@ internal class Biblioteca(
                 ultimaBusca = null
             }
             revalidar()
+            gerarMiniaturasFaltantes()
             escolhidos.size
         } finally { sessao.unlock() }
     }

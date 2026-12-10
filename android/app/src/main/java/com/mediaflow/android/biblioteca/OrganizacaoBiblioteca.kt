@@ -69,6 +69,40 @@ internal data class OrganizacaoBiblioteca(
         .put("vinculos", JSONObject(vinculos))
 }
 
+internal enum class ModoImportacao(val rotulo: String) {
+    Avulsas("Mídias avulsas"), Pastas("Agrupar por subpastas"),
+    Existente("Coleção existente"), Nova("Nova coleção"),
+}
+
+internal data class OrganizacaoImportacao(
+    val modo: ModoImportacao = ModoImportacao.Avulsas,
+    val destino: String = "", val nome: String = "",
+)
+
+/** Organiza somente novos vínculos; os registros e agrupamentos existentes não são alterados. */
+internal fun organizarImportadas(
+    organizacao: OrganizacaoBiblioteca, midias: List<Midia>,
+    novas: List<CandidatoRecuperacao>, pastas: Map<com.mediaflow.android.armazenamento.Local, List<String>>,
+    pedido: OrganizacaoImportacao,
+): OrganizacaoBiblioteca {
+    if (novas.isEmpty()) return organizacao
+    val ids = novas.map { it.midia.id }
+    return when (pedido.modo) {
+        ModoImportacao.Avulsas -> organizacao
+        ModoImportacao.Existente -> organizacao.mover(midias, ids, pedido.destino.also { require(it.isNotBlank()) })
+        ModoImportacao.Nova -> organizacao.criar(midias, ids, pedido.nome)
+        ModoImportacao.Pastas -> {
+            val porPasta = novas.groupBy { pastas[it.local].orEmpty() }
+            porPasta.entries.fold(organizacao) { org, (caminho, itens) ->
+                if (caminho.isEmpty()) org else {
+                    val nome = caminho.joinToString(" › ").filterNot(Char::isISOControl).trim().take(120).ifBlank { "Pasta importada" }
+                    org.criar(midias, itens.map { it.midia.id }, nome)
+                }
+            }
+        }
+    }
+}
+
 internal fun nomeColecao(nome: String): String = nome.trim().takeIf { it.isNotEmpty() && it.length <= 120 && it.none(Char::isISOControl) }
     ?: throw ErroMidia("Informe um nome de 1 a 120 caracteres.")
 

@@ -364,15 +364,23 @@ private fun ResumoDaMidia(midia: Midia, modifier: Modifier) {
             midia.estado.ativo && midia.estado != Estado.Cancelando && midia.fonte.isNotBlank() -> "Recortando o trecho"
             else -> midia.estado.rotulo
         }
-        Text(
-            estado, style = MaterialTheme.typography.labelMedium,
-            color = when {
-                midia.estado == Estado.Disponivel -> cores.sucesso
-                midia.estado == Estado.Falhou -> cores.error
-                midia.estado.ativo -> cores.primary
-                else -> cores.onSurfaceVariant
-            },
-        )
+        if (midia.estado == Estado.Falhou) {
+            Surface(shape = FormaCampo, color = cores.errorContainer) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Simbolo.Info, null, Modifier.size(14.dp), tint = cores.onErrorContainer)
+                    Text(estado, style = MaterialTheme.typography.labelMedium, color = cores.onErrorContainer)
+                }
+            }
+        } else {
+            Text(
+                estado, style = MaterialTheme.typography.labelMedium,
+                color = when {
+                    midia.estado == Estado.Disponivel -> cores.sucesso
+                    midia.estado.ativo -> cores.primary
+                    else -> cores.onSurfaceVariant
+                },
+            )
+        }
         if (midia.erro.isNotBlank() && midia.estado != Estado.Pendente) {
             Text(midia.erro, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }

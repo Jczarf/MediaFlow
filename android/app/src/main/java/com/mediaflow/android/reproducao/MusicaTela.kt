@@ -197,12 +197,12 @@ internal fun PlayerExpandido(reprodutor: Reprodutor, estado: EstadoMusica, aoRec
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            val ativoCor = cores.primary
             IconToggleButton(
                 checked = estado.aleatorio, onCheckedChange = { reprodutor.alternarAleatorio() },
+                colors = IconButtonDefaults.iconToggleButtonColors(checkedContainerColor = cores.primaryContainer, checkedContentColor = cores.onPrimaryContainer),
                 modifier = Modifier.semantics { stateDescription = if (estado.aleatorio) "ativada" else "desativada" },
             ) {
-                Icon(Simbolo.Aleatorio, "Reprodução aleatória", tint = if (estado.aleatorio) ativoCor else cores.onSurfaceVariant)
+                Icon(Simbolo.Aleatorio, "Reprodução aleatória", tint = if (estado.aleatorio) cores.onPrimaryContainer else cores.onSurfaceVariant)
             }
             IconButton(onClick = reprodutor::anterior, Modifier.size(56.dp)) { Icon(Simbolo.Anterior, "Faixa anterior", Modifier.size(32.dp)) }
             val interacao = remember { MutableInteractionSource() }
@@ -213,6 +213,7 @@ internal fun PlayerExpandido(reprodutor: Reprodutor, estado: EstadoMusica, aoRec
             val repeticao = estado.repeticao != Player.REPEAT_MODE_OFF
             IconToggleButton(
                 checked = repeticao, onCheckedChange = { reprodutor.alternarRepeticao() },
+                colors = IconButtonDefaults.iconToggleButtonColors(checkedContainerColor = cores.primaryContainer, checkedContentColor = cores.onPrimaryContainer),
                 modifier = Modifier.semantics {
                     stateDescription = when (estado.repeticao) {
                         Player.REPEAT_MODE_ALL -> "repetir todas"
@@ -223,7 +224,7 @@ internal fun PlayerExpandido(reprodutor: Reprodutor, estado: EstadoMusica, aoRec
             ) {
                 Icon(
                     if (estado.repeticao == Player.REPEAT_MODE_ONE) Simbolo.RepetirUm else Simbolo.Repetir, "Repetição",
-                    tint = if (repeticao) ativoCor else cores.onSurfaceVariant,
+                    tint = if (repeticao) cores.onPrimaryContainer else cores.onSurfaceVariant,
                 )
             }
         }

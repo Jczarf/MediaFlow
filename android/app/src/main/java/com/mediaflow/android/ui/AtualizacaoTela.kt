@@ -93,8 +93,8 @@ internal fun TelaAtualizacao(
                     TextButton(onClick = adiar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Fechar", color = cores.onSurfaceVariant) }
                 }
                 else -> BotaoPrincipal(
-                    if (situacao == SituacaoAtualizacao.Verificando) "Verificando…" else "Continuar",
-                    Simbolo.Avancar, adiar, carregando = situacao == SituacaoAtualizacao.Verificando,
+                    if (situacao == SituacaoAtualizacao.Verificando) "Verificando…" else "Fechar",
+                    Icons.Outlined.Close, adiar, carregando = situacao == SituacaoAtualizacao.Verificando,
                 )
             }
         },
@@ -104,12 +104,8 @@ internal fun TelaAtualizacao(
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MarcaMediaFlow(84.dp)
-            Text(
-                when {
-                    !oferecendo -> "Atualizações"
-                    baixada -> "Instalação não confirmada"
-                    else -> "Versão nova disponível"
-                },
+            if (oferecendo) Text(
+                if (baixada) "Instalação não confirmada" else "Versão nova disponível",
                 style = MaterialTheme.typography.labelLarge, color = cores.primary,
             )
             val titulo = when {

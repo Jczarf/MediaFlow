@@ -9,7 +9,7 @@ Chaquopy, yt-dlp, FFmpeg com LAME e QuickJS-NG.
 Veja o [fluxo da fila e da reprodução](../docs/engenharia/arquitetura.md#android).
 
 O [Gradle do aplicativo](app/build.gradle.kts) define a versão do código
-**1.0.1** (`versionCode 22`), Android 8.0 como mínimo (API 26), SDK alvo 36 e
+**1.1.0 (23)**, Android 8.0 como mínimo (API 26), SDK alvo 36 e
 as ABIs `arm64-v8a` e `x86_64`.
 
 ---
@@ -20,7 +20,7 @@ as ABIs `arm64-v8a` e `x86_64`.
 | --- | --- |
 | `app/src/main/java/com/mediaflow/android/` | `MediaFlowApp`, `MainActivity`, `ServicoFila` e `ServicoMusica`, os componentes declarados no manifesto. Os nomes completos dessas classes não mudam entre versões |
 | `ui/` | Navegação, telas gerais, estilo e apresentação |
-| `biblioteca/` | Registros, biblioteca e execução da fila, agrupamentos, backup e recuperação |
+| `biblioteca/` | Registros, biblioteca e execução da fila, agrupamentos, importação e exportação |
 | `transferencias/` | Telas de consulta, downloads, playlists e trechos; política de mídia |
 | `reproducao/` | Sessão de música (`Musica.kt`) e player (`MusicaTela.kt`) |
 | `armazenamento/` | Pasta de downloads, MediaStore e autorizações |

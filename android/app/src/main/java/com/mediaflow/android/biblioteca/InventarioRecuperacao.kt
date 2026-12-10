@@ -13,10 +13,14 @@ internal const val LimiteBuscaRecuperacao = 20_000
 internal const val LimiteBytesRecuperacao = 32L * 1024 * 1024 * 1024
 internal const val LimiteProfundidadeRecuperacao = 16
 
-internal data class EntradaRecuperacao(val local: Local, val tamanho: Long?)
+internal data class EntradaRecuperacao(val local: Local, val tamanho: Long?, val pasta: List<String> = emptyList())
 internal data class InventarioRecuperacao(
     val arquivos: List<ArquivoConferido>, val examinados: Int, val inacessiveis: Int, val bytesLidos: Long,
+    val ignorados: Int = 0, val problemas: List<String> = emptyList(),
+    val pastas: Map<Local, List<String>> = emptyMap(),
 )
+
+internal data class MetadadosImportacao(val audio: Boolean, val duracao: Long = 0, val qualidade: String = "")
 
 internal data class BuscaRecuperacao(val inventario: InventarioRecuperacao, val candidatos: List<CandidatoRecuperacao>)
 
@@ -64,6 +68,7 @@ internal fun conferirArquivos(
     val maximo = tamanhos.maxOrNull() ?: return InventarioRecuperacao(emptyList(), 0, 0, 0)
     val porCopia = seguras.groupBy { Copia(it.tamanho, it.sha256) }
     val conferidos = mutableListOf<ArquivoConferido>()
+    val pastas = mutableMapOf<Local, List<String>>()
     var examinados = 0
     var inacessiveis = 0
     var bytes = 0L
@@ -93,7 +98,10 @@ internal fun conferirArquivos(
             val correspondencias = porCopia[copia].orEmpty()
             if (correspondencias.isNotEmpty()) {
                 // Um manifesto não pode declarar uma faixa de áudio como vídeo (ou vice-versa).
-                if (correspondencias.all { validar(entrada.local, it) }) conferidos += ArquivoConferido(entrada.local, copia)
+                if (correspondencias.all { validar(entrada.local, it) }) {
+                    conferidos += ArquivoConferido(entrada.local, copia)
+                    pastas[entrada.local] = entrada.pasta
+                }
                 else inacessiveis++
             }
         } catch (erro: CancellationException) { throw erro }
@@ -102,7 +110,7 @@ internal fun conferirArquivos(
         finally { aoAvancar(examinados, bytes) }
     }
     verificarCancelamento()
-    return InventarioRecuperacao(conferidos, examinados, inacessiveis, bytes)
+    return InventarioRecuperacao(conferidos, examinados, inacessiveis, bytes, pastas = pastas)
 }
 
 
@@ -115,12 +123,19 @@ internal fun descobrirMidias(
     aoAvancar: (Int, Long) -> Unit = { _, _ -> },
     limiteItens: Int = LimiteBuscaRecuperacao,
     limiteBytes: Long = LimiteBytesRecuperacao,
+    metadados: ((Local) -> MetadadosImportacao)? = null,
 ): Pair<ManifestoBiblioteca, InventarioRecuperacao> {
     val registros = linkedMapOf<Copia, Midia>()
     val conferidos = mutableListOf<ArquivoConferido>()
     val buffer = ByteArray(256 * 1024)
     var examinados = 0
     var inacessiveis = 0
+    var ignorados = 0
+    val problemas = mutableListOf<String>()
+    val pastas = mutableMapOf<Local, List<String>>()
+    fun problema(nome: String, motivo: String) {
+        if (problemas.size < 30) problemas += "$nome: $motivo"
+    }
     var bytes = 0L
     for (entrada in entradas) {
         verificarCancelamento()
@@ -128,8 +143,13 @@ internal fun descobrirMidias(
         try {
             val local = entrada.local
             val formato = local.nome.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
-            if (!localRecuperavel(local) || formato !in FormatosAceitos) continue
-            val audio = somenteAudio(local)
+            if (!localRecuperavel(local) || formato !in FormatosAceitos) {
+                ignorados++
+                problema(local.nome, "Formato não suportado")
+                continue
+            }
+            val info = metadados?.invoke(local) ?: MetadadosImportacao(somenteAudio(local))
+            val audio = info.audio
             if (!audio && formato in setOf("mp3", "m4a", "ogg", "wav")) throw IOException("Formato incompatível com as trilhas.")
             val hash = MessageDigest.getInstance("SHA-256")
             var total = 0L
@@ -151,14 +171,19 @@ internal fun descobrirMidias(
                 if (registros.size >= LimiteItensManifesto) throw LimiteRecuperacao()
                 val id = java.util.UUID.nameUUIDFromBytes("mediaflow:descoberta:${copia.bytes}:${copia.sha256}".toByteArray(Charsets.UTF_8)).toString()
                 registros[copia] = Midia(id, local.nome.substringBeforeLast('.').ifBlank { local.nome }, "", Estado.Disponivel,
-                    formato = formato, tamanho = total, audio = audio, sha256 = copia.sha256)
+                    formato = formato, tamanho = total, audio = audio, sha256 = copia.sha256,
+                    duracao = info.duracao, qualidade = info.qualidade)
             }
             conferidos += ArquivoConferido(local, copia)
+            pastas[local] = entrada.pasta
         } catch (erro: CancellationException) { throw erro }
         catch (erro: LimiteRecuperacao) { throw erro }
-        catch (_: Exception) { inacessiveis++ }
+        catch (erro: Exception) {
+            inacessiveis++
+            problema(entrada.local.nome, (erro as? com.mediaflow.android.motor.ErroMidia)?.message ?: "Leitura ou validação falhou")
+        }
         finally { aoAvancar(examinados, bytes) }
     }
     verificarCancelamento()
-    return prepararManifesto(registros.values.toList(), OrganizacaoBiblioteca()) to InventarioRecuperacao(conferidos, examinados, inacessiveis, bytes)
+    return prepararManifesto(registros.values.toList(), OrganizacaoBiblioteca()) to InventarioRecuperacao(conferidos, examinados, inacessiveis, bytes, ignorados, problemas, pastas)
 }
