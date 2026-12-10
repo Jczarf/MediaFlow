@@ -550,7 +550,8 @@ autorizado), [música](#música) (serviço exportado) e
 - **Android, arquivos:** o `FileProvider` expõe só a pasta de mídias e a de diagnóstico, e
   apenas ao app escolhido ao abrir ou compartilhar, com leitura temporária daquele arquivo
   (no Android 8 e 9, também Download/MediaFlow); nunca há `file://` entre apps. Tráfego sem
-  TLS é proibido, e backup e transferência entre aparelhos estão desativados.
+  TLS é proibido. O backup em nuvem e a transferência entre aparelhos dos dados
+  privados do app estão desativados.
 - **Android, permissões:** o app não pede `MANAGE_EXTERNAL_STORAGE` nem `READ_MEDIA_*`;
   `WRITE_EXTERNAL_STORAGE` vale só no Android 8 e 9 (`maxSdkVersion="28"`). A exportação
   nunca apaga o documento de destino, e a troca de pasta só apaga originais com

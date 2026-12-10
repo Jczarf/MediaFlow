@@ -36,7 +36,7 @@ preciso escolher pacote por edição do Windows ou por fabricante do processador
 
 | Situação | O que esperar |
 | --- | --- |
-| Windows 10 a partir da build 17763 (1809) ou Windows 11 em x64 | Alvo do instalador. Confira os [ensaios por versão](../engenharia/testes.md#computador-100). |
+| Windows 10 a partir da build 17763 (1809) ou Windows 11 em x64 | Alvo do instalador. Confira os [ensaios por versão](../engenharia/testes.md). |
 | Windows 11 em ARM | A receita admite a emulação x64. Esse ambiente ainda não tem ensaio registrado. |
 | Windows 10 em ARM, Windows anterior ao 10 1809 ou sistema de 32 bits | Fora do alvo da receita. |
 | Modo S | O pacote é um instalador EXE fora da Microsoft Store. |
@@ -53,7 +53,7 @@ de versão e arquitetura.
 | --- | --- |
 | Fedora com glibc 2.35 ou mais recente | RPM |
 | Ubuntu 22.04+, Debian 12+ e derivados compatíveis, como Mint 21+ | DEB |
-| Outra distribuição x86_64 com glibc 2.35 ou mais recente | AppImage. Veja os [ambientes ensaiados](../engenharia/testes.md#ambientes-e-desempenho). |
+| Outra distribuição x86_64 com glibc 2.35 ou mais recente | AppImage. Veja os [ambientes ensaiados por versão](../engenharia/testes.md). |
 | Ubuntu 20.04, Debian 11, AlmaLinux 9 ou outro sistema com glibc anterior a 2.35 | O motor do pacote pode falhar ao abrir FFprobe. |
 | Alpine e outras distribuições com musl, Linux ARM ou 32 bits | Fora do alvo dos pacotes. |
 
@@ -67,7 +67,7 @@ Veja a [receita RPM](../../packaging/linux/mediaflow.spec) e a
 
 | Situação | O que esperar |
 | --- | --- |
-| Android 8 ou superior em ARM64 ou x86_64 | Alvo do APK. Confira os [ensaios por versão](../engenharia/testes.md#android-100). |
+| Android 8 ou superior em ARM64 ou x86_64 | Alvo do APK. Confira os [ensaios por versão](../engenharia/testes.md). |
 | Páginas de memória de 16 KB | O roteiro do APK inclui [verificações de alinhamento](../engenharia/distribuicao.md#verificações-do-apk). O registro da 1.0.0 inclui ensaio no Android 16. |
 | Tela pequena, dobrável, tablet, tema escuro e letra grande | Os registros de interface cobrem telas de 320 × 480 a 2560 × 1600 e fonte a 200%. |
 | 1 GB de RAM | A execução em emulador foi mais lenta. Falta ensaio em aparelho físico nessa faixa. |

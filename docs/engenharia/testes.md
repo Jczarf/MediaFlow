@@ -30,8 +30,12 @@ registrou 17 apresentações atrasadas por `App Deadline Missed`.
 
 **Limites.** A biblioteca oficial não foi contada antes da atualização.
 Os ensaios cobrem uma seleção de cenários e origens. As medições de fluidez
-valem para o aparelho e a taxa de atualização ensaiados. A conferência da CI
-e a definição do commit final estavam pendentes ao fim da rodada.
+valem para o aparelho e a taxa de atualização ensaiados.
+
+A versão foi publicada na tag `android-v1.1.0`, no commit
+`a24358002e4d9a4bc84382e0e97bb76bc673cca2`. A CI Linux
+`48665669357` foi aprovada. O aviso de atualização real foi confirmado
+no emulador com a versão 1.0.1 instalada.
 
 ---
 

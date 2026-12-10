@@ -51,6 +51,10 @@ a inspeção registrou estes itens:
   `okhttp3/internal/publicsuffix/NOTICE` e as licenças e metadados de
   yt-dlp e yt-dlp-ejs no pacote Python incorporado.
 
+No pacote Android 1.1.0, o
+[verificador do pacote](../../packaging/android/conferir-pacote.py) conferiu os
+avisos, as fontes, as receitas e os quatro binários do motor.
+
 ### Computador (Linux e Windows)
 
 Os registros de terceiros de cada receita estão em

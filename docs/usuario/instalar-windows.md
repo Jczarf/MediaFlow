@@ -49,8 +49,9 @@ Antes de atualizar ou desinstalar, conclua as tarefas e encerre o MediaFlow.
 
 ### Atualizar
 
-1. Preserve uma cópia dos dados em `%LOCALAPPDATA%\MediaFlow` e das
-   mídias se usar outra pasta.
+1. Preserve uma cópia do perfil em `%LOCALAPPDATA%\MediaFlow`, que guarda o
+   histórico, e das mídias salvas fora dele se você escolheu outra pasta de
+   destino.
 2. Use **Baixar atualização** no aviso do MediaFlow e abra o instalador novo.
 3. Confira a Biblioteca e os downloads na nova versão. Se quiser liberar
    espaço, remova apenas as cópias de recuperação que já tiver conferido.
@@ -62,8 +63,10 @@ Antes de atualizar ou desinstalar, conclua as tarefas e encerre o MediaFlow.
 
 ### Desinstalar
 
-Abra **Configurações → Aplicativos → MediaFlow → Desinstalar**. Os downloads e o histórico
-continuam em `%LOCALAPPDATA%\MediaFlow` (ou na pasta que você escolheu).
+Abra **Configurações → Aplicativos → MediaFlow → Desinstalar**. O histórico
+continua no perfil em `%LOCALAPPDATA%\MediaFlow`. As mídias continuam onde
+foram salvas, em `%LOCALAPPDATA%\MediaFlow\downloads` por padrão ou na pasta
+de destino escolhida.
 
 ---
 

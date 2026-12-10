@@ -9,8 +9,8 @@
 [Biblioteca](#biblioteca) ·
 [Armazenamento](#armazenamento)
 
-O primeiro download passa por quatro etapas. Ao terminar, abra a
-**Biblioteca** para reproduzir o arquivo ou encontrar a pasta onde ele foi salvo.
+Ao terminar o primeiro download, abra a **Biblioteca** para reproduzir o
+arquivo ou encontrar a pasta onde ele foi salvo.
 
 <p align="center">
   <img src="../assets/ilustracoes/como-usar.svg" width="600" alt="Quatro etapas: consultar o link, escolher formato e qualidade, acompanhar a fila e abrir o arquivo quando disponível na Biblioteca">
@@ -241,7 +241,7 @@ barra acompanha a quantidade de itens concluídos.
 - **Cancelar restantes** cancela o item em andamento e os pendentes
   do grupo. Os concluídos e as tarefas fora dele seguem intactos.
 - **Repetir itens** tenta novamente as falhas, os cancelados e os
-  interrompidos. Antes, o botão se chamava **Repetir falhas**.
+  interrompidos.
 - **Retirar da fila** uma playlist encerrada com falhas ou cancelamentos
   preserva os arquivos concluídos.
 
@@ -532,10 +532,11 @@ o filtro **Arquivos locais** e recebem títulos dos nomes dos arquivos.
 #### Exportar e importar a biblioteca completa
 
 Em **Biblioteca completa**, toque em **Exportar biblioteca** e escolha uma
-pasta. O MediaFlow cria uma subpasta com cópias conferidas das mídias e
-`MediaFlow-biblioteca.json`, com títulos, origens, links, hashes e
-agrupamentos. Uma falha ou um cancelamento pode deixar a cópia incompleta.
-Os originais permanecem intactos.
+pasta. Para concluir a exportação, as mídias precisam estar acessíveis e os
+registros precisam passar pela conferência. O MediaFlow cria uma subpasta
+com cópias conferidas das mídias e `MediaFlow-biblioteca.json`, com títulos,
+origens, links, hashes e agrupamentos. Uma falha ou um cancelamento pode
+deixar a cópia incompleta. Os originais permanecem intactos.
 
 Para recuperar os metadados e agrupamentos, use **Importar biblioteca**,
 selecione o JSON exportado ou o manifesto de um backup antigo, autorize a

@@ -67,8 +67,9 @@ download no navegador. Encerre o MediaFlow antes de substituir o pacote.
 | DEB | Instale o pacote novo do mesmo jeito | `sudo apt remove mediaflow` |
 | AppImage | Troque o arquivo pelo novo | Apague o arquivo |
 
-Seus downloads e o histórico continuam em `~/.local/share/mediaflow` (ou na pasta
-que você escolheu).
+O histórico continua no perfil do MediaFlow, em `~/.local/share/mediaflow` por
+padrão. As mídias continuam onde foram salvas, em
+`~/.local/share/mediaflow/downloads` por padrão ou na pasta de destino escolhida.
 
 ---
 
