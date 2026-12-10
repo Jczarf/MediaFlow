@@ -1,8 +1,6 @@
-<sub>[Documentação](docs/README.md) › Projeto</sub>
+<sub>[Documentação · Projeto](README.md#projeto)</sub>
 
 # Segurança
-
-Como relatar uma vulnerabilidade, o que o MediaFlow protege e os limites conhecidos.
 
 ## Como relatar
 
@@ -13,10 +11,12 @@ Como relatar uma vulnerabilidade, o que o MediaFlow protege e os limites conheci
 Inclua a versão, a plataforma e os passos para reproduzir. Por ser um projeto pessoal,
 não há prazo garantido de resposta.
 
+---
+
 ## Versões mantidas
 
 Só a versão publicada mais recente de cada plataforma recebe correções.
-O candidato 1.0.1 ainda está em validação. Atualize antes de relatar, quando possível.
+Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenharia/testes.md) fica no registro de homologação.
 
 > [!NOTE]
 > As versões 0.8.1 e 0.8.2 do computador e 0.8.1 do Android podiam repetir a verificação
@@ -24,18 +24,22 @@ O candidato 1.0.1 ainda está em validação. Atualize antes de relatar, quando 
 > horas, inclusive após falhas. Para evitar verificações automáticas nas versões antigas,
 > desative o aviso em Configurações.
 
+---
+
 ## O que o MediaFlow protege
 
-- **Acesso local (computador):** o servidor escuta só em `127.0.0.1`, recusa hosts e
-  origens externos e exige o token de sessão do usuário que iniciou o programa. Banco,
-  token e registros ficam em pasta restrita ao usuário.
+- **Acesso local no computador.** O servidor escuta em `127.0.0.1`.
+  A interface e os dados privados exigem sessão, por cookie ou token.
+  As rotas de integridade, versão e arquivos estáticos ficam disponíveis
+  em loopback. Banco, token e registros ficam em pasta restrita ao usuário.
 - **Conexões de rede:** só endereços HTTPS das origens aceitas são consultados, e conexões
   a loopback, rede privada e endereços semelhantes são recusadas pelo IP no momento da
   conexão, o que cobre redirecionamentos e DNS rebinding.
-- **Android:** só a tela principal e o serviço de música são exportados (além de uma
-  atividade do Media3 restrita ao Bluetooth do sistema); arquivos são compartilhados apenas
-  com o app escolhido, sem `file://`, e o app não pede acesso a todos os arquivos nem às
-  fotos e vídeos do aparelho.
+- **Acesso a arquivos no Android.** A leitura temporária vale para o
+  arquivo compartilhado com o app escolhido. No Android 8 e 9, a pasta
+  padrão usa a permissão de gravação em armazenamento compartilhado.
+  Nas versões seguintes, o MediaStore ou o seletor de pastas dá o
+  acesso necessário para publicar os downloads.
 - **Downloads e arquivos:** nenhum download começa sem um destino autorizado; recortes e
   publicações só usam arquivos já conferidos, e originais só são apagados com autorização,
   depois de a cópia ser conferida por SHA-256.
@@ -46,6 +50,8 @@ O candidato 1.0.1 ainda está em validação. Atualize antes de relatar, quando 
 
 Os mecanismos de cada proteção estão em
 [Arquitetura › Segurança](docs/engenharia/arquitetura.md#segurança).
+
+---
 
 ## Limites conhecidos
 
@@ -64,6 +70,8 @@ Os mecanismos de cada proteção estão em
   conferida.
 - Redirecionamentos entre hosts **públicos** não são restringidos às CDNs
   da origem depois do endereço inicial do fluxo.
+
+---
 
 ## Fora do escopo
 

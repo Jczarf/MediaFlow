@@ -1,20 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 184" role="img" aria-label="Como usar: cole o link, escolha o formato, adicione à fila e aproveite na Biblioteca" font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif">
-<title>Como usar: cole o link, escolha o formato, adicione à fila e aproveite na Biblioteca</title>
-<style>
-@media (prefers-color-scheme: dark) {
-  [fill="#f6f6f4"] { fill: #1b1b19; }
-  rect[fill="#fff"][stroke="#dededa"], rect[fill="#fff"][stroke="#f6f6f4"], rect[fill="#fff"][stroke="#2b2b28"] { fill: #242422; }
-  [stroke="#dededa"] { stroke: #484844; }
-  [stroke="#2b2b28"] { stroke: #898981; }
-  [fill="#e8b9ba"] { fill: #92515a; }
-  [fill="#1d1d1b"], [fill="#2b2b28"] { fill: #eeeeeb; }
-  [fill="#5c5c57"] { fill: #c4c4bd; }
-  [stroke="#5c5c57"] { stroke: #c4c4bd; }
-  text[fill="#b4232c"], text[fill="#8e1c2a"] { fill: #f28e95; }
-  [fill="#fbeceb"] { fill: #46272a; }
-  [stroke="#e8b9ba"] { stroke: #92515a; }
-}
-</style>
-<rect x="1" y="1" width="908" height="182" rx="22" fill="#f6f6f4" stroke="#dededa" stroke-width="1"/>
-<rect x="30" y="28" width="186" height="128" rx="18" fill="#fff" stroke="#dededa" stroke-width="1"/><circle cx="123" cy="30" r="15" fill="#b4232c"/><text x="123" y="35" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">1</text><text x="123" y="82" font-size="19" fill="#1d1d1b" font-weight="700" text-anchor="middle">Cole</text><text x="123" y="112" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">o link do vídeo</text><text x="123" y="131" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">e clique em Consultar</text><path d="M224 92h22m-8-8 8 8-8 8" fill="none" stroke="#5c5c57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="252" y="28" width="186" height="128" rx="18" fill="#fff" stroke="#dededa" stroke-width="1"/><circle cx="345" cy="30" r="15" fill="#b4232c"/><text x="345" y="35" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">2</text><text x="345" y="82" font-size="19" fill="#1d1d1b" font-weight="700" text-anchor="middle">Escolha</text><text x="345" y="112" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">vídeo ou áudio,</text><text x="345" y="131" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">a qualidade e o trecho</text><path d="M446 92h22m-8-8 8 8-8 8" fill="none" stroke="#5c5c57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="474" y="28" width="186" height="128" rx="18" fill="#fff" stroke="#dededa" stroke-width="1"/><circle cx="567" cy="30" r="15" fill="#b4232c"/><text x="567" y="35" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">3</text><text x="567" y="82" font-size="19" fill="#1d1d1b" font-weight="700" text-anchor="middle">Adicione</text><text x="567" y="112" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">à fila e acompanhe</text><text x="567" y="131" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">o progresso</text><path d="M668 92h22m-8-8 8 8-8 8" fill="none" stroke="#5c5c57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="696" y="28" width="186" height="128" rx="18" fill="#fff" stroke="#dededa" stroke-width="1"/><circle cx="789" cy="30" r="15" fill="#b4232c"/><text x="789" y="35" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">4</text><text x="789" y="82" font-size="19" fill="#1d1d1b" font-weight="700" text-anchor="middle">Aproveite</text><text x="789" y="112" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">na Biblioteca</text><text x="789" y="131" font-size="13" fill="#5c5c57" font-weight="400" text-anchor="middle">ou na sua pasta</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 345" role="img" aria-labelledby="titulo descricao" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+  <title id="titulo">Do link à biblioteca</title>
+  <desc id="descricao">Consulte o link, escolha vídeo ou áudio, acompanhe o download na fila e abra a mídia na Biblioteca.</desc>
+  <style>
+    .moldura { fill: #f8f7f5; stroke: #e0ddd8; }
+    .painel { fill: #fff; stroke: #ddd5d6; }
+    .trilha { stroke: #d7b4bb; stroke-width: 2; }
+    .numero { fill: #b4232c; }
+    .digito { fill: #fff; font-size: 19px; font-weight: 700; }
+    .titulo { fill: #20201e; font-size: 25px; font-weight: 720; }
+    .acao { fill: #20201e; font-size: 19px; font-weight: 680; }
+    .legenda { fill: #575052; font-size: 16px; }
+    @media (prefers-color-scheme: dark) {
+      .moldura { fill: #18191d; stroke: #3d3b41; }
+      .painel { fill: #222329; stroke: #44434b; }
+      .trilha { stroke: #98636e; }
+      .numero { fill: #a52a3a; }
+      .titulo, .acao { fill: #f3eeef; }
+      .legenda { fill: #c9c0c4; }
+    }
+  </style>
+
+  <rect class="moldura" x="1" y="1" width="518" height="343" rx="22"/>
+  <text class="titulo" x="26" y="43">Do link à biblioteca</text>
+  <path class="trilha" d="M49 93V296"/>
+
+  <g transform="translate(26 65)">
+    <circle class="numero" cx="23" cy="27" r="18"/>
+    <text class="digito" x="23" y="34" text-anchor="middle">1</text>
+    <rect class="painel" x="56" width="412" height="54" rx="11"/>
+    <text class="acao" x="72" y="22">Consulte</text>
+    <text class="legenda" x="72" y="43">Cole o endereço da mídia</text>
+  </g>
+
+  <g transform="translate(26 132)">
+    <circle class="numero" cx="23" cy="27" r="18"/>
+    <text class="digito" x="23" y="34" text-anchor="middle">2</text>
+    <rect class="painel" x="56" width="412" height="54" rx="11"/>
+    <text class="acao" x="72" y="22">Escolha</text>
+    <text class="legenda" x="72" y="43">Defina o formato e a qualidade</text>
+  </g>
+
+  <g transform="translate(26 199)">
+    <circle class="numero" cx="23" cy="27" r="18"/>
+    <text class="digito" x="23" y="34" text-anchor="middle">3</text>
+    <rect class="painel" x="56" width="412" height="54" rx="11"/>
+    <text class="acao" x="72" y="22">Baixe</text>
+    <text class="legenda" x="72" y="43">Adicione à fila e acompanhe o progresso</text>
+  </g>
+
+  <g transform="translate(26 266)">
+    <circle class="numero" cx="23" cy="27" r="18"/>
+    <text class="digito" x="23" y="34" text-anchor="middle">4</text>
+    <rect class="painel" x="56" width="412" height="54" rx="11"/>
+    <text class="acao" x="72" y="22">Abra após concluir</text>
+    <text class="legenda" x="72" y="43">Quando disponível na Biblioteca</text>
+  </g>
 </svg>

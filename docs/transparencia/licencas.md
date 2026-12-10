@@ -1,24 +1,13 @@
-<sub>[Documentação](../README.md) › Projeto</sub>
+<sub>[Documentação · Projeto](../../README.md#projeto)</sub>
 
 # Licenças
 
-A licença do MediaFlow e a de cada componente incluído.
+A [licença MIT](../../LICENSE) permite usar, modificar, redistribuir e
+comercializar o código próprio, preservando a licença e o aviso de copyright.
+O texto acompanha o pacote Python, o APK e os instaladores.
+Cada componente incluído mantém sua licença.
 
-> [!NOTE]
-> **Em resumo:** o código do MediaFlow é [MIT](../../LICENSE). Cada componente
-> incluído mantém a sua licença, e os fontes de FFmpeg e LAME acompanham cada
-> versão publicada.
-
-O código próprio do MediaFlow é distribuído sob a [licença MIT](../../LICENSE),
-com aviso de copyright de Júlio Cézar. A MIT permite usar, modificar,
-redistribuir e comercializar o código com a preservação do aviso e da
-licença. Os
-[termos da distribuição oficial](termos-e-privacidade.md) preservam essas
-permissões.
-
-As licenças das dependências se aplicam a seus respectivos componentes.
-O texto da MIT acompanha o pacote Python, os APKs e os instaladores
-gerados pelas receitas atuais. Consulte o [texto oficial da MIT](https://opensource.org/license/mit).
+---
 
 ## Componentes por artefato
 
@@ -29,9 +18,10 @@ indicado.
 
 ### Android (APK)
 
-O índice completo, com versões, está em
-`android/app/src/main/assets/licencas/TERCEIROS.txt` e vai dentro do APK,
-junto com os textos das licenças. Resumo:
+O [inventário embarcado](../../android/app/src/main/assets/licencas/TERCEIROS.txt)
+lista as versões e os avisos que acompanham o APK. Consulte o
+[Gradle do app](../../android/app/build.gradle.kts) para as dependências
+Java, Kotlin e Python definidas no build.
 
 | Componente | Forma no APK | Licença |
 | --- | --- | --- |
@@ -44,7 +34,8 @@ junto com os textos das licenças. Resumo:
 | yt-dlp 2026.11.23, yt-dlp-ejs 0.8.0 | Pacotes Python | Unlicense; Unlicense, MIT (astring) e ISC (meriyah) |
 | Kotlin, kotlinx.coroutines, AndroidX, Compose, Media3 1.11.1 (ExoPlayer e Session), Coil 3.3.0, OkHttp 4.12.0, Okio 3.15.0, Guava 33.7.2-android (trazida pelo Media3), Accompanist, JSpecify | Bibliotecas | Apache 2.0 |
 
-Verificado no APK:
+No [APK homologado da 1.0.0](../engenharia/testes.md#android-100),
+a inspeção registrou estes itens:
 
 - O FFmpeg foi configurado com `--disable-everything` e só os
   componentes necessários. Os binários das duas ABIs declaram
@@ -66,14 +57,13 @@ Os registros de terceiros de cada receita estão em
 [packaging/linux/terceiros.md](../../packaging/linux/terceiros.md) e
 [packaging/windows/terceiros.md](../../packaging/windows/terceiros.md).
 Inventário conferido nos pacotes extraídos, com os metadados e avisos dos
-pacotes Python distribuídos:
+pacotes Python distribuídos. A receita atual remove pip e ensurepip do runtime Linux.
 
 | Componente | Forma | Licença declarada | Texto no pacote |
 | --- | --- | --- | --- |
 | Python 3.14.10 | Runtime privado | PSF 2.0 (com OpenSSL Apache 2.0, libffi MIT, SQLite domínio público, entre outros) | `LICENSE.txt` do Python; no Windows, `licencas/Python-LICENSE` |
 | FastAPI, Pydantic, pydantic-core, annotated-doc, annotated-types, anyio, charset-normalizer, h11, typing-inspection, urllib3, brotli | Pacotes Python | MIT | Em cada `*.dist-info` |
 | OpenTelemetry API | Pacote Python | Apache 2.0 | `*.dist-info` |
-| pip (Linux) | Pacote Python incluído no runtime | MIT, com licenças dos componentes incorporados | `*.dist-info` |
 | Uvicorn, Starlette, click, idna, websockets | Pacotes Python | BSD-3-Clause | Em cada `*.dist-info` |
 | requests | Pacote Python | Apache 2.0 (com `NOTICE`) | `*.dist-info` |
 | certifi | Certificados CA | MPL 2.0 | `*.dist-info` |
@@ -103,15 +93,17 @@ item contra o binário.
 
 ### Símbolos das origens
 
-Os símbolos de YouTube, Instagram, TikTok, Facebook e X vêm do Simple
-Icons 16.39.0, distribuído sob CC0 1.0 (os caminhos SVG estão em
-`desktop/src/mediaflow/static/index.html` e `OrigensVisual.kt`). A licença CC0 cobre
-o desenho vetorial do pacote; as marcas continuam pertencendo aos
-titulares, e o próprio Simple Icons pede que cada projeto observe as
-diretrizes de cada marca. O MediaFlow usa os símbolos só para indicar com
-que plataforma um link é compatível, sem alterar as formas e com aviso de
-que não é afiliado. Conferir as diretrizes de marca de cada plataforma
-cabe a quem redistribuir o projeto.
+- **Origem.** Os símbolos de YouTube, Instagram, TikTok, Facebook e X
+  são do Simple Icons 16.39.0 (CC0 1.0). Os caminhos SVG ficam no
+  [`index.html` do desktop](../../desktop/src/mediaflow/static/index.html)
+  e em [`OrigensVisual.kt`](../../android/app/src/main/java/com/mediaflow/android/ui/OrigensVisual.kt).
+- **Marcas.** Os titulares preservam seus direitos sobre as marcas.
+  O MediaFlow usa as formas originais para indicar compatibilidade.
+  A declaração de independência está nos [termos](termos-e-privacidade.md#serviços-externos-e-marcas).
+- **Redistribuição.** Consulte as diretrizes de cada marca, como orienta
+  o Simple Icons. A CC0 se aplica aos desenhos vetoriais do pacote.
+
+---
 
 ## FFmpeg e LAME: obrigações
 
@@ -134,8 +126,6 @@ cabe a quem redistribuir o projeto.
 - **Oferta dos fontes.** Disponibilizar o arquivo de fontes na mesma
   página do binário é a forma mais simples; manter esse arquivo
   disponível enquanto o binário estiver publicado.
-- **Caminho de build embutido.** O FFmpeg grava a linha do `configure` no
-  executável; as receitas usam caminhos relativos, conferidos a cada build.
 - **Patentes.** O app decodifica AAC e Opus e codifica MP3 (as patentes
   conhecidas do MP3 expiraram). Licenciamento de patentes de codecs,
   especialmente AAC, depende do país e de avaliação jurídica; este
@@ -143,6 +133,8 @@ cabe a quem redistribuir o projeto.
 
 Este levantamento verifica presença de textos, opções de compilação e
 correspondência de fontes. Não é aconselhamento jurídico.
+
+---
 
 ## Uso das plataformas e marcas
 

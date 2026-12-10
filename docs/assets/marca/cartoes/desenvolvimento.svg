@@ -1,9 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64" role="img" aria-labelledby="t">
-  <title id="t">Desenvolvimento: Execução, API local e testes</title>
+  <title id="t">Desenvolvimento: Desktop · Python e FastAPI</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      rect[fill="#ffffff"][stroke="#83837c"] { fill: #222026; stroke: #5d5056; }
+      g[stroke="#b4232c"] { stroke: #f19fa7; }
+      [fill="#20201e"] { fill: #f6eef1; }
+      [fill="#5c5c57"] { fill: #c9bfc5; }
+    }
+  </style>
   <rect x="0.5" y="0.5" width="299" height="63" rx="10" fill="#ffffff" stroke="#83837c"/>
   <g transform="translate(18 20)" fill="none" stroke="#b4232c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></g>
   <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif">
     <text x="58" y="28" font-size="15" font-weight="700" fill="#20201e">Desenvolvimento</text>
-    <text x="58" y="46" font-size="12" fill="#5c5c57">Execução, API local e testes</text>
+    <text x="58" y="46" font-size="12" fill="#5c5c57">Desktop · Python e FastAPI</text>
   </g>
 </svg>

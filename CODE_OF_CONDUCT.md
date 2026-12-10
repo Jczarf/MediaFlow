@@ -1,4 +1,4 @@
-<sub>[Documentação](docs/README.md) › Projeto</sub>
+<sub>[Documentação · Projeto](README.md#projeto)</sub>
 
 # Código de conduta
 
@@ -10,5 +10,9 @@ Não são aceitos ataques pessoais, assédio, discriminação, exposição de da
 de outras pessoas nem spam. Também não são aceitos pedidos de ajuda para
 violar direitos autorais ou contornar DRM, login ou conteúdo pago.
 
-O mantenedor pode editar ou remover conteúdo e bloquear contas que
-descumpram estas regras. Para relatar abuso, use as ferramentas de denúncia do GitHub.
+---
+
+## Relatar abuso
+
+Use as ferramentas de denúncia do GitHub. O mantenedor pode editar ou
+remover conteúdo e bloquear contas que descumpram estas regras.

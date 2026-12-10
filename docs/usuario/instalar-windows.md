@@ -1,72 +1,47 @@
-<sub>[Documentação](../README.md) › Instalação</sub>
+<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
 
 # Instalar no Windows
 
-Instalador para Windows 10 (1809 ou mais recente) e Windows 11 de 64 bits.
+`WINDOWS · EXE`
 
-<img src="../assets/ilustracoes/windows-passos.svg" width="860" alt="Três passos: baixar, confirmar o aviso se aparecer e instalar">
-
-<sub>Ilustração: os textos e as cores mudam um pouco conforme a versão do Windows.</sub>
-
-## Antes de começar
-
-- Windows 10 (1809 ou mais recente) ou Windows 11, 64 bits, em computador Intel ou AMD.
-- Não é preciso senha de administrador; o instalador verifica a compatibilidade sozinho.
-- Windows 7, 8, 8.1 e sistemas de 32 bits não são suportados. Os ambientes testados
-  estão em [Compatibilidade](compatibilidade.md#windows).
+O instalador é para Windows 10 (1809 ou mais recente) e Windows 11 de 64 bits.
+A instalação vale para a sua conta e dispensa senha de administrador.
+Confira os [ambientes testados](compatibilidade.md#windows).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
 
+---
+
 ## Passo a passo
 
-### 1. Baixe
-
-Na página de downloads, escolha **Windows**. Há um único instalador por versão,
-`MediaFlow-<versão>-windows-x86_64-Setup.exe`; o nome é o mesmo que as versões
-anteriores procuram ao verificar atualizações. Baixe também o arquivo `.sha256` da
-mesma versão e compare o hash antes de executar (veja [Pelo terminal](#pelo-terminal)).
-Se houver detecção de ameaça, não prossiga.
-
-### 2. Abra o arquivo
-
-Ele está na pasta **Downloads**. Se aparecer **O Windows protegeu o computador**:
-
-1. Clique em **Mais informações**.
-2. Confirme que o arquivo veio da release oficial e que o SHA-256 corresponde ao publicado.
-3. Clique em **Executar assim mesmo**.
+1. Em **Baixar**, escolha **Windows**. Há um instalador por versão,
+   no formato `MediaFlow-<versão>-windows-x86_64-Setup.exe`.
+   [Confira o SHA-256](#pelo-terminal) com o publicado na mesma release.
+2. Abra o arquivo em **Downloads**. Se o SmartScreen mostrar
+   **O Windows protegeu o computador**, clique em **Mais informações**.
+   Depois de verificar a origem e o hash, use **Executar assim mesmo**.
+3. Clique em **Instalar**. Deixe **Abrir o MediaFlow** marcado e clique em
+   **Concluir**. Nas próximas vezes, procure **MediaFlow** no menu Iniciar.
+4. A interface abre no navegador padrão. Conclua a configuração do navegador
+   se ele pedir e siga a [primeira abertura do MediaFlow](uso.md#primeira-abertura).
 
 > [!NOTE]
-> O instalador não tem assinatura Authenticode. Um aviso do SmartScreen pode
-> estar relacionado à reputação do arquivo. Verifique a procedência e a
-> integridade; o SHA-256 não substitui uma assinatura digital.
+> O instalador não tem assinatura Authenticode. O SHA-256 confirma a
+> integridade em relação ao publicado, mas não substitui uma assinatura digital.
+> Veja [integridade e assinatura](../engenharia/distribuicao.md#integridade-e-assinatura).
+> Se houver detecção de ameaça,
+> pare a instalação e mantenha o antivírus ativo.
 
-### 3. Instale
+<img src="../assets/capturas/windows/instalador-inicio.webp" width="340" alt="Tela do instalador com o botão Instalar">
+<img src="../assets/capturas/windows/instalador-fim.webp" width="340" alt="Tela final com Abrir o MediaFlow marcado e o botão Concluir">
 
-Na janela **Instalação do MediaFlow**, clique em **Instalar**. No fim, deixe
-**Abrir o MediaFlow** marcado e clique em **Concluir**. A instalação vale só para a
-sua conta e não pede senha de administrador.
+<sub>Instalador da versão 0.8.1.</sub>
 
-<img src="../assets/capturas/windows/instalador-inicio.webp" width="340" alt="Primeira tela do instalador, com o botão Instalar">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/windows/instalador-fim.webp" width="340" alt="Última tela do instalador, com Abrir o MediaFlow marcado e o botão Concluir">
+O ícone perto do relógio dá acesso a **Abrir no navegador** e **Encerrar o MediaFlow**.
+Se ele estiver oculto, clique na seta da área de notificação.
+Veja como [encerrar o programa](uso.md#fechar-suspender-ou-desligar).
 
-<sub>Primeira e última telas do instalador, na versão 0.8.1. A aparência pode variar.</sub>
-
-### 4. Abra o MediaFlow
-
-O MediaFlow abre no seu navegador. Nas outras vezes, procure **MediaFlow** no menu
-Iniciar. Se o navegador estiver abrindo pela primeira vez, conclua a configuração
-dele antes.
-
-Na primeira abertura, leia os termos, marque a caixa e clique em **Aceitar e
-continuar**. Em **Sobre o MediaFlow**, clique em **Continuar**.
-
-Um ícone do MediaFlow fica perto do relógio. Se não o vir, clique na seta **^** da
-área de notificação. Com o botão direito, ele oferece **Abrir no navegador** e
-**Encerrar o MediaFlow**. Fechar o navegador não encerra o programa: veja
-[o que acontece quando você fecha](segundo-plano.md).
-
-<img src="../assets/capturas/windows/icone-menu.webp" width="380" alt="Menu do ícone perto do relógio, com Abrir no navegador e Encerrar o MediaFlow">
-
-<sub>Menu do ícone perto do relógio.</sub>
+---
 
 ## Atualizar e desinstalar
 
@@ -74,21 +49,23 @@ Antes de atualizar ou desinstalar, conclua as tarefas e encerre o MediaFlow.
 
 ### Atualizar
 
-Clique em **Baixar atualização** no aviso do MediaFlow e abra o instalador novo. Os dados
-ficam fora da instalação, mas preserve uma cópia antes de atualizar.
+1. Preserve uma cópia dos dados em `%LOCALAPPDATA%\MediaFlow` e das
+   mídias se usar outra pasta.
+2. Use **Baixar atualização** no aviso do MediaFlow e abra o instalador novo.
+3. Confira a Biblioteca e os downloads na nova versão. Se quiser liberar
+   espaço, remova apenas as cópias de recuperação que já tiver conferido.
+   Elas ficam em `%LOCALAPPDATA%\Programs\MediaFlow-recuperacao-<versão>-<número>`.
 
-Depois de uma atualização bem-sucedida, os componentes anteriores ficam arquivados em
-`%LOCALAPPDATA%\Programs\MediaFlow-recuperacao-<versão>-<número>`. Não é preciso movê-los
-para atualizar de novo ou desinstalar, e nenhuma cópia é apagada automaticamente: remova as
-que não precisar depois de conferir o programa e os dados.
-
-Se a instalação for interrompida ou a cópia não puder ser arquivada, preserve os arquivos
-de recuperação e consulte o [guia técnico](../engenharia/compilacao.md#atualização-e-recuperação-no-windows).
+> [!WARNING]
+> Se a instalação parar e o instalador pedir recuperação, preserve as
+> pastas indicadas no aviso. Veja [como reconhecer o estado da atualização](../engenharia/distribuicao.md#quando-o-instalador-pede-recuperação).
 
 ### Desinstalar
 
 Abra **Configurações → Aplicativos → MediaFlow → Desinstalar**. Os downloads e o histórico
 continuam em `%LOCALAPPDATA%\MediaFlow` (ou na pasta que você escolheu).
+
+---
 
 ## Se algo der errado
 
@@ -103,9 +80,9 @@ administrador pode ter removido a opção; nesse caso, fale com ele.
 <details>
 <summary><strong>O antivírus apagou o arquivo</strong></summary>
 
-Não desligue o antivírus. Confira o SHA-256 do arquivo ([Pelo terminal](#pelo-terminal)). Se ele
-for igual à publicada, [avise-nos](https://github.com/Jczarf/MediaFlow/issues/new/choose)
-com o nome do antivírus.
+Não desligue o antivírus. Confira o SHA-256 do arquivo ([Pelo terminal](#pelo-terminal)). Se o hash
+corresponder ao publicado, [avise-nos](https://github.com/Jczarf/MediaFlow/issues/new/choose)
+com o nome do antivírus e a mensagem de detecção.
 
 </details>
 
@@ -127,6 +104,8 @@ A mensagem na tela pode ajudar a identificar a causa. O registro fica em
 Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 
 </details>
+
+---
 
 ## Pelo terminal
 
@@ -152,5 +131,3 @@ O último comando mostra o endereço autorizado no terminal, em vez de abrir o
 navegador. Ctrl+C encerra o servidor.
 
 </details>
-
-**Próximo passo:** o [guia de uso](uso.md) mostra a primeira consulta e o primeiro download.

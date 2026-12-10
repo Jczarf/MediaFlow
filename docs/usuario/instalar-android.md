@@ -1,21 +1,15 @@
-<sub>[Documentação](../README.md) › Instalação</sub>
+<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
 
 # Instalar no Android
 
+`ANDROID · APK`
+
 APK para Android 8 ou mais recente, com sistema ARM64 ou x86_64.
-
-<img src="../assets/ilustracoes/android-passos.svg" width="860" alt="Quatro passos: baixar, permitir a fonte, instalar e abrir">
-
-<sub>Ilustração: os nomes mudam um pouco em cada marca e versão. As capturas abaixo são do Android 15.</sub>
-
-## Antes de começar
-
-- Android 8 ou mais recente, com sistema de 64 bits (ARM64 ou x86_64).
-- O APK é distribuído pelo GitHub, fora de uma loja: a instalação pode pedir autorização
-  para o aplicativo que abre o arquivo. Os nomes dos menus variam por fabricante.
-- Os aparelhos testados estão em [Compatibilidade](compatibilidade.md#android).
+Veja os [aparelhos testados](compatibilidade.md#android).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
+
+---
 
 ## Passo a passo
 
@@ -34,6 +28,8 @@ Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 <img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o APK do MediaFlow (captura da versão 1.0.0)">
 
 <sub>O APK na pasta Download.</sub>
+
+---
 
 ### 3. Permita a instalação
 
@@ -61,13 +57,16 @@ quando aparecer **App instalado**, em **Abrir**.
 
 <sub>A confirmação de instalação e o aplicativo instalado.</sub>
 
-Na primeira abertura, marque a caixa dos termos e toque em **Aceitar e
-continuar**; na apresentação, toque em **Continuar**. O Android pode perguntar
-sobre notificações (opcional, do 13 em diante) ou armazenamento (só no 8 e no 9).
+Na [primeira abertura](uso.md#primeira-abertura), leia os termos e confira
+as permissões do MediaFlow. Os [acessos usados pelo aplicativo](../transparencia/termos-e-privacidade.md#permissões-do-android)
+dependem da versão do Android. O APK não declara acesso a contatos,
+localização, câmera, microfone ou SMS. Depois, faça a
+[primeira consulta](uso.md#primeiro-download).
 
-> [!TIP]
-> Depois de instalar, volte à tela do passo 3 e desligue **Permitir desta fonte**.
-> Você só precisa religar para atualizar.
+Ao terminar a instalação, volte à tela do passo 3 e desligue **Permitir desta fonte**.
+Você só precisa religar para atualizar.
+
+---
 
 ## Guia por marca
 
@@ -86,6 +85,8 @@ Os documentos oficiais foram conferidos em 4 de dezembro de 2026. São
 orientações de sistema, não testes do MediaFlow em aparelhos físicos. Não
 altere uma política de segurança imposta por administrador ou responsável.
 
+---
+
 ## Avisos do sistema
 
 O Android pode mostrar avisos sobre a origem do APK ou bloquear a instalação. Confira a
@@ -93,36 +94,15 @@ procedência e o SHA-256 e siga as orientações abaixo; se houver detecção de
 
 ### Se aparecer "desenvolvedor não verificado"
 
-Em 30 de setembro de 2026, a verificação de desenvolvedores passou a valer
-para instalações de lojas participantes no Brasil, na Indonésia, em
-Singapura e na Tailândia, em dispositivos Android certificados.
-O Google [anunciou em 19 de novembro](https://developer.android.com/blog/posts/android-developer-verification-2027?hl=en)
-a expansão mundial a partir de janeiro de 2027, com inclusão gradual das
-demais fontes de instalação. O APK do MediaFlow é distribuído diretamente
-pelo GitHub; o comportamento pode mudar conforme a implantação.
-
-Se o seu celular já mostrar esse bloqueio, o próprio Android oferece o
-[fluxo avançado](https://support.google.com/android/answer/17588095?hl=pt-BR):
-
-<img src="../assets/ilustracoes/android-24h.svg" width="860" alt="Seis etapas: ligar as opções do desenvolvedor, permitir apps não verificados, reiniciar e confirmar, esperar 24 horas, escolher o prazo e instalar mesmo assim">
-
-1. Em **Configurações → Sobre o telefone**, toque sete vezes em **Número da
-   versão**. Isso liga as opções do desenvolvedor.
-2. Abra **Configurações → Sistema → Opções do desenvolvedor** e toque em
-   **Permitir apps de desenvolvedores não verificados**.
-3. Siga as instruções. O celular reinicia e pede sua senha ou biometria.
-4. **Espere 24 horas.** O atraso faz parte da configuração inicial de segurança.
-5. Volte à mesma tela. Se decidir prosseguir, prefira o prazo limitado de **sete dias**.
-6. Abra o APK e toque em **Instalar mesmo assim**.
-
-> [!NOTE]
-> O fluxo depende do aparelho certificado e da implantação do serviço do Google.
-> O requisito do MediaFlow continua sendo Android 8+ de 64 bits. Se a permissão
-> vencer, novas instalações podem exigir nova autorização.
+A verificação de desenvolvedores depende do aparelho e do estágio de implantação.
+Se o Android oferecer o fluxo avançado, a configuração exige reinício, confirmação
+da sua identidade e uma espera inicial de 24 horas. Ao prosseguir, prefira
+a autorização temporária de sete dias.
+Veja o [passo a passo na Ajuda do Android](https://support.google.com/android/answer/17588095?hl=pt-BR).
 
 > [!CAUTION]
-> Se alguém ligou ou mandou mensagem pedindo para você ativar isso, pare: é
-> provável que seja um golpe.
+> Se alguém ligar ou mandar mensagem pedindo para você ativar essa opção,
+> interrompa o contato. Pode ser um golpe.
 
 ### Se o Play Protect avisar
 
@@ -136,6 +116,8 @@ Se ele bloquear como app **nocivo**, não insista:
 [avise-nos](https://github.com/Jczarf/MediaFlow/issues/new/choose) com a mensagem.
 Mantenha o Play Protect ligado.
 
+---
+
 ## Atualizar e desinstalar
 
 ### Atualizar
@@ -145,14 +127,17 @@ A biblioteca, a fila e as preferências continuam.
 
 ### Desinstalar
 
-Segure o ícone e escolha **Desinstalar**. A biblioteca do aplicativo é apagada; os arquivos
-em **Download › MediaFlow** ficam no aparelho.
+Antes de desinstalar, [salve os registros da Biblioteca](uso.md#backup-e-recuperação-no-android).
+Depois segure o ícone e escolha **Desinstalar**. As mídias em **Download › MediaFlow**
+permanecem no aparelho.
+
+---
 
 ## Se algo der errado
 
 | Mensagem ou situação | O que fazer |
 | --- | --- |
-| **"App não instalado"** | Confira o espaço livre. Uma assinatura diferente pode impedir a atualização. Antes de desinstalar uma versão de teste, exporte seus arquivos e considere a perda de registros locais. |
+| **"App não instalado"** | Confira o espaço livre. Uma assinatura diferente pode impedir a atualização. Antes de remover um APK de teste, confira [como preservar sua biblioteca](uso.md#backup-e-recuperação-no-android). |
 | **"Houve um problema ao analisar o pacote"** | Verifique o SHA-256, a versão do Android e se o arquivo foi baixado por completo. |
 | **"App não compatível"** | Verifique se o sistema aceita APKs ARM64 ou x86_64 e se atende ao Android 8+. |
 | **A opção de permitir está apagada** | Consulte o [guia por marca](#guia-por-marca). Em aparelho gerenciado, consulte o administrador ou responsável. |
@@ -160,42 +145,10 @@ em **Download › MediaFlow** ficam no aparelho.
 | **O arquivo sumiu** | Procure `MediaFlow` no app Arquivos, em **Download**. |
 | **Não atualiza** | Confira assinatura, versão, espaço livre e restrições de instalação do aparelho. |
 
-<details>
-<summary><strong>Os downloads param quando saio do app</strong></summary>
+Se os downloads pararem com a tela apagada, veja as
+[orientações de bateria](solucao-de-problemas.md#downloads-com-a-tela-apagada).
 
-O serviço de fila foi projetado para funcionar com a tela apagada, sujeito aos limites do sistema ([detalhes](segundo-plano.md#no-android)).
-Alguns fabricantes encerram apps em segundo plano para economizar bateria. Procure
-**bateria** nas Configurações e libere o MediaFlow:
-
-| Marca | Nome comum da opção |
-| --- | --- |
-| Samsung | Apps que nunca entram em suspensão |
-| Xiaomi, Redmi, POCO | Início automático; Bateria → Sem restrições |
-| OPPO, realme, OnePlus | Início automático; Permitir atividade em segundo plano |
-| vivo | Permitir atividade em segundo plano |
-| Huawei | Inicialização de apps → Gerenciar manualmente |
-| Motorola, Google, Nokia | Bateria do app → Sem restrições |
-
-Os nomes variam. O site [Don't kill my app](https://dontkillmyapp.com) (em inglês)
-detalha cada marca.
-
-</details>
-
-## O que o app pode acessar
-
-| Permissão | Para quê |
-| --- | --- |
-| Internet | Consultar e baixar mídias |
-| Serviço em primeiro plano | Continuar baixando e tocando música com o app em segundo plano |
-| Manter o aparelho ativo | Não interromper os downloads e a música com a tela desligada |
-| Notificações (Android 13 ou mais recente) | Mostrar o progresso; é opcional |
-| Armazenamento (só Android 8 e 9) | Gravar em Download › MediaFlow |
-| Uma pasta escolhida por você | Só se você trocar a pasta de downloads |
-
-O app **não** solicita contatos, localização, câmera, microfone, SMS ou
-acessibilidade. No Android 8 e 9, a permissão de armazenamento é mais ampla;
-nas versões recentes, não solicita acesso geral à biblioteca de fotos. Em **Configurações → Permissões e acessos** você vê o
-estado de cada uma.
+---
 
 ## Conferir o arquivo
 
@@ -213,5 +166,3 @@ apksigner verify --print-certs MediaFlow-1.0.1-android.apk
 Compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).
 
 </details>
-
-**Próximo passo:** o [guia de uso](uso.md) mostra a primeira consulta e o primeiro download.

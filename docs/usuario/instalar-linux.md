@@ -1,75 +1,47 @@
-<sub>[Documentação](../README.md) › Instalação</sub>
+<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
 
 # Instalar no Linux
 
-Pacotes RPM, DEB e AppImage para computadores x86_64.
+`LINUX · RPM / DEB / APPIMAGE`
 
-<img src="../assets/ilustracoes/linux-passos.svg" width="860" alt="Três passos: baixar o pacote certo, instalar e abrir pelo menu">
+Escolha um pacote para Linux x86_64 com glibc 2.35 ou mais recente.
+A interface abre no navegador padrão.
 
-<sub>Ilustração: a loja e o menu mudam conforme a distribuição.</sub>
-
-## Antes de começar
-
-Os três pacotes abrem a interface no navegador; a integração com o menu depende do pacote.
-
-| Sua distribuição | Pacote |
+| Distribuição | Pacote |
 | --- | --- |
-| Fedora 36 ou mais recente | RPM |
-| Ubuntu 22.04, Debian 12 ou mais recentes, e derivados como o Mint | DEB |
-| Outra distribuição, ou sem instalar nada no sistema | AppImage |
+| Fedora 36+ | RPM |
+| Ubuntu 22.04+, Debian 12+ e derivados compatíveis | DEB |
+| Outras distribuições compatíveis ou uso portátil | AppImage |
 
-É preciso um computador x86_64 com glibc 2.35 ou mais recente. ARM64 e distribuições
-com musl, como o Alpine, não são compatíveis. Os ambientes testados estão em
-[Compatibilidade](compatibilidade.md#linux).
+Veja os [ambientes testados](compatibilidade.md#linux).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
+
+---
 
 ## Passo a passo
 
 ### Fedora (RPM) ou Ubuntu e Debian (DEB)
 
-1. Na pasta **Downloads**, abra o arquivo com dois cliques.
+1. Baixe o pacote e [confira o SHA-256](#pelo-terminal).
+2. Na pasta **Downloads**, abra o arquivo com dois cliques. Na loja de
+   aplicativos, selecione **Instalar** e autorize quando o sistema pedir.
+3. Procure **MediaFlow** no menu de aplicativos. Algumas lojas também oferecem
+   **Abrir** na ficha do pacote instalado.
 
-   <img src="../assets/capturas/linux/arquivo.webp" width="560" alt="App Arquivos do Fedora, pasta Downloads, com o pacote RPM da versão 0.8.2">
+<img src="../assets/capturas/linux/loja.webp" width="480" alt="Loja do Fedora com o botão Instalar para o pacote local">
+<img src="../assets/capturas/linux/instalado.webp" width="480" alt="Ficha do MediaFlow na aba Instalados, com o botão Abrir">
 
-   <sub>O pacote na pasta Downloads.</sub>
-
-2. Na loja de programas, selecione **Instalar** e autorize a operação se o
-   sistema solicitar. Na captura do Fedora, antes da instalação, a loja
-   mostra o nome do pacote e um ícone genérico.
-
-   <img src="../assets/capturas/linux/loja.webp" width="560" alt="Loja de programas do Fedora mostrando mediaflow 0.8.2, Arquivo local, com o botão Instalar">
-
-   <sub>A loja do Fedora antes de instalar o pacote local.</sub>
-
-3. Procure **MediaFlow** no menu de aplicativos. Após a instalação no Fedora
-   45, a loja também mostra a ficha do aplicativo em **Instalados**, com
-   o botão **Abrir**. Em outras lojas, use o menu se a opção não aparecer.
-
-   <img src="../assets/capturas/linux/menu.webp" width="560" alt="Busca do menu de aplicativos com o ícone do MediaFlow">
-
-   <sub>O MediaFlow no menu de aplicativos.</sub>
-
-   <img src="../assets/capturas/linux/instalado.webp" width="560" alt="Loja do Fedora, aba Instalados: MediaFlow, com o ícone, o autor e o botão Abrir">
-
-   <sub>A ficha do aplicativo em Instalados.</sub>
-
-Capturas do Fedora 45 com a versão 0.8.2; no Ubuntu e no Debian, a aparência varia.
+<sub>Loja do Fedora 45 com a versão 0.8.2.</sub>
 
 <details>
 <summary><strong>A loja perguntou sobre repositórios ou disse "Potencialmente inseguro"</strong></summary>
 
-Na primeira vez, a loja do Fedora pergunta se você quer habilitar
-**repositórios de programas de terceiros**. A pergunta é sobre outros programas:
-não é necessário habilitar esses repositórios para instalar o pacote local.
+A loja do Fedora pode sugerir repositórios de terceiros para outros programas.
+Escolha **Ignorar** para instalar o pacote local sem habilitá-los.
 
-<img src="../assets/capturas/linux/repositorios.webp" width="372" alt="Pergunta Habilitar repositórios de programas de terceiros?, com Ignorar e Habilitar">
-
-<sub>A pergunta sobre repositórios de terceiros.</sub>
-
-O aviso **Potencialmente inseguro, fornecido por um terceiro** aparece na
-captura do pacote local. Ele não certifica a segurança do arquivo. Confira
-sempre a procedência e o SHA-256 [pelo terminal](#pelo-terminal).
+O aviso **Potencialmente inseguro, fornecido por um terceiro** identifica a
+origem externa. Verifique a procedência e o SHA-256 do pacote.
 
 </details>
 
@@ -80,7 +52,9 @@ sempre a procedência e o SHA-256 [pelo terminal](#pelo-terminal).
    ambiente).
 3. Abra com dois cliques.
 
-A janela abre no seu navegador.
+**Como continuar.** Abra o MediaFlow no menu ou pelo AppImage e siga o [guia de uso](uso.md#primeira-abertura).
+
+---
 
 ## Atualizar e desinstalar
 
@@ -95,6 +69,8 @@ download no navegador. Encerre o MediaFlow antes de substituir o pacote.
 
 Seus downloads e o histórico continuam em `~/.local/share/mediaflow` (ou na pasta
 que você escolheu).
+
+---
 
 ## Se algo der errado
 
@@ -122,6 +98,8 @@ AppImage com `--diagnostico`) e veja a [solução de problemas](solucao-de-probl
 
 </details>
 
+---
+
 ## Pelo terminal
 
 <details>
@@ -146,5 +124,3 @@ Após instalar RPM ou DEB, rode `mediaflow` como usuário comum, sem `sudo`.
 Para AppImage, execute o próprio arquivo.
 
 </details>
-
-**Próximo passo:** o [guia de uso](uso.md) mostra a primeira consulta e o primeiro download.

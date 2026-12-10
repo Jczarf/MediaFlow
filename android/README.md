@@ -1,13 +1,18 @@
-<sub>[Documentação](../docs/README.md) › Engenharia</sub>
+<sub>[Documentação · Engenharia](../README.md#engenharia)</sub>
 
 # MediaFlow para Android
 
-App Android do MediaFlow, em Kotlin com Jetpack Compose e Material 3. O motor usa
-o yt-dlp em Python, pelo Chaquopy, e dois executáveis nativos próprios (FFmpeg com
-LAME e QuickJS-NG), chamados como subprocessos.
+`KOTLIN · JETPACK COMPOSE`
 
-Versão 1.0.1 (`versionCode 22`), Android 8.0 (API 26) como mínimo e SDK alvo 36,
-com código para `arm64-v8a` e `x86_64`.
+Aplicativo em Kotlin com Jetpack Compose e Material 3. O motor combina
+Chaquopy, yt-dlp, FFmpeg com LAME e QuickJS-NG.
+Veja o [fluxo da fila e da reprodução](../docs/engenharia/arquitetura.md#android).
+
+O [Gradle do aplicativo](app/build.gradle.kts) define a versão do código
+**1.0.1** (`versionCode 22`), Android 8.0 como mínimo (API 26), SDK alvo 36 e
+as ABIs `arm64-v8a` e `x86_64`.
+
+---
 
 ## Estrutura
 
@@ -25,12 +30,18 @@ com código para `arm64-v8a` e `x86_64`.
 | `app/src/test/`, `app/src/androidTest/` | Testes JVM e instrumentados |
 | `tests/` | Testes do adaptador Python, executados com o pytest do computador |
 
+---
+
 ## Compilar e testar
 
-O build precisa do motor nativo compilado e de duas variáveis de ambiente:
-`MEDIAFLOW_ANDROID_MOTOR`, com a pasta `nativos/` gerada por
-`packaging/android/compilar-midias.sh`, e `MEDIAFLOW_BUILD_PYTHON`, com um Python
-3.15 para o Chaquopy. O Gradle recusa o build se faltar um executável do motor.
+Compile primeiro o [motor nativo](../packaging/android/compilar-midias.sh).
+O Gradle procura o resultado em `android/build/motor/nativos/`. Defina
+`MEDIAFLOW_ANDROID_MOTOR` para apontar para outra pasta `nativos/`. O build
+confere os dois executáveis por ABI e as três licenças no diretório irmão
+`licencas/`.
+
+O Chaquopy usa Python 3.15. Defina `MEDIAFLOW_BUILD_PYTHON` para indicar
+explicitamente o executável de build.
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
@@ -38,5 +49,6 @@ O build precisa do motor nativo compilado e de duas variáveis de ambiente:
 python -m pytest -q tests                  # a partir de android/
 ```
 
-O ambiente completo está em [Compilação](../docs/engenharia/compilacao.md#android-apk), e as
-decisões do app, em [Arquitetura](../docs/engenharia/arquitetura.md#android).
+Para preparar o SDK e compilar o motor, use [Ambiente e build do APK](../docs/engenharia/distribuicao.md#android-apk).
+Veja o [roteiro de testes](../docs/engenharia/desenvolvimento.md#testes-do-android)
+para executar os instrumentados em ambiente descartável.

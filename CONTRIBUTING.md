@@ -1,22 +1,26 @@
-<sub>[Documentação](docs/README.md) › Projeto</sub>
+<sub>[Documentação · Projeto](README.md#projeto)</sub>
 
 # Como contribuir
 
 Relatos, sugestões e correções são bem-vindos. É um projeto pessoal, sem
 prazo garantido de resposta.
 
+[Relatar um problema](#relatar-um-problema) · [Enviar código](#enviar-código)
+
+---
+
 ## Relatar um problema
 
 Abra uma [issue](https://github.com/Jczarf/MediaFlow/issues/new/choose) com
 a versão, o sistema, os passos, o resultado esperado e o observado.
-Se necessário, inclua o diagnóstico: no computador, **Ajuda → Gerar relatório
-de problema** (ou `mediaflow --relatorio`); no Android, **Configurações →
-Diagnóstico**. Revise o conteúdo antes de compartilhar. A redução de dados
-identificáveis não garante anonimização integral.
+Se necessário, [gere um diagnóstico e revise o conteúdo](docs/usuario/solucao-de-problemas.md#relatar-um-problema)
+antes de anexá-lo.
 
 Não publique links de conteúdo privado, cookies, tokens ou dados pessoais.
 Falhas de segurança seguem a [política de segurança](SECURITY.md), nunca
 uma issue pública.
+
+---
 
 ## Enviar código
 
@@ -34,20 +38,25 @@ uma issue pública.
 5. Atualize a documentação e o [changelog](CHANGELOG.md) quando a mudança afetar
    o comportamento ou a distribuição.
 
-Use português nos identificadores de domínio, mensagens e documentação.
-Em Python, funções e variáveis usam snake_case; em JavaScript e Kotlin,
-camelCase. Preserve nomes exigidos por bibliotecas, protocolos e formatos
-persistidos. Mantenha a indentação existente (quatro espaços) e evite renomear
-interfaces públicas sem uma razão técnica e um plano de compatibilidade.
+### Convenções para o código
 
-Mudanças visuais seguem a marca, as cores e os componentes existentes.
-Respeite movimento reduzido, navegação por teclado e dispositivos de toque.
-Para mudanças na interface, execute também os testes de navegador.
-Não são aceitas mudanças para contornar DRM, login ou conteúdo pago,
-nem telemetria ou anúncios.
+- **Nomes e texto.** Use português nos identificadores de domínio,
+  mensagens e documentação. Funções e variáveis usam `snake_case` em
+  Python e `camelCase` em JavaScript e Kotlin. Preserve nomes definidos
+  por bibliotecas, protocolos e formatos persistidos.
+- **Compatibilidade.** Preserve a indentação de quatro espaços. Para
+  renomear uma interface pública, explique a necessidade e como os
+  consumidores atuais continuam funcionando.
+- **Interface.** Use as cores e os componentes do projeto. Confira
+  movimento reduzido, teclado, toque e os testes de navegador.
 
-Use mensagens de commit curtas, em português, que descrevam a alteração no
-presente. Exemplo: `Corrige a paginação da fila`. Explique a motivação no corpo
-se necessário.
+### Enviar a revisão
 
-Ao contribuir, você concorda em licenciar sua parte sob a [MIT](LICENSE).
+Use um prefixo funcional (`fix:`, `feat:`, `docs:`, `refactor:`, `test:`,
+`build:`, `ci:` ou `chore:`) e uma descrição curta em português,
+no presente do indicativo e sem ponto final, como `fix: corrige a paginação da fila`.
+Faça um commit por alteração lógica. Explique a motivação no corpo se necessário.
+
+O MediaFlow aceita contribuições sob a [MIT](LICENSE) e mantém a
+distribuição sem telemetria, anúncios ou recursos para contornar DRM,
+login ou conteúdo pago.

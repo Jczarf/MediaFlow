@@ -1,45 +1,68 @@
-<sub>[Documentação](../README.md) › Engenharia</sub>
+<sub>[Documentação · Engenharia](../../README.md#engenharia)</sub>
 
 # Arquitetura
 
-Como o MediaFlow é organizado: componentes, contratos, persistência e as decisões que os
-explicam. No computador (Linux e Windows 10 ou 11 x64), uma interface web servida
-localmente; no Android, um app nativo. O processamento ocorre no dispositivo; consulta e
-transferência dependem da rede.
+`DESKTOP · FASTAPI` · `ANDROID · COMPOSE`
+
+A consulta e a transferência usam a rede. A fila, o processamento e a
+biblioteca ficam no dispositivo.
+
+[Seguir uma tarefa](#visão-geral) · [Contratos do desktop](#contratos-e-invariantes) ·
+[Android](#android) · [Origens e formatos](#origens-extração-e-playlists) · [Segurança](#segurança)
+
+---
 
 ## Visão geral
 
-<img src="../assets/ilustracoes/arquitetura-componentes.svg" width="860" alt="Visão conceitual dos componentes desktop e Android e sua persistência local">
+<p align="center">
+  <a href="../assets/ilustracoes/arquitetura-fluxo.svg"><img src="../assets/ilustracoes/arquitetura-fluxo.svg" width="660" alt="Da consulta à biblioteca: escolha do formato, fila local, transferência e preparo, publicação. Falhas ou interrupções podem permitir uma nova tentativa."></a>
+</p>
 
-No computador, a API local atende o navegador e o runtime coordena o supervisor e o
-worker; a fila persiste em SQLite. No Android, a interface Compose usa a Biblioteca, o
-serviço de fila e registros JSON, e a reprodução tem um serviço próprio. As duas
-plataformas usam yt-dlp e FFmpeg, acessam as origens de mídia e, opcionalmente, consultam
-o GitHub para avisar de versões novas.
+Cada consulta identifica a mídia e [lista os formatos](#origens-extração-e-playlists).
+A fila guarda a escolha e o trecho. Depois de processado e conferido, o
+arquivo é publicado na Biblioteca.
 
-<img src="../assets/ilustracoes/arquitetura-fluxo.svg" width="860" alt="Fluxo conceitual de consulta, fila, transferência, processamento, validação, publicação e biblioteca">
+- **Desktop.** FastAPI atende a janela no navegador. O supervisor
+  reserva a tarefa no SQLite e acompanha o worker por
+  [grupo de processos no Linux](#execução-no-linux) ou
+  [Job Object no Windows](#execução-no-windows).
+- **Android.** Compose observa os registros da Biblioteca. O
+  [serviço de fila](#ciclo-de-uma-tarefa) processa a saída e pode aguardar
+  até que a [pasta autorizada](#política-de-downloads-e-autorizações)
+  volte a ficar disponível. A reprodução usa um serviço próprio.
 
-O fluxo normal é comum às duas plataformas; estados, cancelamento, falhas e recuperação
-têm contratos próprios em cada uma.
+<details>
+<summary><strong>Mapa dos componentes por plataforma</strong></summary>
+
+<img src="../assets/ilustracoes/arquitetura-componentes.svg" width="860" alt="API local, supervisor e SQLite no desktop; Compose, serviços e registros locais no Android">
+
+</details>
+
+---
 
 ## Decisões vigentes
 
-| Decisão | Motivo |
-| --- | --- |
-| Monólito modular Python/FastAPI | Um serviço local, contratos explícitos e baixa infraestrutura operacional. |
-| HTML, CSS e JavaScript nativos | Interface utilitária sem dependência de um framework de frontend. |
-| yt-dlp + FFmpeg/FFprobe | Reutilização do extrator, processamento e inspeção do arquivo final. |
-| MP4 H.264/AAC, MP3 320 kbps | Escopo reduzido e compatibilidade pretendida. |
-| Recorte local sem recodificação do trecho | Reaproveita o arquivo baixado e validado. A duração é conferida com tolerâncias; o MP4 pode começar antes do ponto solicitado. |
-| Entidades e eventos imutáveis | Invariantes explícitas e troca de informações por snapshots. |
-| SQLite via sqlite3 | Persistência local com transações, sem servidor de banco ou ORM. |
-| Um worker supervisionado por vez | Isolamento e cancelamento de subprocessos com os mecanismos de cada sistema. |
-| REST + polling | Acompanhamento simples da fila, sem WebSocket ou SSE. |
+- **Interface local.** Um monólito modular em Python/FastAPI atende HTML,
+  CSS e JavaScript nativos. A fila usa REST e polling.
+- **Execução isolada.** Um worker por vez mantém o cancelamento restrito
+  à árvore de processos daquela tarefa. Entidades e eventos imutáveis
+  registram as transições, e o desktop persiste a fila com `sqlite3`.
+- **Mídia validada antes da publicação.** O motor trabalha com MP4
+  H.264/AAC e MP3 a 320 kbps nas origens suportadas. O recorte reaproveita
+  a mídia já baixada e preserva a codificação. O MP4 pode começar no
+  quadro-chave anterior e a validação de duração admite tolerância.
 
-Versões e pacotes estão em [Distribuição](distribuicao.md); a compilação, em
-[Compilação](compilacao.md).
+As receitas, os pacotes e a publicação estão em [Preparar uma versão](distribuicao.md).
+
+---
 
 ## Componentes atuais
+
+O lançador abre a sessão local. A API valida os pedidos, o supervisor
+controla a fila e o motor prepara a mídia.
+
+<details>
+<summary><strong>Referência de arquivos do desktop</strong></summary>
 
 | Componente em `desktop/src/mediaflow/` | Responsabilidade |
 | --- | --- |
@@ -47,7 +70,7 @@ Versões e pacotes estão em [Distribuição](distribuicao.md); a compilação, 
 | `app.py` | Composição da aplicação FastAPI e ciclo de vida do runtime. |
 | `desktop_windows.py` | Ícone da bandeja do Windows, abertura da interface e encerramento do servidor nas instalações gráficas. |
 | `api/middleware.py`, `dependencias.py`, `representacao.py` | Proteção HTTP, dependências de rotas e representação pública das tarefas. |
-| `api/rotas/pagina.py`, `sistema.py`, `atualizacao.py`, `midia.py`, `downloads.py`, `playlists.py` | Página e arquivos estáticos, diagnóstico e configurações, aviso de versão nova, consulta de mídia, fila e arquivos, playlists. |
+| `api/rotas/pagina.py`, `sistema.py`, `atualizacao.py`, `midia.py`, `downloads.py`, `playlists.py`, `biblioteca.py` | Página e arquivos estáticos, diagnóstico, configurações, atualizações, consulta, fila, biblioteca e playlists. |
 | `schemas/` | Contratos Pydantic de mídia, formatos e downloads. |
 | `domain/tarefas.py`, `eventos.py` | Identidade, invariantes e estados da tarefa, trecho escolhido, eventos e agregação local de progresso. |
 | `repositories/tarefas.py` | Persistência, reserva FIFO e recuperação transacional. |
@@ -55,6 +78,8 @@ Versões e pacotes estão em [Distribuição](distribuicao.md); a compilação, 
 | `services/execucao/` | `supervisor.py` reserva, cancela, publica e recupera tarefas. `worker.py` roda o motor em processo isolado. `runtime.py` integra o loop à API. `processos_windows.py` gerencia o bloqueio de arquivo, os Job Objects e o pipe no Windows. |
 | `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
 | `static/` | HTML, folhas CSS e módulos JavaScript nativos para origens, consulta, trecho, playlists, fila, Biblioteca, notificações, configurações e player. |
+
+</details>
 
 ### Interface web
 
@@ -69,34 +94,41 @@ Versões e pacotes estão em [Distribuição](distribuicao.md); a compilação, 
 A biblioteca não depende do controlador de downloads: cada um mantém seu estado e suas
 operações, e a renderização fica nos módulos de apresentação.
 
+---
+
 ## Contratos e invariantes
 
-A tarefa começa pendente, com UUID próprio e timestamps UTC. A evolução
-normal é pendente → preparando → baixando → processando → concluido.
-Os estados falhou, cancelado e interrompido são terminais; o cancelamento
-ativo passa por cancelando. Uma nova tentativa cria outra tarefa.
+A tarefa começa com UUID próprio e horários em UTC. O estado mostra o que
+a fila ainda pode fazer com ela.
 
-A repetição aceita apenas falhou, cancelado e interrompido ainda não
-arquivados. Numa única transação, a original é arquivada (condicionada à
-revisão) e a nova tarefa pendente é inserida com URL, formato, título,
-miniatura e duração da original. A original permanece intacta no histórico; o
-arquivamento impede tentativas duplicadas, inclusive concorrentes.
+| Situação | Transição |
+| --- | --- |
+| Execução normal | `pendente` → `preparando` → `baixando` → `processando` → `concluido` |
+| Cancelamento ativo | `cancelando` até o supervisor confirmar a saída do processo |
+| Encerramento sem sucesso | `falhou`, `cancelado` ou `interrompido` |
 
-O motor aceita o identificador da tarefa e um callback opcional. Quando
-identificado, o resultado fica em destino/<uuid em hex>/media.mp4 ou
-media.mp3 na área temporária do motor; o diretório final não pode ser
-sobrescrito. O supervisor publica com nome seguro derivado do título.
+- **Nova tentativa.** Uma transação arquiva a tarefa original, se ainda
+  estiver na mesma revisão, e insere outra, pendente. Só falhas,
+  cancelamentos e interrupções ainda não arquivados podem ser repetidos.
+  A nova tarefa conserva URL, formato, título, miniatura e duração. O
+  arquivamento preserva a original no histórico e evita pedidos duplicados,
+  inclusive concorrentes.
+- **Saída do worker.** O motor aceita o identificador da tarefa e um
+  callback opcional. Com UUID, a saída fica em `<destino>/<uuid em hex>/media.mp4`
+  ou `media.mp3` na área temporária. O supervisor publica com um nome seguro
+  derivado do título e preserva diretórios finais existentes.
+- **Eventos de execução.** Cada execução numera os eventos de preparação,
+  transferência e processamento e registra horários em UTC. O supervisor
+  valida sequência, identidade e transições e confirma o resultado,
+  inclusive se o cancelamento foi efetivado.
 
-Eventos do motor: preparando, baixando e processando. São numerados por
-execução, com timestamps UTC. O supervisor valida sequência,
-identidade e transições e confirma resultados terminais. O motor não
-decide se o cancelamento solicitado foi efetivado.
+> [!NOTE]
+> **Progresso mede a transferência.** O cálculo usa os bytes dos fluxos previstos.
+> O indicador fica indeterminado se o tamanho é desconhecido ou foi ultrapassado.
+> Uma estimativa revista pode reduzir o percentual. Mesmo em 100%, ainda podem
+> faltar processamento e validação. O tempo estimado cobre apenas a transferência.
 
-O percentual mede bytes dos fluxos previstos, não tempo total da tarefa.
-Tamanho desconhecido ou estimativa ultrapassada resulta em progresso
-indeterminado. Estimativas revistas podem reduzir o percentual.
-100% de transferência não significa arquivo finalizado; processamento e
-validação continuam. O ETA descreve apenas a transferência.
+---
 
 ## Persistência SQLite (schema 8)
 
@@ -124,300 +156,375 @@ de instalar caso precise retornar à versão antiga.
 
 ### Idempotência de criação (computador)
 
-Os POSTs de downloads e playlists aceitam o cabeçalho opcional `Idempotency-Key` (UUID
-v4). O recibo guarda a chave, o tipo da operação, o SHA-256 do corpo validado e as
-identidades e contagens do resultado, sem copiar títulos, URLs ou outros campos do
-pedido. A tarefa ou o lote e o recibo são gravados na mesma transação `BEGIN IMMEDIATE`.
+Os POSTs de downloads e playlists aceitam o cabeçalho opcional
+`Idempotency-Key` (UUID v4). Um `BEGIN IMMEDIATE` grava a tarefa ou o
+lote junto do recibo. O recibo guarda chave, tipo, SHA-256 do corpo
+validado, identificadores e contagens. Títulos e URLs ficam na tarefa.
 
-Reenvios da mesma chave e corpo recuperam a identidade da operação, com os estados
-atuais; uma chave associada a outro tipo ou corpo retorna 409. Se a tarefa já tiver sido
-excluída, retorna 410, sem recriá-la. Mesmo uma playlist com zero itens novos recebe
-recibo. Chaves distintas representam operações independentes; clientes antigos sem o
-cabeçalho mantêm o comportamento anterior.
+#### Reenvio do pedido
 
-Os recibos são locais, persistem após reiniciar e não expiram
-automaticamente. A interface mantém a chave de pedidos sem confirmação
-em memória da aba (até 100 por tipo), sem escrever os links em
-armazenamento do navegador. Reenviar o mesmo corpo na mesma aba reutiliza
-a chave; recarregar/fechar a página perde essa associação. Antes de
-repetir um pedido de resultado incerto depois de reabrir, confira a fila.
-Não há reenvio automático. Esta proteção não coordena abas distintas.
+| Condição | Resultado |
+| --- | --- |
+| Mesma chave, tipo e corpo | Recupera a identidade do resultado, com os estados atuais. Uma playlist com zero itens novos também tem recibo. |
+| Mesma chave, tipo ou corpo diferente | `409` |
+| Tarefa correspondente já excluída | `410`. A tarefa continua excluída. |
+| Chave diferente ou cabeçalho ausente | Segue o fluxo de criação. |
+| Chave inválida | `400`. |
+
+#### O que o navegador guarda
+
+Os recibos persistem no servidor após reiniciar, sem expiração automática.
+Na aba, a interface guarda em memória até 100 chaves por tipo para pedidos
+sem confirmação. Uma resposta perdida ou um tempo limite não permite
+concluir que o servidor deixou de criar a tarefa. O reenvio do mesmo corpo
+reutiliza a chave nessa aba; pedidos simultâneos com esse corpo
+compartilham a requisição em andamento. Não há reenvio automático.
+
+> [!NOTE]
+> Recarregar ou fechar a página perde a associação com a chave; abas
+> distintas não coordenam suas chaves. Confira a fila antes de repetir
+> um pedido de resultado incerto nessas situações.
+
+<details>
+<summary><strong>Sequência observada no teste de idempotência</strong></summary>
+
+<a href="../assets/ilustracoes/idempotencia-desktop.svg"><img src="../assets/ilustracoes/idempotencia-desktop.svg" width="640" alt="O teste cria A, recupera A com a mesma chave, recebe 409 com outro corpo e 400 com chave inválida, recupera A ao reabrir, exclui A, recebe 410 e cria B com outra chave."></a>
+
+Sequência de respostas registrada na execução de
+[`test_download_idempotente_reabre_e_nao_recria_excluido`](../../desktop/tests/integration/test_downloads_api.py).
+O ensaio usa dados controlados. A e B representam UUIDs distintos; os destaques
+animados mostram a ordem, não a latência da API. O diagrama permanece legível
+com movimento reduzido.
+
+</details>
 
 ### Trecho
 
-Desde a 0.4.0, a API valida o pedido de trecho (`CriarDownload`) e o repositório o
-grava; um trecho do início ao fim vira mídia inteira. O supervisor passa o trecho ao
-worker como argumento ("150-540" ou "-"), lido de novo por `Trecho.do_argumento`.
+Um trecho do início ao fim é tratado como mídia inteira. Os demais
+pedidos passam por validação, corte e publicação.
 
-`executar_download` baixa a mídia inteira na pasta temporária da tarefa, confere com
-`verificar_arquivo`, e `recorte.recortar` mede a duração real (FFprobe), recusa um
-trecho fora dela (tolerância de 1 s de arredondamento), recorta com o FFmpeg sem
-recodificar (`-ss` antes da entrada e `-c copy`; MP4 com `-avoid_negative_ts make_zero`
-e `+faststart`), confere o recorte (os mesmos critérios de formato e a duração esperada)
-e o põe no lugar do inteiro com `os.replace`.
+1. **Validar e reservar.** `CriarDownload` valida o pedido. Desde a 0.4.0,
+   o repositório guarda os dois tempos. O worker lê o argumento de trecho
+   (`150-540` ou `-`) por `Trecho.do_argumento`.
+2. **Preparar e cortar.** `executar_download` baixa o inteiro na área de
+   trabalho e chama `verificar_arquivo`. `recorte.recortar` confere a
+   duração real pelo FFprobe e rejeita trechos fora dela, com tolerância
+   de 1 s para arredondamento. O FFmpeg usa `-ss` antes da entrada e
+   `-c copy`. Para MP4, aplica `-avoid_negative_ts make_zero` e `+faststart`.
+3. **Publicar.** Depois de conferir formato e duração do recorte, o motor
+   troca o inteiro por ele com `os.replace`. A publicação inclui o sufixo
+   do intervalo gerado por `nome_saida`.
 
-Só o trecho é publicado, com o sufixo no nome (`nome_saida`). Falhas usam os códigos
-fixos `trecho` e `recorte` (ou `disco`), como o restante do IPC. Uma interrupção durante
-o recorte segue a regra de sempre: a recuperação apaga a pasta de trabalho e a tarefa
-fica interrompida.
+O IPC usa os códigos `trecho`, `recorte` ou `disco` para as falhas dessa etapa.
+Após uma interrupção, a recuperação limpa a área de trabalho e a próxima
+tentativa baixa a mídia de novo.
 
 ### Conexões, reserva e recuperação
 
-Cada operação abre e fecha sua própria conexão. Escritas usam BEGIN
-IMMEDIATE, COMMIT e rollback em erro. A coluna versao começa em zero e
-cresce a cada transição; atualizações condicionais rejeitam revisões
-obsoletas. O repositório reconstrói a entidade validada e aplica sua
-máquina de estados, sem permitir edição arbitrária de atributos.
-
-A reserva seleciona a tarefa pendente mais antiga (timestamp de criação,
-com ordem de inserção para empates) e a move atomicamente para preparando.
-Um índice único parcial impede mais de uma tarefa ativa, incluindo
-cancelando. O repositório não cria workers nem realiza operações de mídia.
-
-A recuperação é explícita e idempotente: estados preparando, baixando,
-processando e cancelando são marcados como interrompidos. O supervisor Linux verifica a exclusividade e os grupos de processos
-registrados antes de chamar essa operação. A persistência não encerra processos, não retoma arquivos
-parciais e não reconcilia arquivos órfãos por conta própria.
+- **Operação.** A conexão dura uma operação. Escritas usam
+  `BEGIN IMMEDIATE`, `COMMIT` e rollback em caso de erro. Cada transição
+  incrementa `versao`, que começa em zero. Atualizações condicionais
+  rejeitam revisões obsoletas e usam a máquina de estados da entidade.
+- **Reserva.** A pendente mais antiga vira `preparando` atomicamente.
+  Empates seguem a ordem de inserção. Um índice único parcial limita
+  os estados ativos a uma tarefa, inclusive enquanto está `cancelando`.
+- **Recuperação.** A operação idempotente marca tarefas `preparando`,
+  `baixando`, `processando` e `cancelando` como `interrompido`. Cabe ao
+  [supervisor](#execução-e-supervisão) garantir exclusividade, conferir
+  processos e reconciliar os arquivos. Downloads parciais são descartados
+  quando a área de trabalho é reconhecida.
 
 ### Fila, biblioteca e paginação
 
-A API aceita páginas de até 100 itens. A interface consulta a fila a cada segundo
-enquanto a aba está visível, por `GET /api/fila/secoes`: em andamento, na fila,
-playlists e com problema, cada uma com o seu limite (`fila`, `problemas`, `playlist`,
-até 1.000) e os totais, lidos na mesma transação. Os itens de uma playlist só vêm se ela
-estiver em `abertas`.
+As APIs paginadas aceitam até 100 registros por página. A fila e a
+Biblioteca têm ritmos e consultas próprios.
 
-`falhas_recentes` traz o que falhou nos últimos 15 s, inclusive em playlists recolhidas,
-para a interface avisar uma vez cada (`mensagens.js`). `problemas_apos` esconde os
-problemas enquanto o "Limpar" pode ser desfeito; depois, `POST
-/api/fila/problemas/remover` arquiva os encerrados até `ate`, e o que falhou nesse
-meio-tempo fica. `POST /api/fila/problemas/repetir` cria nova tentativa das falhas e
-interrompidas fora de playlists. `GET /api/fila` (paginada, em ordem de chegada)
-continua na API.
+#### Fila
 
-A Biblioteca fica na coluna principal e carrega 24
-concluídos por vez ("Carregar mais", também automático perto do fim),
-recarregando as páginas já abertas numa atualização. `GET /api/biblioteca`
-aceita `tipo` (`video` ou `audio`, pelo prefixo do formato) e `ordem`
-(`recentes`, `nome` sem acento nem caixa por uma função SQL própria, ou
-`tamanho`).
+- **Leitura.** A aba visível consulta `GET /api/fila/secoes` a cada
+  segundo. Em andamento, na fila, playlists e com problema têm totais
+  lidos na mesma transação. Os limites `fila`, `problemas` e `playlist`
+  chegam a 1.000. As tarefas de um grupo vêm apenas quando ele está em
+  `abertas`. A rota `GET /api/fila` pagina por ordem de chegada.
+- **Aba oculta.** A consulta passa a cada 5 s apenas com download ativo
+  e notificações autorizadas. `GET /api/atividade` alimenta as notificações.
+  Concluídos saem da fila na interface após 5 s e da resposta após 10 s,
+  com o histórico preservado.
+- **Aviso de falha.** `falhas_recentes` inclui os últimos 15 s até de
+  playlists recolhidas. `mensagens.js` avisa uma vez por falha. O contador
+  das últimas 24 h considera o mesmo URL canônico, formato e trecho. Um
+  sucesso zera a contagem. Na segunda falha contabilizada, a interface
+  oferece a retirada. Da terceira em diante, a fila arquiva o item.
+  Rede, limite temporário, disco e motor ficam fora desse contador.
+- **Ações.** `problemas_apos` oculta problemas no prazo de **Desfazer**.
+  Ao fim do prazo, `POST /api/fila/problemas/remover` arquiva apenas os
+  encerrados até `ate`. `POST /api/fila/problemas/repetir` cria novas
+  tentativas de falhas e interrupções fora de playlists. Arquivar
+  preserva a mídia e pode ser desfeito para itens concluídos.
 
-Ela é atualizada quando muda a assinatura da fila, composta pelos totais,
-pelos identificadores e estados do que está em andamento e pela contagem
-das playlists. Contagem
-e página são lidas na mesma transação; página além do fim é ajustada
-para a última. A busca usa casefold do Python registrado no SQLite, pois
-LIKE ignora caixa apenas em ASCII, e considera título, nome do arquivo,
-formato e URL, nunca o diretório de destino.
+#### Biblioteca
+
+- **Leitura.** A interface usa páginas de 24 concluídos. Recarrega as
+  páginas abertas quando mudam os totais, a identidade ou o estado da
+  tarefa ativa, ou as contagens do grupo. A página manual prevalece sobre
+  o polling e respostas antigas são descartadas.
+- **Busca e ordenação.** `GET /api/biblioteca` aceita `tipo` (`video`
+  ou `audio`, pelo prefixo do formato), `origem` e `ordem` (`recentes`,
+  `nome` ou `tamanho`). A ordem por nome ignora caixa e acentos. A busca
+  usa `casefold()` para consultar título, nome, formato e URL, excluindo
+  o diretório de destino. Total e página vêm da mesma transação. Se a
+  página pedida passou do fim, a API devolve a última.
+- **Exclusão.** A interface mantém 7 s para desfazer e a API aceita até
+  100 IDs concluídos por chamada. Fechar a página desfaz ações ainda
+  pendentes. O registro é apagado antes do arquivo. Um arquivo alterado
+  por fora permanece no disco.
 
 ### Espaço livre e reinício do supervisor
 
-O motor verifica o espaço livre no destino ao escolher o plano, antes de
-qualquer transferência: exige o dobro da estimativa (fluxos de origem e
-resultado coexistem até a publicação) mais 64 MiB. A API recusa criar ou
-repetir tarefas com 507 quando nem a margem está disponível. A prontidão
-emite um aviso não bloqueante quando o destino tem menos de 2 GB livres.
+#### Espaço antes de baixar
 
-Falha interna no ciclo do supervisor não derruba a aplicação. O runtime
-descarta o supervisor com abandonar(): encerra o grupo ativo com SIGKILL
-e libera o bloqueio, sem cancelar nem alterar o estado persistido. Um
-supervisor novo é criado com espera exponencial (1 s a 60 s, zerada após
-60 s estáveis); sua recuperação marca a tarefa em curso como interrompida,
-que o usuário pode repetir. Se o grupo sobreviver, o bloqueio herdado
-pelo worker impede o reinício até o grupo terminar. /api/motor expõe
-reiniciando e reinicios; a interface mostra "Motor reiniciando…".
+- **API.** Recusa a criação ou repetição com `507` se faltarem os
+  64 MiB de margem no destino.
+- **Motor.** Antes de transferir, exige o dobro da estimativa mais a margem,
+  pois as trilhas de origem e a saída coexistem.
+- **Prontidão.** Avisa quando restarem menos de 2 GB, sem bloquear por esse aviso.
+
+#### Falha no loop do supervisor
+
+1. O [runtime](../../desktop/src/mediaflow/services/execucao/runtime.py)
+   chama `abandonar()` e tenta encerrar a árvore ativa sem alterar a
+   tarefa persistida. No Linux, o worker herda o bloqueio e impede a
+   retomada enquanto permanecer ativo.
+2. O runtime tenta criar outro supervisor, com espera exponencial de
+   1 s até 60 s. Um ciclo com ao menos 60 s estáveis zera a espera.
+3. O supervisor novo marca a tarefa em curso como `interrompido`
+   depois de conferir o estado. Ela pode ser repetida.
+
+`/api/motor` informa `reiniciando` e `reinicios`. A interface mostra
+**Motor reiniciando…** enquanto a API segue disponível.
 
 ### Métricas de progresso
 
-As métricas transitórias de progresso permanecem na memória do supervisor.
-A API consulta o último evento sem gravar cada hook no
-SQLite. A revisão persistida protege as mudanças de estado.
+O supervisor mantém as métricas de progresso em memória. A API consulta
+o último evento, e o SQLite grava as transições protegidas por revisão.
+
+---
 
 ## Execução e supervisão
 
 ### Execução no Linux
 
-SupervisorDownloads recebe um repositório e um destino local estável.
-ciclo() reserva e monitora a próxima tarefa; executar_ate_ocioso() é
-um auxiliar síncrono para testes e execução local. cancelar() registra
-cancelando e sinaliza a sessão do worker; a transição para cancelado
-ocorre apenas após a saída do processo e confirmação de ausência de
-descendentes ativos no grupo. encerrar() cancela a tarefa ativa, preserva
-as pendentes e libera o bloqueio somente após a finalização. A
-API coordena o loop de vida do supervisor por uma thread dedicada.
+O [`SupervisorDownloads`](../../desktop/src/mediaflow/services/execucao/supervisor.py)
+recebe um repositório e um destino estável com suporte a hard links.
+A API chama `ciclo()` em uma thread dedicada para reservar e acompanhar
+tarefas. `executar_ate_ocioso()` oferece o caminho síncrono para testes.
 
-Um flock exclusivo por banco impede dois supervisores concorrentes. O worker herda o
-descritor de bloqueio e um pipe de controle; inicia somente após o registro do grupo.
-Uma thread no worker encerra o grupo se o pipe de controle indicar a perda do
-supervisor. O IPC de eventos usa um pipe separado em JSON, com validação de UUID,
-sequência, estado e resultado.
+#### Reservar e iniciar
 
-A ordem dos eventos e as transições são verificadas; eventos duplicados ou antigos são
-descartados. Um watchdog encerra o grupo do worker após 10 minutos sem mensagens de
-atividade e sem mudança nos arquivos da tarefa, e a registra como interrompida. Uma
-pausa longa entre ciclos (computador suspenso) zera a contagem. Ao encerrar o MediaFlow,
-a tarefa ativa também fica interrompida.
+1. Um `flock` exclusivo por banco impede supervisores concorrentes.
+2. O supervisor cria a área `<destino>/.mediaflow-work/<uuid>`, grava o
+   marcador da execução (banco, boot ID e grupo) com `fsync` e libera o
+   worker. O worker herda o descritor do bloqueio e um pipe de controle.
+3. O worker encerra o grupo se perder o pipe de controle. Os eventos
+   trafegam em outro pipe, em JSON.
 
-Falhas atravessam o IPC somente como código (CodigoFalha): o worker
-classifica a exceção percorrendo causa, contexto e exc_info do yt-dlp;
-o supervisor converte o código em mensagem por tabela própria. Código
-desconhecido é violação de protocolo. O texto bruto do extrator, com
-URLs e identificadores, nunca é persistido nem chega à API. A consulta
-de metadados usa a mesma classificação.
+#### Acompanhar e parar
 
-A área de trabalho destino/.mediaflow-work/<uuid> contém o marcador da execução (banco,
-boot ID e grupo), gravado com fsync. Na inicialização, um marcador ausente ou cortado
-(queda de energia) conta como execução interrompida se nenhum processo usa a área;
-marcadores de outro banco ou grupos ainda vivos bloqueiam a recuperação.
+- **Eventos.** O supervisor confere UUID, sequência, estado e resultado.
+  Eventos duplicados ou antigos são descartados.
+- **Erros.** O worker percorre causa, contexto e `exc_info` do yt-dlp
+  e transmite apenas `CodigoFalha`. O supervisor traduz o código conhecido
+  pela tabela de mensagens. Códigos desconhecidos violam o protocolo.
+  A consulta usa a mesma classificação e o texto bruto do extrator fica
+  fora do banco e da API.
+- **Cancelamento.** `cancelar()` registra `cancelando`, envia `SIGTERM`
+  ao grupo e usa `SIGKILL` se necessário. `cancelado` só é registrado
+  após a saída e a confirmação de que a árvore terminou.
+- **Encerramento do app.** `encerrar()` preserva as pendentes e libera o
+  bloqueio após a saída. Se a tarefa ativa foi interrompida pelo
+  encerramento, ela fica `interrompido` e pode ser repetida.
+- **Inatividade.** Após 10 minutos sem atividade, se os arquivos também
+  não mudaram, o watchdog encerra o grupo e registra a falha. Uma pausa
+  longa entre ciclos, como a suspensão do computador, zera a contagem.
 
-No Windows, as áreas são cedidas ao usuário, e o arquivo publicado herda as permissões
-do destino; uma área sem acesso é trocada por .mediaflow-work-2 ou -3. A recuperação não
-envia sinais para grupos antigos de identidade incerta. Após confirmar a ausência de
-execução, estados ativos são marcados interrompidos e os temporários identificados são
-removidos.
+#### Publicar e recuperar
 
-O motor produz o arquivo na área de trabalho da tarefa. Após a saída
-com sucesso, o supervisor confere o resultado e publica por hard link
-no destino/<uuid>/<nome seguro>.ext, sem sobrescrever. A origem permanece até
-a transição concluido persistida. Em recuperação de publicação sem
-commit, apenas o link comprovadamente pertencente à execução é removido;
-arquivos alheios e tarefas concluídas são preservados.
+**Publicação.** Depois da saída com sucesso, o supervisor confere o
+resultado e cria um hard link em `<destino>/<uuid>/<nome seguro>.<ext>`
+sem sobrescrever arquivos. Preserva a origem até persistir `concluido`.
 
-O cancelamento usa SIGTERM e SIGKILL se necessário. A implementação
-usa /proc, flock, sessão POSIX, sinais e hard links; requer Linux e
-sistema de arquivos com suporte a hard links. A pasta de destino não
-deve mudar entre uma execução interrompida e a recuperação. Diretórios
-vazios sem prova de publicação podem permanecer após uma queda na
-janela de criação do diretório final. Os testes de recuperação provocam
-o encerramento abrupto de processos.
+**Recuperação.** Marcador ausente ou cortado permite recuperar uma
+tarefa registrada depois de conferir que nenhum processo usa sua área.
+Marcador de outro banco ou de um grupo ainda vivo bloqueia a recuperação.
+A identificação usa `/proc`, o boot ID e o grupo de processos para evitar
+sinalizar grupos antigos cuja identidade não pode confirmar.
+
+Se a publicação ficou sem commit, a limpeza só remove um link que
+comprovadamente pertence à execução. Arquivos alheios, mídias concluídas
+e diretórios vazios sem prova de publicação podem ficar no destino.
+Mantenha a mesma pasta de downloads até completar a recuperação. Os
+testes exercitam a queda abrupta do processo.
+
+<a href="../assets/ilustracoes/publicacao-desktop.svg"><img src="../assets/ilustracoes/publicacao-desktop.svg" width="640" alt="Publicação por hard link antes da confirmação no SQLite. Na recuperação autorizada, o link sem commit só é removido se pertencer à execução; a mídia concluída é preservada."></a>
+
+O esquema segue [`SupervisorDownloads._publicar` e a recuperação](../../desktop/src/mediaflow/services/execucao/supervisor.py)
+e os [testes de publicação com e sem commit](../../desktop/tests/integration/test_supervisor.py).
 
 ### Execução no Windows
 
-O supervisor mantém um bloqueio exclusivo por banco com `msvcrt.locking`.
-O worker só começa após a gravação do marcador com o UUID do Job Object
-e a associação do processo a esse Job. O pipe de eventos usa um handle
-herdado pelo worker. O cancelamento termina o Job inteiro, incluindo FFmpeg.
-Se o supervisor cai, o fechamento do seu handle termina a árvore de
-processos. Na reinicialização, a limpeza aguarda a ausência de processos
-ativos no Job registrado. A publicação também usa hard links no Windows.
+O mesmo [contrato de publicação por hard link](#publicar-e-recuperar)
+vale no Windows. A supervisão usa um Job Object.
 
-O diretório padrão é `%LOCALAPPDATA%\MediaFlow`. A ACL NTFS restringe
-os dados ao usuário atual e à conta SYSTEM. A pasta escolhida para os
-downloads precisa aceitar hard links. A API abre essa pasta no Explorer.
+- **Iniciar.** `msvcrt.locking` garante exclusividade por banco.
+  O worker espera a gravação do marcador com o UUID do Job Object e
+  a associação do processo ao Job. Os eventos usam um handle herdado.
+- **Parar.** Cancelar termina o Job inteiro, inclusive FFmpeg. Se o
+  supervisor cai, o fechamento do handle encerra a árvore. A
+  recuperação aguarda a saída dos processos do Job registrado.
+- **Usar o destino.** A pasta escolhida precisa aceitar hard links.
+  Se a área de trabalho principal estiver inacessível, o supervisor
+  tenta `.mediaflow-work-2` e `.mediaflow-work-3`. O arquivo publicado
+  herda as permissões do destino.
+
+---
 
 ## Integração web
 
-O lifespan cria RuntimeDownloads e encerra sua thread antes do shutdown.
-O loop chama ciclo() a cada 100 ms, sem executar downloads na thread HTTP.
-Os endpoints consultam o repositório e o último evento do supervisor.
-A interface consulta a fila a cada segundo enquanto a aba está visível,
-preserva os elementos DOM por UUID e mantém métricas indeterminadas
-quando indisponíveis. A API normaliza
-URLs, valida o formato sintaticamente e não confia em título/miniatura
-como prova de identidade da mídia: são metadados de apresentação. O
-motor revalida disponibilidade do formato na execução.
+### Consulta e fila
 
-A consulta de metadados tem limite de 45 s no servidor. O navegador
-interrompe a espera após 60 s, cobrindo também uma API sem resposta.
+O lifespan cria `RuntimeDownloads`. Seu loop chama `ciclo()` a cada
+100 ms em thread própria e a encerra no shutdown. A interface preserva
+os elementos do DOM por UUID e usa progresso indeterminado quando faltam
+métricas confiáveis. Veja a [paginação e o polling](#fila-biblioteca-e-paginação).
 
-O arquivo final é entregue pelo endpoint
-`GET /api/downloads/{id}/arquivo`. O servidor verifica estado, caminho
-esperado, tamanho e ausência de links simbólicos nos níveis relevantes.
-A resposta padrão é um anexo. Com `?reproduzir=true`, o servidor usa
-entrega inline, tipo MP4 ou MP3 e suporte a requisições Range para o player
-nativo da Biblioteca.
+A API normaliza URLs e valida a sintaxe do formato. O motor confirma o
+formato durante o download. Título e miniatura servem à apresentação.
 
-A proteção HTTP exige cliente loopback, host local e origem compatível.
-No Linux, o diretório dedicado de dados tem modo `0700`. Banco,
-configuração, registros e `sessao.token` são arquivos privados com modo
-`0600`. No Windows, a proteção usa ACLs NTFS para o usuário e SYSTEM.
-Os arquivos de mídia seguem as permissões do destino escolhido.
+| Consulta | [API](../../desktop/src/mediaflow/api/rotas/midia.py) | [Cliente web](../../desktop/src/mediaflow/static/js/api.js) |
+| --- | ---: | ---: |
+| Mídia | 45 s | 60 s |
+| Modo playlist ou URL com `list=` | 120 s | 135 s |
 
-O comando `mediaflow` abre a página com o token de `sessao.token`.
-O servidor troca o token por um cookie `HttpOnly` e `SameSite=Strict`
-e redireciona para a URL sem o token. O token persiste entre reinícios e
-também pode ser enviado como credencial Bearer. As rotas de vida,
-identificação e arquivos estáticos são públicas em loopback. A sessão
-protege o acesso entre usuários locais. Execute Uvicorn em 127.0.0.1,
-sem proxy headers e com um único worker.
+Cancelar no navegador interrompe a espera da interface. Se a extração
+já começou no servidor, ela segue os limites do extrator.
 
-Os cenários de integração em Chromium e seus comandos estão em
-[Desenvolvimento — testes do computador](desenvolvimento.md#testes-do-computador).
+### Entrega do arquivo
+
+`GET /api/downloads/{tarefa_id}/arquivo` confere o estado, o caminho
+esperado, o tamanho e a ausência de links simbólicos nos níveis
+relevantes. A resposta padrão é um anexo. Com `?reproduzir=true`,
+entrega MP4 ou MP3 inline, com suporte a `Range` para o player.
+
+### Sessão e dados locais
+
+`mediaflow` abre a página com o token de `sessao.token`. O servidor
+o troca por um cookie `HttpOnly` e `SameSite=Strict` e redireciona para
+a URL limpa. O token persiste entre reinícios e pode ser enviado como
+credencial Bearer. As rotas de vida, identificação e arquivos estáticos
+são públicas em loopback.
+
+No Linux, a pasta tem modo `0700`. Banco, configuração, registros e
+token têm modo `0600`. No Windows, a ACL NTFS restringe os dados em
+`%LOCALAPPDATA%\MediaFlow` ao usuário e a SYSTEM. As mídias seguem
+as permissões do destino escolhido.
+
+Execute Uvicorn em `127.0.0.1`, com um worker e sem proxy headers.
+Confira o [modelo de segurança](#segurança) e os
+[testes em Chromium](desenvolvimento.md#testes-do-computador).
+
+---
 
 ## Aceite e apresentação inicial
 
-A distribuição oficial usa o documento de [termos e privacidade](../transparencia/termos-e-privacidade.md)
-com versão própria e SHA-256 sobre o texto exibido. O desktop lê a cópia
-empacotada pela API local. O Android incorpora os mesmos bytes nos assets.
-O aceite é um JSON local gravado atomicamente com versão, hash e horário
-UTC. O perfil da tela Sobre é persistido em outro arquivo.
+A distribuição oficial usa os mesmos bytes dos
+[termos e da política de privacidade](../transparencia/termos-e-privacidade.md)
+nas duas plataformas, pela API desktop ou pelos assets Android. O
+aceite guarda versão, SHA-256 do texto e horário UTC num JSON local
+gravado atomicamente. A preferência da tela Sobre fica separada.
 
-A API desktop exige aceite para consulta, criação de tarefas e playlists
-e repetições, depois da validação de sessão e CSRF. O runtime usa o mesmo
-estado para autorizar a reserva da próxima tarefa. No Android, a
-Biblioteca verifica o aceite antes dessas operações e o serviço da fila
-confere de novo ao iniciar. A recuperação de arquivos locais continua
-disponível antes do aceite.
+### Onde o aceite é conferido
 
-No Android, a ordem é abertura do sistema, termos se necessários, Sobre
-se habilitado e interface principal. As permissões nativas só são
-solicitadas depois disso. A sessão de primeiro plano distingue retornos
-de seletores, troca de tema e rotação. No desktop, a aba mantém o
-encerramento da tela Sobre durante a sessão e o perfil local mantém a
-preferência de ocultação.
+- **Desktop.** A API confere sessão, CSRF e aceite para consultar e criar
+  ou repetir tarefas e playlists. O runtime usa o aceite para autorizar a reserva.
+- **Android.** A Biblioteca valida o aceite nas mesmas operações, e o
+  serviço da fila valida de novo ao iniciar. A recuperação de arquivos
+  locais está disponível antes do aceite.
+
+### Ordem das telas
+
+No Android, a ordem é [abertura do sistema](#abertura-do-aplicativo),
+termos quando necessários, Sobre quando habilitado e interface principal.
+As permissões nativas vêm depois. No desktop, fechar a tela Sobre vale
+para a sessão da aba. A preferência de ocultá-la fica no perfil local.
+
+#### Abertura do aplicativo
+
+A `SplashScreen` de `androidx.core:core-splashscreen` é instalada em
+`Abertura.kt` antes de `super.onCreate`, com `Tema.MediaFlow.Abertura`.
+
+- Aguarda `Biblioteca.inicializada` por até 2 s. No Android 12+, aguarda
+  também o tempo da animação da marca, medido desde
+  `Process.getStartUptimeMillis`, pois o sistema desenha a abertura antes
+  de `onCreate`.
+- Usa a saída do sistema. Uma saída com `setOnExitAnimationListener`
+  chegou a mostrar um quadro do app na troca de janelas no Android 15.
+  As janelas de permissão aguardam o estado de abertura concluída.
+
+---
 
 ## Produto local
 
-**Instâncias e abertura.** O lançador procura uma instância na porta escolhida ou nas 20
-seguintes à 8000. Se saudável e da mesma versão, abre outra aba. Uma versão diferente ou
-não saudável é encerrada de forma autenticada; uma instância com download ativo é
-preservada. Portas de outros programas são contornadas, salvo escolha explícita.
+### Instâncias e abertura
 
-No Linux, versões legadas podem receber SIGTERM apenas se o processo pertencer ao
-usuário e for identificado como MediaFlow. No Windows, a bandeja atende versões
-anteriores sem rota de encerramento. O lançador Windows espera até 8 s pelo processo e
-registra falhas em `logs/abertura.log`.
+O [lançador](../../desktop/src/mediaflow/__main__.py) procura uma instância
+entre **8000 e 8019**. Com `--porta` ou `MEDIAFLOW_PORT`, usa apenas a
+porta escolhida.
 
-**Diagnóstico.** A API fornece erros em JSON e a página de abertura,
-instruções em caso de falha. `GET /api/diagnostico` e
-`mediaflow --relatorio` incluem versões, dependências e até 200 linhas
-de log, com redução de dados identificáveis. Revise antes de compartilhar.
-O ícone usa a versão na URL para evitar cache antigo.
+- **Reaproveitar.** Abre a interface de uma instância saudável da mesma
+  versão ou que tenha download em andamento.
+- **Substituir.** Nos demais casos, pede encerramento autenticado e
+  informa se a troca falhar. No Linux, instâncias legadas podem receber
+  `SIGTERM` se pertencerem ao usuário e forem identificadas como MediaFlow.
+  No Windows, a bandeja atende versões sem a rota de encerramento.
 
-**Atualizações.** A API mantém estado local e verifica versões públicas
-quando permitido, após o aceite. O intervalo automático é de 24 h,
-inclusive após falha; o horário da tentativa precisa ser persistido.
-A consulta manual pode retornar 503. Adiamento: 7 dias; instalação ainda
-não confirmada: lembrete após 1 dia. O Android segue as mesmas regras.
-Veja [distribuição](distribuicao.md#atualizações).
+O lançador Windows aguarda até 8 s pelo processo e registra falhas em
+`logs/abertura.log`.
 
-**Destino e arquivos.** A configuração é atômica, sob lock exclusivo;
-a alteração exige fila ociosa e temporários vazios. O destino deve
-pertencer ao usuário e suportar escrita e hard links. Se indisponível,
-novos downloads ficam bloqueados até reconectar ou escolher outro destino.
-A publicação sanitiza o título e preserva a pasta UUID. Registros
-legados continuam apontando para os destinos anteriores, sem mover
-arquivos automaticamente. A API confere caminho, nome, UUID, tamanho,
-tipo e ausência de redirecionamentos antes de entregar ou excluir mídia.
+### Diagnóstico
 
-**Fila.** Concluídos deixam a apresentação após 5 s e a API após 10 s,
-sem remoção do histórico. Falhas do mesmo pedido em 24 h provocam aviso
-na segunda e arquivamento na terceira; falhas externas ao link não contam.
-O arquivamento é persistido e reversível para concluídos; não apaga mídia.
-Com a aba oculta, a consulta ocorre a cada 5 s apenas com download ativo
-e notificações autorizadas. `GET /api/atividade` alimenta as notificações.
+A API responde erros em JSON. A página de abertura oferece instruções
+quando o app falha e usa a versão na URL do ícone para evitar cache antigo.
+`GET /api/diagnostico` e `mediaflow --relatorio` incluem versões, dependências
+e até 200 linhas de log com redução de dados identificáveis.
+Revise o relatório antes de publicar.
 
-**Biblioteca.** A exclusão aceita até 100 IDs concluídos. O registro é
-apagado primeiro; só o arquivo reconhecido é removido. Um arquivo alterado
-fora do programa permanece no disco. A interface aguarda 7 s para desfazer
-antes de enviar a exclusão, inclusive ao fechar a página. A paginação
-manual prevalece sobre consultas periódicas, e respostas antigas são
-descartadas. **Abrir pasta** usa apenas o destino configurado.
+### Atualizações
 
-**Prontidão.** FFmpeg, FFprobe, Node, libmp3lame e acesso ao destino
+O [contrato de atualização](distribuicao.md#atualizações) vale para os
+dois apps. A API consulta releases públicas após o aceite e pode retornar
+`503` se a consulta manual falhar.
+
+### Destino e arquivos
+
+- **Configuração.** A troca é atômica sob bloqueio exclusivo, com fila
+  ociosa e temporários vazios. O destino precisa pertencer ao usuário e
+  aceitar escrita e hard links. Se ficar indisponível, novos downloads
+  aguardam a reconexão ou a escolha de outra pasta.
+- **Arquivos existentes.** Registros antigos continuam apontando para o
+  destino anterior. A API confere UUID, caminho, nome, tipo, tamanho e
+  redirecionamentos antes de entregar ou excluir.
+- **Abrir pasta.** Usa o destino configurado no gerenciador de arquivos,
+  como o Explorer no Windows. Listagem, arquivamento e exclusão seguem
+  as regras de [Fila, biblioteca e paginação](#fila-biblioteca-e-paginação).
+
+### Prontidão
+
+FFmpeg, FFprobe, Node, libmp3lame e acesso ao destino
 são verificados, com cache de 30 s para dependências. Sem prontidão,
 novas tarefas não são aceitas nem reservadas. As ativas continuam
 supervisionadas. O diagnóstico não comprova disponibilidade das origens.
+
+---
 
 ## Segurança
 
@@ -430,9 +537,9 @@ autorizado), [música](#música) (serviço exportado) e
 - **Origem das requisições:** o servidor recusa `Host` que não seja local (proteção contra
   DNS rebinding) e `Origin` ou `Sec-Fetch-Site` de outros sites.
 - **Ações que alteram estado:** exigem sessão, corpo JSON e o cabeçalho `X-MediaFlow: 1`.
-- **Content-Security-Policy:** todas as respostas do computador só aceitam scripts e
-  estilos do próprio servidor; `/docs` e `/redoc` do FastAPI, que carregariam scripts de
-  uma CDN, ficam desligadas. O worker roda em processo separado, sem shell.
+- **Content-Security-Policy.** A interface usa scripts e estilos locais.
+  O estilo da página de sessão e erro é autorizado por hash. `/docs` e `/redoc`
+  ficam desligados. O worker roda como processo separado, sem shell.
 - **Trecho:** chega ao worker como argumento validado de novo (`Trecho.do_argumento`, só
   dígitos), o banco recusa trechos incoerentes por restrição própria e as falhas cruzam o
   IPC só como códigos fixos.
@@ -449,10 +556,12 @@ autorizado), [música](#música) (serviço exportado) e
   autorização explícita, depois de conferir a cópia por SHA-256.
 - **Aviso de versão nova:** a consulta à API pública do GitHub não envia conta nem
   identificador. No computador, redirecionamentos para fora da API são recusados; no
-  Android, o host da resposta final é conferido. A resposta tem limite de 4 MB, os dados
+  Android, o host da resposta final é conferido. A resposta tem limite de 4 MiB, os dados
   de versão são validados e o endereço de download é montado a partir do repositório
   oficial. Sem conseguir gravar o horário da tentativa, a verificação automática não
   começa.
+
+---
 
 ## Limites conhecidos e critérios de engenharia
 
@@ -475,36 +584,22 @@ autorizado), [música](#música) (serviço exportado) e
 Revisar essas decisões se a aplicação passar a atender vários usuários,
 operar em rede ou executar downloads em paralelo.
 
+---
+
 ## Android
 
-O app Android não compartilha código com o computador. As regras são
-parecidas (mesmos formatos, fila sequencial, mensagens), mas a
-integração com o sistema é outra: serviços em primeiro plano, a pasta do
-MediaFlow em Download (MediaStore) ou uma pasta escolhida pelo Storage
-Access Framework e sessão de mídia. O runtime Python é embutido via Chaquopy;
-não requer uma instalação separada de Python no aparelho.
+A interface Compose observa o `StateFlow` da `Biblioteca`. O `ServicoFila`
+desperta quando há tarefas e para ao esvaziar a fila. A reprodução tem
+seu próprio `MediaController` e serviço. Veja o
+[mapa do projeto Android](../../android/README.md) para rodar e testar o app.
 
-```text
-MainActivity → Aplicativo           ServicoFila (foreground, dataSync)
-  ConsultaTela, DownloadsTela,       │ inicia quando há tarefa pendente
-  BibliotecaTela, ConfiguracoesTela  │ para ao esvaziar a fila
-     │          │                    ▼
-     │          └────────►  Biblioteca  ── estado (StateFlow) e fila
-     │                         │  Registros   registros.json (gravação atômica)
-     │                         │  reconciliar()  ao abrir: registros × arquivos
-     │                         │  validarMidia() antes de publicar
-     │                         │  recortarTrecho()  inteiro em pendentes/, recorte conferido
-     │                         │  Armazem: ArmazemProjeto (MediaStore), ArmazemPasta (SAF)
-     │                         │           ou a área interna (arquivos antigos)
-     │                         │  migrar() com diário migracao.json
-     │                         ▼
-     │                       Motor ── Chaquopy ── motor_android.py ── yt-dlp
-     │                         │                                   └─ QuickJS-NG (subprocesso)
-     │                         └─ FFmpeg + LAME (subprocesso)
-     │
-     └ Reprodutor (MediaController) ──► ServicoMusica (MediaSessionService, mediaPlayback)
-                                          ExoPlayer; resolve faixas pela Biblioteca
-```
+[Da tarefa ao arquivo](#ciclo-de-uma-tarefa) ·
+[Pasta e autorizações](#política-de-downloads-e-autorizações) ·
+[Reprodução](#música) ·
+[Registros](#decisão-persistência-dos-registros)
+
+<details>
+<summary><strong>Referência de arquivos do Android</strong></summary>
 
 | Arquivo em [`com/mediaflow/android/`](../../android/app/src/main/java/com/mediaflow/android/) | Responsabilidade |
 | --- | --- |
@@ -533,45 +628,48 @@ MainActivity → Aplicativo           ServicoFila (foreground, dataSync)
 | `sistema/Diagnostico.kt` | Registro local de falhas, sanitizado |
 | `motor_android.py` | Catálogo de formatos, download das trilhas, mensagens |
 
+</details>
+
 ### Ciclo de uma tarefa
 
-```text
-Pendente → Preparando → Baixando → (Processando) → Disponível
-     │           └────── Cancelando → Cancelado
-     └→ Cancelado              falha → Falhou     app encerrado → Interrompido
-```
+**Pendente → Preparando → Baixando → Processando → Disponível**
 
-1. A transferência grava em `trabalhos/<id>/`. Para o YouTube, o yt-dlp
-   baixa uma ou duas trilhas e o FFmpeg junta vídeo e áudio (cópia, sem
-   recodificar) ou converte o áudio em MP3.
-2. A saída é validada com `MediaExtractor`: existe, não está vazia e tem
-   as trilhas esperadas. A miniatura é gerada ainda na pasta de trabalho.
-3. Último ponto de cancelamento. Depois dele, a saída é publicada na
-   pasta de downloads (a do MediaFlow ou uma escolhida): o documento é
-   criado e registrado (URI e SHA-256 da saída) antes de qualquer byte ser
-   copiado; a cópia é relida e conferida, e só então o registro passa a
-   "Disponível". Sem acesso à pasta, a saída conferida vai para
-   `pendentes/<id>.<ext>` e a tarefa espera, sem nunca cair na área
-   interna do app por conta própria. (A área interna, `files/midia`, só
-   guarda arquivos de versões até a 0.5.2.)
-4. `trabalhos/` é apagada ao fim da tarefa e ao abrir o app.
+A etapa de processamento entra quando há trilhas para juntar, áudio para
+converter ou trecho para cortar. A fila confirma cancelamentos pelos
+[limites de cada etapa](#cancelamento).
 
-**Trecho.** Com um trecho pedido (`Midia.trechoInicio` e `trechoFim`), a saída
-validada do passo 2 vai para `pendentes/<id>.inteiro.<ext>` e o registro passa a apontar
-para ela (`fonte`) antes do recorte, gravado em disco.
+1. **Baixar.** A transferência grava em `trabalhos/<id>/`. No YouTube, o
+   yt-dlp baixa uma ou duas trilhas. Quando necessário, o FFmpeg junta
+   vídeo e áudio por cópia ou converte o áudio em MP3.
+2. **Conferir.** `MediaExtractor` verifica que a saída existe, tem
+   conteúdo e contém as trilhas esperadas. A miniatura é gerada ainda
+   na área de trabalho.
+3. **Publicar.** Após o último ponto de cancelamento, a Biblioteca
+   guarda a saída conferida e registra URI e SHA-256 do documento antes
+   de escrever nele. Depois da cópia, relê o arquivo antes de marcar
+   **Disponível**. Se a pasta estiver inacessível, a saída aguarda em
+   `pendentes/<id>.<ext>`. A área interna `files/midia` é reservada aos
+   mídias de versões até a 0.5.2.
+4. **Limpar.** A área de trabalho é limpa ao fim da tarefa. A abertura
+   faz a limpeza de restos de execuções anteriores.
 
-`planejarRecorte` confere o trecho com a duração real (`MediaMetadataRetriever`),
-`Motor.recortar` corta com o FFmpeg do APK sem recodificar, e o recorte passa por
-`validarMidia` e pela duração esperada (`recorteConfere`) antes de seguir para o passo
-3. Publicado o trecho, o inteiro é apagado.
+Ao publicar no MediaStore, a Biblioteca tenta o próximo nome livre se
+ainda existir um registro com o nome, mesmo sem arquivo.
 
-Ao abrir o app, `recuperarRecortes` devolve à fila as tarefas interrompidas com o
-inteiro guardado (o recorte recomeça sem rede), mantém os das tarefas na fila ou que
-falharam por espaço, e apaga os das concluídas, canceladas e os inteiros sem tarefa.
-Falhas sem conserto por nova tentativa (trecho fora da mídia, recorte inválido) apagam o
-inteiro na hora; cancelar, tirar do histórico ou limpar o histórico também. A publicação
-no MediaStore tenta o próximo nome livre quando um registro antigo sem arquivo ocupa o
-nome.
+#### Recorte e retomada
+
+Ao pedir um trecho (`Midia.trechoInicio` e `trechoFim`), a Biblioteca
+guarda a mídia conferida em `pendentes/<id>.inteiro.<ext>` e persiste a
+referência em `fonte` antes de cortar. `planejarRecorte` lê a duração real com `MediaMetadataRetriever`.
+`Motor.recortar` usa FFmpeg sem recodificar. `validarMidia` e
+`recorteConfere` conferem a saída antes de publicá-la.
+
+- **Ao abrir.** `recuperarRecortes` devolve à fila os interrompidos com
+  o inteiro disponível. O recorte recomeça sem rede. A Biblioteca também
+  preserva inteiros de tarefas pendentes ou que falharam por falta de espaço.
+- **Ao concluir ou descartar.** Publicar o trecho, cancelar ou tirar a
+  tarefa do histórico remove o inteiro. Trecho fora da duração e recorte
+  inválido também o descartam. Inteiros sem tarefa são limpos na abertura.
 
 ### Política de downloads e autorizações
 
@@ -629,28 +727,14 @@ bloqueia até o usuário escolher outra ou voltar para a pasta do MediaFlow.
 
 #### Janelas de permissão
 
-A interface consome o mesmo estado (`EstadoPasta.bloqueio`): na abertura de cada sessão
-em primeiro plano (`Sessoes`, que não conta rotação nem a volta das configurações do
-Android), a janela de notificações do Android (13+) ou, no Android 8 e 9, a de
-armazenamento; ao enfileirar sem a permissão, a janela abre e a operação continua uma
-única vez se for concedida.
+A interface usa o mesmo bloqueio de `EstadoPasta.bloqueio`. O pedido
+automático de notificações no Android 13+ ocorre uma vez. No Android 8 e 9,
+o app pode pedir acesso à pasta padrão na abertura e ao enfileirar; nesse
+último caso, executa a operação uma vez após a concessão.
 
-Como essa janela é translúcida (o app não passa por `onStart` ao fechá-la), a mudança da
-permissão também revalida o estado da pasta.
-
-#### Abertura do aplicativo
-
-A abertura (`Abertura.kt`) é a SplashScreen do Android
-(`androidx.core:core-splashscreen`), instalada antes de `super.onCreate` com o tema
-`Tema.MediaFlow.Abertura`. Ela fica enquanto `Biblioteca.inicializada` é falso (no
-máximo 2 s) e, no Android 12+, até a animação da marca terminar, contada desde o início
-do processo (`Process.getStartUptimeMillis`), porque o sistema começa a desenhá-la ao
-mostrar a janela, antes do `onCreate`.
-
-A saída é a do sistema: uma saída própria (`setOnExitAnimationListener`) passa a
-abertura para a janela do app, e no emulador Android 15 o app aparecia por um quadro
-nessa passagem. O estado "abertura concluída" segura as janelas de permissão da primeira
-abertura até a saída terminar.
+`Sessoes` distingue novas sessões em primeiro plano de rotação ou retorno
+das configurações. Como a janela de permissão é translúcida e seu fechamento
+pode ocorrer sem `onStart`, o resultado do pedido também revalida a pasta.
 
 #### Abrir pasta
 
@@ -664,147 +748,147 @@ nessas versões o MediaFlow abre a raiz do armazenamento
 
 #### Notificações
 
-Notificações (`Permissoes.kt`): no Android 13+, `POST_NOTIFICATIONS` pela
-janela do sistema enquanto ela puder aparecer; a conclusão de que o
-Android não a mostra mais combina `shouldShowRequestPermissionRationale`
-antes e depois do pedido com a contagem de pedidos, e então a ação vira
-abrir as configurações. No Android 8 a 12 só há o estado das notificações
-e do canal `downloads`, criado na abertura do app. A notificação da
-sessão de música é do Media3 e tem exceção própria do sistema; a fila de
-downloads não usa a sessão de mídia para notificar.
+- **Android 13+.** `Permissoes.kt` pede `POST_NOTIFICATIONS` enquanto
+  o sistema oferecer a janela. O app combina
+  `shouldShowRequestPermissionRationale` antes e depois do pedido com
+  a contagem de pedidos para oferecer a ação **Abrir configurações**
+  quando a janela deixar de aparecer.
+- **Android 8 a 12.** O app lê os estados das notificações e do canal
+  `downloads`, criado na abertura.
+- **Reprodução.** A notificação de música vem da sessão Media3 e segue
+  a exceção de mídia do sistema. A fila usa seu próprio canal.
 
 ### Pasta de downloads e transferência entre pastas
 
-Desde a 0.5.4, a pasta padrão é Download › MediaFlow (`ArmazemProjeto`,
-ver a política acima); `files/midia` só guarda arquivos de versões
-anteriores. Uma pasta escolhida é uma árvore do Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`) com permissão
-persistida de leitura e escrita; o MediaFlow não usa
-`MANAGE_EXTERNAL_STORAGE`. Os registros ganharam campos opcionais
-(`documento`, `sha256`, `pendente`), lidos sem mudar a versão do formato:
-um registro antigo continua apontando para a área interna.
+Os registros aceitam `documento`, `sha256` e `pendente` opcionais
+para preservar dados antigos, inclusive os da área interna. A localização
+exibida usa o identificador do documento, volume e caminho do provedor
+quando houver e a descrição do `StorageManager`. O app revalida o acesso
+ao abrir ou retornar.
 
-O estado do acesso é recalculado ao abrir e ao voltar ao app: permissão
-persistida, provedor que responde pela pasta e
-`FLAG_DIR_SUPPORTS_CREATE`. A localização exibida vem do identificador
-do documento (volume e caminho, no provedor do sistema) e da descrição
-do volume no `StorageManager`; nenhum caminho é deduzido.
+#### Transferir um arquivo
 
-A transferência ao trocar de pasta é sequencial e para no primeiro erro. Para cada
-arquivo: o diário (`migracao.json`, gravação atômica) anota a cópia criada; a cópia é
-relida e conferida contra o SHA-256 registrado; o registro passa para a cópia; o diário
-anota "movido"; e só então o original é apagado, se autorizado.
+A migração é sequencial e para no primeiro erro. O diário
+`migracao.json` é gravado atomicamente.
 
-Na abertura seguinte a uma interrupção, a decisão é tomada pelo que o registro aponta:
-registro no original, a cópia (comprovadamente do MediaFlow) sai; registro na cópia, o
-original sai só se a remoção tinha sido autorizada. A pasta configurada muda só quando
-todos os arquivos chegam. A fila de downloads não começa tarefas enquanto isso.
+1. Anota o documento criado no destino.
+2. Relê a cópia e compara o SHA-256 com o registrado.
+3. Grava o novo vínculo na Biblioteca e anota **movido** no diário.
+4. Apaga o original se a remoção tiver sido autorizada.
+
+A fila espera durante a migração. O destino configurado só muda se
+a transferência terminar.
+
+#### Reconciliar após uma interrupção
+
+- **Registro aponta para o original.** Remove a cópia quando puder
+  confirmar que ela pertence à transferência.
+- **Registro aponta para a cópia.** A cópia já vale. Remove o original
+  somente se autorizado.
 
 ### Música
 
-O `ServicoMusica` é um `MediaSessionService` do Media3, separado do serviço de
-downloads, com ExoPlayer configurado para música (foco de áudio e pausa em
-`ACTION_AUDIO_BECOMING_NOISY`). A interface conecta um `MediaController` enquanto está
-visível; a música continua sem ela.
+- **Sessão.** `ServicoMusica` é um `MediaSessionService` separado da
+  fila. Usa ExoPlayer com foco de áudio e pausa ao desconectar o áudio
+  externo (`ACTION_AUDIO_BECOMING_NOISY`). A interface conecta um
+  `MediaController` enquanto visível. A sessão segue sem a tela.
+- **Controladores.** O serviço é exportado para receber comandos do
+  sistema. `onConnect` aceita o app e os controladores confiáveis.
+  `onAddMediaItems` usa o identificador para resolver cada faixa pela
+  Biblioteca, descartando endereços recebidos de fora. Falhas de
+  reprodução entram no diagnóstico e a faixa é pulada.
+- **Encerramento.** O `SessionCommand` **Encerrar reprodução**, tratado
+  em `onCustomCommand`, para o player e esvazia sua fila. Está no
+  controlador da notificação e nos controles de mídia do Android 13+.
+  O ícone pequeno usa a marca do MediaFlow.
 
-O serviço é exportado porque a sessão recebe comandos do sistema, mas `onConnect` só
-aceita o próprio app e controladores confiáveis para o Android, e `onAddMediaItems`
-troca cada item pelo áudio da biblioteca com o mesmo identificador (os endereços que
-chegam de fora são descartados). Um arquivo que falha na reprodução é registrado no
-diagnóstico e pulado.
-
-"Encerrar reprodução" é um comando próprio da sessão (`SessionCommand`), oferecido como
-botão ao controlador da notificação (e, por ele, aos controles de mídia do sistema no
-Android 13+) e tratado em `onCustomCommand`: para o player e esvazia a fila de música. O
-ícone pequeno da notificação de mídia é a marca do MediaFlow.
-
-Vídeos não passam pelo player: abrem em outro app por `ACTION_VIEW` com URI `content://`
-(FileProvider ou documento da pasta escolhida) e leitura temporária.
+Vídeos abrem em outro app com `ACTION_VIEW` e uma URI `content://`
+do `FileProvider` ou da pasta escolhida, com leitura temporária.
 
 ### Decisão: persistência dos registros
 
-**Problema.** Até a 0.3.0, os registros ficavam em uma lista JSON dentro
-de SharedPreferences, gravada com `apply()` (assíncrono). Ao abrir, uma
-falha de leitura virava lista vazia, e o app apagava os arquivos de
-`midia/` sem registro e regravava a lista vazia. Havia ainda uma janela
-entre publicar o arquivo e gravar o registro.
+[`Registros.kt`](../../android/app/src/main/java/com/mediaflow/android/biblioteca/Registros.kt)
+guarda mídia, fila e organização em `registros.json`, no **formato 2**.
+O app também migra os registros das preferências da versão 0.3.0.
 
-**Requisitos.** Nunca apagar mídia por falta ou erro de metadados;
-sobreviver a encerramento no meio de uma gravação; não sobrescrever um
-arquivo ilegível; ler os registros da 0.3.0.
+#### Leitura e recuperação
 
-**Solução.** Um arquivo próprio, `registros.json`, com versão de formato,
-gravado de forma síncrona: conteúdo em `registros.json.tmp`, `fsync` e
-`rename` sobre o anterior. Registros inválidos são preservados como
-estavam; um arquivo ilegível é renomeado para o lado, não sobrescrito.
-A coordenação com o sistema de arquivos não depende de transação: a
-ordem é publicar o arquivo e depois gravar o registro, e a reconciliação
-ao abrir trata o intervalo entre os dois (arquivo publicado sem registro
-"Disponível" volta como disponível).
+Entradas que não podem ser interpretadas ficam em `preservados`. Se o
+arquivo inteiro falhar na leitura ou vier de um formato mais novo,
+o app pode isolá-lo. Para recuperar uma publicação interrompida,
+a Biblioteca compara registros, diário e arquivos.
 
-**Alternativas.** SQLite (`SQLiteOpenHelper`) e Room dariam transações por registro. Mas
-a lista tem dezenas ou centenas de itens, um único processo grava, e o problema real não
-era a falta de transação: era interpretar falha de leitura como lista vazia e apagar
-arquivos. Uma transação de banco também não tornaria atômica a combinação "mover arquivo
-+ gravar registro".
+#### Gravação
 
-Room acrescentaria processamento de anotações e migrações de esquema sem resolver nenhum
-desses pontos. SharedPreferences com `commit()` resolveria a durabilidade, mas, quando o
-XML está corrompido, o Android começa vazio e a gravação seguinte apaga o original; com
-arquivo próprio, o app controla esse caso.
+1. Escreve e sincroniza `registros.json.tmp`.
+2. Renomeia o temporário para `registros.json`.
+3. Sincroniza o diretório pai.
 
-**Limitações.** Cada mudança de estado regrava o arquivo inteiro na
-thread principal (alguns KB; o progresso não é gravado). O `rename` não
-sincroniza o diretório; após queda de energia, a reconciliação cobre um
-registro sem arquivo ou um arquivo sem registro. Revisar se a biblioteca
-passar de alguns milhares de itens, se surgir busca no armazenamento ou
-mais de um processo gravando.
+<details>
+<summary><strong>Por que a Biblioteca reescreve o arquivo inteiro</strong></summary>
+
+As versões até 0.3.0 usavam SharedPreferences com `apply()`. Uma leitura
+inválida podia dar lugar a uma lista vazia e a limpeza podia apagar arquivos
+sem metadados. `commit()` tornaria a escrita síncrona, mas deixaria o risco
+de substituir um XML ilegível.
+
+SQLite ou Room permitem transações por registro. A publicação ainda
+envolve os arquivos. Com um processo gravador e listas pequenas, o
+arquivo próprio permite preservar entradas antigas e decidir como
+recuperar dados ilegíveis. O progresso de download fica em memória.
+
+Reavalie o custo para milhares de itens, consultas no disco ou mais de
+um processo gravador.
+
+</details>
 
 ### Decisão: Foreground Service em vez de WorkManager
 
-A fila precisa rodar com o app em segundo plano, começar na hora, mostrar progresso e
-ser cancelada a qualquer momento. Um serviço em primeiro plano do tipo `dataSync` atende
-isso diretamente. O WorkManager agenda o trabalho conforme as restrições do sistema e,
-para tarefas longas, também acaba usando um serviço em primeiro plano; não traria
-vantagem aqui.
+A fila usa um serviço em primeiro plano do tipo `dataSync` para iniciar
+por ação do app, mostrar progresso e permitir cancelamento. O WorkManager
+agendaria a execução segundo as condições do sistema e também precisaria
+de um serviço em primeiro plano para tarefas longas.
 
-O Android 15+ limita `dataSync` em segundo plano; ver [Segundo
-plano](../usuario/segundo-plano.md#no-android). `onTimeout` interrompe a tarefa atual, e
-o serviço não é reiniciado pelo sistema (`START_NOT_STICKY`); as pendências recomeçam
-quando o app é aberto. Um `PARTIAL_WAKE_LOCK`, só durante a fila e com teto de 6 horas,
-reduz a chance de suspensão do processador durante a conversão, mas não elimina as
-restrições de rede ou energia do sistema.
+- **Tempo de serviço.** No Android 15+, `onTimeout` interrompe a tarefa
+  atual. `START_NOT_STICKY` deixa a retomada das pendências para a próxima
+  abertura. Veja [Downloads com a tela apagada](../usuario/solucao-de-problemas.md#downloads-com-a-tela-apagada).
+- **Energia.** A fila mantém um `PARTIAL_WAKE_LOCK` por até 6 h para
+  evitar suspender a conversão. As restrições de rede e energia do
+  Android continuam valendo.
+- **Execução.** O início depende da ação do app. O serviço dispensa
+  `BOOT_COMPLETED`, alarmes e trabalho agendado.
 
 ### Decisão: Chaquopy, QuickJS-NG, FFmpeg e LAME
 
-O yt-dlp é Python e muda com frequência; reimplementá-lo em Kotlin não é
-viável. O Chaquopy embute um Python no APK e permite chamar o yt-dlp
-diretamente. O YouTube exige executar JavaScript para liberar os
-formatos; o QuickJS-NG é um interpretador pequeno que o yt-dlp aceita e
-que compila com o NDK, ao contrário do Node.js. O FFmpeg (com LAME para
-MP3) junta as trilhas, converte o áudio e recorta o trecho; foi compilado só com os
-componentes necessários. Os executáveis ficam em `nativeLibraryDir`
-com nome `lib*.so`, o único lugar de onde um app pode executar binários
-a partir do Android 10.
+- **Chaquopy.** Leva Python no APK e executa o yt-dlp diretamente.
+  A biblioteca de extração evolui junto com as origens.
+- **QuickJS-NG.** Executa o JavaScript exigido pelo YouTube para
+  liberar os formatos. É aceito pelo yt-dlp e compila com o NDK.
+- **FFmpeg e LAME.** Juntam trilhas, convertem áudio para MP3 e cortam
+  trechos. A receita inclui os componentes usados pelo app. Os
+  executáveis `lib*.so` ficam em `nativeLibraryDir` para execução a
+  partir do Android 10.
 
-Não há FFprobe no APK. A validação usa o `MediaExtractor` do próprio
-Android, que confere o contêiner e as trilhas sem custo de tamanho. Ele
-não decodifica o arquivo inteiro: um arquivo truncado depois do
-cabeçalho pode passar e falhar no player. Para links diretos, o tamanho recebido é comparado com o anunciado; no YouTube,
-o FFmpeg precisa terminar sem erro.
+A validação usa `MediaExtractor` para conferir contêiner e trilhas. Um
+arquivo truncado depois do cabeçalho ainda pode falhar no player. Links
+diretos passam pela conferência de tamanho anunciado, quando disponível.
+No YouTube, o FFmpeg precisa terminar sem erro. O APK dispensa FFprobe.
 
 ### Cancelamento
 
-Cancelar a coroutine não interrompe código Python nem processos nativos.
-Por isso:
+O [motor Android](../../android/app/src/main/java/com/mediaflow/android/motor/Motor.kt)
+e a fila tratam o cancelamento conforme a etapa:
 
-- o yt-dlp consulta um sinal de cancelamento a cada atualização de
-  progresso e levanta uma exceção própria; durante a extração (antes da
-  primeira atualização) e enquanto o QuickJS executa, o cancelamento só
-  tem efeito quando essas etapas terminam ou atingem o tempo limite de
-  rede (12 s, com novas tentativas);
-- o FFmpeg recebe SIGTERM, o app espera até 2 s e, se preciso, SIGKILL;
-- a próxima tarefa só começa depois que a anterior terminou de fato
-  (`join`), e um `Mutex` impede duas sessões da fila.
+- **Link HTTPS direto.** O observador cancela a chamada HTTP ativa.
+- **Extração e download pelo yt-dlp.** O adaptador lê o sinal de
+  cancelamento entre etapas e nos eventos de progresso. Uma chamada
+  bloqueada pode demorar a voltar, mesmo depois de a interface cancelar.
+  O limite de 12 s vale para a conexão do extrator, que pode tentar novamente.
+- **FFmpeg.** O app pede SIGTERM e espera até 2 s. Se o processo continuar
+  ativo, força o encerramento e espera até 5 s. Processos remanescentes
+  podem pausar a fila.
+- **Fila.** Um `Mutex` serializa as sessões. A próxima tarefa aguarda o
+  `join` da anterior e a confirmação de que seus processos terminaram.
 
 ### Diferenças em relação ao computador
 
@@ -822,12 +906,14 @@ Por isso:
 | Nova tentativa | Cria nova tarefa e arquiva a original | Reaproveita a tarefa | As plataformas têm contratos distintos de nova tentativa |
 | Diagnóstico | `logs/mediaflow.log` | `diagnostico/registro.log` | Redução de dados identificáveis; revisar antes de compartilhar |
 
+---
+
 ## Origens, extração e playlists
 
 ### Registro de origens
 
 Cada plataforma é uma entrada de um registro fechado:
-`desktop/src/mediaflow/services/motor/origens.py` no computador e `Origens.kt` mais
+[`origens.py`](../../desktop/src/mediaflow/services/motor/origens.py) no computador e `Origens.kt` mais
 o dicionário `ORIGENS` de `motor_android.py` no Android. Uma entrada
 declara:
 
@@ -853,52 +939,46 @@ URL + origem escolhida
   → catálogo: MP4 H.264+AAC por qualidade, MP3
 ```
 
-**Decisão: lista fechada e extrator genérico desligado.** O problema era aceitar quatro
-plataformas novas sem transformar o MediaFlow em cliente HTTP de endereços arbitrários.
-O extrator genérico do yt-dlp segue qualquer página e redirecionamento; com ele, um link
-poderia levar a um endereço da rede local. A solução restringe tudo por origem, em três
-pontos: o endereço de entrada, o extrator e os hosts dos fluxos.
+A lista fechada permite aceitar as plataformas suportadas com três
+limites explícitos para o endereço de entrada, o extrator e os hosts
+dos fluxos. O extrator genérico fica desativado.
 
-A consequência no computador é recusar `fb.watch`, `facebook.com/share/…` e `t.co`. No
-Android 1.0.0, os links oficiais `fb.watch`, `facebook.com/share/r/…` e
-`facebook.com/share/v/…` passam por um resolvedor HTTP separado: até cinco saltos, prazo
-de 15 segundos, somente HTTPS nos hosts oficiais, DNS público, sem proxy, sem cookies e
-sem redirecionamento automático.
+#### Links oficiais de compartilhamento
 
-Cada destino é conferido antes da conexão; o extrator recebe apenas a forma canônica de
-um vídeo ou Reel. Respostas sem redirecionamento HTTP, login e destinos fora da lista
-são recusados. `t.co` continua fora do escopo. O mesmo resolvedor atende aliases
-oficiais Instagram `/share/…`, `/share/reel/…` e `/share/p/…`, sem cruzar origens.
-
-No Android, `tiktok.com/t/…` é aceito pelo extrator curto TikTok existente; a identidade
-final continua sendo conferida.
+- **Computador.** Use o link final do vídeo ou Reel. `fb.watch` e
+  `facebook.com/share/…` ficam fora da entrada.
+- **Android.** O [resolvedor](../../android/app/src/main/java/com/mediaflow/android/motor/Compartilhamento.kt)
+  reconhece esses aliases do Facebook e `/share/…`, `/share/reel/…` e
+  `/share/p/…` do Instagram. Confere cada destino HTTPS na mesma origem
+  antes de conectar, em até cinco consultas e 15 s, com DNS público
+  e sem proxy, cookies ou redirecionamento automático. O extrator
+  recebe a URL canônica do vídeo ou Reel. Login, destino fora da lista
+  e respostas sem redirecionamento são recusados.
+- **TikTok e X.** O Android usa o extrator curto para `tiktok.com/t/…`
+  e confere a identidade final. `t.co` fica fora do catálogo em ambas
+  as plataformas.
 
 ### Bloqueio de conexões à rede local
 
-**Decisão: conferir o IP de cada conexão, não só os nomes.** As três restrições acima
-valem para nomes, antes da extração. Sem uma checagem no momento da conexão, um
-redirecionamento, uma URL indireta entregue pelo extrator ou uma resposta DNS poderiam
-levar o yt-dlp a
-`127.0.0.1`, à rede local ou a `169.254.169.254`. `allowed_extractors` também não limita
-conexões, só quais extratores rodam.
+As restrições por origem conferem nomes. A conexão também confere o IP
+resolvido para cobrir redirecionamentos e DNS rebinding. Isso mantém a
+extração de mídia restrita à internet pública.
 
-Um proxy próprio ou uma rede isolada seriam desproporcionais para um app local. A
-solução usa o próprio Python: `desktop/src/mediaflow/services/motor/rede.py` registra um
-audit hook (PEP 578) que, enquanto `somente_internet()` está ativo, recusa o
-`socket.connect` para qualquer IP que não seja global (loopback, privados, link-local,
-CGNAT, multicast, reservados, IPv6 que embute um desses IPv4: mapeado, 6to4, Teredo,
-NAT64).
+- **Python.** [`rede.py`](../../desktop/src/mediaflow/services/motor/rede.py)
+  usa um audit hook (PEP 578) em `socket.connect` enquanto
+  `somente_internet()` está ativo. Alcança a consulta, a inspeção e o
+  download em todas as threads do processo. Bloqueia loopback, privados,
+  link-local, CGNAT, multicast, reservados e IPv6 que embute IPv4 proibido
+  (mapeado, 6to4, Teredo ou NAT64).
+- **Android.** `motor_android.py` usa o mesmo hook. Links diretos e
+  miniaturas usam OkHttp com `DnsPublico` (`Rede.kt`), inclusive ao
+  redirecionar.
+- **Exceções da operação local.** O `socketpair` emulado no Windows é
+  usado pelo asyncio. O hook também considera os proxies configurados no
+  ambiente. FFmpeg e FFprobe trabalham com arquivos locais.
 
-Como o IP é o já resolvido, redirecionamentos e DNS rebinding são cobertos. Vale para
-todas as threads do processo; a consulta e o download (`media.py`, `download.py`) e a
-inspeção de codecs rodam dentro dele. Exceções: o `socketpair` emulado do Windows
-(conexão interna do asyncio) e os proxies configurados no sistema.
-
-O Android usa o mesmo hook no `motor_android.py` e, para links diretos e miniaturas, o
-OkHttp com `DnsPublico` (`Rede.kt`), que só conecta aos endereços aprovados, inclusive
-em redirecionamentos. A consequência é que um app rodando atrás de um proxy de rede
-local só funciona se o proxy estiver nas variáveis de ambiente. Testes:
-`desktop/tests/unit/test_rede.py`, `android/tests`, `RedeTest.kt`.
+Os testes estão em `desktop/tests/unit/test_rede.py`, `android/tests`
+e `RedeTest.kt`.
 
 ### Contrato de mídia
 
@@ -917,53 +997,61 @@ UUID do grupo, com a posição de cada item.
 
 ### Formatos e inspeção de codecs
 
-O MP4 produzido pelo motor de plataformas usa H.264 e, quando presente,
-AAC. A reprodução depende do suporte do player. As receitas de FFmpeg
-não incluem codificador H.264: vídeo em VP9 ou AV1 não é convertido;
-MP3 pode estar disponível se houver áudio compatível. Links HTTPS diretos
-no Android seguem suas próprias regras de validação.
+O motor das plataformas publica MP4 H.264, com AAC quando há áudio. As
+receitas não incluem codificador H.264. Se a origem entrega VP9 ou AV1,
+a opção MP3 pode continuar disponível. Links HTTPS diretos no Android
+têm regras de validação próprias.
 
-**Decisão: inspecionar progressivos sem codec declarado.** Nos testes, o Facebook e o
-Instagram entregavam o vídeo DASH em VP9 e MP4 progressivos sem codec nem dimensões. A
-inspeção mostrou que alguns eram H.264 com AAC (Instagram 720×1280, Facebook 400×224) e
-outros VP9 (o `hd` do Facebook). Supor H.264 levaria a downloads recusados; ignorá-los
-deixaria Instagram e Facebook só com MP3.
+#### Antes de montar o catálogo
 
-A solução lê o cabeçalho desses fluxos antes de montar o catálogo (até quatro fluxos, 12
-s cada, só HTTPS e só da CDN da origem). No computador (`sondagem.py`), o Python busca
-com `Range` o começo do arquivo e a caixa `moov` (no início ou pelo deslocamento), sob o
-bloqueio de rede, grava um arquivo esparso do mesmo tamanho e o FFprobe lê esse arquivo
-local.
+Facebook e Instagram já forneceram MP4 progressivo sem codec nem
+dimensões declarados. Havia tanto H.264/AAC (720×1280 e 400×224 nos
+ensaios) quanto VP9 (formato `hd` do Facebook). O catálogo precisa
+distingui-los para oferecer as opções compatíveis.
 
-A primeira versão passava a URL ao FFprobe; isso falhava no pacote Linux, cujo FFmpeg
-não tem TLS (Instagram e Facebook ficavam só com MP3 no AppImage), e deixava a conexão
-fora do bloqueio. No Android, o adaptador devolve a lista `sondar`, o Kotlin inspeciona
-com o MediaExtractor e chama `catalogar`. O download repete a inspeção para reencontrar
-o mesmo plano. O custo medido foi de cerca de 0,2 s por fluxo no computador.
+- **Computador.** `sondagem.py` lê com `Range` o começo do arquivo e a
+  caixa `moov`, no início ou pelo deslocamento. Grava um arquivo esparso
+  do mesmo tamanho para o FFprobe ler localmente. O limite é de quatro
+  fluxos, com 12 s cada, por HTTPS e na CDN da origem.
+- **Android.** O adaptador devolve a lista `sondar`. Kotlin inspeciona
+  com MediaExtractor e chama `catalogar`. O download repete a inspeção
+  para reencontrar o plano.
+- **Qualidade.** É o menor lado do vídeo. 1920×1080 e 1080×1920
+  aparecem como 1080p.
 
-Depois do download, o FFprobe (computador) e o MediaExtractor (Android) ainda conferem o
-arquivo segundo as regras do formato solicitado, incluindo o caso de vídeo sem áudio.
+<details>
+<summary><strong>Por que o FFprobe lê um arquivo local</strong></summary>
 
-A qualidade é o menor lado do vídeo: 1080 tanto para 1920×1080 quanto
-para um Short de 1080×1920.
+Passar a URL ao FFprobe falhava no AppImage, cujo FFmpeg não inclui
+TLS, e mantinha a conexão fora do bloqueio de rede do Python.
+A inspeção passou a buscar os bytes sob o mesmo bloqueio da consulta.
+Nos ensaios no computador, o custo ficou em cerca de 0,2 s por fluxo.
+
+</details>
+
+#### Antes de publicar
+
+FFprobe no computador e MediaExtractor no Android conferem a saída
+pelo formato pedido, inclusive para vídeo sem áudio. A reprodução depende
+do suporte do player.
 
 ### Playlists
 
-A consulta usa a extração plana do yt-dlp (`extract_flat`), que lista
-os vídeos sem resolver os formatos de cada um, até 1.000 itens (dez
-páginas do YouTube). Passou disso, ou se vieram menos itens que o total
-informado, a resposta sai marcada como parcial e a interface avisa.
+A consulta usa `extract_flat` do yt-dlp para listar os vídeos sem
+resolver os formatos de cada um. O limite é de 1.000 itens (até dez
+páginas do YouTube). Se o total informado for maior do que a lista,
+a resposta vem como parcial e a interface avisa.
 
-**Decisão: playlist como agrupamento de tarefas individuais.** Cada vídeo escolhido vira
-uma tarefa comum, com o mesmo fluxo de preparação, transferência, validação, publicação
-e recuperação; a playlist é só um grupo (tabela `grupos` no SQLite, campos `grupo` e
-`posicao` nos registros do Android). Um processo único que baixasse a playlist inteira
-seria opaco para cancelamento, repetição e recuperação.
+Cada vídeo escolhido vira uma tarefa comum, com cancelamento, repetição
+e recuperação próprios. O grupo fica em `grupos` no SQLite, ou nos
+campos `grupo` e `posicao` dos registros do Android. Veja a
+[sequência de uso](../usuario/uso.md#playlists-do-youtube).
 
-A qualidade é uma política ("melhor até Np", tarefa com formato `mp4-ate-N` no
-computador ou `ate-N` no Android): na hora do download, cada vídeo usa a maior qualidade
-disponível até o limite, nunca acima, e a qualidade produzida fica gravada
-(`formato_efetivo`, `opcaoEfetiva`).
+**Qualidade.** O pedido `mp4-ate-N` no computador ou `ate-N` no Android
+escolhe a maior qualidade compatível até o limite. A saída registra
+`formato_efetivo` ou `opcaoEfetiva`.
+
+#### O que a fila garante
 
 - Criar uma playlist grava o grupo e todas as tarefas numa transação
   (computador) ou numa única gravação de `registros.json` (Android).

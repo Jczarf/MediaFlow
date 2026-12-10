@@ -1,15 +1,19 @@
-<sub>[Documentação](docs/README.md) › Projeto</sub>
+<sub>[Documentação · Projeto](README.md#projeto)</sub>
 
 # Histórico de mudanças
 
 Cada plataforma tem sua própria versão; veja
 [Versionamento e distribuição](docs/engenharia/distribuicao.md#versionamento).
+As versões anteriores à 1.0.1 pertencem ao histórico do repositório original;
+a linha principal atual começou com a importação da base consolidada.
+
+---
 
 ## Em desenvolvimento (não publicado)
 
-Candidato 1.0.1 para computador e Android (código 22). Mudanças internas,
-sem alteração de funcionalidade ou de formato de dados pretendida. Os novos
-pacotes ainda serão validados.
+Candidato 1.0.1 para computador e Android (código 22). A alteração de
+estrutura preserva o comportamento e o formato de dados esperados. Confira
+[o estado da homologação](docs/engenharia/testes.md).
 
 - O aplicativo do computador passou para `desktop/` (`desktop/src/mediaflow/` e
   `desktop/tests/`); `pyproject.toml` continua na raiz, e o pacote, o comando
@@ -17,7 +21,11 @@ pacotes ainda serão validados.
 - Código Kotlin do Android agrupado em subpacotes por área; os componentes
   declarados no manifesto mantêm os nomes.
 - Remoção de código sem uso e ajustes de organização interna.
-- Documentação revisada, com botões de download próprios no README.
+- O workflow de candidato desktop permite uma primeira publicação sem
+  release base, com validação de instalação limpa e remoção em Linux.
+- Documentação revisada, com botões de download e acesso direto aos guias no README.
+
+---
 
 ## Android 1.0.0 (21) — 2026-12-08
 
@@ -35,7 +43,6 @@ pacotes ainda serão validados.
   controlador e solicitação automática de notificações uma única vez.
 - Proteção contra pedidos equivalentes na fila, cancelamento de chamadas HTTP
   bloqueadas e recuperação após encerramento do processo.
-
 - Identificação automática da origem ao colar e suporte a links de
   compartilhamento oficiais do Facebook, Instagram e TikTok.
 
@@ -47,6 +54,8 @@ pacotes ainda serão validados.
 - Atualização do Guava para 33.7.2-android (CVE-2026-102554).
 
 A distribuição anterior do Android 1.0.0 incluiu APK assinado, fontes do motor e SHA-256. O acesso depende da disponibilidade pública de cada origem; não há contorno de login.
+
+---
 
 ## Computador 1.0.0 — 2026-12-06
 
@@ -87,7 +96,12 @@ A distribuição anterior do Android 1.0.0 incluiu APK assinado, fontes do motor
   Linux e conferência da identidade do código entre os pacotes.
 - Revisão dos guias de instalação, uso e desenvolvimento.
 
-A distribuição anterior do computador 1.0.0 incluiu quatro instaladores, fontes correspondentes e SHA-256. Windows 10 permanece como alvo previsto, sem homologação definitiva. Os pacotes desktop não têm assinatura digital.
+A distribuição anterior do computador 1.0.0 incluiu quatro instaladores,
+fontes correspondentes e SHA-256. Os pacotes desktop não têm assinatura
+digital. Consulte os [ensaios históricos do Windows 10 e 11](docs/engenharia/testes.md#computador-100)
+para distinguir os instaladores publicados dos candidatos ensaiados.
+
+---
 
 ## Computador 0.8.2 — 2026-12-04
 
@@ -100,9 +114,11 @@ A distribuição anterior do computador 1.0.0 incluiu quatro instaladores, fonte
 O pacote Windows acompanha a versão 0.8.2, sem mudança funcional específica.
 O Android permanece na 0.8.1 (20).
 
+---
+
 ## Computador 0.8.1 e Android 0.8.1 (20) — 2026-12-04
 
-Primeiras releases públicas no GitHub.
+Primeiras releases do repositório original no GitHub.
 
 ### Nas duas plataformas
 

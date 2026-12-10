@@ -1,37 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 576" role="img" aria-labelledby="titulo descricao" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
-<title id="titulo">Fluxo de processamento</title>
-<desc id="descricao">Consulta, fila local, transferência, processamento quando necessário, validação e publicação, biblioteca. Falhas ou interrupções são registradas e podem permitir uma nova tentativa.</desc>
-<style>
-  .base{fill:#f6f6f4;stroke:#dededa}.panel{fill:#fff;stroke:#dededa}
-  .label{fill:#1d1d1b;font-size:22px;font-weight:650}
-  .muted{fill:#5c5c57;font-size:17px}
-  .tag{fill:#8e1c2a;font-size:17px;font-weight:700}
-  .edge{fill:none;stroke:#777770;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-  .head{fill:#777770}.accent{fill:#fbeceb;stroke:#e8b9ba}
-  @media (prefers-color-scheme:dark){
-    .base{fill:#1b1b19;stroke:#484844}.panel{fill:#242422;stroke:#484844}
-    .label{fill:#eeeeeb}.muted{fill:#c4c4bd}.tag{fill:#f28e95}
-    .edge{stroke:#a9a9a2}.head{fill:#a9a9a2}.accent{fill:#46272a;stroke:#92515a}
-  }
-</style>
-<defs><marker id="seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8Z"/></marker></defs>
-<rect class="base" x="1" y="1" width="758" height="574" rx="14"/>
-<rect class="panel" x="24" y="24" width="472" height="68" rx="8"/><text class="label" x="260.0" y="53" text-anchor="middle">Consulta</text><text class="muted" x="260.0" y="77" text-anchor="middle">Metadados e formatos disponíveis</text>
-<rect class="accent" x="24" y="116" width="472" height="68" rx="8"/><text class="label" x="260.0" y="145" text-anchor="middle">Fila local</text><text class="muted" x="260.0" y="169" text-anchor="middle">Formato e intervalo escolhidos</text>
-<rect class="panel" x="24" y="208" width="472" height="68" rx="8"/><text class="label" x="260.0" y="237" text-anchor="middle">Transferência</text><text class="muted" x="260.0" y="261" text-anchor="middle">Mídia ou trilhas em área de trabalho</text>
-<rect class="panel" x="24" y="300" width="472" height="68" rx="8"/><text class="label" x="260.0" y="329" text-anchor="middle">Processamento</text><text class="muted" x="260.0" y="353" text-anchor="middle">Junção, conversão ou recorte, se necessário</text>
-<rect class="accent" x="24" y="392" width="472" height="68" rx="8"/><text class="label" x="260.0" y="421" text-anchor="middle">Validação e publicação</text><text class="muted" x="260.0" y="445" text-anchor="middle">Conferência antes de disponibilizar</text>
-<rect class="panel" x="24" y="484" width="472" height="68" rx="8"/><text class="label" x="260.0" y="513" text-anchor="middle">Biblioteca</text><text class="muted" x="260.0" y="537" text-anchor="middle">Arquivo disponível no dispositivo</text>
-<path class="edge" d="M260 92 V113" marker-end="url(#seta)"/>
-<path class="edge" d="M260 184 V205" marker-end="url(#seta)"/>
-<path class="edge" d="M260 276 V297" marker-end="url(#seta)"/>
-<path class="edge" d="M260 368 V389" marker-end="url(#seta)"/>
-<path class="edge" d="M260 460 V481" marker-end="url(#seta)"/>
-<rect class="panel" x="520" y="220" width="216" height="92" rx="8"/><text class="label" x="628.0" y="249" text-anchor="middle">Falha / interrupção</text><text class="muted" x="628.0" y="273" text-anchor="middle">Registro local</text>
-<path class="edge" d="M496 242 H514" marker-end="url(#seta)"/>
-<path class="edge" d="M496 334 H505 V266 H514" marker-end="url(#seta)"/>
-<rect class="panel" x="520" y="372" width="216" height="78" rx="8"/><text class="label" x="628.0" y="401" text-anchor="middle">Nova tentativa</text><text class="muted" x="628.0" y="425" text-anchor="middle">Conforme o estado</text>
-<path class="edge" d="M496 426 H505 V283 H514" marker-end="url(#seta)"/>
-<path class="edge" d="M628 312 V366" marker-end="url(#seta)"/>
-<path class="edge" d="M736 411 H748 V150 H502" marker-end="url(#seta)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 405" role="img" aria-labelledby="titulo descricao" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+  <title id="titulo">Da consulta à biblioteca</title>
+  <desc id="descricao">A consulta escolhe o formato, a fila local reserva a tarefa, o motor transfere e prepara o arquivo e a publicação disponibiliza a mídia conferida. Falha, cancelamento ou interrupção podem permitir nova tentativa.</desc>
+  <style>
+    .fundo { fill: #f8f7f5; stroke: #e0ddd8; }
+    .painel { fill: #fff; stroke: #dad5cf; }
+    .titulo { fill: #20201e; font-size: 23px; font-weight: 700; }
+    .etapa { fill: #20201e; font-size: 21px; font-weight: 650; }
+    .texto { fill: #54514d; font-size: 16px; }
+    .selo { font-size: 13px; font-weight: 700; }
+    .rota { fill: none; stroke: #8a8179; stroke-width: 2; stroke-linejoin: round; }
+    .ponta { fill: #8a8179; }
+    .icone { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .consulta rect { fill: #eaf0ff; }
+    .consulta { color: #345aa2; }
+    .fila rect { fill: #f2eafb; }
+    .fila { color: #775290; }
+    .motor rect { fill: #fff0d9; }
+    .motor { color: #855818; }
+    .publicacao rect { fill: #e5f3eb; }
+    .publicacao { color: #25644a; }
+    .recuperacao { fill: #fbeceb; stroke: #e8b9ba; }
+    .selo { fill: #8e1c2a; }
+    @media (prefers-color-scheme: dark) {
+      .fundo { fill: #18191d; stroke: #3d3b41; }
+      .painel { fill: #222329; stroke: #44434b; }
+      .titulo, .etapa { fill: #f1eeeb; }
+      .texto { fill: #c4c0bf; }
+      .rota { stroke: #a29ba4; }
+      .ponta { fill: #a29ba4; }
+      .consulta rect { fill: #293651; }
+      .consulta { color: #a5bcff; }
+      .fila rect { fill: #3d304b; }
+      .fila { color: #d4adef; }
+      .motor rect { fill: #473820; }
+      .motor { color: #edc384; }
+      .publicacao rect { fill: #263d34; }
+      .publicacao { color: #a9e1c1; }
+      .recuperacao { fill: #3b282f; stroke: #705058; }
+      .selo { fill: #ffabb0; }
+    }
+  </style>
+  <defs>
+    <marker id="seta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="ponta" d="M0 0 8 4 0 8Z"/>
+    </marker>
+  </defs>
+  <rect class="fundo" x="1" y="1" width="598" height="403" rx="22"/>
+  <text class="titulo" x="26" y="40">Da consulta à biblioteca</text>
+
+  <path class="rota" d="M277 121H320" marker-end="url(#seta)"/>
+  <path class="rota" d="M447 173V204" marker-end="url(#seta)"/>
+  <path class="rota" d="M321 253H280" marker-end="url(#seta)"/>
+
+  <rect class="painel" x="26" y="72" width="250" height="100" rx="15"/>
+  <g class="consulta" transform="translate(45 91)">
+    <rect width="38" height="38" rx="10"/>
+    <path class="icone" d="M16 23l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m5 3 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0m-5-2 8-8"/>
+  </g>
+  <text class="etapa" x="95" y="117">Consulta</text>
+  <text class="texto" x="46" y="146">Metadados; escolha do formato</text>
+
+  <rect class="painel" x="322" y="72" width="252" height="100" rx="15"/>
+  <g class="fila" transform="translate(341 91)">
+    <rect width="38" height="38" rx="10"/>
+    <path class="icone" d="M17 13h13m-13 7h13m-13 7h13M10 13h1m-1 7h1m-1 7h1"/>
+  </g>
+  <text class="etapa" x="391" y="117">Fila local</text>
+  <text class="texto" x="342" y="146">Tarefa, formato e trecho</text>
+
+  <rect class="painel" x="322" y="205" width="252" height="98" rx="15"/>
+  <g class="motor" transform="translate(341 224)">
+    <rect width="38" height="38" rx="10"/>
+    <path class="icone" d="M20 9v15m-5-5 5 5 5-5M10 24v6h20v-6"/>
+  </g>
+  <text class="etapa" x="391" y="250">Transferência</text>
+  <text class="texto" x="342" y="279">O motor prepara a mídia</text>
+
+  <rect class="painel" x="26" y="205" width="250" height="98" rx="15"/>
+  <g class="publicacao" transform="translate(45 224)">
+    <rect width="38" height="38" rx="10"/>
+    <path class="icone" d="M10 17v12h20V13H19l-3-3h-6v7m6 5 3 3 6-7"/>
+  </g>
+  <text class="etapa" x="95" y="250">Publicação</text>
+  <text class="texto" x="46" y="279">Mídia validada na biblioteca</text>
+
+  <rect class="recuperacao" x="26" y="334" width="548" height="46" rx="12"/>
+  <text class="selo" x="44" y="361">RECUPERAÇÃO</text>
+  <text class="texto" x="158" y="361">Nova tentativa quando elegível.</text>
 </svg>

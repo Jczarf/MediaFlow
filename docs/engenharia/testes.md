@@ -1,28 +1,98 @@
-<sub>[Documentação](../README.md) › Engenharia</sub>
+<sub>[Documentação · Engenharia](../../README.md#engenharia)</sub>
 
 # Testes e homologação
 
-Como o MediaFlow é testado, o que foi homologado em cada versão e o que ainda
-não foi testado.
+Consulte a [validação do candidato 1.0.1](#candidato-101), os
+[workflows atuais](#validação-contínua) e as evidências históricas por versão.
+Os [requisitos por aparelho](../usuario/compatibilidade.md) distinguem
+compatibilidade prevista de ambientes ensaiados.
 
-Há dois tipos de evidência. As suítes automatizadas validam o código de um
-commit. A homologação instala e executa os pacotes distribuíveis em sistemas
-reais ou virtualizados. Cada resultado abaixo indica a versão ou o commit
-testado: resultados do código em desenvolvimento não valem como homologação
-das versões publicadas, e vice-versa. Os registros completos de cada rodada
-ficam fora do repositório; aqui estão os procedimentos, os resultados e os limites.
+---
 
-Para saber se o MediaFlow roda no seu aparelho, veja
-[Compatibilidade](../usuario/compatibilidade.md).
+## Candidato 1.0.1
+
+Registro de 9 de dezembro de 2026. Os binários do candidato correspondem ao
+commit `06a6b19f18f9028ff5fc8dd77838da9a705b11e8`, anterior a esta revisão
+documental.
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| Desktop, execução `48348486296` do workflow de candidato | Nove jobs aprovados, incluindo CI, geração dos quatro instaladores, conferência da composição e instalação limpa e remoção na matriz Fedora 45, Debian 12 e Ubuntu 22.04. A compilação Windows ocorreu em Linux. |
+| Android | Build release, 162 testes JVM e lint (0 erros e 50 avisos); atualização da 1.0.0 (21) para a 1.0.1 (22) e abertura do APK assinado no Galaxy S25 ARM64. |
+| Integridade | Os hashes dos instaladores e arquivos de fontes conferiram com os arquivos locais enviados aos rascunhos das releases. |
+
+A matriz Linux desta execução não testou atualização de uma release base:
+foi usado o modo de primeira publicação. O ensaio pontual do EXE exato em
+Windows e a conclusão de download e abertura de mídia no APK 1.0.1 não têm
+resultado confirmado neste registro. O emulador Android não iniciou na
+tentativa de executar o candidato. Os resultados anteriores não substituem
+esses ensaios nem comprovam a disponibilidade do atualizador antes da
+publicação.
+
+---
+
+## Código em desenvolvimento
+
+A reorganização que moveu o aplicativo do computador para `desktop/` entrou no commit `1abe7e8` do repositório original. A rodada abaixo foi registrada em 8 de dezembro de 2026, antes da geração dos novos artefatos da 1.0.1.
+
+| Verificação | Resultado |
+| --- | --- |
+| Testes Python (computador e adaptador Android) | 1.019 aprovados, 6 ignorados (específicos do Windows) |
+| Testes JavaScript | 122 aprovados |
+| Ruff, ESLint, links e documentos embarcados | Sem erros |
+| Android JVM | 162 aprovados |
+| Android instrumentados (8 classes, Android 15 x86_64) | 37 aprovados, 1 ignorado (condicional) |
+| Android lint | 0 erros e 50 avisos, os mesmos da versão publicada |
+| APK | Mesmas entradas e componentes do manifesto; bibliotecas nativas idênticas às do APK publicado |
+| Wheel e sdist | Mesmos arquivos do pacote anterior; wheel instalada e executada fora do código-fonte |
+| AppImage (Ubuntu 22.04) | `validar.py` aprovado, com FUSE; aberto na sessão gráfica real com o navegador padrão |
+| RPM (Fedora 45) e DEB (Debian 12) | Atualização da 0.8.2 e substituição da 1.0.0 publicada, com dados preservados e reabertos |
+| Windows 11 LTSC e Windows 10 LTSC 2021, VMs, conta comum | Atualização da 0.8.2, substituição da 1.0.0 publicada com dados e termos aceitos, execução, recusa da desinstalação com o programa aberto, encerramento e desinstalação preservando os dados |
+
+### Limites da rodada
+
+- **Android.** A execução instrumentada cobriu oito classes. O Gradle
+  pode mostrar `Finished 39` para 38 casos porque a suposição JUnit que
+  ignora um teste gera um evento extra. Use o relatório XML como referência.
+- **AppImage.** A abertura gráfica foi inferida pelos registros do servidor
+  e pelos arquivos gerados pela interface, sem captura de tela.
+- **Windows 10.** O Internet Explorer era o navegador padrão da VM e recebeu
+  o aviso de navegador antigo. A licença de avaliação estava expirada.
+- **Artefatos.** Builds funcionalmente equivalentes podem ter hashes
+  diferentes. Os instaladores ensaiados nessa rodada tinham hashes
+  diferentes dos publicados.
+
+---
 
 ## Validação contínua
 
-A [CI Linux](https://github.com/Jczarf/MediaFlow/actions/workflows/testes.yml)
-executa Ruff e ESLint, os testes Python (com integração real no Chromium), os
-testes JavaScript, os testes do adaptador Python do Android e a conferência dos
-links e dos documentos embarcados. A compilação Android, os testes JVM e
-instrumentados e os testes específicos do Windows rodam à parte. Os comandos
-estão em [Desenvolvimento](desenvolvimento.md#testes-do-computador).
+| Verificação atual | O que executa |
+| --- | --- |
+| [CI Linux](../../.github/workflows/testes.yml) | Ruff, ESLint, documentação e suítes Python e JavaScript, com Chromium e testes do adaptador Python do Android. |
+| [Candidato desktop](../../.github/workflows/candidato-desktop.yml) | Reusa a CI, gera quatro pacotes e confere hashes e composição. A matriz Linux faz instalação limpa e remoção, e testa atualização quando há release base. A etapa Windows compila e inspeciona o instalador no Linux. |
+| [Validação em Windows](distribuicao.md#validação-no-windows) | Executa o instalador em Windows, incluindo integração gráfica e verificações nativas. |
+| [Validação Android](desenvolvimento.md#testes-do-android) | Compila o APK, executa lint e testes JVM, e roda os instrumentados em emulador ou aparelho dedicado. |
+
+Para comparar binários com os resultados, consulte a versão ou o commit
+registrado em cada rodada.
+
+### Contratos verificados pelas suítes
+
+Os exemplos abaixo identificam as asserções que protegem comportamentos
+críticos. Os resultados de cada execução estão nos registros por versão;
+a presença de um teste não comprova sua execução em todos os ambientes.
+
+| Risco | Critério de aprovação | Teste |
+| --- | --- | --- |
+| Criação duplicada após resposta perdida | A mesma chave e o mesmo pedido recuperam a identidade; outro corpo recebe 409 e uma tarefa excluída recebe 410 sem recriação. | [test_downloads_api.py](../../desktop/tests/integration/test_downloads_api.py), `test_download_idempotente_reabre_e_nao_recria_excluido` |
+| Reserva simultânea da fila | Duas conexões concorrentes reservam somente a tarefa mais antiga; a segunda permanece pendente. | [test_repositorio_tarefas.py](../../desktop/tests/integration/test_repositorio_tarefas.py), `test_reserva_concorrente` |
+| Interrupção entre publicação e confirmação no banco | A recuperação remove a saída não confirmada e preserva o arquivo com estado concluído. Os casos usam arquivos sintéticos. | [test_supervisor.py](../../desktop/tests/integration/test_supervisor.py), `test_recuperacao_arquivo_publicado_sem_commit` e `test_recuperacao_preserva_concluido` |
+| Consulta indevida de dados locais | Sem sessão, as rotas privadas retornam 401; tokens inválidos são recusados. | [test_sessao.py](../../desktop/tests/integration/test_sessao.py), `test_sem_sessao_nada_e_exposto` e `test_cookie_ou_bearer_invalidos_sao_recusados` |
+| Acesso à rede local pelo motor desktop | Redirecionamentos e nomes que resolvem para loopback têm a conexão bloqueada. | [test_rede.py](../../desktop/tests/unit/test_rede.py), `test_redirecionamento_para_outro_endereco_local_e_bloqueado` e `test_host_da_lista_que_resolve_para_loopback_e_bloqueado` |
+| Publicação incompleta no Android | A saída parcial é removida, a tarefa fica interrompida e a cópia pendente conserva seu hash e tamanho. | [ArmazenamentoTest.kt](../../android/app/src/androidTest/java/com/mediaflow/android/ArmazenamentoTest.kt), `publicacaoExternaIncompletaNaoApagaCopiaPendenteValida` |
+| Autorização de pasta recusada no Android | A operação falha sem registrar uma autorização inexistente; uma árvore sem permissão persistida não pode ser enumerada. | [RecuperacaoBibliotecaTest.kt](../../android/app/src/androidTest/java/com/mediaflow/android/RecuperacaoBibliotecaTest.kt), `autorizacaoRecusadaNaoDeixaRastreamentoFicticio` e `arvoreSemPermissaoPersistidaNaoPodeSerEnumerada` |
+
+---
 
 ## Computador 1.0.0
 
@@ -47,21 +117,36 @@ instaladores pela API pública. Em 8 de dezembro de 2026, o EXE publicado també
 foi instalado e executado no Windows 10 LTSC 2021, como etapa da validação do
 [código em desenvolvimento](#código-em-desenvolvimento).
 
+---
+
 ## Android 1.0.0
 
-Publicada em 8 de dezembro de 2026, a partir do commit `344300c`. Nesse commit:
-162 testes JVM aprovados, lint release com 0 erros e 50 avisos, APK release
-assinado e conferência dos 140 executáveis ELF (70 por arquitetura), das licenças
-e das fontes do motor. Dos 50 avisos, 46 sugerem extensões KTX; os demais tratam
-de gravação síncrona de preferências (necessária para a autorização persistir),
-de atributo de API recente, do aviso de ChromeOS (o APK contém x86_64) e do
-serviço musical exportado, restrito a controladores do próprio app e aos
-confiáveis do sistema.
+Publicada em 8 de dezembro de 2026. O APK foi gerado do commit
+`344300c` do repositório original; a tag `android-v1.0.0` aponta para
+`6fddbcd`. Entre esses commits, as alterações em `android/` e
+`packaging/android/` se limitam ao README do Android.
 
-A última execução instrumentada completa foi no commit `c8e2565`: 63 testes
-aprovados no Android 15, com nove testes condicionais fora da regressão ordinária
-(descritos abaixo). A rodada de compatibilidade usou sete classes instrumentadas,
-um emulador por vez:
+### APK publicado
+
+- **Código.** 162 testes JVM aprovados. Lint release com 0 erros e 50 avisos.
+- **Pacote.** APK release assinado, com conferência de 140 binários ELF
+  (70 por ABI), das licenças e das fontes do motor.
+
+<details>
+<summary><strong>O que o lint sinalizou</strong></summary>
+
+46 avisos sugerem extensões KTX. Os demais tratam de gravação síncrona
+de preferências (para persistir a autorização), atributo de API recente,
+ChromeOS (o APK contém x86_64) e serviço musical exportado, com acesso
+limitado ao app e aos controladores confiáveis do sistema.
+
+</details>
+
+### Emuladores
+
+A rodada instrumentada completa foi no commit `c8e2565`. Foram
+63 testes aprovados no Android 15, com nove condicionais fora da regressão.
+A compatibilidade usou sete classes, num emulador por vez.
 
 | Ambiente | Executados sem falha | Condicionais não executados |
 | --- | ---: | ---: |
@@ -69,6 +154,8 @@ um emulador por vez:
 | Android 10 (API 29), x86_64 | 55 | 1 |
 | Android 15 (API 35), x86_64 | 63 | 9 |
 | Android 16 (API 36), x86_64, páginas de 16 KiB | 55 | 1 |
+
+---
 
 ### Aparelho físico
 
@@ -102,13 +189,13 @@ do TikTok (`/share/...` e `/t/...`) foram confirmados pelo mantenedor no
 aparelho, em validação manual relatada, sem nova inspeção dos arquivos. Uma
 amostra por origem não garante o funcionamento de todos os links.
 
+---
+
 ### Ensaios condicionais
 
-Rodam só com um argumento explícito, em emulador ou perfil descartável, e não
-integram a regressão ordinária. Todos usam mídias sintéticas e respostas HTTP
-controladas, sem rede externa.
-
-Resultados no Android 15 x86_64, com o argumento de cada ensaio:
+Os condicionais rodam mediante um argumento explícito em emulador ou
+perfil descartável. Os resultados abaixo são do Android 15 x86_64, com
+mídias sintéticas e respostas HTTP controladas.
 
 - **`BenchmarkLocalTest#perfilLocal`** (`benchmark_local 1`): inicialização do
   Python com mediana de 441 ms; recortes MP3 e MP4 de cerca de 100 ms; PSS de
@@ -126,9 +213,6 @@ Resultados no Android 15 x86_64, com o argumento de cada ensaio:
 - **`EncerramentoFilaTest`** (condicional): após `am force-stop`, a tarefa ativa
   fica interrompida, a parcial é removida e a fila continua. Não cobre retomada
   por faixa HTTP nem falta de memória.
-- **`InterrupcaoFilaTest`** (regressão): cancelamento e interrupção encerram a
-  tarefa com estados distintos e a seguinte é publicada. Não cobre latência em
-  rede real.
 
 ```sh
 adb shell am instrument -w -e class 'com.mediaflow.android.<Teste>' -e <argumento> 1 \
@@ -140,43 +224,18 @@ Os resultados de cada ensaio são registrados no logcat (`MF-Benchmark`,
 520 eventos em três sementes) não registraram crash nem ANR, mas não medem
 cobertura de telas.
 
-## Código em desenvolvimento
+**Regressão de interrupção.** `InterrupcaoFilaTest` confirma que cancelamento e interrupção encerram a
+tarefa em estados distintos e deixam a seguinte publicar. Não cobre latência em
+rede real.
 
-A reorganização do projeto (o aplicativo do computador passou para `desktop/`, sem
-mudança funcional pretendida) foi integrada à `main` do repositório original no commit `1abe7e8` e **ainda não
-foi publicada**. A nova base foi importada com essa reorganização e será
-distribuída como 1.0.1 após a validação dos novos pacotes. Resultados históricos
-de 8 de dezembro de 2026, no repositório original:
-
-| Verificação | Resultado |
-| --- | --- |
-| Testes Python (computador e adaptador Android) | 1.019 aprovados, 6 ignorados (específicos do Windows) |
-| Testes JavaScript | 122 aprovados |
-| Ruff, ESLint, links e documentos embarcados | Sem erros |
-| Android JVM | 162 aprovados |
-| Android instrumentados (8 classes, Android 15 x86_64) | 37 aprovados, 1 ignorado (condicional) |
-| Android lint | 0 erros e 50 avisos, os mesmos da versão publicada |
-| APK | Mesmas entradas e componentes do manifesto; bibliotecas nativas idênticas às do APK publicado |
-| Wheel e sdist | Mesmos arquivos do pacote anterior; wheel instalada e executada fora do código-fonte |
-| AppImage (Ubuntu 22.04) | `validar.py` aprovado, com FUSE; aberto na sessão gráfica real com o navegador padrão |
-| RPM (Fedora 45) e DEB (Debian 12) | Atualização da 0.8.2 e substituição da 1.0.0 publicada, com dados preservados e reabertos |
-| Windows 11 LTSC e Windows 10 LTSC 2021, VMs, conta comum | Atualização da 0.8.2, substituição da 1.0.0 publicada com dados e termos aceitos, execução, recusa da desinstalação com o programa aberto, encerramento e desinstalação preservando os dados |
-
-Limites desta rodada: os instrumentados cobriram um subconjunto de oito classes;
-a evidência gráfica do AppImage é indireta (o registro do servidor e os arquivos
-gravados pela interface, sem captura da tela); o navegador padrão da VM com
-Windows 10 é o Internet Explorer, que recebe o aviso de navegador antigo; a
-licença de avaliação dessa VM está expirada. Os builds não são reprodutíveis
-bit a bit, então os instaladores testados têm hashes diferentes dos publicados.
-
-No console do Gradle, o resumo dos instrumentados pode mostrar "Finished 39"
-para 38 casos: o teste ignorado por suposição JUnit conta como um evento a mais.
-O relatório XML é a referência.
+---
 
 ## Ambientes e desempenho
 
-Resultados históricos, medidos nas versões indicadas. Não são requisitos
-mínimos, limites garantidos nem benchmarks do código atual.
+Os ensaios abaixo registram ambientes e medições de versões anteriores. Para a 1.0.1, ainda não há medições de desempenho registradas nesta página.
+
+<details>
+<summary><strong>Ver ambientes, tempos e consumo de versões anteriores</strong></summary>
 
 | Sistema | Ambiente | Versão |
 | --- | --- | --- |
@@ -190,6 +249,9 @@ mínimos, limites garantidos nem benchmarks do código atual.
 
 Os vídeos de teste são do filme livre Big Buck Bunny. Os registros não informam
 repetição e dispersão de todas as medidas, e os tempos de rede dependem da origem.
+
+Os tempos e consumos abaixo são medições históricas, não previsões para
+um aparelho ou conexão diferentes.
 
 ### Computador
 
@@ -226,6 +288,10 @@ Baixar 288 MB em 1080p levou cerca de 1 minuto num núcleo. Com 1 GB de RAM,
 consulta e download funcionaram, com preparo de alguns minutos. O emulador
 desenha a tela por software; a fluidez medida nele não vale para um aparelho.
 
+</details>
+
+---
+
 ### Situações adversas
 
 | Situação provocada | Computador | Android |
@@ -244,43 +310,30 @@ desenha a tela por software; a fluidez medida nele não vale para um aparelho.
 
 No Android, os cenários rodaram no 8, no 9 e no 12; no 15, todos menos tirar dos
 recentes; no 16, encerrar à força, forçar parada e o limite de 6 horas. O
-comportamento esperado está em [Segundo plano](../usuario/segundo-plano.md).
+comportamento esperado está em [Fechar, suspender ou desligar](../usuario/uso.md#fechar-suspender-ou-desligar).
 
 <details>
-<summary><strong>Falhas encontradas nos testes da 0.8</strong></summary>
+<summary><strong>Regressões históricas relevantes (0.8)</strong></summary>
 
-Estavam na 0.8.0, que não foi distribuída, ou em versões de teste; só a última
-foi achada na 0.8.1.
+Na 0.8.0 e nos candidatos de teste, foram encontradas falhas de abertura
+com arquivos adicionais no perfil, permissões Windows após execução elevada,
+marcador de execução corrompido, banco ilegível e destino desconectado.
+As correções preservam dados e distinguem a prontidão do motor da abertura
+da interface. O watchdog passou a considerar alterações de arquivos e
+suspensão do sistema; o encerramento ativo passou a registrar interrupção,
+em vez de cancelamento. No Android, a falta de `PARTIAL_WAKE_LOCK` foi
+identificada em revisão, sem reprodução da falha.
+Os contratos vigentes estão em [Arquitetura](arquitetura.md).
 
-| O que a pessoa via | Causa | Correção |
-| --- | --- | --- |
-| **Windows:** abria na primeira vez e nunca mais | O `atualizacao.json` não era reconhecido, e a pasta de dados era recusada | Arquivo reconhecido; um arquivo a mais não bloqueia uma pasta que já tem o banco |
-| **Windows:** abrir "como administrador" uma vez impedia as próximas | O dono da pasta e as permissões excluíam a pessoa sem elevação | Aceita o grupo Administradores no token filtrado e cede a área de trabalho ao usuário |
-| **Windows:** mensagem de falha com códigos estranhos | Cores do terminal e pilha de erros na janela | Só a causa é mostrada |
-| Depois de uma queda de energia, não abria | Marcador da execução vazio ou cortado | Tratado como interrompido; gravação com `fsync` |
-| Com a lista danificada, não abria | Erro do SQLite na abertura | O banco é isolado como `tarefas.sqlite3.ilegivel-…`, com aviso |
-| Com o pendrive desconectado, não abria, sem mensagem | Pasta salva inexistente | Abre, explica e retoma quando a pasta volta |
-| Conversões longas paravam em computador lento | 10 minutos sem progresso eram vistos como travamento | Só encerra se os arquivos também não mudam; prazos maiores |
-| **Windows:** depois de o computador dormir, o download caía | O tempo dormindo contava como inatividade | A suspensão zera a contagem |
-| Fechar o programa mostrava "Cancelado" | Estado errado ao encerrar | "Interrompido", com **Tentar novamente** |
-| **Linux:** falha ao abrir pelo menu era invisível | A mensagem só saía no terminal | Abre uma página com a explicação |
-| **Linux:** não havia como encerrar pela interface | Recurso ausente | **Configurações → Encerrar o MediaFlow** |
-| **Windows:** instalador com texto e imagem padrão do NSIS | Páginas sem personalizar | Marca, texto próprio e guia igual às telas |
-| **Windows:** encerrar pelo ícone interrompia um download sem perguntar | Só Configurações confirmava | O ícone pergunta, com o mesmo aviso |
-| Navegador antigo mostrava uma tela quebrada | Recursos ausentes no navegador | Aviso no topo da página |
-| **Android:** a conversão podia parar com a tela apagada (achada na revisão, não reproduzida) | Faltava manter o processador acordado | `PARTIAL_WAKE_LOCK` durante a fila |
-| **Linux:** a loja mostrava "mediaflow" com ícone genérico e sem **Abrir** | O RPM e o DEB não traziam a ficha AppStream | Ficha incluída na 0.8.2 |
+A ficha AppStream ausente na 0.8.1 foi corrigida na 0.8.2; veja o
+[histórico de mudanças](../../CHANGELOG.md).
 
 </details>
 
 <details>
 <summary><strong>Como reproduzir</strong></summary>
 
-```bash
-python -m pytest -q desktop/tests android/tests
-npm test --prefix desktop
-# Para incluir o navegador, configure MEDIAFLOW_BROWSER conforme Desenvolvimento.
-```
+Os comandos das suítes ficam em [Desenvolvimento](desenvolvimento.md#testes-do-computador).
 
 Os limites de memória e processador do Linux usam `systemd-run --user --scope -p
 MemoryMax=512M -p CPUQuota=25%`. No emulador, o Doze usa `dumpsys deviceidle
@@ -289,6 +342,8 @@ data_sync_fgs_timeout_duration 60000`. A preparação dos testes Android está e
 [Desenvolvimento](desenvolvimento.md#testes-do-android).
 
 </details>
+
+---
 
 ## O que não foi testado
 

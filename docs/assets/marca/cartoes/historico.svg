@@ -1,5 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64" role="img" aria-labelledby="t">
   <title id="t">Histórico de mudanças: Alterações por versão</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      rect[fill="#ffffff"][stroke="#83837c"] { fill: #222026; stroke: #5d5056; }
+      g[stroke="#b4232c"] { stroke: #f19fa7; }
+      [fill="#20201e"] { fill: #f6eef1; }
+      [fill="#5c5c57"] { fill: #c9bfc5; }
+    }
+  </style>
   <rect x="0.5" y="0.5" width="299" height="63" rx="10" fill="#ffffff" stroke="#83837c"/>
   <g transform="translate(18 20)" fill="none" stroke="#b4232c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.5"/></g>
   <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif">

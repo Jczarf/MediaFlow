@@ -1,70 +1,63 @@
-<sub>[Documentação](../README.md) › Engenharia</sub>
+<sub>[Documentação · Engenharia](../../README.md#engenharia)</sub>
 
 # Desenvolvimento
 
-Para quem vai manter o MediaFlow: código, execução, testes, diagnóstico e dependências.
+Para mudar o desktop, rode o app pelo código, reproduza o comportamento e
+execute os testes da área alterada. Para o Android, use o ambiente do APK
+para compilar, testar e abrir o app em um aparelho ou emulador dedicado.
+
+| Área | Rode ou consulte | Valide com |
+| --- | --- | --- |
+| Desktop | [Execução local](#computador-executar-a-partir-do-código) | [Testes do computador](#testes-do-computador) |
+| Android | [Projeto Android](../../android/README.md) | [Testes do Android](#testes-do-android) |
+| API e persistência | [API local](#api-local) | [Contratos e invariantes](arquitetura.md#contratos-e-invariantes) |
+| Dependências | [Onde cada versão é definida](#onde-cada-versão-é-definida) | [Verificações após atualizar](#depois-de-qualquer-atualização) |
+
+---
 
 ## Estrutura do projeto
 
-| Área | Diretório |
+| Área | Onde encontrar |
 | --- | --- |
-| Desktop | `desktop/src/mediaflow/` — API, domínio, persistência, motor e frontend nativo. |
-| Android | `android/` — Kotlin/Compose, serviços e adaptador Python. |
-| Empacotamento | `packaging/` — receitas e verificações de artefatos. |
-| Testes | `desktop/tests/` e `android/tests/` — suítes do computador e adaptador. |
-| Qualidade | `pyproject.toml`, `desktop/eslint.config.mjs`, `desktop/package.json` e CI (`.github/workflows/testes.yml`). |
-| Documentação | `docs/` — guias, engenharia e transparência. |
+| Desktop | [Código e testes](../../desktop/); [mapa dos componentes](arquitetura.md#componentes-atuais) |
+| Android | [Projeto Android](../../android/README.md); [ciclo de uma tarefa](arquitetura.md#ciclo-de-uma-tarefa) |
+| Empacotamento | [Receitas e verificações](../../packaging/); [preparar uma versão](distribuicao.md) |
+| Qualidade | [CI](../../.github/workflows/testes.yml), [configuração Python](../../pyproject.toml) e [ESLint](../../desktop/eslint.config.mjs) |
+| Recursos visuais | [Logo, botões, cards e prévia social](../assets/marca/), [capturas](../assets/capturas/) e [ilustrações](../assets/ilustracoes/) |
 
-O mapa detalhado dos módulos está em [Arquitetura](arquitetura.md#componentes-atuais)
-e na [seção Android](arquitetura.md#android).
+As capturas usam mídias de demonstração. Para atualizar a marca, siga a
+identidade do app, com vermelho #b4232c no tema claro e #c52c35 no escuro,
+bordas neutras, ícones lineares e fonte do sistema.
 
-### Fluxo do computador
-
-O comando `mediaflow` abre uma sessão local no navegador. A API valida a
-origem, consulta formatos e grava tarefas no SQLite. O supervisor reserva
-uma tarefa por vez, inicia o worker isolado, valida a mídia com FFprobe
-e publica o arquivo no destino. A interface consulta fila e biblioteca.
-
-Os contratos de execução e persistência estão em
-[Arquitetura](arquitetura.md#contratos-e-invariantes).
-
-### Fluxo do Android
-
-1. `Aplicativo.kt` coordena a consulta pelo `Motor.kt`, que chama o
-   `motor_android.consultar` (Python) e inspeciona os MP4 sem codec com o
-   MediaExtractor.
-2. `Biblioteca.adicionar` grava a tarefa em `registros.json` (gravação
-   atômica) antes de mostrá-la.
-3. `ServicoFila` (serviço em primeiro plano) roda `executarFila`: grava
-   `Preparando`, chama `motor_android.baixar` (extração e sondagem na mesma sessão), converte com o
-   FFmpeg nativo e valida com o MediaExtractor; com trecho, guarda o
-   inteiro em `pendentes/`, recorta e confere; e publica na pasta do
-   MediaFlow (Download › MediaFlow, pelo MediaStore no Android 10+) ou na
-   pasta escolhida, relendo a cópia pelo SHA-256.
-4. Ao abrir, `Recuperacao` reconcilia registros e arquivos e marca como
-   interrompido o que estava em andamento; `recuperarRecortes` devolve à
-   fila os recortes interrompidos e apaga os inteiros que não servem mais.
+---
 
 ## Computador: executar a partir do código
 
-Requisitos: Python 3.12 ou mais recente (validado com 3.14 e 3.15),
-Node.js 22 ou mais recente no `PATH` (desafios JavaScript do extrator) e
-FFmpeg com FFprobe e o encoder `libmp3lame`.
+Use Python 3.12 ou mais recente, conforme o
+[`pyproject.toml`](../../pyproject.toml). O motor precisa de Node.js 22 ou
+mais recente no `PATH`, FFmpeg com `libmp3lame` e FFprobe. A
+[CI Linux](../../.github/workflows/testes.yml) usa Python 3.14 e Node.js 22.
+
+Da raiz, prepare um ambiente com as mesmas versões Python da CI:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
+python -m pip install -r desktop/requirements-dev.txt
+python -m pip install -e . --no-deps
 mediaflow --diagnostico
 mediaflow
 ```
 
-O `pyproject.toml` exige uma versão mínima do yt-dlp para que a instalação
-por pip possa ser atualizada; `desktop/requirements.txt` fixa a versão usada nos
-testes e nos instaladores. Para atualizar o extrator numa instalação por
-Python: `python -m pip install -U yt-dlp` e reinicie o MediaFlow.
-Quando a versão instalada tem mais de 60 dias, a interface avisa (a
-verificação usa a data da versão, sem acessar a rede).
+Use `python -m pip install -e ".[dev]"` se preferir instalar pelos limites
+do projeto. Em ambos os casos, `mediaflow --diagnostico` verifica o motor
+sem abrir o servidor. Os instaladores usam locks próprios, com hashes por
+plataforma. Confira [onde cada versão é definida](#onde-cada-versão-é-definida).
+
+Em um ambiente de desenvolvimento, atualize o extrator com
+`python -m pip install -U yt-dlp` e reinicie o MediaFlow. A interface
+avisa quando a versão do extrator tem mais de 60 dias, consultando a data
+da versão instalada.
 
 ### No Windows
 
@@ -100,27 +93,32 @@ MediaFlow. O destino dos downloads deve oferecer hard links.
 | `--relatorio` | Gera o relatório de problema no terminal |
 | `--versao` | Mostra a versão |
 
-O servidor escuta só em `127.0.0.1`. Se o MediaFlow já estiver ativo na
-porta e for uma instância compatível e saudável, uma nova execução abre
-o navegador nela. Sem porta explícita, o lançador procura uma alternativa
-livre; com porta explícita ocupada por outro programa, sai com erro. Depois de alterar
-o código Python, reinicie o servidor.
+O servidor escuta só em `127.0.0.1`. Uma instância saudável da mesma
+versão é reaproveitada. Sem `--porta` ou `MEDIAFLOW_PORT`, o lançador
+procura uma porta livre entre `8000` e `8019`. Uma porta escolhida
+explicitamente deve estar disponível ou pertencer ao MediaFlow. Depois
+de mudar o código Python, reinicie o servidor.
 
 ### Dados locais
 
-No diretório de dados ficam `tarefas.sqlite3` (fila e histórico),
-`sessao.token` (permissão restrita ao usuário), `configuracao.json`
-(pasta de downloads escolhida), `logs/mediaflow.log` e, por padrão,
-`downloads/`. Cada download é salvo em
-`<destino>/<uuid>/<título sanitizado>.<extensão>`. O destino precisa ser
-um diretório absoluto do usuário, com suporte a hard links; a troca só é
-aceita com a fila ociosa, e os arquivos antigos continuam onde estavam.
+| Arquivo ou pasta | Conteúdo |
+| --- | --- |
+| `tarefas.sqlite3` | Fila e histórico |
+| `sessao.token` | Credencial da sessão local, com permissões restritas |
+| `configuracao.json` | Pasta de downloads escolhida |
+| `logs/mediaflow.log` | Eventos operacionais |
+| `downloads/` | Destino padrão |
 
-O registro `logs/mediaflow.log` gira a cada 1 MiB, com cinco arquivos
-anteriores. Contém início e fim com versões, transições de tarefas,
-falhas classificadas e reinícios do supervisor. O registro evita incluir URLs, títulos e caminhos de mídias; a formatação
-de exceções omite a mensagem. Isso não garante anonimização integral:
-revise o relatório antes de compartilhá-lo.
+**Destino.** Cada mídia vai para `<destino>/<uuid>/<título sanitizado>.<extensão>`.
+A pasta precisa ser absoluta, do usuário e aceitar hard links. Troque com
+a fila ociosa. Os arquivos que já existiam continuam na pasta anterior.
+
+**Registro.** Rotação a cada 1 MiB, com até cinco arquivos anteriores.
+Anota versões, início e fim, transições, falhas classificadas e reinícios.
+Evita URLs, títulos, caminhos de mídias e a mensagem bruta das exceções.
+Revise o relatório antes de compartilhar.
+
+---
 
 ### API local
 
@@ -133,8 +131,12 @@ consulta, enfileiramento e nova tentativa devolvem 403 antes do aceite.
 A biblioteca e os arquivos existentes continuam recuperáveis com a
 sessão local.
 
+Com o MediaFlow aberto, acesse `/openapi.json` na sessão autorizada
+para conferir o contrato gerado pela aplicação. As implementações
+estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
+
 <details>
-<summary><strong>Rotas da API</strong></summary>
+<summary><strong>Sessão, diagnóstico e configurações</strong></summary>
 
 | Método | Endpoint | Descrição |
 | --- | --- | --- |
@@ -150,39 +152,70 @@ sessão local.
 | POST | `/api/destino/abrir` | Abre o destino no gerenciador de arquivos |
 | GET, POST | `/api/termos` | Documento e situação do aceite; aceite explícito com versão, hash e confirmação |
 | GET, POST | `/api/sobre` | Versão, links oficiais e preferência local de exibição |
-| GET | `/api/licencas/{mediaflow,terceiros}` | Avisos embarcados do aplicativo e dos componentes |
+| GET | `/api/licencas/mediaflow` | Licença MIT embarcada |
+| GET | `/api/licencas/terceiros` | Avisos embarcados dos componentes |
+| GET | `/openapi.json` | Especificação OpenAPI (as páginas `/docs` e `/redoc` do FastAPI ficam desligadas porque carregam scripts de uma CDN) |
+
+</details>
+
+<details>
+<summary><strong>Consulta, fila e playlists</strong></summary>
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
 | GET | `/api/origens` | Origens aceitas, na ordem do seletor |
 | POST | `/api/media/info` | Consulta (`url`, `origem`, `modo`): mídia, playlist ou escolha; 409 se o link for de outra origem |
 | POST | `/api/playlists` | Cria a playlist e uma tarefa por vídeo escolhido (202) |
 | POST | `/api/playlists/existentes` | Vídeos da seleção já baixados num formato equivalente |
-| GET | `/api/grupos/{id}` | Playlist e seus itens |
-| POST | `/api/grupos/{id}/cancelar` | Cancela a tarefa ativa e as pendentes da playlist |
-| POST | `/api/grupos/{id}/repetir` | Nova tentativa para os itens sem sucesso |
+| GET | `/api/grupos/{grupo_id}` | Playlist e seus itens |
+| POST | `/api/grupos/{grupo_id}/cancelar` | Cancela a tarefa ativa e as pendentes da playlist |
+| POST | `/api/grupos/{grupo_id}/repetir` | Nova tentativa para os itens sem sucesso |
+| POST | `/api/grupos/{grupo_id}/remover` | Retira da fila uma playlist encerrada com problemas |
 | POST | `/api/downloads` | Cria uma tarefa (202; 507 sem espaço mínimo) |
 | GET | `/api/downloads` | Histórico completo, sem paginação |
 | GET | `/api/fila` | Fila paginada, ordem de chegada (`pagina`, `limite` ≤ 100) |
 | GET | `/api/fila/secoes` | Resumo e itens das seções da fila |
 | POST | `/api/fila/problemas/remover` | Arquiva problemas encerrados até o instante informado |
 | POST | `/api/fila/problemas/repetir` | Repete falhas e interrupções fora de playlists |
-| GET | `/api/biblioteca` | Concluídos (`busca`, `origem`, `tipo`, `ordem`, `pagina`, `limite` ≤ 100) |
 | GET | `/api/atividade` | Concluídos, falhas e interrupções recentes, com avisos do motor |
-| GET | `/api/downloads/{id}` | Tarefa e progresso |
-| POST | `/api/downloads/{id}/cancelar` | Pede o cancelamento |
-| POST | `/api/downloads/{id}/repetir` | Nova tentativa (202); arquiva a original |
-| POST | `/api/downloads/{id}/arquivar` | Arquiva um concluído (204; 409 nos demais estados) |
+| GET | `/api/downloads/{tarefa_id}` | Tarefa e progresso |
+| POST | `/api/downloads/{tarefa_id}/cancelar` | Pede o cancelamento |
+| POST | `/api/downloads/{tarefa_id}/repetir` | Nova tentativa (202); arquiva a original |
+| POST | `/api/downloads/{tarefa_id}/arquivar` | Arquiva um concluído (204; 409 nos demais estados) |
 | POST | `/api/downloads/arquivar-concluidos` | Arquiva todos os concluídos, sem excluir arquivos |
 | POST | `/api/downloads/desarquivar` | Desarquiva concluídos por ID |
 | POST | `/api/downloads/remover` | Arquiva tarefas com problema por ID |
-| POST | `/api/biblioteca/excluir` | Exclui registros concluídos e os arquivos reconhecidos |
-| GET | `/api/downloads/{id}/arquivo` | Arquivo final; `?reproduzir=true` para o player |
-| GET | `/openapi.json` | Especificação OpenAPI (as páginas `/docs` e `/redoc` do FastAPI ficam desligadas porque carregam scripts de uma CDN) |
 
 </details>
 
+<details>
+<summary><strong>Biblioteca e arquivos</strong></summary>
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| GET | `/api/biblioteca` | Concluídos (`busca`, `origem`, `tipo`, `ordem`, `pagina`, `limite` ≤ 100) |
+| GET, POST | `/api/biblioteca/grupos` | Lista agrupamentos ou cria uma coleção (201) |
+| GET | `/api/biblioteca/grupos/{grupo}/membros` | Lista os membros do agrupamento |
+| POST | `/api/biblioteca/grupos/{grupo}/renomear` | Altera o nome (204) |
+| POST | `/api/biblioteca/grupos/{grupo}/mover` | Move mídias para o agrupamento (204) |
+| POST | `/api/biblioteca/grupos/{grupo}/retirar` | Retira mídias do agrupamento (204) |
+| POST | `/api/biblioteca/grupos/{grupo}/desagrupar` | Desfaz o agrupamento (204) |
+| GET | `/api/biblioteca/composicao` | Contagem de áudio e vídeo para a visão da biblioteca |
+| GET | `/api/biblioteca/reproducao` | Página de áudios acessíveis, geral ou por agrupamento |
+| POST | `/api/biblioteca/excluir` | Exclui registros concluídos e os arquivos reconhecidos |
+| GET | `/api/downloads/{tarefa_id}/arquivo` | Arquivo final; `?reproduzir=true` para o player |
+
+</details>
+
+---
+
 ## Análise estática
 
-Ruff (Python) e ESLint (módulos web e testes JavaScript) procuram erros de sintaxe, nomes
-indefinidos e código sem uso. O ESLint precisa de Node.js 22.13+ na linha 22.x, ou 24+.
+Ruff analisa Python e ESLint analisa os módulos web e seus testes.
+O [manifesto JavaScript](../../desktop/package.json) aceita Node.js 20.19+
+na linha 20, 22.13+ na linha 22 ou a partir da 24. Para rodar o motor e
+o lint no mesmo ambiente, use 22.13+ na linha 22 ou uma versão a partir
+da 24.
 
 ```bash
 python -m ruff check .
@@ -193,6 +226,8 @@ npm run lint --prefix desktop
 A CI executa as mesmas verificações. Não há formatador automático: mantenha o estilo do
 arquivo que estiver editando.
 
+---
+
 ## Testes do computador
 
 ```bash
@@ -202,8 +237,8 @@ npm test --prefix desktop
 
 A CI Linux executa a suíte Python com Chromium, os testes JavaScript e
 o adaptador Android. Localmente, sem `MEDIAFLOW_BROWSER`, os testes
-que dependem do navegador são ignorados. Os seis testes específicos de Windows exigem
-Job Objects e NTFS. O teste de recuperação local cobre a página de erro,
+que dependem do navegador são ignorados. Os testes específicos de Windows
+exigem Job Objects e NTFS. O teste de recuperação local cobre a página de erro,
 o relatório com redução de dados identificáveis, o encerramento e as decisões do lançador.
 O recorte é coberto por testes de regras, API, worker e FFmpeg com mídia
 sintética.
@@ -238,6 +273,8 @@ FFmpeg e FFprobe com encoders H.264 (libx264 ou OpenH264), AAC, Opus e
 libmp3lame. Os de persistência usam bancos SQLite temporários reais; os
 de supervisão usam processos reais.
 
+---
+
 ## Testes do Android
 
 O adaptador Python do yt-dlp roda no Python do computador:
@@ -247,7 +284,7 @@ python -m pytest -q android/tests
 ```
 
 Os testes Kotlin precisam do ambiente descrito em
-[compilacao.md](compilacao.md#android-apk):
+[Preparar uma versão](distribuicao.md#android-apk):
 
 ```bash
 cd android
@@ -285,6 +322,8 @@ Com `-gpu swiftshader_indirect`, o emulador 36 terminou com falha de
 segmentação no Fedora 45 usado no desenvolvimento; `swangle_indirect`
 funcionou.
 
+---
+
 ## Diagnóstico
 
 | Sintoma | Onde olhar | O que procurar |
@@ -309,6 +348,8 @@ Para ver os formatos crus que o yt-dlp recebe (com as mesmas
 restrições), use `yt_dlp.YoutubeDL(media.opcoes_extrator(origem))`
 dentro de `rede.somente_internet()`.
 
+---
+
 ## Manutenção das dependências
 
 Atualize só com motivo: correção de segurança, extrator quebrado por
@@ -319,16 +360,13 @@ vez, com o pacote reconstruído e testado.
 
 | Componente | Computador | Android |
 | --- | --- | --- |
-| yt-dlp, yt-dlp-ejs | `desktop/requirements.txt` (exato), `pyproject.toml` (mínimo), `packaging/linux/requirements-x86_64.lock` e `packaging/windows/requirements-x86_64.lock` (exato com hash) | `install(...)` no bloco `chaquopy` de `android/app/build.gradle.kts` |
-| Demais pacotes Python | Mesmos arquivos | — |
-| Python | `packaging/linux/fontes-x86_64.txt` (python-build-standalone), `packaging/windows/fontes-x86_64.txt` (embeddable) | `chaquopy { defaultConfig { version } }` e plugin `com.chaquo.python` |
-| Node.js | `fontes-x86_64.txt` de Linux e Windows | — (QuickJS-NG) |
-| FFmpeg, FFprobe, LAME | `packaging/linux/fontes-midias.txt`, `packaging/windows/fontes-midias.txt` e as receitas `compilar-midias.sh` | `packaging/linux/fontes-midias.txt` (mesmos fontes) e `packaging/android/compilar-midias.sh` |
-| QuickJS-NG | — | `packaging/android/fontes-midias.txt` |
-| AppImage (ferramenta e runtime) | `packaging/linux/fontes-x86_64.txt` | — |
-| NSIS, LLVM-MinGW | `packaging/windows/fontes-x86_64.txt` | — |
-| Kotlin, Compose, Coil, OkHttp, AGP | — | `android/app/build.gradle.kts` |
-| Gradle | — | `android/gradle/wrapper/gradle-wrapper.properties` |
+| yt-dlp, yt-dlp-ejs e pacotes Python | [Deps da CI](../../desktop/requirements.txt), [instalação Python](../../pyproject.toml), locks de [Linux](../../packaging/linux/requirements-x86_64.lock) e [Windows](../../packaging/windows/requirements-x86_64.lock) | Bloco `chaquopy` no [Gradle do app](../../android/app/build.gradle.kts) |
+| Python e Node.js | Listas de runtimes de [Linux](../../packaging/linux/fontes-x86_64.txt) e [Windows](../../packaging/windows/fontes-x86_64.txt) | Python e versão do plugin Chaquopy no [Gradle do app](../../android/app/build.gradle.kts) |
+| FFmpeg, FFprobe e LAME | Insumos de [Linux](../../packaging/linux/fontes-midias.txt) e [Windows](../../packaging/windows/fontes-midias.txt) | Usa os mesmos [fontes do Linux](../../packaging/linux/fontes-midias.txt) na [receita Android](../../packaging/android/compilar-midias.sh), com FFprobe desabilitado |
+| QuickJS-NG | — | [Insumos Android](../../packaging/android/fontes-midias.txt) |
+| AppImage, NSIS e LLVM-MinGW | Listas de ferramentas de [Linux](../../packaging/linux/fontes-x86_64.txt) e [Windows](../../packaging/windows/fontes-x86_64.txt) | — |
+| Kotlin, Compose, Coil, OkHttp e AGP | — | [Gradle do app](../../android/app/build.gradle.kts) |
+| Gradle | — | [Configuração do Wrapper](../../android/gradle/wrapper/gradle-wrapper.properties) |
 | Ferramentas de análise | `pyproject.toml` e `desktop/requirements-dev.txt` (Ruff); `desktop/package.json` e `desktop/package-lock.json` (ESLint) | Lint do Android Gradle Plugin |
 
 Cada linha dos arquivos `fontes-*.txt` é `SHA-256 nome URL`. As receitas
@@ -390,20 +428,27 @@ versão que o Coil traz, para não carregar duas.
   em `falhas.py`), CDN nova (acrescentar em `hosts_midia` do registro de
   origens, nos dois apps), formato novo sem codec declarado.
 
+---
+
 ## Manutenção dos termos e endereços oficiais
 
-Edite [termos-e-privacidade.md](../transparencia/termos-e-privacidade.md) e incremente a
-versão do documento quando as condições mudarem de forma substancial.
-Mantenha títulos e parágrafos em blocos separados por uma linha em branco.
-Rode `python packaging/gerar-documentos.py` na raiz para regerar o conteúdo
-empacotado, as cópias da MIT e os avisos de terceiros no desktop. O comando
-com `--conferir` verifica os arquivos do repositório e a CI o executa. O
-aceite depende da versão e do hash do texto. A versão do aplicativo segue
-seu próprio ciclo.
+### Alterar os termos
 
-Preencha `desktop/src/mediaflow/documentos/links-oficiais.json` somente com os
-endereços HTTPS aprovados pelo titular: perfil do desenvolvedor, repositório
-e perfil no GitHub Sponsors (`apoio`). O endereço de relatos é o do
-repositório com `/issues`. Use
-`null` enquanto não houver destino. Os dois aplicativos utilizam
-essa configuração empacotada e só abrem o destino por ação do usuário.
+1. Edite [termos-e-privacidade.md](../transparencia/termos-e-privacidade.md).
+   Preserve uma linha em branco entre títulos e parágrafos. Incremente
+   a versão do documento se as condições mudarem de forma substancial.
+2. Na raiz, rode `python packaging/gerar-documentos.py` para gerar o
+   texto empacotado, as cópias da MIT e os avisos de terceiros do desktop.
+3. Confira os arquivos com `python packaging/gerar-documentos.py --conferir`,
+   a mesma verificação usada na CI.
+
+O aceite identifica a versão e o hash do texto. A versão do aplicativo
+segue o ciclo de lançamento da plataforma.
+
+### Configurar links oficiais
+
+Informe em `desktop/src/mediaflow/documentos/links-oficiais.json`
+os destinos HTTPS aprovados pelo titular para perfil, repositório e
+GitHub Sponsors (`apoio`). O canal de relatos usa o repositório com `/issues`.
+Use `null` para um destino ainda indisponível. Os dois apps leem a
+configuração empacotada e abrem os destinos por ação do usuário.

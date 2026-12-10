@@ -1,117 +1,115 @@
-<sub>[Documentação](../README.md) › Instalação</sub>
+<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
 
 # Compatibilidade
 
-Onde o MediaFlow roda, o que foi testado e o que esperar de um aparelho mais simples.
+Escolha um pacote para seu aparelho. Os requisitos abaixo vêm das
+receitas atuais. A [homologação por versão](../engenharia/testes.md)
+registra quais pacotes foram testados, em quais sistemas e com quais limites.
 
-Os pacotes têm como alvo Windows 10 (1809 ou mais recente) e Windows 11 de 64 bits,
-Linux x86_64 com glibc 2.35 ou mais recente e Android 8 ou mais recente com sistema
-ARM64 ou x86_64.
+---
 
 ## Resumo
 
-| Aparelho | Mínimo | Recomendado | Testado |
-| --- | --- | --- | --- |
-| Windows 10 (1809+) e 11, 64 bits | 2 GB de RAM, 200 MB livres e o espaço dos vídeos | 4 GB de RAM | Sim |
-| Linux x86_64 com glibc 2.35+ | 1 GB de RAM (512 MB livres) e 400 MB de disco | 2 GB de RAM | Sim |
-| Android 8+, 64 bits | 2 GB de RAM | 3 GB de RAM | Em emuladores e em um Galaxy S25; demais aparelhos previstos |
+| Aparelho | Pacote | Memória e espaço de referência |
+| --- | --- | --- |
+| Windows 10 (1809+) ou 11, 64 bits | [EXE](instalar-windows.md) | 2 GB de RAM (4 GB recomendados), 200 MB livres além das mídias |
+| Linux x86_64 com glibc 2.35+ | [RPM, DEB ou AppImage](instalar-linux.md) | 1 GB de RAM (2 GB recomendados, com 512 MB livres), 400 MB de disco além das mídias |
+| Android 8+, ARM64 ou x86_64 | [APK](instalar-android.md) | 2 GB de RAM (3 GB recomendados) |
 
-- **Previsto, sem teste:** TV com Android, Chromebook e relógio.
-- **Não há versão:** Mac, iPhone e iPad, computadores de 32 bits, Raspberry Pi e outros
-  ARM com Linux. O Android de 32 bits recusa a instalação.
+As referências de memória e armazenamento ajudam a dimensionar o aparelho.
+A arquitetura e a versão do sistema determinam qual pacote pode ser instalado.
+Não há pacotes para macOS, iPhone, iPad ou Linux ARM (incluindo Raspberry Pi).
+TV com Android, Chromebook e relógio seguem sem ensaios registrados.
+
 
 > [!TIP]
-> Para saber a versão do seu sistema: no Windows, **Configurações → Sistema → Sobre**;
-> no Android, **Configurações → Sobre o telefone**; no Linux, `ldd --version`
-> (a primeira linha precisa mostrar 2.35 ou mais).
+> - **Windows.** Abra **Configurações → Sistema → Sobre**.
+> - **Android.** Abra **Configurações → Sobre o telefone**.
+> - **Linux.** A primeira linha de `ldd --version` precisa mostrar glibc 2.35 ou mais recente.
 
-Os ensaios de cada versão estão em [Testes e homologação](../engenharia/testes.md).
+---
 
 ## Windows
 
 Há um único instalador por versão, que verifica a compatibilidade sozinho. Não é
 preciso escolher pacote por edição do Windows ou por fabricante do processador.
 
-| Situação | Roda? | Observação |
-| --- | --- | --- |
-| Windows 11, 64 bits | Sim | 1.0.0 homologada em máquina virtual LTSC x64: instalação, atualização, recuperação e remoção |
-| Windows 10 1809 ou mais recente, 64 bits | Sim | 1.0.0 instalada e executada no Windows 10 LTSC 2021 (build 19044); o roteiro completo de atualização foi aprovado com o código em desenvolvimento |
-| Windows 11 em ARM | Previsto | Deve rodar pela emulação x64 do Windows; não testado |
-| Windows 10 em ARM | Não | O sistema não emula programas de 64 bits |
-| Windows 10 anterior à 1809, 8.1, 8 e 7 | Não | O instalador recusa essas versões |
-| Windows de 32 bits | Não | Não há versão |
-| Modo S | Não | O Windows só aceita programas da Microsoft Store |
-| Aberto "como administrador" | Sim | Não é necessário; depois volta a abrir normalmente |
+| Situação | O que esperar |
+| --- | --- |
+| Windows 10 a partir da build 17763 (1809) ou Windows 11 em x64 | Alvo do instalador. Confira os [ensaios por versão](../engenharia/testes.md#computador-100). |
+| Windows 11 em ARM | A receita admite a emulação x64. Esse ambiente ainda não tem ensaio registrado. |
+| Windows 10 em ARM, Windows anterior ao 10 1809 ou sistema de 32 bits | Fora do alvo da receita. |
+| Modo S | O pacote é um instalador EXE fora da Microsoft Store. |
+
+O instalador trabalha no perfil do usuário. A
+[receita NSIS](../../packaging/windows/instalador.nsi) contém as verificações
+de versão e arquitetura.
+
+---
 
 ## Linux
 
-| Distribuição | Roda? | Observação |
-| --- | --- | --- |
-| Fedora 36 ou mais recente | Sim | RPM testado no Fedora 45; AppImage no Fedora 43 e 45 |
-| Ubuntu 22.04 ou mais recente, Mint 21 ou mais recente | Sim | Ubuntu 22.04 e 24.04 testados |
-| Debian 12 ou mais recente | Sim | Debian 12 e 13 testados |
-| openSUSE Leap 15.6, Arch, AlmaLinux 10 | Sim | Pelo AppImage |
-| Ubuntu 20.04, Debian 11, AlmaLinux 9 | Não | Abre, mas não baixa: "ffprobe não pôde ser executado" (glibc antiga) |
-| Alpine e outras com musl | Não | Não abre |
-| ARM64 (Raspberry Pi), 32 bits | Não | Não há versão |
+| Seu ambiente | Pacote a escolher |
+| --- | --- |
+| Fedora com glibc 2.35 ou mais recente | RPM |
+| Ubuntu 22.04+, Debian 12+ e derivados compatíveis, como Mint 21+ | DEB |
+| Outra distribuição x86_64 com glibc 2.35 ou mais recente | AppImage. Veja os [ambientes ensaiados](../engenharia/testes.md#ambientes-e-desempenho). |
+| Ubuntu 20.04, Debian 11, AlmaLinux 9 ou outro sistema com glibc anterior a 2.35 | O motor do pacote pode falhar ao abrir FFprobe. |
+| Alpine e outras distribuições com musl, Linux ARM ou 32 bits | Fora do alvo dos pacotes. |
+
+RPM e DEB declaram glibc 2.35 ou mais recente e a biblioteca C++.
+Veja a [receita RPM](../../packaging/linux/mediaflow.spec) e a
+[geração do DEB](../../packaging/linux/construir-nativos.sh).
+
+---
 
 ## Android
 
-| Situação | Roda? | Observação |
-| --- | --- | --- |
-| Android 8 ou superior, 64 bits | Sim | 1.0.0 testada no Android 8, 10, 15 e 16 em emulador x86_64 e em um Galaxy S25 ARM64; outros aparelhos previstos |
-| Páginas de memória de 16 KB (Android 15 e 16) | Sim | Testado no Android 16 |
-| Tela pequena, dobrável, tablet, tema escuro, letra grande | Sim | Telas de 320 × 480 a 2560 × 1600 e letra a 200% |
-| 1 GB de RAM | Previsto | Funciona com lentidão em emulador; aparelhos físicos não testados |
-| Aparelho sem serviços do Google | Previsto | O aplicativo não depende desses serviços; não testado |
-| Android 7 ou anterior | Não | O sistema recusa a instalação |
-| Sistema Android de 32 bits | Não | "App não compatível" |
+| Situação | O que esperar |
+| --- | --- |
+| Android 8 ou superior em ARM64 ou x86_64 | Alvo do APK. Confira os [ensaios por versão](../engenharia/testes.md#android-100). |
+| Páginas de memória de 16 KB | O roteiro do APK inclui [verificações de alinhamento](../engenharia/distribuicao.md#verificações-do-apk). O registro da 1.0.0 inclui ensaio no Android 16. |
+| Tela pequena, dobrável, tablet, tema escuro e letra grande | Os registros de interface cobrem telas de 320 × 480 a 2560 × 1600 e fonte a 200%. |
+| 1 GB de RAM | A execução em emulador foi mais lenta. Falta ensaio em aparelho físico nessa faixa. |
+| Aparelho sem serviços do Google | O [Gradle do app](../../android/app/build.gradle.kts) não inclui essa dependência. Falta ensaio em um aparelho físico nessa configuração. |
+| Android 7 ou anterior, ou sistema de 32 bits | O pacote requer API 26 e inclui somente as duas ABIs de 64 bits. |
+
+---
 
 ## Navegador
 
-No computador, a janela do MediaFlow abre no navegador padrão:
+No computador, a interface abre no navegador padrão. Use Chrome, Edge
+ou Firefox atualizado, com JavaScript habilitado. Se aparecer o aviso
+**Este navegador é antigo demais para o MediaFlow**, atualize-o ou
+abra o endereço em outro navegador compatível.
 
-| Navegador | Versão mínima |
-| --- | --- |
-| Chrome, Edge, Brave, Opera e outros baseados no Chromium | 116 |
-| Firefox | 125 |
-| Safari | 17.4 (o MediaFlow não tem versão para Mac) |
-| Internet Explorer | Não funciona |
+A [verificação da interface](../../desktop/src/mediaflow/static/js/navegador.js)
+testa Popover API, `HTMLDialogElement.showModal()`, `:has()` e
+`AbortSignal.any()`. Ela verifica recursos, sem comparar números de versão
+ou nomes de navegador.
 
-Num navegador antigo, o MediaFlow mostra um aviso no topo da página e pede outro
-navegador. O JavaScript precisa estar ativo.
+---
 
 ## Em um aparelho simples
 
-O MediaFlow é leve parado e usa o processador só para baixar e converter.
+Em aparelhos com menos memória ou processador mais lento, comece em
+**360p** ou **480p** e feche abas ou aplicativos que estiverem ocupando memória.
+Baixar um MP4 disponível na origem costuma exigir menos processamento do que
+converter áudio para MP3. A conexão e a origem também influenciam o tempo.
 
-| O que você faz | Computador comum | Computador fraco | Celular simples |
-| --- | --- | --- | --- |
-| Abrir | 1 a 2 s | 4 a 8 s | 1 a 2 s |
-| Consultar um link | 5 s | 13 a 17 s | 20 s |
-| Vídeo de 10 min em 360p | 15 s | 25 s | — |
-| Vídeo de 10 min em 1080p (288 MB) | 30 s | 50 s | 1 min |
-| Vídeo de 10 min em MP3 | 35 s | 1 a 4 min | — |
-| Memória parado | 80 a 95 MB | igual | 45 a 50 MB |
-| Memória baixando | até 450 MB | igual | 130 MB |
+Os [resultados históricos de desempenho](../engenharia/testes.md#ambientes-e-desempenho)
+mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 
-Medidas com internet rápida; a velocidade da conexão costuma pesar mais.
-"Computador fraco" é uma fração de um processador atual (25% a 50% de um
-núcleo); "celular simples" é um emulador com um núcleo, mais rápido que um
-aparelho antigo. Os detalhes estão em [Testes e homologação](../engenharia/testes.md#ambientes-e-desempenho).
-
-> [!TIP]
-> Para deixar mais leve, escolha 360p ou 480p, prefira MP4 a MP3 (o MP4 não é
-> convertido) e feche outras abas.
+---
 
 ## Limitações
 
 | Limite | Por quê | O que fazer |
 | --- | --- | --- |
-| No computador, a pasta de downloads não pode ficar em pendrive exFAT ou FAT32 | O MediaFlow precisa de um recurso que esses formatos não têm | Baixe no disco do computador e copie depois, ou use NTFS, ext4 ou Btrfs |
-| Um download por vez | Evita bloqueios das origens e poupa aparelhos simples | A fila segue sozinha |
-| Download interrompido recomeça do início | Os arquivos parciais são descartados | Use **Tentar novamente** |
-| Android 15 ou mais recente: 6 horas de download em segundo plano a cada 24 horas | Regra do sistema | Abra o app e use **Tentar novamente** |
+| No computador, a pasta de downloads não pode ficar em pendrive exFAT ou FAT32 | A [publicação segura](../engenharia/arquitetura.md#publicar-e-recuperar) exige hard links, que esses formatos não oferecem | Baixe no disco do computador e copie depois, ou use NTFS, ext4 ou Btrfs |
+| Um download por vez | A fila limita a execução a uma tarefa ativa; as origens ainda podem limitar ou bloquear requisições | A fila segue sozinha |
+| Parte de uma transferência foi interrompida | As trilhas parciais são descartadas | Veja [o que a fila consegue recuperar](uso.md#se-o-download-parar-no-meio) |
+| Prazo para downloads em segundo plano no Android 15+ | Limite do sistema | Abra o app e use **Tentar novamente**. Veja [Downloads com a tela apagada](solucao-de-problemas.md#downloads-com-a-tela-apagada) |
 | MP4 só em H.264; no Android, até 1080p | O MediaFlow não converte vídeo | Escolha outra qualidade ou MP3 |
 | Sem login, sem DRM, sem transmissões ao vivo | Só conteúdo acessível sem conta | |
 | Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | Espere alguns minutos |
@@ -125,12 +123,10 @@ aparelho antigo. Os detalhes estão em [Testes e homologação](../engenharia/te
 - **Memória no Linux:** com 384 MB livres, baixa e converte sem encerramento por
   falta de memória; com 320 MB, o sistema encerrou processos auxiliares e o
   download terminou com uma alternativa. Daí a recomendação de 512 MB livres.
-- **Disco:** exige `link()` no destino (NTFS, ext4, Btrfs, XFS). No Windows, a
-  instalação ocupa 175 MB; o AppImage tem 98 MB.
-- **Navegador:** usa Popover API, `:has()` e `AbortSignal.any()`.
-- **Android:** `minSdk` 26, `targetSdk` 36, `arm64-v8a` e `x86_64`, APK de 43 MB.
-- **glibc:** a versão 1.0.0 do computador usa símbolos de até a versão 2.35,
-  vindos das bibliotecas do FFmpeg. Veja o
-  [conteúdo dos pacotes](../engenharia/distribuicao.md#o-que-vai-em-cada-pacote).
+- **Disco.** O desktop exige hard links no destino de downloads, como
+  nos sistemas de arquivos NTFS, ext4, Btrfs e XFS.
+- **Tamanhos observados.** No inventário anterior, a instalação Windows
+  ocupava 175 MB, o AppImage tinha 98 MB e o APK, 43 MB. Confira o tamanho
+  do arquivo da sua release.
 
 </details>
