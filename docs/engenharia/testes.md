@@ -11,23 +11,24 @@ compatibilidade prevista de ambientes ensaiados.
 
 ## Candidato 1.0.1
 
-Registro de 9 de dezembro de 2026. Os binários do candidato correspondem ao
+Registro de 9 e 10 de dezembro de 2026. Os binários da release correspondem ao
 commit `06a6b19f18f9028ff5fc8dd77838da9a705b11e8`, anterior a esta revisão
 documental.
 
 | Verificação | Resultado e alcance |
 | --- | --- |
 | Desktop, execução `48348486296` do workflow de candidato | Nove jobs aprovados, incluindo CI, geração dos quatro instaladores, conferência da composição e instalação limpa e remoção na matriz Fedora 45, Debian 12 e Ubuntu 22.04. A compilação Windows ocorreu em Linux. |
-| Android | Build release, 162 testes JVM e lint (0 erros e 50 avisos); atualização da 1.0.0 (21) para a 1.0.1 (22) e abertura do APK assinado no Galaxy S25 ARM64. |
+| Windows 10 LTSC, build 19041, VM | Instalação da 1.0.0 e atualização com o EXE exato da 1.0.1; preservação de dados sintéticos e aceite dos termos, motor pronto e encerramento normal. Interface aberta no Edge 158. |
+| Android | Build release, 162 testes JVM e lint (0 erros e 50 avisos); atualização da 1.0.0 (21) para a 1.0.1 (22) e abertura do APK assinado no Galaxy S25 ARM64. Download aprovado em teste manual pelo mantenedor. |
 | Integridade | Os hashes dos instaladores e arquivos de fontes conferiram com os arquivos locais enviados aos rascunhos das releases. |
 
 A matriz Linux desta execução não testou atualização de uma release base:
-foi usado o modo de primeira publicação. O ensaio pontual do EXE exato em
-Windows e a conclusão de download e abertura de mídia no APK 1.0.1 não têm
-resultado confirmado neste registro. O emulador Android não iniciou na
-tentativa de executar o candidato. Os resultados anteriores não substituem
-esses ensaios nem comprovam a disponibilidade do atualizador antes da
-publicação.
+foi usado o modo de primeira publicação. O ensaio Windows 1.0.1 não incluiu
+download real nem repetiu a matriz Windows 11. O emulador Android não iniciou;
+o ensaio físico confirmou instalação, abertura e download, sem registro
+independente da reprodução da mídia. A CI do commit documental
+`132edbb` ([execução 48570911502](https://github.com/Jczarf/MediaFlow/actions/runs/48570911502))
+também foi aprovada. Os resultados históricos mantêm seu alcance original.
 
 ---
 

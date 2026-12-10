@@ -9,9 +9,7 @@
 
 ## Baixar
 
-> [!NOTE]
-> A versão **1.0.1** está em preparação. Os pacotes e seus SHA-256 ficam disponíveis
-> quando as releases forem publicadas.
+Versão **1.0.1** para computador e Android, publicada em 10 de dezembro de 2026.
 
 [![Baixar para Windows (instalador EXE, 64 bits)](docs/assets/marca/botoes/windows.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.1/MediaFlow-1.0.1-windows-x86_64-Setup.exe)
 [![Baixar para Fedora (pacote RPM, x86_64)](docs/assets/marca/botoes/fedora.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.0.1/mediaflow-1.0.1-1.x86_64.rpm)

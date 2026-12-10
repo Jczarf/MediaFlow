@@ -9,9 +9,9 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
-## Em desenvolvimento (não publicado)
+## Computador e Android 1.0.1 (22) — 2026-12-10
 
-Candidato 1.0.1 para computador e Android (código 22). A alteração de
+Primeira publicação da nova base. A alteração de
 estrutura preserva o comportamento e o formato de dados esperados. Confira
 [o estado da homologação](docs/engenharia/testes.md).
 
