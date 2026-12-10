@@ -1,10 +1,12 @@
 """Aviso de versão nova: comparação, decisões da pessoa e falhas de rede."""
 
 import json
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from http.client import IncompleteRead
 from io import BytesIO
 from pathlib import Path
+from threading import Event
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -14,6 +16,7 @@ from mediaflow.services.infraestrutura.atualizacao import Atualizacoes, FalhaVer
 from mediaflow.services.motor.falhas import MENSAGENS, CodigoFalha
 
 INICIO = datetime(2027, 1, 10, 12, tzinfo=UTC)
+LIMITE_ESPERA = 5
 NOTAS = """Texto.
 
 ## Destaques
@@ -60,6 +63,19 @@ class Cenario:
 @pytest.fixture
 def cenario(tmp_path):
     return Cenario(tmp_path)
+
+
+@pytest.fixture
+def consulta_com_prazo(monkeypatch: pytest.MonkeyPatch) -> Event:
+    aguardando = Event()
+
+    class ConsultaComPrazo(Future):
+        def result(self, timeout: float | None = None) -> str | None:
+            aguardando.set()
+            return super().result(LIMITE_ESPERA if timeout is None else timeout)
+
+    monkeypatch.setattr(atualizacao, "Future", ConsultaComPrazo)
+    return aguardando
 
 
 def test_escolhe_a_maior_versao_do_computador_e_ignora_o_resto():
@@ -167,6 +183,64 @@ def test_falha_automatica_e_silenciosa_e_preserva_o_que_se_sabia(cenario, respos
     assert not estado.get("abrir_automaticamente")
     with pytest.raises(FalhaVerificacao, match=trecho):
         cenario.a.verificar(manual=True)
+
+
+@pytest.mark.parametrize("manual_primeiro", [True, False], ids=["manual-primeiro", "automatica-primeiro"])
+@pytest.mark.parametrize("falha", [False, True], ids=["sucesso", "sem-rede"])
+def test_consultas_concorrentes_compartilham_a_busca(
+    cenario: Cenario, monkeypatch: pytest.MonkeyPatch, consulta_com_prazo: Event,
+    manual_primeiro: bool, falha: bool,
+) -> None:
+    cenario.a.verificar(manual=True)
+    cenario.passar(days=2)
+    a = cenario.reabrir()
+    anterior = a.estado()
+    assert anterior["mostrar"]
+    consulta_com_prazo.clear()
+    cenario.pedidos.clear()
+    cenario.resposta = URLError("sem rede") if falha else [release("0.9.1")]
+    busca_iniciada = Event()
+    liberar_busca = Event()
+
+    def buscar(url: str) -> bytes:
+        busca_iniciada.set()
+        assert liberar_busca.wait(LIMITE_ESPERA), "A busca simulada não foi liberada."
+        return cenario._buscar(url)
+
+    monkeypatch.setattr(a, "_buscar", buscar)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        primeira = executor.submit(a.verificar, manual=manual_primeiro)
+        try:
+            assert busca_iniciada.wait(LIMITE_ESPERA), "A primeira consulta não iniciou a busca."
+            segunda = executor.submit(a.verificar, manual=not manual_primeiro)
+            # Enquanto a busca está bloqueada, só a segunda chamada pode chegar a Future.result().
+            assert consulta_com_prazo.wait(LIMITE_ESPERA), "A segunda consulta não aguardou a busca em andamento."
+        finally:
+            liberar_busca.set()
+
+        manual, automatica = (primeira, segunda) if manual_primeiro else (segunda, primeira)
+        estado_automatico = automatica.result(timeout=LIMITE_ESPERA)
+        if falha:
+            with pytest.raises(FalhaVerificacao, match="Verifique a internet"):
+                manual.result(timeout=LIMITE_ESPERA)
+            assert estado_automatico == anterior
+        else:
+            estado_manual = manual.result(timeout=LIMITE_ESPERA)
+            assert estado_manual["novidade"]["versao"] == "0.9.1"
+            assert "abrir_automaticamente" not in estado_manual
+            assert estado_automatico == {**estado_manual, "abrir_automaticamente": True}
+    assert len(cenario.pedidos) == 1
+
+
+def test_excecao_inesperada_libera_a_consulta_seguinte(cenario: Cenario, consulta_com_prazo: Event) -> None:
+    cenario.resposta = RuntimeError("falha inesperada na consulta")
+    with pytest.raises(RuntimeError, match="falha inesperada na consulta"):
+        cenario.a.verificar(manual=True)
+
+    cenario.resposta = [release()]
+    estado = cenario.a.verificar(manual=True)
+    assert estado["novidade"]["versao"] == "0.9.0"
+    assert len(cenario.pedidos) == 2
 
 
 def test_falha_so_tenta_novamente_ao_reabrir(cenario):
