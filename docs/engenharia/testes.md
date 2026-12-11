@@ -2,11 +2,32 @@
 
 # Testes e homologação
 
-Consulte a [homologação do Android 1.1.0](#android-110), a
+Consulte a [validação do Computador 1.1.0](#computador-110), a
+[homologação do Android 1.1.0](#android-110), a
 [validação do candidato 1.0.1](#candidato-101), os
 [workflows atuais](#validação-contínua) e as evidências históricas por versão.
 Os [requisitos por aparelho](../usuario/compatibilidade.md) distinguem
 compatibilidade prevista de ambientes ensaiados.
+
+---
+
+## Computador 1.1.0
+
+Validação do candidato no commit `1d3bdc9e26b0c4e9d8922f057245ff02f0a4c5e2`.
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| Workflow de candidato `48674503069` | 9 de 9 jobs aprovados. Na CI Linux, 968 testes Python do computador passaram e 6 específicos do Windows foram ignorados. Também passaram 122 testes JavaScript e 57 testes Python do Android. |
+| Fedora 45, Ubuntu 22.04 e Debian 12 | Instalação limpa, atualização sobre a 1.0.1 e remoção aprovadas. No Fedora 45, o AppImage passou com FUSE e em sessão gráfica Chromium/Wayland: abertura, configurações, preservação do campo de consulta e encerramento. |
+| Integridade | Os quatro binários e os dois arquivos de fontes correspondiam aos artefatos exatos do candidato. O SHA-256 do ZIP e os hashes dos seis arquivos foram conferidos. |
+| Windows 10 LTSC, build 19044, VM descartável | Atualização da 1.0.1 para a 1.1.0 pelo EXE, com marcador e aceite anterior preservados durante a instalação. A nova versão exigiu o aceite dos termos 1.2. O motor ficou pronto e o programa encerrou normalmente. O Edge abriu **Sobre o MediaFlow** e exibiu a versão 1.1.0. O Internet Explorer, navegador padrão da VM, exibiu o aviso de incompatibilidade. |
+| Windows 11 LTSC, build 26100, VM descartável | Atualização da 1.0.1 para a 1.1.0, preservação dos dados de ensaio, novo aceite, motor e encerramento aprovados. A reinstalação com lançador bloqueado restaurou a versão anterior à tentativa. Remoção e reinstalação preservaram os hashes do marcador, banco, token e aceite; o motor voltou a funcionar sem novo aceite. A versão 1.1.0 abriu no Edge. |
+
+**Limites.** A remoção e a recuperação sob falha foram repetidas no Windows 11,
+não no Windows 10. Os ensaios locais não repetiram downloads reais nem os seis
+testes exclusivos do Windows ignorados na CI Linux. O candidato ainda não foi
+publicado; a entrada 1.1.0 da ficha AppStream está marcada como
+`development` e precisa ser coerente com a distribuição estável.
 
 ---
 
