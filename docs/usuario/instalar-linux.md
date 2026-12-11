@@ -79,7 +79,7 @@ padrão. As mídias continuam onde foram salvas, em
 <summary><strong>O AppImage mostra um erro sobre FUSE</strong></summary>
 
 ```bash
-./MediaFlow-1.0.1-linux-x86_64.AppImage --appimage-extract-and-run
+./MediaFlow-1.1.0-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 </details>
@@ -106,19 +106,19 @@ AppImage com `--diagnostico`) e veja a [solução de problemas](solucao-de-probl
 <details>
 <summary><strong>Ver os comandos, com conferência do arquivo</strong></summary>
 
-Baixe também o .sha256 da mesma release. Os comandos usam a versão 1.0.1 como exemplo; ajuste os nomes conforme os arquivos baixados. Rode na pasta do download.
+Baixe também o .sha256 da mesma release. Os comandos usam a versão 1.1.0 como exemplo; ajuste os nomes conforme os arquivos baixados. Rode na pasta do download.
 
 ```bash
 # Fedora
-sha256sum -c mediaflow-1.0.1-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-1.0.1-1.x86_64.rpm
+sha256sum -c mediaflow-1.1.0-1.x86_64.rpm.sha256 && sudo dnf install ./mediaflow-1.1.0-1.x86_64.rpm
 
 # Ubuntu e Debian
-sha256sum -c mediaflow_1.0.1-1_amd64.deb.sha256 && sudo apt install ./mediaflow_1.0.1-1_amd64.deb
+sha256sum -c mediaflow_1.1.0-1_amd64.deb.sha256 && sudo apt install ./mediaflow_1.1.0-1_amd64.deb
 
 # AppImage
-sha256sum -c MediaFlow-1.0.1-linux-x86_64.AppImage.sha256 && \
-  chmod +x MediaFlow-1.0.1-linux-x86_64.AppImage && \
-  ./MediaFlow-1.0.1-linux-x86_64.AppImage
+sha256sum -c MediaFlow-1.1.0-linux-x86_64.AppImage.sha256 && \
+  chmod +x MediaFlow-1.1.0-linux-x86_64.AppImage && \
+  ./MediaFlow-1.1.0-linux-x86_64.AppImage
 ```
 
 Após instalar RPM ou DEB, rode `mediaflow` como usuário comum, sem `sudo`.

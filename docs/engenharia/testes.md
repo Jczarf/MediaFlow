@@ -25,9 +25,17 @@ Validação do candidato no commit `1d3bdc9e26b0c4e9d8922f057245ff02f0a4c5e2`.
 
 **Limites.** A remoção e a recuperação sob falha foram repetidas no Windows 11,
 não no Windows 10. Os ensaios locais não repetiram downloads reais nem os seis
-testes exclusivos do Windows ignorados na CI Linux. O candidato ensaiado ainda não foi
-publicado. A classificação `development` da ficha AppStream desse candidato
-foi corrigida para a distribuição estável, com nova geração de pacotes pendente.
+testes exclusivos do Windows ignorados na CI Linux.
+
+A ficha AppStream foi corrigida no commit `225b12ec3c8f5bb834b8634dc7e1c04333e7ccbc`.
+O workflow definitivo `48687316195` passou nos 9 jobs. A comparação dos
+artefatos confirmou a equivalência do código e das fontes, com diferenças
+de metadados de compilação, caches e caminhos de build. O AppImage
+definitivo passou com FUSE; no Windows 11, o EXE definitivo passou na
+reinstalação, preservação dos dados, motor e encerramento. Os 13 arquivos
+da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0)
+tiveram seus hashes conferidos no GitHub antes da publicação, em 10 de
+dezembro de 2026.
 
 ---
 

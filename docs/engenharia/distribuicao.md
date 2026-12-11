@@ -40,7 +40,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 - O `versionCode` sobe em toda versão do Android distribuída.
 - Nos pacotes Linux, o sufixo `-N` (`0.8.2-1`) é a revisão do empacotamento.
 
-As tags das releases atuais são `computador-v1.0.1` e `android-v1.1.0`.
+As tags das releases atuais são `computador-v1.1.0` e `android-v1.1.0`.
 Cada tag deve apontar para o commit que gerou os pacotes.
 
 ---
@@ -510,7 +510,7 @@ release. No [desktop](../../desktop/src/mediaflow/services/infraestrutura/atuali
 e no [Android](../../android/app/src/main/java/com/mediaflow/android/sistema/Atualizacao.kt),
 o aviso consulta as 30 releases públicas mais recentes. Após o aceite e com
 o aviso ativo, há até uma tentativa automática por sessão de abertura no
-Android 1.1.0 e por execução do servidor local no computador em desenvolvimento.
+Android 1.1.0 e por execução do servidor local no computador 1.1.0.
 Uma falha consome essa tentativa. No Android, a sessão dura até o encerramento
 da atividade principal e sobrevive à rotação. A verificação manual independe
 desse limite. O desktop procura

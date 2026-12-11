@@ -115,16 +115,16 @@ Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 <details>
 <summary><strong>Conferir o arquivo e instalar sem janelas</strong></summary>
 
-Exemplo com a versão 1.0.1. Substitua o nome pelo arquivo que você baixou, rode na pasta do download e compare com o .sha256 da mesma release:
+Exemplo com a versão 1.1.0. Substitua o nome pelo arquivo que você baixou, rode na pasta do download e compare com o .sha256 da mesma release:
 
 ```powershell
-Get-FileHash .\MediaFlow-1.0.1-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\MediaFlow-1.1.0-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 Instalação silenciosa e comando do aplicativo:
 
 ```powershell
-Start-Process .\MediaFlow-1.0.1-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
+Start-Process .\MediaFlow-1.1.0-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
 $mediaflow = Join-Path $env:LOCALAPPDATA 'Programs\MediaFlow\mediaflow.cmd'
 & $mediaflow --diagnostico
 & $mediaflow --sem-navegador
