@@ -25,9 +25,9 @@ Validação do candidato no commit `1d3bdc9e26b0c4e9d8922f057245ff02f0a4c5e2`.
 
 **Limites.** A remoção e a recuperação sob falha foram repetidas no Windows 11,
 não no Windows 10. Os ensaios locais não repetiram downloads reais nem os seis
-testes exclusivos do Windows ignorados na CI Linux. O candidato ainda não foi
-publicado; a entrada 1.1.0 da ficha AppStream está marcada como
-`development` e precisa ser coerente com a distribuição estável.
+testes exclusivos do Windows ignorados na CI Linux. O candidato ensaiado ainda não foi
+publicado. A classificação `development` da ficha AppStream desse candidato
+foi corrigida para a distribuição estável, com nova geração de pacotes pendente.
 
 ---
 
