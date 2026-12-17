@@ -2,6 +2,7 @@ package com.mediaflow.android.transferencias
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -23,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -185,6 +188,10 @@ internal fun ConsultaTela(
             )
         }
 
+        if (vazio && !consultando && consulta == null && escolha == null && erro == null &&
+            WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+            OndaConsulta(Modifier.fillMaxWidth().weight(1f))
+        }
         if (consultando) {
             TextButton(onClick = aoCancelarConsulta, modifier = Modifier.fillMaxWidth()) { Text("Cancelar consulta") }
         }
@@ -460,4 +467,22 @@ internal fun coresDoCampo(focusedBorderColor: Color = Color.Unspecified): TextFi
         focusedLeadingIconColor = cores.primary,
         unfocusedLeadingIconColor = cores.onSurfaceVariant,
     )
+}
+
+@Composable
+private fun OndaConsulta(modifier: Modifier) {
+    val cor = MaterialTheme.colorScheme.primary
+    Canvas(modifier) {
+        if (size.height < 96.dp.toPx()) return@Canvas
+        val passo = minOf(size.width / 44, 8.dp.toPx())
+        val altura = minOf(size.height * .25f, 44.dp.toPx())
+        for (i in -20..20) {
+            val x = center.x + i * passo
+            val peso = 1f - kotlin.math.abs(i) / 21f
+            val onda = kotlin.math.abs(kotlin.math.sin(i * .57f + .85f))
+            val raio = altura * peso * peso * (.18f + .82f * onda)
+            drawLine(cor.copy(alpha = .12f + .58f * peso * peso),
+                Offset(x, center.y - raio), Offset(x, center.y + raio), passo * .52f, StrokeCap.Round)
+        }
+    }
 }
