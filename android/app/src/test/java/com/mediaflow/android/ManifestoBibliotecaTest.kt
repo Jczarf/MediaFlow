@@ -100,6 +100,42 @@ class ManifestoBibliotecaTest {
         assertEquals(SituacaoRecuperacao.Ausente, planejarRecuperacao(m, emptyList(), listOf(novo.copy(copia = Copia(100, "b".repeat(64))))).single().situacao)
     }
 
+    @Test fun seisParesLocaisEYoutubeNaoSaoFundidosNemRelincados() {
+        val locais = (1..6).map {
+            midia.copy(id = "$it" + id.drop(1), origem = "", plataforma = "", sha256 = "$it".repeat(64),
+                documento = "", arquivo = "", estado = Estado.Interrompido)
+        }
+        val disponiveis = locais.mapIndexed { i, m ->
+            midia.copy(id = java.util.UUID.randomUUID().toString(), sha256 = m.sha256, documento = "content://pasta/$i")
+        }
+        val arquivos = disponiveis.map { ArquivoConferido(it.local, Copia(it.tamanho, it.sha256)) }
+        val backup = manifesto(*locais.map { it.copy(estado = Estado.Disponivel) }.toTypedArray())
+        val atuais = locais + disponiveis
+        for (descoberta in listOf(false, true)) {
+            val plano = planejarRecuperacao(backup, atuais, arquivos, locais.map { it.id }.toSet(), descoberta)
+            assertEquals(6, plano.size)
+            assertTrue(plano.all { it.situacao == SituacaoRecuperacao.Conflito && it.local == null &&
+                it.motivo?.contains("Duplicidade lógica") == true })
+        }
+    }
+
+    @Test fun relincagemConfereTipoEIdentificaDocumentoReivindicado() {
+        val backup = manifesto(midia)
+        fun plano(vararg atuais: Midia) = planejarRecuperacao(backup, atuais.toList(), listOf(novo), setOf(id)).single()
+        assertEquals(SituacaoRecuperacao.Conflito, plano(midia.copy(audio = false)).situacao)
+        val previa = plano(midia)
+        assertTrue(previa.relincagem)
+        val alterada = midia.copy(vinculoRecuperado = true)
+        assertNotEquals(previa, plano(alterada))
+        assertThrows(IllegalArgumentException::class.java) {
+            restaurarVinculos(listOf(alterada), OrganizacaoBiblioteca(), backup, listOf(previa))
+        }
+        assertFalse(plano().relincagem)
+        val dono = midia.copy(id = outro, documento = novo.local.documento, sha256 = "")
+        assertTrue(plano(midia, dono).motivo!!.contains("reivindicado"))
+        assertNull(plano(midia, dono).local)
+    }
+
     @Test fun repeticaoEConflitosNaoCriamOutraIdentidade() {
         val m = manifesto(midia)
         assertEquals(SituacaoRecuperacao.JaRegistrada, planejarRecuperacao(m, listOf(midia), listOf(novo)).single().situacao)

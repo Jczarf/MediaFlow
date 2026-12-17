@@ -153,10 +153,12 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
     }
     val atuais = busca
     val elegiveis = remember(atuais) { atuais?.candidatos.orEmpty().filter { it.situacao == SituacaoRecuperacao.Recuperavel } }
-    val contagens = remember(atuais) { atuais?.candidatos.orEmpty().groupingBy { it.situacao }.eachCount() }
-    val indisponiveis = remember(atuais) {
-        atuais?.candidatos.orEmpty().filter { it.situacao != SituacaoRecuperacao.Recuperavel }
-    }
+    val novas = remember(elegiveis) { elegiveis.filterNot { it.relincagem } }
+    val novasEscolhidas = novas.count { it.midia.id in escolhidos }
+    val relincagens = escolhidos.size - novasEscolhidas
+    val resumo = "Novas: $novasEscolhidas · Vínculos a restaurar: $relincagens"
+    val resumoBusca = remember(atuais) { atuais?.resumoBusca() }
+    val indisponiveis = remember(atuais) { atuais?.foraDaSelecao().orEmpty() }
     val destino = if (!semManifesto) "Organização dos registros recuperados"
     else when (organizacaoImportacao.modo) {
         ModoImportacao.Avulsas -> "Mídias avulsas"
@@ -165,14 +167,14 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
         ModoImportacao.Nova -> "Nova coleção: ${organizacaoImportacao.nome.trim()}"
     }
     val podeAdicionar = !ocupado && escolhidos.isNotEmpty() &&
-        (!semManifesto || when (organizacaoImportacao.modo) {
+        (novasEscolhidas == 0 || !semManifesto || when (organizacaoImportacao.modo) {
             ModoImportacao.Nova -> runCatching { nomeColecao(organizacaoImportacao.nome) }.isSuccess
             ModoImportacao.Existente -> colecoes.any { it.id == organizacaoImportacao.destino }
             else -> true
         })
     val adicionar: @Composable () -> Unit = {
         BotaoPrincipal(
-            "Adicionar ${escolhidos.size} ${if (escolhidos.size == 1) "mídia" else "mídias"}",
+            "Revisar seleção (${escolhidos.size})",
             Simbolo.Avancar, { confirmar = true }, habilitado = podeAdicionar,
         )
     }
@@ -207,7 +209,7 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                             Surface(shape = FormaCartao, color = MaterialTheme.colorScheme.surface) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text("Mídias do aparelho", style = MaterialTheme.typography.titleMedium)
-                                    Text("Os arquivos permanecem na pasta original.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("A busca padrão pode não encontrar arquivos movidos ou de outros apps. Nesses casos, escolha a pasta, mesmo em Download/MediaFlow.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     BotaoPrincipal("Escolher pasta", Simbolo.Pasta, {
                                         abrirSeletor {
                                             selecionar.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
@@ -280,20 +282,10 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                         if (atuais != null) {
                             item {
                                 if (projeto) {
-                                    Text("Pasta do projeto · Download/MediaFlow", style = MaterialTheme.typography.bodyMedium)
+                                    Text("Pasta do projeto · Download/MediaFlow. Se faltarem arquivos, altere a busca e escolha a pasta.", style = MaterialTheme.typography.bodyMedium)
                                 }
-                                if (atuais.candidatos.isEmpty()) {
-                                    Text("Nenhuma mídia compatível encontrada. Confira a pasta e a permissão de leitura.")
-                                } else if (elegiveis.isEmpty()) {
-                                    Text("Nenhuma mídia nova disponível para adicionar.")
-                                }
-                                if (atuais.candidatos.isNotEmpty()) {
-                                    Text("${elegiveis.size} ${if (elegiveis.size == 1) "mídia disponível" else "mídias disponíveis"} · ${contagens[SituacaoRecuperacao.JaRegistrada] ?: 0} já na biblioteca")
-                                }
+                                resumoBusca?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                                 TextButton(onClick = { limparResultado() }, enabled = !ocupado) { Text("Alterar busca") }
-                                contagens[SituacaoRecuperacao.Ausente]?.let { Text("$it sem correspondência") }
-                                contagens[SituacaoRecuperacao.Ambigua]?.let { Text("$it com mais de uma cópia. Escolha uma pasta que contenha apenas a cópia desejada.") }
-                                contagens[SituacaoRecuperacao.Conflito]?.let { Text("$it com conflito de registro ou documento") }
                                 if (atuais.inventario.ignorados > 0) Text(if (atuais.inventario.ignorados == 1) "1 arquivo ignorado: formato não suportado." else "${atuais.inventario.ignorados} arquivos ignorados: formato não suportado.", style = MaterialTheme.typography.bodySmall)
                                 if (atuais.inventario.inacessiveis > 0) Text(if (atuais.inventario.inacessiveis == 1) "1 arquivo não pôde ser validado." else "${atuais.inventario.inacessiveis} arquivos não puderam ser validados.", style = MaterialTheme.typography.bodySmall)
                                 if (atuais.inventario.problemas.isNotEmpty()) {
@@ -305,12 +297,12 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                                     }
                                 }
                             }
-                            if (elegiveis.isNotEmpty() && semManifesto) item {
-                                TituloSecao("Organização")
+                            if (novasEscolhidas > 0 && semManifesto) item {
+                                TituloSecao("Organização das novas mídias")
                                 val opcoes = ModoImportacao.entries.filter { modo ->
                                     modo != ModoImportacao.Existente || colecoes.isNotEmpty()
                                 }.filter { modo ->
-                                    modo != ModoImportacao.Pastas || elegiveis.any { atuais.inventario.pastas[it.local].orEmpty().isNotEmpty() }
+                                    modo != ModoImportacao.Pastas || novas.any { atuais.inventario.pastas[it.local].orEmpty().isNotEmpty() }
                                 }
                                 MenuSelecao(organizacaoImportacao.modo.rotulo, "Destino", opcoes, { it.rotulo }, { modo ->
                                     organizacaoImportacao = OrganizacaoImportacao(modo, destino = if (modo == ModoImportacao.Existente) colecoes.firstOrNull()?.id.orEmpty() else "")
@@ -330,7 +322,7 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                             for ((permitido, candidatos) in listOf(true to elegiveis, false to indisponiveis)) {
                                 if (candidatos.isEmpty()) continue
                                 item {
-                                    TituloSecao(if (permitido) "Mídias disponíveis" else "Registros indisponíveis")
+                                    TituloSecao(if (permitido) "Mídias disponíveis" else if (candidatos.first().situacao == SituacaoRecuperacao.JaRegistrada) "Já na biblioteca" else "Fora da seleção")
                                     if (permitido && elegiveis.size > 1) {
                                         val estadoSelecao = when (escolhidos.size) {
                                             0 -> ToggleableState.Off
@@ -351,7 +343,8 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                                     }
                                 }
                                 items(candidatos, key = { it.midia.id }) { c ->
-                                    val marcado = c.midia.id in escolhidos
+                                    val midia = c.anterior ?: c.midia
+                                    val marcado = midia.id in escolhidos
                                     val cores = MaterialTheme.colorScheme
                                     val selecao = if (permitido) {
                                         Modifier.toggleable(marcado, enabled = !ocupado, role = Role.Checkbox) { selecionarMidia ->
@@ -367,19 +360,19 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                                             if (permitido) Checkbox(marcado, onCheckedChange = null, enabled = !ocupado)
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    val origem = c.midia.origemConhecida
+                                                    val origem = midia.origemConhecida
                                                     if (origem != null) IconeOrigem(origem, tamanho = 16.dp)
-                                                    else Icon(if (c.midia.audio) Simbolo.Nota else Simbolo.Filme, null, Modifier.size(16.dp))
-                                                    Text(c.midia.titulo, style = MaterialTheme.typography.titleSmall)
+                                                    else Icon(if (midia.audio) Simbolo.Nota else Simbolo.Filme, null, Modifier.size(16.dp))
+                                                    Text(midia.titulo, style = MaterialTheme.typography.titleSmall)
                                                 }
-                                                val motivo = when (c.situacao) {
-                                                    SituacaoRecuperacao.Recuperavel -> "Pronto para importar"
+                                                val motivo = c.motivo ?: when (c.situacao) {
+                                                    SituacaoRecuperacao.Recuperavel -> if (c.relincagem) "Restaurar vínculo existente" else "Adicionar nova mídia"
                                                     SituacaoRecuperacao.JaRegistrada -> "Já registrado"
                                                     SituacaoRecuperacao.Ausente -> "Sem correspondência"
                                                     SituacaoRecuperacao.Ambigua -> "Mais de uma correspondência possível"
                                                     SituacaoRecuperacao.Conflito -> "Conflito de registro ou documento"
                                                 }
-                                                Text("${c.midia.formatoQualidade} · $motivo", style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
+                                                Text("${midia.formatoQualidade} · $motivo", style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                                                 c.local?.let { local ->
                                                     Text((atuais.inventario.pastas[local].orEmpty() + local.nome).joinToString(" › "), style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                                                 }
@@ -399,18 +392,21 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                 }
             }
         }
-        if (confirmar && atuais != null) AlertDialog(onDismissRequest = { confirmar = false }, title = { Text("Adicionar ${escolhidos.size} ${if (escolhidos.size == 1) "mídia" else "mídias"}?") }, text = {
+        if (confirmar && atuais != null) AlertDialog(onDismissRequest = { confirmar = false }, title = { Text("Confirmar seleção?") }, text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Destino", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(destino, style = MaterialTheme.typography.titleSmall)
-                Text("Os arquivos serão conferidos novamente. As mídias selecionadas serão vinculadas à biblioteca e os arquivos permanecerão na pasta original.")
+                Text(resumo, style = MaterialTheme.typography.titleSmall)
+                if (novasEscolhidas > 0) Text("Destino das novas mídias: $destino")
+                if (relincagens > 0) {
+                    Text("Os vínculos restaurados mantêm os dados e as coleções atuais. Arquivos antes gerenciados passam a ter vínculo externo.")
+                }
+                Text("Os arquivos serão conferidos novamente e ficarão na pasta original. Remover o vínculo da biblioteca não apagará o arquivo.")
             }
         }, confirmButton = {
             Button(shape = FormaBotao, enabled = podeAdicionar, onClick = {
                 confirmar = false
                 val ids = escolhidos.toSet()
                 executar(OperacaoRecuperacao.Aplicando) { val n = biblioteca.aplicarRecuperacao(atuais, ids, organizacaoImportacao); limparResultado(); estado.totalRecuperado.value = n }
-            }) { Text("Confirmar importação") }
+            }) { Text("Confirmar") }
         }, dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } })
     }
 }

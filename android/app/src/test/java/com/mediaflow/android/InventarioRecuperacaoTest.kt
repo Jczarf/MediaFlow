@@ -7,8 +7,11 @@ import org.junit.Test
 import com.mediaflow.android.armazenamento.Local
 import com.mediaflow.android.armazenamento.hashDe
 import com.mediaflow.android.biblioteca.ArquivoConferido
+import com.mediaflow.android.biblioteca.BuscaRecuperacao
+import com.mediaflow.android.biblioteca.CandidatoRecuperacao
 import com.mediaflow.android.biblioteca.EntradaRecuperacao
 import com.mediaflow.android.biblioteca.Estado
+import com.mediaflow.android.biblioteca.InventarioRecuperacao
 import com.mediaflow.android.biblioteca.LimiteRecuperacao
 import com.mediaflow.android.biblioteca.Midia
 import com.mediaflow.android.biblioteca.OrganizacaoBiblioteca
@@ -28,6 +31,31 @@ class InventarioRecuperacaoTest {
     private val manifesto = prepararManifesto(listOf(m), OrganizacaoBiblioteca())
     private val local = Local("renomeada.mp3", "content://provedor/tree/a/document/x%3Ay")
     private val entrada = EntradaRecuperacao(local, copia.bytes)
+
+    @Test fun resumoDaBuscaOmiteZerosEDistingueNovasDeVinculos() {
+        val inventario = InventarioRecuperacao(emptyList(), 0, 0, 0)
+        val nova = CandidatoRecuperacao(m, SituacaoRecuperacao.Recuperavel)
+        val ambigua = CandidatoRecuperacao(m, SituacaoRecuperacao.Ambigua)
+        fun resumo(vararg itens: CandidatoRecuperacao) = BuscaRecuperacao(inventario, itens.toList()).resumoBusca()
+        assertTrue(resumo().startsWith("Nenhuma mídia"))
+        assertEquals("1 correspondência ambígua", resumo(ambigua))
+        assertEquals("1 mídia nova · 1 vínculo a restaurar · 2 correspondências ambíguas",
+            resumo(nova, nova.copy(anterior = m), ambigua, ambigua))
+        assertEquals("1 já na biblioteca", resumo(nova.copy(situacao = SituacaoRecuperacao.JaRegistrada)))
+    }
+
+    @Test fun pendenciasAparecemAntesDasMidiasJaRegistradas() {
+        val registrado = CandidatoRecuperacao(m, SituacaoRecuperacao.JaRegistrada)
+        val conflito = CandidatoRecuperacao(m.copy(id = "conflito"), SituacaoRecuperacao.Conflito)
+        val recuperavel = CandidatoRecuperacao(m.copy(id = "recuperavel"), SituacaoRecuperacao.Recuperavel)
+        val ausente = CandidatoRecuperacao(m.copy(id = "ausente"), SituacaoRecuperacao.Ausente)
+        val ambiguo = CandidatoRecuperacao(m.copy(id = "ambiguo"), SituacaoRecuperacao.Ambigua)
+        val outro = registrado.copy(midia = m.copy(id = "outro"))
+        val original = listOf(registrado, conflito, recuperavel, ausente, outro, ambiguo)
+        val busca = BuscaRecuperacao(InventarioRecuperacao(emptyList(), 0, 0, 0), original)
+        assertEquals(listOf(conflito, ausente, ambiguo, registrado, outro), busca.foraDaSelecao())
+        assertEquals(original, busca.candidatos)
+    }
 
     @Test fun calculaHashRealEFiltraTamanhoAntesDaLeitura() {
         var leituras = 0

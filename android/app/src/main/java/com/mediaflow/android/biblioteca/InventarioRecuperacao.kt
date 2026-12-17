@@ -22,7 +22,25 @@ internal data class InventarioRecuperacao(
 
 internal data class MetadadosImportacao(val audio: Boolean, val duracao: Long = 0, val qualidade: String = "")
 
-internal data class BuscaRecuperacao(val inventario: InventarioRecuperacao, val candidatos: List<CandidatoRecuperacao>)
+internal data class BuscaRecuperacao(val inventario: InventarioRecuperacao, val candidatos: List<CandidatoRecuperacao>) {
+    fun resumoBusca(): String {
+        if (candidatos.isEmpty()) return "Nenhuma mídia compatível encontrada. Confira a pasta e a permissão de leitura."
+        val contagens = candidatos.groupingBy { it.situacao }.eachCount()
+        val vinculos = candidatos.count { it.relincagem }
+        val novas = (contagens[SituacaoRecuperacao.Recuperavel] ?: 0) - vinculos
+        return buildList {
+            if (novas > 0) add(if (novas == 1) "1 mídia nova" else "$novas mídias novas")
+            if (vinculos > 0) add(if (vinculos == 1) "1 vínculo a restaurar" else "$vinculos vínculos a restaurar")
+            contagens[SituacaoRecuperacao.Ambigua]?.let { add(if (it == 1) "1 correspondência ambígua" else "$it correspondências ambíguas") }
+            contagens[SituacaoRecuperacao.Conflito]?.let { add(if (it == 1) "1 conflito" else "$it conflitos") }
+            contagens[SituacaoRecuperacao.Ausente]?.let { add("$it sem arquivo livre") }
+            contagens[SituacaoRecuperacao.JaRegistrada]?.let { add("$it já na biblioteca") }
+        }.joinToString(" · ")
+    }
+
+    fun foraDaSelecao() = candidatos.filter { it.situacao != SituacaoRecuperacao.Recuperavel }
+        .sortedBy { it.situacao == SituacaoRecuperacao.JaRegistrada }
+}
 
 /** A árvore concede acesso, mas não faz parte da identidade do documento. */
 internal fun identidadeDocumento(uri: String): String? = runCatching {

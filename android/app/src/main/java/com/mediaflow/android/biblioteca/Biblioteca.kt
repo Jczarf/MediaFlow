@@ -1246,8 +1246,7 @@ internal class Biblioteca(
                 if (migracaoAnterior.value != null || ultimaBusca !== autorizada || dados.value != nova.midias || organizacaoInterna.value != nova.organizacao)
                     throw ErroMidia("A biblioteca mudou. Faça uma nova busca.")
                 val (restauradas, orgRestaurada) = restaurarVinculos(nova.midias, nova.organizacao, autorizada.manifesto, confirmados)
-                val idsAnteriores = nova.midias.mapTo(hashSetOf()) { it.id }
-                val novas = confirmados.filter { it.midia.id !in idsAnteriores }
+                val novas = confirmados.filterNot { it.relincagem }
                 val idsNovos = novas.mapTo(hashSetOf()) { it.midia.id }
                 val lista = if (autorizada.semManifesto) restauradas.map {
                     if (it.id in idsNovos && it.concluido == 0L) it.copy(concluido = System.currentTimeMillis()) else it

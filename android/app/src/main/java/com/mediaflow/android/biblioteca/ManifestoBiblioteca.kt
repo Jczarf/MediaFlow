@@ -101,7 +101,13 @@ internal fun chaveLocal(local: Local): Pair<Boolean, String> =
 /** Evidência obtida de um arquivo aberto pelo aplicativo, não de um caminho declarado no manifesto. */
 internal data class ArquivoConferido(val local: Local, val copia: Copia)
 internal enum class SituacaoRecuperacao { Recuperavel, JaRegistrada, Ausente, Ambigua, Conflito }
-internal data class CandidatoRecuperacao(val midia: Midia, val situacao: SituacaoRecuperacao, val local: Local? = null)
+internal data class CandidatoRecuperacao(
+    val midia: Midia, val situacao: SituacaoRecuperacao, val local: Local? = null,
+    // A igualdade do plano também revalida o registro que será substituído.
+    val anterior: Midia? = null, val motivo: String? = null,
+) {
+    val relincagem get() = anterior != null
+}
 
 /**
  * Correspondência um a um, por bytes e SHA-256. Nome, título e diretório não provam identidade.
@@ -120,17 +126,18 @@ internal fun planejarRecuperacao(
     fun chave(m: Midia) = Copia(m.tamanho, m.sha256)
     val porId = atuais.groupBy { it.id }
     val porHash = atuais.filter { HashValido.matches(it.sha256) }.groupBy(::chave)
-        .mapValues { (_, itens) -> itens.mapTo(hashSetOf()) { it.id } }
     val reivindicados = atuais.filter { it.arquivo.isNotBlank() || it.externa }.mapTo(hashSetOf()) { identificarLocal(it.local) }
     val chavesGerenciadas = atuais.filter { it.externa && !it.vinculoRecuperado }.mapTo(hashSetOf()) { identificarLocal(it.local).second }
     val ativas = atuais.filter { it.estado.ativo || it.estado == Estado.Pendente }
     val porArquivo = arquivos.groupBy { identificarLocal(it.local) }
     val contraditorios = hashSetOf<Copia>()
+    val ocupados = hashSetOf<Copia>()
     val livres = mutableListOf<ArquivoConferido>()
     for ((local, observacoes) in porArquivo) {
         val copias = observacoes.mapTo(hashSetOf()) { it.copia }
         if (copias.size > 1) contraditorios.addAll(copias)
-        else if (local !in reivindicados) {
+        else if (local in reivindicados) ocupados.addAll(copias)
+        else {
             val arquivo = observacoes.first()
             if (localRecuperavel(arquivo.local)) livres += arquivo else contraditorios.addAll(copias)
         }
@@ -140,25 +147,33 @@ internal fun planejarRecuperacao(
     return seguro.midias.map { m ->
         val registros = porId[m.id].orEmpty()
         val atual = registros.singleOrNull()
-        val mesmo = atual != null && chave(atual) == chave(m)
+        val mesmo = atual != null && chave(atual) == chave(m) && atual.audio == m.audio
         val podeRelincar = mesmo && m.id in relincaveis && atual!!.estado != Estado.Pendente && !atual.estado.ativo &&
             atual.pendente.isBlank() && atual.fonte.isBlank()
         val candidatos = porConteudo[chave(m)].orEmpty()
-        val idsComHash = porHash[chave(m)].orEmpty()
-        val situacao = when {
-            registros.size > 1 || atual != null && !mesmo -> SituacaoRecuperacao.Conflito
-            semManifesto && idsComHash.isNotEmpty() && !podeRelincar -> SituacaoRecuperacao.JaRegistrada
-            mesmo && !podeRelincar -> SituacaoRecuperacao.JaRegistrada
-            idsComHash.size > 1 || idsComHash.isNotEmpty() && m.id !in idsComHash -> SituacaoRecuperacao.Conflito
-            chave(m) in contraditorios -> SituacaoRecuperacao.Conflito
+        val iguais = porHash[chave(m)].orEmpty()
+        fun conflito(motivo: String) = CandidatoRecuperacao(m, SituacaoRecuperacao.Conflito, motivo = motivo)
+        when {
+            registros.size > 1 || atual != null && !mesmo -> conflito("ID repetido ou incompatível com o conteúdo ou tipo")
+            iguais.size > 1 -> conflito("Duplicidade lógica: vários registros com o mesmo conteúdo")
+            iguais.isNotEmpty() && iguais.single().audio != m.audio -> conflito("Tipo de mídia incompatível")
+            mesmo && !podeRelincar -> CandidatoRecuperacao(m, SituacaoRecuperacao.JaRegistrada)
+            !mesmo && iguais.isNotEmpty() -> {
+                if (semManifesto && iguais.single().id !in relincaveis)
+                    CandidatoRecuperacao(m, SituacaoRecuperacao.JaRegistrada)
+                else conflito("Duplicidade lógica: conteúdo de outro registro")
+            }
+            chave(m) in contraditorios -> conflito("Documento inválido ou com conteúdo divergente")
             ativas.any { it.id != m.id && mesmaOrigem(it, m) &&
-                (mesmaVariante(it, m) || variantePossivelNaFila(it, m)) } -> SituacaoRecuperacao.Conflito
-            candidatos.isEmpty() -> SituacaoRecuperacao.Ausente
-            candidatos.size != 1 || porConteudoManifesto.getValue(chave(m)) != 1 -> SituacaoRecuperacao.Ambigua
-            chavesGerenciadas.any { aliasLocalIncerto(it, identificarLocal(candidatos.single().local).second) } -> SituacaoRecuperacao.Conflito
-            else -> SituacaoRecuperacao.Recuperavel
+                (mesmaVariante(it, m) || variantePossivelNaFila(it, m)) } -> conflito("Transferência em andamento para a mesma mídia")
+            candidatos.isEmpty() -> CandidatoRecuperacao(m, SituacaoRecuperacao.Ausente,
+                motivo = if (chave(m) in ocupados) "Arquivo já reivindicado pela biblioteca" else "Arquivo não encontrado na busca")
+            candidatos.size != 1 || porConteudoManifesto.getValue(chave(m)) != 1 ->
+                CandidatoRecuperacao(m, SituacaoRecuperacao.Ambigua)
+            chavesGerenciadas.any { aliasLocalIncerto(it, identificarLocal(candidatos.single().local).second) } ->
+                conflito("O documento pode ser o mesmo de um arquivo gerenciado")
+            else -> CandidatoRecuperacao(m, SituacaoRecuperacao.Recuperavel, candidatos.single().local, atual)
         }
-        CandidatoRecuperacao(m, situacao, candidatos.singleOrNull()?.local?.takeIf { situacao == SituacaoRecuperacao.Recuperavel })
     }
 }
 
@@ -172,7 +187,8 @@ internal fun restaurarVinculos(
         require(c.situacao == SituacaoRecuperacao.Recuperavel)
         val local = requireNotNull(c.local)
         require(localRecuperavel(local))
-        val m = porId[c.midia.id] ?: c.midia
+        require(porId[c.midia.id] == c.anterior)
+        val m = c.anterior ?: c.midia
         m.copy(estado = Estado.Disponivel, arquivo = local.nome, documento = local.documento,
             erro = "", pendente = "", fonte = "", transferencia = Transferencia(), vinculoRecuperado = true)
     }

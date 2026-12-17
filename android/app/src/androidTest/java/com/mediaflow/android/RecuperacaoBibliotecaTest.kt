@@ -15,6 +15,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import com.mediaflow.android.armazenamento.ArmazemProjeto
+import com.mediaflow.android.armazenamento.PastaDoProjeto
 import com.mediaflow.android.armazenamento.ArmazenamentoRecuperacao
 import com.mediaflow.android.armazenamento.hashDe
 import com.mediaflow.android.biblioteca.Biblioteca
@@ -23,7 +24,9 @@ import com.mediaflow.android.biblioteca.PastaBackupCompartilhado
 import com.mediaflow.android.biblioteca.salvarBackupCompartilhado
 import com.mediaflow.android.biblioteca.ManifestoBiblioteca
 import com.mediaflow.android.biblioteca.Midia
+import com.mediaflow.android.biblioteca.ModoImportacao
 import com.mediaflow.android.biblioteca.OrganizacaoBiblioteca
+import com.mediaflow.android.biblioteca.OrganizacaoImportacao
 import com.mediaflow.android.biblioteca.Registros
 import com.mediaflow.android.biblioteca.SituacaoRecuperacao
 import com.mediaflow.android.biblioteca.chaveDocumentoPrimario
@@ -101,7 +104,7 @@ class RecuperacaoBibliotecaTest {
             val candidato = busca.candidatos.single()
             assertEquals(SituacaoRecuperacao.Recuperavel, candidato.situacao)
             assertEquals(local.documento, candidato.local!!.documento)
-            assertEquals(chaveDocumentoPrimario("Download/MediaFlow/${local.nome}"), ArmazenamentoRecuperacao(app).chave(local).second)
+            assertEquals(chaveDocumentoPrimario("Download/$PastaDoProjeto/${local.nome}"), ArmazenamentoRecuperacao(app).chave(local).second)
             assertEquals(copia, armazem.ler(local).use(::hashDe))
             assertTrue(b.midias.value.isEmpty())
             // Uma declaração de vídeo não pode aproveitar um arquivo somente de áudio.
@@ -358,6 +361,98 @@ class RecuperacaoBibliotecaTest {
             armazem.apagar(local)
             raiz.deleteRecursively()
             app.deleteSharedPreferences("restauracao-$id")
+        }
+    }
+
+    @Test fun relincagemReconfereArquivoMantemColecaoENaoApagaDocumento() = runBlocking {
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+        val id = UUID.randomUUID().toString()
+        val nome = "relincagem-$id"
+        val raiz = File(app.cacheDir, nome).apply { mkdirs() }
+        val armazem = ArmazemProjeto(app.contentResolver)
+        val local = armazem.criar("$nome.mp3", "audio/mpeg")
+        try {
+            val audio = ins.context.assets.open("sintetico.mp3").use { it.readBytes() }
+            val bytes = audio + ByteArray(128).apply { "TAG$id".toByteArray().copyInto(this) }
+            val copia = bytes.inputStream().use(::hashDe)
+            armazem.escrever(local).use { it.write(bytes) }
+            val antiga = Midia(id, "Título preservado", "https://www.youtube.com/watch?v=abcdefghijk", Estado.Disponivel,
+                arquivo = "$id.mp3", formato = "mp3", audio = true, tamanho = copia.bytes, sha256 = copia.sha256,
+                plataforma = "youtube", qualidade = "192 kbps")
+            val org = OrganizacaoBiblioteca().criar(listOf(antiga), listOf(id), "Favoritas")
+            Registros(File(raiz, "registros.json")).gravar(listOf(antiga), emptyList(), org)
+            val b = Biblioteca(app, raiz, preferencias = app.getSharedPreferences(nome, 0), apresentacao = aceiteDeTeste(app, raiz))
+            b.aguardarRecuperacao()
+            val anterior = b.midias.value.single()
+            val busca = b.buscarSemManifesto(emptyList(), true)
+            val candidato = busca.candidatos.single { it.midia.id == id }
+            assertTrue(candidato.relincagem)
+            assertEquals(anterior, candidato.anterior)
+            armazem.escrever(local).use { it.write(bytes.copyOf().apply { this[lastIndex] = 1 }) }
+            try { b.aplicarRecuperacao(busca, setOf(id)); fail("Relincou conteúdo alterado") } catch (_: ErroMidia) { }
+            assertEquals(anterior, b.midias.value.single())
+            armazem.escrever(local).use { it.write(bytes) }
+            val nova = b.buscarSemManifesto(emptyList(), true)
+            val pedido = OrganizacaoImportacao(ModoImportacao.Nova, nome = "Somente novas")
+            assertEquals(1, b.aplicarRecuperacao(nova, setOf(id), pedido))
+            assertEquals(anterior.copy(estado = Estado.Disponivel, erro = "", arquivo = local.nome,
+                documento = local.documento, vinculoRecuperado = true), b.midias.value.single())
+            assertEquals(org, b.organizacao.value)
+            val repetida = b.buscarSemManifesto(emptyList(), true)
+            assertEquals(SituacaoRecuperacao.JaRegistrada, repetida.candidatos.single { it.midia.sha256 == copia.sha256 }.situacao)
+            b.remover(id)
+            assertTrue(b.midias.value.isEmpty())
+            assertEquals(copia, armazem.ler(local).use(::hashDe))
+        } finally {
+            armazem.apagar(local)
+            raiz.deleteRecursively()
+            app.deleteSharedPreferences(nome)
+        }
+    }
+
+    @Test fun arquivoMovidoPorForaRelincaPelaArvoreAutorizada() = runBlocking {
+        val args = InstrumentationRegistry.getArguments()
+        val arvore = args.getString("arvore_movida")
+        assumeTrue(!arvore.isNullOrBlank())
+        val uri = android.net.Uri.parse(arvore)
+        val hash = requireNotNull(args.getString("sha256_movida"))
+        val tamanho = requireNotNull(args.getString("tamanho_movida")).toLong()
+        val documentoAntigo = requireNotNull(args.getString("documento_antigo"))
+        val id = UUID.randomUUID().toString()
+        val nome = "movida-$id"
+        val raiz = File(app.cacheDir, nome).apply { mkdirs() }
+        try {
+            val antiga = Midia(id, "Título anterior", "https://youtu.be/abcdefghijk", Estado.Disponivel,
+                arquivo = "original.mp3", documento = documentoAntigo, formato = "mp3",
+                audio = true, tamanho = tamanho, sha256 = hash, plataforma = "youtube")
+            val org = OrganizacaoBiblioteca().criar(listOf(antiga), listOf(id), "Coleção anterior")
+            Registros(File(raiz, "registros.json")).gravar(listOf(antiga), emptyList(), org)
+            val b = Biblioteca(app, raiz, preferencias = app.getSharedPreferences(nome, 0), apresentacao = aceiteDeTeste(app, raiz))
+            b.aguardarRecuperacao()
+            val anterior = b.midias.value.single()
+            assertFalse(b.acessivel(anterior))
+            val limitada = b.buscarSemManifesto(emptyList(), true)
+            assertTrue(limitada.candidatos.none { it.midia.sha256 == hash && it.situacao == SituacaoRecuperacao.Recuperavel })
+            val busca = b.buscarSemManifesto(listOf(uri), false)
+            val candidato = busca.candidatos.single { it.midia.sha256 == hash }
+            assertEquals(SituacaoRecuperacao.Recuperavel, candidato.situacao)
+            assertEquals(anterior, candidato.anterior)
+            assertEquals(id, candidato.midia.id)
+            assertEquals(anterior, b.midias.value.single())
+            assertEquals(1, b.aplicarRecuperacao(busca, setOf(id)))
+            val nova = b.midias.value.single()
+            assertEquals(anterior.copy(estado = Estado.Disponivel, erro = "", arquivo = candidato.local!!.nome,
+                documento = candidato.local.documento, vinculoRecuperado = true), nova)
+            assertEquals(org, b.organizacao.value)
+            assertTrue(b.acessivel(nova))
+            val documento = b.uriReproducao(nova)
+            assertEquals(hash, requireNotNull(app.contentResolver.openInputStream(documento)).use(::hashDe).sha256)
+            b.remover(id)
+            assertTrue(b.midias.value.isEmpty())
+            assertEquals(hash, requireNotNull(app.contentResolver.openInputStream(documento)).use(::hashDe).sha256)
+        } finally {
+            raiz.deleteRecursively()
+            app.deleteSharedPreferences(nome)
         }
     }
 

@@ -622,7 +622,7 @@ internal fun Aplicativo(
                             aoRecuperar = { total ->
                                 configuracoes = false
                                 tela = Tela.Biblioteca
-                                avisar("$total ${if (total == 1) "mídia adicionada" else "mídias adicionadas"} à biblioteca.")
+                                avisar("$total ${if (total == 1) "mídia vinculada" else "mídias vinculadas"} à biblioteca.")
                             }, antesDeTransferir = { reprodutor.encerrar() },
                             voltarDaImportacao = { configuracoes = false },
                         )
