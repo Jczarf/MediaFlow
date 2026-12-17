@@ -280,6 +280,7 @@ internal fun CabecalhoSecao(
     icone: ImageVector? = null,
     /** Quantidade ao lado do título, numa cápsula tonal ("Áudios  150"). */
     contagem: Int? = null,
+    larguraMinima: Dp = 360.dp,
     acao: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val rotulo: @Composable RowScope.() -> Unit = {
@@ -304,7 +305,7 @@ internal fun CabecalhoSecao(
         }
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val estreito = acao != null && maxWidth < 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val estreito = acao != null && maxWidth < larguraMinima * LocalDensity.current.fontScale.coerceAtLeast(1f)
         if (estreito) {
             Column {
                 Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, content = rotulo)

@@ -2,6 +2,7 @@ package com.mediaflow.android.ui
 
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -137,6 +138,7 @@ internal fun Aplicativo(
     }
     val musica by reprodutor.estado.collectAsStateWithLifecycle()
     var playerAberto by rememberSaveable { mutableStateOf(false) }
+    val playerVisivel = playerAberto && musica.ativa
     var alvo by rememberSaveable { mutableStateOf<String?>(null) }
     /** Itens da exclusão pedida (um, ou vários da seleção da biblioteca). */
     var alvos by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -171,10 +173,14 @@ internal fun Aplicativo(
             destinoConsumido()
         }
     }
+    // As abas têm Consultar como raiz. A playlist é uma tela interna da consulta.
+    BackHandler(enabled = !configuracoes && !playerVisivel && (tela != Tela.Consultar || playlist != null)) {
+        if (tela != Tela.Consultar) tela = Tela.Consultar else playlist = null
+    }
     // Voltar preditivo em Configurações: a tela encolhe e desliza para a direita acompanhando o gesto.
     var voltandoConfig by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(configuracoes) { if (configuracoes) voltandoConfig = 0f }
-    PredictiveBackHandler(enabled = configuracoes) { progresso ->
+    PredictiveBackHandler(enabled = configuracoes && !playerVisivel) { progresso ->
         try {
             progresso.collect { voltandoConfig = it.progress }
             configuracoes = false
@@ -735,6 +741,7 @@ internal fun Aplicativo(
                             aoMoverColecao = { ids, destino -> alterarOrganizacao { biblioteca.moverColecao(ids, destino) } },
                             aoRenomearColecao = { id, nome -> alterarOrganizacao { biblioteca.renomearColecao(id, nome) } },
                             aoDesagruparColecao = { id -> alterarOrganizacao { biblioteca.desagruparColecao(id) } },
+                            navegacaoAtiva = tela == Tela.Biblioteca && !configuracoes && !playerVisivel,
                         )
                     }
                 }
@@ -746,11 +753,11 @@ internal fun Aplicativo(
     var ultimaNoPlayer by remember { mutableStateOf(musica) }
     if (musica.ativa) ultimaNoPlayer = musica
     AnimatedVisibility(
-        playerAberto && musica.ativa,
+        playerVisivel,
         enter = slideInVertically(tween(Movimento.Longa, easing = Movimento.Entrada)) { it } + fadeIn(tween(Movimento.Media)),
         exit = slideOutVertically(tween(Movimento.Media, easing = Movimento.Saida)) { it } + fadeOut(tween(Movimento.Media)),
     ) {
-        PlayerExpandido(reprodutor, ultimaNoPlayer) { playerAberto = false }
+        PlayerExpandido(reprodutor, ultimaNoPlayer, navegacaoAtiva = playerVisivel) { playerAberto = false }
     }
 
     confirmacaoDownload?.let { pedido ->

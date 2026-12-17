@@ -138,6 +138,55 @@ internal fun rotuloReproducao(itens: List<Midia>, faixas: List<Midia>, filtrando
     else -> "Reproduzir tudo"
 }
 
+/** Origem "local": vínculo recuperado sem plataforma conhecida; vazio aceita todas. */
+internal fun correspondeOrigem(midia: Midia, origem: String): Boolean =
+    origem.isEmpty() || if (origem == "local") midia.vinculoRecuperado && midia.origemConhecida == null else midia.plataforma == origem
+
+internal data class BuscaBiblioteca(
+    /** Somente pelo próprio título: base das linhas, da contagem e da reprodução global. */
+    val midias: List<Midia>,
+    /** Cartões apresentados, na ordem do primeiro membro na lista ordenada. */
+    val grupos: List<ColecaoBiblioteca>,
+    /** Com busca: membros que cada cartão resume e reproduz. Sem busca: os filtrados de cada grupo. */
+    val membrosPorGrupo: Map<String, List<Midia>>,
+    /** Sem busca, os agrupados ficam só nos cartões; com busca, as linhas seguem o título. */
+    val ocultarAgrupados: Boolean,
+)
+
+/**
+ * [ordenados]: contexto já ordenado. Tipo ([audio] nulo = todos) e origem valem para linhas e cartões.
+ * Com busca, um cartão aparece pelo nome (resumindo os membros filtrados) ou por membros cujo título
+ * corresponde (resumindo só esses); o nome do agrupamento nunca traz mídias para as linhas.
+ */
+internal fun buscarBiblioteca(
+    ordenados: List<Midia>, organizacao: OrganizacaoBiblioteca, busca: String,
+    audio: Boolean?, origem: String, dentroDeGrupo: Boolean,
+): BuscaBiblioteca {
+    val termo = busca.trim()
+    val filtrados = ordenados.filter { (audio == null || it.audio == audio) && correspondeOrigem(it, origem) }
+    val midias = if (termo.isEmpty()) filtrados else filtrados.filter { it.titulo.contains(termo, ignoreCase = true) }
+    if (dentroDeGrupo) return BuscaBiblioteca(midias, emptyList(), emptyMap(), false)
+    val porGrupo = filtrados.filter { organizacao.grupo(it).isNotBlank() }.groupBy(organizacao::grupo)
+    if (termo.isEmpty()) {
+        val grupos = filtrados.mapNotNull(organizacao::colecao).distinctBy { it.id }
+        return BuscaBiblioteca(midias, grupos, porGrupo, grupos.isNotEmpty())
+    }
+    val cartoes = porGrupo.values.mapNotNull { membros ->
+        val c = organizacao.colecao(membros.first()) ?: return@mapNotNull null
+        val resumo = if (c.nome.contains(termo, ignoreCase = true)) membros
+            else membros.filter { it.titulo.contains(termo, ignoreCase = true) }
+        if (resumo.isEmpty()) null else c to resumo
+    }
+    return BuscaBiblioteca(midias, cartoes.map { it.first }, cartoes.associate { (c, m) -> c.id to m }, false)
+}
+
+/** Com busca e cartões, mídias e agrupamentos são contados à parte: um cartão sozinho não vira "0 resultados". */
+internal fun contagemResultados(midias: Int, agrupamentos: Int, buscando: Boolean): String {
+    if (!buscando || agrupamentos == 0) return if (midias == 1) "1 resultado" else "$midias resultados"
+    val m = when (midias) { 0 -> "Nenhuma mídia"; 1 -> "1 mídia"; else -> "$midias mídias" }
+    return "$m · ${if (agrupamentos == 1) "1 agrupamento" else "$agrupamentos agrupamentos"}"
+}
+
 internal const val ItensNaPrevia = 4
 
 internal data class SecoesBiblioteca(val videos: List<Midia>, val audios: List<Midia>)

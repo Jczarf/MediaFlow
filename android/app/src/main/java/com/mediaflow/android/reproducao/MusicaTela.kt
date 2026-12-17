@@ -150,7 +150,9 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, aoExpandir
 /** Player em tela cheia dentro do app; fechar não interrompe a música. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlayerExpandido(reprodutor: Reprodutor, estado: EstadoMusica, aoRecolher: () -> Unit) {
+internal fun PlayerExpandido(
+    reprodutor: Reprodutor, estado: EstadoMusica, navegacaoAtiva: Boolean, aoRecolher: () -> Unit,
+) {
     val cores = MaterialTheme.colorScheme
     val atual = estado.atual
     var arrastando by remember { mutableStateOf<Float?>(null) }
@@ -246,7 +248,7 @@ internal fun PlayerExpandido(reprodutor: Reprodutor, estado: EstadoMusica, aoRec
     val escopo = rememberCoroutineScope()
     // Voltar preditivo (Android 14+): o player encolhe e desce acompanhando o gesto; soltando, recolhe.
     var voltando by remember { mutableFloatStateOf(0f) }
-    androidx.activity.compose.PredictiveBackHandler(enabled = !filaAberta) { progresso ->
+    androidx.activity.compose.PredictiveBackHandler(enabled = navegacaoAtiva && !filaAberta) { progresso ->
         try {
             progresso.collect { voltando = it.progress }
             aoRecolher()

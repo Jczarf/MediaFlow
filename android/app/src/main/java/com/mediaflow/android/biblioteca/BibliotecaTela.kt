@@ -18,8 +18,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.layout.*
@@ -144,12 +142,16 @@ internal fun BibliotecaTela(
     aoRenomearColecao: (String, String) -> Boolean = { _, _ -> false },
     aoDesagruparColecao: (String) -> Boolean = { false },
     aoImportar: (() -> Unit)? = null,
+    navegacaoAtiva: Boolean = true,
 ) {
-    var busca by rememberSaveable { mutableStateOf("") }
-    var filtro by rememberSaveable { mutableStateOf(Filtro.Todos) }
-    var ordem by rememberSaveable { mutableStateOf(Ordem.Recentes) }
-    // Uma biblioteca só: a origem é propriedade de cada mídia, não outro armazenamento.
-    var origemFiltro by rememberSaveable { mutableStateOf("") }
+    val buscaRaiz = rememberSaveable { mutableStateOf("") }
+    val filtroRaiz = rememberSaveable { mutableStateOf(Filtro.Todos) }
+    val ordemRaiz = rememberSaveable { mutableStateOf(Ordem.Recentes) }
+    val origemRaiz = rememberSaveable { mutableStateOf("") }
+    val buscaGrupo = rememberSaveable { mutableStateOf("") }
+    val filtroGrupo = rememberSaveable { mutableStateOf(Filtro.Todos) }
+    val ordemGrupo = rememberSaveable { mutableStateOf(Ordem.Recentes) }
+    val origemGrupo = rememberSaveable { mutableStateOf("") }
     var selecionados by rememberSaveable { mutableStateOf(listOf<String>()) }
     var grupoAberto by rememberSaveable { mutableStateOf<String?>(null) }
     var pedidoAgrupar by rememberSaveable { mutableStateOf<List<String>?>(null) }
@@ -157,45 +159,50 @@ internal fun BibliotecaTela(
     var adicionando by rememberSaveable { mutableStateOf(false) }
     var desagrupando by rememberSaveable { mutableStateOf(false) }
     val tato = lembrarTato()
-    val lista = rememberLazyListState()
+    val listaRaiz = rememberLazyListState()
+    val listaGrupo = rememberLazyListState()
     val escopo = rememberCoroutineScope()
     val gruposTodos = remember(salvos, organizacao) { organizacao.grupos(salvos).associateBy { it.id } }
     val membros = remember(salvos, organizacao) { salvos.filter { organizacao.grupo(it).isNotBlank() }.groupBy(organizacao::grupo) }
     val grupoAtual = gruposTodos[grupoAberto]
+    val naRaiz = grupoAtual == null
+    // Cada visão mantém a própria busca, filtros e posição da lista.
+    var busca by (if (naRaiz) buscaRaiz else buscaGrupo)
+    var filtro by (if (naRaiz) filtroRaiz else filtroGrupo)
+    var ordem by (if (naRaiz) ordemRaiz else ordemGrupo)
+    var origemFiltro by (if (naRaiz) origemRaiz else origemGrupo)
+    val lista = if (naRaiz) listaRaiz else listaGrupo
     val salvosContexto = if (grupoAtual == null) salvos else membros[grupoAtual.id].orEmpty()
     fun abrirGrupo(id: String?) {
+        if (id != null) {
+            buscaGrupo.value = ""
+            filtroGrupo.value = Filtro.Todos
+            origemGrupo.value = ""
+            ordemGrupo.value = ordemRaiz.value
+            listaGrupo.requestScrollToItem(0)
+        }
         grupoAberto = id
-        busca = ""
-        filtro = Filtro.Todos
-        origemFiltro = ""
         selecionados = emptyList()
-        lista.requestScrollToItem(0)
     }
     LaunchedEffect(grupoAberto, grupoAtual) {
         if (grupoAberto != null && grupoAtual == null) abrirGrupo(null)
     }
-    BackHandler(enabled = grupoAtual != null) { abrirGrupo(null) }
+    BackHandler(enabled = navegacaoAtiva && grupoAtual != null) { abrirGrupo(null) }
 
     fun ordenar(itens: List<Midia>) = when (ordem) {
         Ordem.Recentes -> itens.sortedByDescending { it.concluido }
         Ordem.Nome -> itens.sortedBy { it.titulo.lowercase() }
         Ordem.Tamanho -> itens.sortedByDescending { it.tamanho }
     }
-    val encontrados = remember(salvosContexto, busca, filtro, ordem, origemFiltro, organizacao) {
-        val termo = busca.trim()
-        ordenar(salvosContexto.asReversed().filter {
-            (it.titulo.contains(termo, ignoreCase = true) || organizacao.colecao(it)?.nome?.contains(termo, ignoreCase = true) == true) &&
-                (filtro == Filtro.Todos || it.audio == (filtro == Filtro.Audios)) &&
-                (origemFiltro.isEmpty() || if (origemFiltro == "local") it.vinculoRecuperado && it.origemConhecida == null else it.plataforma == origemFiltro)
-        })
+    // Linhas e reprodução global seguem só o título; agrupamentos correspondentes vêm à parte, em cartões.
+    val resultado = remember(salvosContexto, busca, filtro, ordem, origemFiltro, organizacao, grupoAtual != null) {
+        val audio = when (filtro) { Filtro.Todos -> null; Filtro.Videos -> false; Filtro.Audios -> true }
+        buscarBiblioteca(ordenar(salvosContexto.asReversed()), organizacao, busca, audio, origemFiltro, grupoAtual != null)
     }
-    val gruposApresentados = remember(encontrados, organizacao, grupoAtual, busca.isBlank()) {
-        if (grupoAtual == null && busca.isBlank())
-            encontrados.mapNotNull(organizacao::colecao).distinctBy { it.id }
-        else emptyList()
-    }
-    val secoes = remember(encontrados, gruposApresentados, organizacao) {
-        secoesBiblioteca(encontrados, organizacao, gruposApresentados.isNotEmpty())
+    val encontrados = resultado.midias
+    val gruposApresentados = resultado.grupos
+    val secoes = remember(resultado, organizacao) {
+        secoesBiblioteca(encontrados, organizacao, resultado.ocultarAgrupados)
     }
     val videos = secoes.videos
     val todosAudios = secoes.audios
@@ -203,12 +210,15 @@ internal fun BibliotecaTela(
     val filtrando = busca.isNotBlank() || filtro != Filtro.Todos || origemFiltro.isNotEmpty()
     val acompanhar = grupoAtual == null && !filtrando
     val temGrupos = gruposApresentados.isNotEmpty()
-    val resultadosPorGrupo = remember(filtrando, temGrupos, encontrados, organizacao) {
-        if (filtrando && temGrupos) encontrados.groupBy(organizacao::grupo) else emptyMap()
-    }
+    val resultadosPorGrupo = if (filtrando && temGrupos) resultado.membrosPorGrupo else emptyMap()
+    val semResultados = encontrados.isEmpty() && gruposApresentados.isEmpty()
     val previa = !filtrando
-    var videosAbertos by rememberSaveable(grupoAberto, busca, filtro, origemFiltro) { mutableStateOf(false) }
-    var audiosAbertos by rememberSaveable(grupoAberto, busca, filtro, origemFiltro) { mutableStateOf(false) }
+    val videosRaiz = rememberSaveable(buscaRaiz.value, filtroRaiz.value, origemRaiz.value) { mutableStateOf(false) }
+    val audiosRaiz = rememberSaveable(buscaRaiz.value, filtroRaiz.value, origemRaiz.value) { mutableStateOf(false) }
+    val videosGrupo = rememberSaveable(grupoAberto, buscaGrupo.value, filtroGrupo.value, origemGrupo.value) { mutableStateOf(false) }
+    val audiosGrupo = rememberSaveable(grupoAberto, buscaGrupo.value, filtroGrupo.value, origemGrupo.value) { mutableStateOf(false) }
+    var videosAbertos by (if (naRaiz) videosRaiz else videosGrupo)
+    var audiosAbertos by (if (naRaiz) audiosRaiz else audiosGrupo)
     val videosExpansiveis = previa && videos.size > ItensNaPrevia + 1
     val audiosExpansiveis = previa && todosAudios.size > ItensNaPrevia + 1
     val recolherVideos = videosExpansiveis && videosAbertos
@@ -225,7 +235,7 @@ internal fun BibliotecaTela(
         elegiveis.filter { it.id in marcadosSet }
     }
     LaunchedEffect(ids) { selecionados = selecionados.filter { it in ids } }
-    BackHandler(enabled = selecionando) { selecionados = emptyList() }
+    BackHandler(enabled = navegacaoAtiva && selecionando) { selecionados = emptyList() }
 
     fun alternarSelecao(midia: Midia) {
         tato.marcar()
@@ -238,12 +248,14 @@ internal fun BibliotecaTela(
     }
 
     // Mesmas chaves e condições da LazyColumn para os saltos de seção e de letra.
-    val chavesOrdem = remember(gruposApresentados, filtrando, encontrados.isEmpty(), videosVisiveis, audiosVisiveis, videosExpansiveis, audiosExpansiveis) {
+    val mostrarContagem = filtrando && (temGrupos || semResultados || origemFiltro.isNotEmpty() ||
+        (videos.isNotEmpty() && todosAudios.isNotEmpty()))
+    val chavesOrdem = remember(gruposApresentados, mostrarContagem, semResultados, videosVisiveis, audiosVisiveis, videosExpansiveis, audiosExpansiveis) {
         buildList {
             add("cabecalho")
             add("filtros")
-            if (filtrando) add("contagem")
-            if (encontrados.isEmpty()) add("vazio")
+            if (mostrarContagem) add("contagem")
+            if (semResultados) add("vazio")
             if (gruposApresentados.isNotEmpty()) {
                 add("agrupamentos")
                 gruposApresentados.forEach { add("colecao-${it.id}") }
@@ -353,14 +365,14 @@ internal fun BibliotecaTela(
         tato.marcar()
         selecionados = (base + idsAtuais.subList(minOf(ancora, i), maxOf(ancora, i) + 1)).toList()
     }
-    LaunchedEffect(autoRolagem != 0f) {
+    LaunchedEffect(lista, autoRolagem != 0f) {
         while (autoRolagem != 0f) {
             lista.scrollBy(autoRolagem)
             aplicarFaixa(ultimoY)
             withFrameNanos { }
         }
     }
-    val arrastarParaSelecionar = Modifier.pointerInput(idsNaTela) {
+    val arrastarParaSelecionar = Modifier.pointerInput(lista, idsNaTela) {
         awaitEachGesture {
             val toque = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             // Antes do toque longo, mover ou soltar é rolagem ou toque comum: nada a fazer aqui.
@@ -470,7 +482,7 @@ internal fun BibliotecaTela(
                 }
             }
             stickyHeader("filtros") {
-                val solto by remember { derivedStateOf { lista.firstVisibleItemIndex > 0 } }
+                val solto by remember(lista) { derivedStateOf { lista.firstVisibleItemIndex > 0 } }
                 BarraFiltros(
                     filtro, { selecionados = emptyList(); filtro = it }, origemFiltro, { selecionados = emptyList(); origemFiltro = it },
                     ordem, { selecionados = emptyList(); ordem = it }, elevada = solto,
@@ -480,11 +492,11 @@ internal fun BibliotecaTela(
                     aoRecolherAudios = if (recolherAudios) ::alternarAudios else null,
                 )
             }
-            if (filtrando) {
+            if (mostrarContagem) {
                 item("contagem") {
                     Text(
                         buildString {
-                            append(if (encontrados.size == 1) "1 resultado" else "${encontrados.size} resultados")
+                            append(contagemResultados(encontrados.size, gruposApresentados.size, busca.isNotBlank()))
                             if (origemFiltro.isNotEmpty()) {
                                 val nomeOrigem = if (origemFiltro == "local") "Arquivos locais" else Origem.porId(origemFiltro)?.nome.orEmpty()
                                 if (nomeOrigem.isNotBlank()) append(" · $nomeOrigem")
@@ -496,7 +508,7 @@ internal fun BibliotecaTela(
                     )
                 }
             }
-            if (encontrados.isEmpty()) {
+            if (semResultados) {
                 item("vazio") {
                     Box(Modifier.padding(top = 8.dp).surgir()) {
                         if (salvos.isEmpty()) {
@@ -522,14 +534,14 @@ internal fun BibliotecaTela(
                 }
                 itemsIndexed(gruposApresentados, key = { _, c -> "colecao-${c.id}" }, contentType = { _, _ -> "colecao" }) { _, c ->
                     val resultados = (if (filtrando) resultadosPorGrupo else membros)[c.id].orEmpty()
-                    val faixas = remember(resultados, indisponiveis, ordem) { audiosReproduziveis(ordenar(resultados.asReversed()), indisponiveis) }
+                    val faixas = remember(resultados, indisponiveis, ordem) { audiosReproduziveis(if (filtrando) resultados else ordenar(resultados.asReversed()), indisponiveis) }
                     CartaoColecao(c, resultados, { abrirGrupo(c.id) },
                         if (faixas.isNotEmpty() && !selecionando) ({ aoTocarAudios(faixas, 0, false) }) else null)
                 }
             }
             if (videos.isNotEmpty()) {
                 item("videos") {
-                    CabecalhoSecao(if (grupoAtual == null && temGrupos) "Vídeos avulsos" else "Vídeos", Modifier.padding(top = 4.dp, bottom = 4.dp), icone = Simbolo.Filme, contagem = videos.size) {
+                    CabecalhoSecao(if (resultado.ocultarAgrupados) "Vídeos avulsos" else "Vídeos", Modifier.padding(top = 4.dp, bottom = 4.dp), icone = Simbolo.Filme, contagem = videos.size, larguraMinima = if (resultado.ocultarAgrupados) 360.dp else 300.dp) {
                         SelecionarSecao("vídeos", videos, marcadosSet) { alternarSecao(videos) }
                     }
                 }
@@ -543,34 +555,13 @@ internal fun BibliotecaTela(
             }
             if (todosAudios.isNotEmpty()) {
                 item("audios") {
-                    Column(Modifier.padding(top = if (videos.isNotEmpty()) 16.dp else 4.dp, bottom = 4.dp)) {
-                        CabecalhoSecao(if (grupoAtual == null && temGrupos) "Áudios avulsos" else "Áudios", icone = Simbolo.Nota, contagem = todosAudios.size) {
-                            Column(horizontalAlignment = Alignment.End) {
-                                SelecionarSecao("áudios", todosAudios, marcadosSet) { alternarSecao(todosAudios) }
-                                // Na seleção, a reprodução fica a cargo da barra flutuante.
-                                androidx.compose.animation.AnimatedVisibility(filtrando && audios.isNotEmpty() && !selecionando, enter = fadeIn(), exit = fadeOut()) {
-                                    FilledTonalButton(
-                                        onClick = { aoTocarAudios(audios, 0, false) },
-                                        modifier = Modifier.heightIn(min = 40.dp), contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
-                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        ),
-                                    ) {
-                                        Icon(Simbolo.Reproduzir, null, Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Reproduzir resultados")
-                                    }
-                                }
-                            }
-                        }
-                        if (filtrando && audios.isNotEmpty()) {
-                            Text(
-                                "Reproduzir resultados segue a busca e os filtros atuais.",
-                                Modifier.padding(bottom = 6.dp),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    CabecalhoSecao(
+                        if (resultado.ocultarAgrupados) "Áudios avulsos" else "Áudios",
+                        Modifier.padding(top = if (videos.isNotEmpty()) 16.dp else 4.dp, bottom = 4.dp),
+                        icone = Simbolo.Nota, contagem = todosAudios.size,
+                        larguraMinima = if (resultado.ocultarAgrupados) 360.dp else 300.dp,
+                    ) {
+                        SelecionarSecao("áudios", todosAudios, marcadosSet) { alternarSecao(todosAudios) }
                     }
                 }
                 linhas(audiosVisiveis, audiosExpansiveis, this)
@@ -593,7 +584,7 @@ internal fun BibliotecaTela(
         }
 
         // Voltar ao topo aparece depois de algumas telas de rolagem; sobe acima da barra de seleção.
-        val longe by remember { derivedStateOf { lista.firstVisibleItemIndex > 8 } }
+        val longe by remember(lista) { derivedStateOf { lista.firstVisibleItemIndex > 8 } }
         AnimatedVisibility(
             longe, Modifier.align(Alignment.BottomEnd).padding(end = Margem, bottom = inferior),
             enter = scaleIn(tween(Movimento.Media, easing = Movimento.Entrada), initialScale = .6f) + fadeIn(tween(Movimento.Media)),
@@ -762,14 +753,13 @@ private fun BarraFiltros(
 ) {
     val cores = MaterialTheme.colorScheme
     val sombra by animateDpAsState(if (elevada) 3.dp else 0.dp, tween(Movimento.Curta), label = "sombra-filtros")
-    // A barra vai de borda a borda da tela, apesar da margem da lista: os chips rolam por baixo das bordas.
     Surface(modifier.sangrar(Margem), color = cores.background, shadowElevation = sombra) {
         Column {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = AlvoMinimo).onSizeChanged { aoMedirLinhaFiltros(it.height) }
-                    .horizontalScroll(rememberScrollState()).selectableGroup()
-                    .padding(horizontal = Margem, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                Modifier.fillMaxWidth().onSizeChanged { aoMedirLinhaFiltros(it.height) }
+                    .selectableGroup().padding(horizontal = Margem, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Filtro.entries.forEach { item ->
                     val icone = when (item) {
@@ -794,7 +784,6 @@ private fun BarraFiltros(
                         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = marcado, borderColor = cores.outlineVariant),
                     )
                 }
-                Box(Modifier.width(1.dp).height(24.dp).background(cores.outlineVariant))
                 fun rotuloOrigem(id: String) = when (id) {
                     "" -> "Todas as origens"
                     "local" -> "Arquivos locais"

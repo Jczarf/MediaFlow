@@ -9,7 +9,9 @@ import com.mediaflow.android.biblioteca.OrganizacaoBiblioteca
 import com.mediaflow.android.biblioteca.Registros
 import com.mediaflow.android.biblioteca.alternarSelecaoSecao
 import com.mediaflow.android.biblioteca.audiosReproduziveis
+import com.mediaflow.android.biblioteca.buscarBiblioteca
 import com.mediaflow.android.biblioteca.codificarRegistros
+import com.mediaflow.android.biblioteca.contagemResultados
 import com.mediaflow.android.biblioteca.decodificarRegistros
 import com.mediaflow.android.biblioteca.itensDaSecao
 import com.mediaflow.android.biblioteca.rotuloReproducao
@@ -140,6 +142,114 @@ class GruposBibliotecaTest {
         assertEquals("Música", restante.colecao(b)?.nome)
         assertTrue(restante.colecao(b)!!.automatica)
         assertEquals("", b.grupo)
+    }
+
+    private val mix = UUID.randomUUID().toString()
+    private val rock = UUID.randomUUID().toString()
+    private fun faixa(titulo: String, grupo: String = "", grupoTitulo: String = "", audio: Boolean = true, plataforma: String = "youtube") =
+        Midia(UUID.randomUUID().toString(), titulo, "", Estado.Disponivel, audio = audio, plataforma = plataforma, grupo = grupo, grupoTitulo = grupoTitulo)
+
+    private val numb = faixa("Linkin Park - Numb", mix, "Linkin Park Mix")
+    private val avril = faixa("Avril Lavigne - Complicated", mix, "Linkin Park Mix")
+    private val clipe = faixa("Avril Lavigne - Girlfriend (clipe)", mix, "Linkin Park Mix", audio = false, plataforma = "instagram")
+    private val faint = faixa("Linkin Park - Faint", rock, "Rock 2000")
+    private val sk8er = faixa("Avril Lavigne - Sk8er Boi", rock, "Rock 2000")
+    private val inTheEnd = faixa("Linkin Park - In the End")
+    private val solta = faixa("Evanescence - Bring Me to Life")
+    private val biblioteca = listOf(numb, avril, clipe, faint, sk8er, inTheEnd, solta)
+    private val org = OrganizacaoBiblioteca()
+
+    @Test
+    fun buscaPorLinkinParkNaoTrazAvrilPeloNomeDaPlaylist() {
+        val r = buscarBiblioteca(biblioteca, org, "  linkin park ", null, "", dentroDeGrupo = false)
+        assertEquals(listOf(numb, faint, inTheEnd), r.midias)
+        assertTrue(r.midias.none { it.titulo.startsWith("Avril") })
+        assertEquals(r.midias.size, r.midias.distinctBy { it.id }.size)
+        assertFalse(r.ocultarAgrupados)
+        // A playlist aparece à parte: pelo nome resume os membros; a outra, só pelo título correspondente.
+        assertEquals(listOf("Linkin Park Mix", "Rock 2000"), r.grupos.map { it.nome })
+        assertEquals(listOf(numb, avril, clipe), r.membrosPorGrupo[mix])
+        assertEquals(listOf(faint), r.membrosPorGrupo[rock])
+        // A reprodução global não herda membros do cartão.
+        assertEquals(listOf(numb, faint, inTheEnd), audiosReproduziveis(r.midias, emptyMap()))
+        assertEquals("3 mídias · 2 agrupamentos", contagemResultados(r.midias.size, r.grupos.size, true))
+    }
+
+    @Test
+    fun cartaoSoPeloNomeNaoViraZeroResultadosNemReproducaoGlobal() {
+        val r = buscarBiblioteca(biblioteca, org, "mix", null, "", dentroDeGrupo = false)
+        assertTrue(r.midias.isEmpty())
+        assertEquals(listOf(mix), r.grupos.map { it.id })
+        assertEquals(listOf(numb, avril, clipe), r.membrosPorGrupo[mix])
+        assertNull(rotuloReproducao(r.midias, audiosReproduziveis(r.midias, emptyMap()), true))
+        assertEquals("Nenhuma mídia · 1 agrupamento", contagemResultados(0, 1, true))
+        assertEquals("1 mídia · 2 agrupamentos", contagemResultados(1, 2, true))
+        assertEquals("0 resultados", contagemResultados(0, 0, true))
+        // Coleção manual também aparece pelo nome, sem levar os membros para as linhas.
+        val manual = org.criar(biblioteca, listOf(solta.id), "Favoritas Linkin")
+        val m = buscarBiblioteca(biblioteca, manual, "linkin", null, "", false)
+        assertFalse(solta in m.midias)
+        assertEquals(listOf(solta), m.membrosPorGrupo[manual.grupo(solta)])
+    }
+
+    @Test
+    fun buscaRespeitaTipoEOrigemNasLinhasENosCartoes() {
+        // Só vídeos: a playlist casa pelo nome e resume apenas o vídeo; nenhuma linha pelo nome.
+        val videos = buscarBiblioteca(biblioteca, org, "linkin park", false, "", false)
+        assertTrue(videos.midias.isEmpty())
+        assertEquals(listOf(mix), videos.grupos.map { it.id })
+        assertEquals(listOf(clipe), videos.membrosPorGrupo[mix])
+        // Só áudios: o vídeo sai do cartão.
+        assertEquals(listOf(numb, avril), buscarBiblioteca(biblioteca, org, "linkin park", true, "", false).membrosPorGrupo[mix])
+        // Origem sem nenhum membro do grupo: cartão não aparece nem pelo nome.
+        val insta = buscarBiblioteca(biblioteca, org, "rock", null, "instagram", false)
+        assertTrue(insta.grupos.isEmpty())
+        assertTrue(insta.midias.isEmpty())
+        val local = buscarBiblioteca(biblioteca + faixa("Linkin Park - Local", plataforma = "").copy(vinculoRecuperado = true), org, "linkin", null, "local", false)
+        assertEquals(listOf("Linkin Park - Local"), local.midias.map { it.titulo })
+        assertTrue(local.grupos.isEmpty())
+    }
+
+    @Test
+    fun dentroDoGrupoBuscaSoPeloTitulo() {
+        val membros = org.membros(biblioteca, mix)
+        val pelo = buscarBiblioteca(membros, org, "Linkin Park Mix", null, "", dentroDeGrupo = true)
+        assertTrue(pelo.midias.isEmpty())
+        assertTrue(pelo.grupos.isEmpty())
+        assertEquals(listOf(avril, clipe), buscarBiblioteca(membros, org, "avril", null, "", true).midias)
+        assertEquals(listOf(avril), buscarBiblioteca(membros, org, "avril", true, "", true).midias)
+    }
+
+    @Test
+    fun cartaoDaBuscaReproduzSoAudiosDisponiveis() {
+        val r = buscarBiblioteca(biblioteca, org, "linkin park", null, "", false)
+        val indisponiveis = mapOf(avril.id to "sem acesso", faint.id to "sem acesso")
+        assertEquals(listOf(numb), audiosReproduziveis(r.membrosPorGrupo.getValue(mix), indisponiveis))
+        assertTrue(audiosReproduziveis(r.membrosPorGrupo.getValue(rock), indisponiveis).isEmpty())
+        assertEquals(listOf(numb, inTheEnd), audiosReproduziveis(r.midias, indisponiveis))
+    }
+
+    @Test
+    fun semBuscaPreservaCartoesESecoesAvulsas() {
+        for (vazia in listOf("", "   ")) {
+            val r = buscarBiblioteca(biblioteca, org, vazia, null, "", false)
+            assertEquals(biblioteca, r.midias)
+            assertEquals(listOf(mix, rock), r.grupos.map { it.id })
+            assertTrue(r.ocultarAgrupados)
+            val secoes = secoesBiblioteca(r.midias, org, r.ocultarAgrupados)
+            assertEquals(listOf(inTheEnd, solta), secoes.audios)
+            assertTrue(secoes.videos.isEmpty())
+            assertEquals("7 resultados", contagemResultados(r.midias.size, r.grupos.size, false))
+        }
+        val audios = buscarBiblioteca(biblioteca, org, "", true, "", false)
+        assertEquals(biblioteca.filter { it.audio }, audios.midias)
+        assertEquals(listOf(numb, avril), audios.membrosPorGrupo[mix])
+        val instagram = buscarBiblioteca(biblioteca, org, "", null, "instagram", false)
+        assertEquals(listOf(clipe), instagram.midias)
+        assertEquals(listOf(mix), instagram.grupos.map { it.id })
+        val dentro = buscarBiblioteca(org.membros(biblioteca, rock), org, "", null, "", true)
+        assertEquals(listOf(faint, sk8er), dentro.midias)
+        assertFalse(dentro.ocultarAgrupados)
     }
 
     @Test
