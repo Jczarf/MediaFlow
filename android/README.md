@@ -9,7 +9,7 @@ Chaquopy, yt-dlp, FFmpeg com LAME e QuickJS-NG.
 Veja o [fluxo da fila e da reprodução](../docs/engenharia/arquitetura.md#android).
 
 O [Gradle do aplicativo](app/build.gradle.kts) define a versão do código
-**1.1.0 (23)**, Android 8.0 como mínimo (API 26), SDK alvo 36 e
+**1.2.0 (24)**, Android 8.0 como mínimo (API 26), SDK alvo 36 e
 as ABIs `arm64-v8a` e `x86_64`.
 
 ---

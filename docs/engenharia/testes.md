@@ -2,7 +2,8 @@
 
 # Testes e homologação
 
-Consulte a [validação do Computador 1.1.0](#computador-110), a
+Consulte o [candidato Android 1.2.0](#android-120), a
+[validação do Computador 1.1.0](#computador-110), a
 [homologação do Android 1.1.0](#android-110), a
 [validação do candidato 1.0.1](#candidato-101), os
 [workflows atuais](#validação-contínua) e as evidências históricas por versão.
@@ -36,6 +37,32 @@ reinstalação, preservação dos dados, motor e encerramento. Os 13 arquivos
 da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0)
 tiveram seus hashes conferidos no GitHub antes da publicação, em 10 de
 dezembro de 2026.
+
+---
+
+## Android 1.2.0
+
+Ensaio local de 17 de dezembro de 2026 da versão **1.2.0 (24)** em
+desenvolvimento, sem publicação.
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| JVM, Python e lint | 173 testes JVM e 57 testes Python aprovados. Lint com 0 erros e 50 avisos. |
+| Galaxy S25, pacote e pasta isolados | 34 casos instrumentados aprovados; um caso de exportação com árvore autorizada não foi executado. |
+| Recuperação de vínculo | Um MP3 sintético foi movido de uma pasta depois removida. A busca pela árvore autorizada restaurou o registro, preservando ID, título, origem, coleção e SHA-256. Duas cópias idênticas exigiram revisão. |
+| Navegação, Galaxy S25 | Dois testes instrumentados aprovados: retorno entre abas e configurações, preservação do rascunho e da busca, filtro e posição da Biblioteca, seleção, fila e player. Gestos pelas duas bordas confirmaram o retorno a Consultar e a saída pelo Android a partir dessa tela. |
+| Consulta, Galaxy S25 | Com o campo vazio, a onda ocupou o espaço livre. Ao abrir o teclado, ela saiu e o campo continuou visível. |
+| Prévia de importação, JVM e Galaxy S25 | Testes de busca vazia, ambiguidade, mídia já registrada e resultados mistos. No aparelho, duas cópias idênticas geraram uma única pendência, sem contagens zeradas nem opção de importar. |
+| Busca em coleção, Galaxy S25 | Na mesma consulta, os 15 resultados foram mantidos. A tela exibiu um botão de reprodução, a seleção ao lado da contagem e os filtros completos em duas linhas. |
+| Integridade durante os ensaios isolados | A instalação oficial 1.1.0 (23) manteve as datas de instalação e atualização. Os hashes dos 492 arquivos da pasta oficial coincidiram antes e depois. |
+| Atualização direta, Galaxy S25 | APK assinado com o mesmo certificado instalado sobre a 1.1.0 (23), sem remoção. A data da primeira instalação, 498 registros de áudio e três agrupamentos foram preservados. |
+| Recuperação em biblioteca existente | Restaurados 146 vínculos, sem adicionar registros. A segunda busca encontrou zero mídias novas ou vínculos a restaurar. Cinco duplicidades lógicas e um arquivo já reivindicado ficaram fora da seleção. Os seis arquivos estavam presentes, com hashes do manifesto anterior e entradas acessíveis em outras playlists. Reprodução de uma faixa restaurada e fila com 146 áudios acessíveis confirmadas. Os caminhos e SHA-256 dos 493 arquivos da pasta original coincidiram antes e depois; a cópia local também foi conferida. |
+
+**Limites.** A atualização sobre dados existentes foi ensaiada em um único
+aparelho físico. Os seis registros bloqueados não foram alterados; as
+pendências passaram a aparecer antes das mídias já registradas na prévia. A cópia dos
+arquivos compartilhados não é um backup dos registros privados. O APK
+assinado local não foi publicado nem homologado em outros aparelhos.
 
 ---
 

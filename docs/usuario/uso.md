@@ -336,6 +336,12 @@ Os novos arquivos têm um ponto na capa até a próxima visita. A aba
 **Biblioteca** mostra quantos chegaram. Em segundo plano, notificações
 autorizadas podem oferecer **Tocar** ou **Reproduzir**.
 
+O gesto ou botão de voltar fecha primeiro a tela interna. Em **Biblioteca**
+ou **Downloads**, retorna a **Consultar**, mantendo a consulta. Só na raiz
+o próximo retorno sai do app; a fila e a reprodução seguem as regras
+de segundo plano. Ao sair de uma coleção, a Biblioteca retoma a busca,
+os filtros e a posição anteriores.
+
 #### ▶️ Reproduzir ou compartilhar
 
 - **Vídeo.** Abre no player escolhido pelo Android, com leitura
@@ -343,7 +349,8 @@ autorizadas podem oferecer **Tocar** ou **Reproduzir**.
   **Compartilhar** ou **Exportar para pasta…** no menu **⋮**.
 - **Áudio.** Toca no MediaFlow. **Reproduzir tudo** usa os áudios
   acessíveis da visão atual. Com busca ou filtros, use **Reproduzir
-  resultados**. Ao tocar a Biblioteca
+  resultados (áudio)**. A fila inclui só as faixas acessíveis que atendem
+  à busca e aos filtros. Os agrupamentos aparecem à parte. Ao tocar a Biblioteca
   inteira, downloads novos entram ao fim da fila. Na faixa, o
   menu **⋮** oferece **Tocar a seguir** e **Adicionar à fila de reprodução**
   quando há uma sessão ativa.
@@ -508,14 +515,25 @@ Os estados são conferidos de novo ao voltar ao MediaFlow.
 > autorização para lê-las. Antes de remover o app, exporte a biblioteca
 > para uma pasta compartilhada que permanecerá acessível.
 
-Na 1.1.0, abra **Importar e exportar** por **Importar mídias**
+Se você moveu arquivos, atualizar o app mantém os registros, mas não
+restaura o acesso à nova pasta automaticamente.
+
+Abra **Importar e exportar** por **Importar mídias**
 na Biblioteca ou por **Configurações → Biblioteca**.
 
 1. Em **Mídias do aparelho**, use **Escolher pasta** e autorize a leitura.
-   A busca começa ao escolher. **Buscar na pasta do MediaFlow** procura em
-   **Download › MediaFlow**. Se faltar acesso, escolha a pasta pelo seletor.
-2. Confira a seleção e o destino, toque em **Adicionar** e depois em
-   **Confirmar importação**. A Biblioteca mostra quantas mídias entraram.
+   A busca começa ao escolher. **Buscar na pasta do MediaFlow** procura
+   arquivos acessíveis ao app em **Download › MediaFlow**. Para arquivos
+   movidos manualmente, escolha a pasta pelo seletor, mesmo que seja essa.
+2. Confira as mídias novas e os vínculos a restaurar. Escolha o destino
+   das novas mídias, toque em **Revisar seleção** e confirme. Uma
+   correspondência única pelo conteúdo restaura o registro existente,
+   mantendo título, origem e agrupamento. Conflitos e correspondências
+   ambíguas ficam fora da seleção, antes das mídias já registradas.
+
+Se houver duplicidade ou o arquivo já estiver em uso pela biblioteca,
+procure o título em **Todas as origens**. Confira se outra entrada já
+reproduz a faixa antes de remover qualquer item.
 
 Os arquivos ficam no lugar. O MediaFlow cria vínculos sem copiar, mover ou
 apagar os originais. MP3, MP4, M4A, WEBM, OGG e WAV são examinados pelo
@@ -524,8 +542,8 @@ Formatos ignorados e arquivos com falhas aparecem no resumo da busca.
 A importação não converte arquivos. A reprodução ainda pode falhar em
 arquivos parcialmente corrompidos.
 
-Escolha **Mídias avulsas**, **Agrupar por subpastas**, **Nova coleção** ou
-**Coleção existente**. Cada subpasta vira uma coleção e os arquivos da
+Para mídias novas, escolha **Mídias avulsas**, **Agrupar por subpastas**,
+**Nova coleção** ou **Coleção existente**. Cada subpasta vira uma coleção e os arquivos da
 pasta principal ficam avulsos. Registros novos sem origem conhecida usam
 o filtro **Arquivos locais** e recebem títulos dos nomes dos arquivos.
 

@@ -9,6 +9,19 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Android 1.2.0 (24) — em desenvolvimento
+
+- A importação distingue registros novos de vínculos a restaurar. A
+  recuperação de arquivos movidos mantém os dados e agrupamentos quando
+  há correspondência única pelo conteúdo; pendências aparecem antes das
+  mídias já registradas. O resumo omite categorias vazias.
+- A busca encontra mídias pelo título e apresenta os agrupamentos
+  correspondentes à parte. Um único botão reproduz os áudios filtrados.
+- O retorno das abas leva a Consultar; a Biblioteca conserva a busca,
+  os filtros e a posição ao sair de uma coleção.
+
+---
+
 ## Computador 1.1.0 — 2026-12-10
 
 - Até uma consulta automática de atualização por execução do servidor local.
