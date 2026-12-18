@@ -2,7 +2,7 @@
 
 # Testes e homologação
 
-Consulte o [candidato Android 1.2.0](#android-120), a
+Consulte a [homologação do Android 1.2.0](#android-120), a
 [validação do Computador 1.1.0](#computador-110), a
 [homologação do Android 1.1.0](#android-110), a
 [validação do candidato 1.0.1](#candidato-101), os
@@ -42,8 +42,8 @@ dezembro de 2026.
 
 ## Android 1.2.0
 
-Ensaio local de 17 de dezembro de 2026 da versão **1.2.0 (24)** em
-desenvolvimento, sem publicação.
+Ensaios locais de 17 de dezembro de 2026 da versão **1.2.0 (24)**.
+A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/50411567856) passou no commit `19930e5` da [release](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.2.0).
 
 | Verificação | Resultado e alcance |
 | --- | --- |
@@ -58,11 +58,10 @@ desenvolvimento, sem publicação.
 | Atualização direta, Galaxy S25 | APK assinado com o mesmo certificado instalado sobre a 1.1.0 (23), sem remoção. A data da primeira instalação, 498 registros de áudio e três agrupamentos foram preservados. |
 | Recuperação em biblioteca existente | Restaurados 146 vínculos, sem adicionar registros. A segunda busca encontrou zero mídias novas ou vínculos a restaurar. Cinco duplicidades lógicas e um arquivo já reivindicado ficaram fora da seleção. Os seis arquivos estavam presentes, com hashes do manifesto anterior e entradas acessíveis em outras playlists. Reprodução de uma faixa restaurada e fila com 146 áudios acessíveis confirmadas. Os caminhos e SHA-256 dos 493 arquivos da pasta original coincidiram antes e depois; a cópia local também foi conferida. |
 
-**Limites.** A atualização sobre dados existentes foi ensaiada em um único
-aparelho físico. Os seis registros bloqueados não foram alterados; as
-pendências passaram a aparecer antes das mídias já registradas na prévia. A cópia dos
-arquivos compartilhados não é um backup dos registros privados. O APK
-assinado local não foi publicado nem homologado em outros aparelhos.
+**Limites.** A atualização foi testada em um único aparelho físico. Os seis
+registros bloqueados permaneceram intactos. A cópia dos arquivos
+compartilhados não inclui os registros privados do aplicativo.
+
 
 ---
 

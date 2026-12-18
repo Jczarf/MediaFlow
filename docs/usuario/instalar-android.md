@@ -127,7 +127,7 @@ A biblioteca, a fila e as preferências continuam.
 
 ### Desinstalar
 
-Antes de desinstalar a 1.1.0, [exporte a biblioteca completa](uso.md#exportar-e-importar-a-biblioteca-completa).
+A partir da 1.1.0, antes de desinstalar, [exporte a biblioteca completa](uso.md#exportar-e-importar-a-biblioteca-completa).
 Na 1.0.1, salve o manifesto em **Configurações → Biblioteca → Backup e recuperação**
 e guarde as mídias.
 Depois segure o ícone e escolha **Desinstalar**. As mídias em **Download › MediaFlow**
@@ -161,8 +161,8 @@ O APK contém código para `arm64-v8a` e `x86_64` (API 26 ou mais recente). Com 
 ferramentas do Android:
 
 ```bash
-sha256sum -c MediaFlow-1.1.0-android.apk.sha256
-apksigner verify --print-certs MediaFlow-1.1.0-android.apk
+sha256sum -c MediaFlow-1.2.0-android.apk.sha256
+apksigner verify --print-certs MediaFlow-1.2.0-android.apk
 ```
 
 Compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).

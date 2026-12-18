@@ -9,7 +9,7 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
-## Android 1.2.0 (24) — não publicada
+## Android 1.2.0 (24) — 2026-12-18
 
 - A importação distingue registros novos de vínculos a restaurar. A
   recuperação de arquivos movidos mantém os dados e agrupamentos quando
