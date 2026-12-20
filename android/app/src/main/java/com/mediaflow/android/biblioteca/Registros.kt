@@ -4,6 +4,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.IdentityHashMap
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONException
@@ -26,6 +27,8 @@ import com.mediaflow.android.transferencias.Trecho
  */
 internal class Registros(private val arquivo: File, private val sincronizar: (File) -> Unit = ::sincronizarDiretorio) {
 
+    private val codificador = CodificadorRegistros()
+
     sealed interface Leitura {
         data class Lida(val midias: List<Midia>, val preservados: List<String>, val organizacao: OrganizacaoBiblioteca = OrganizacaoBiblioteca()) : Leitura
         data object Ausente : Leitura
@@ -45,7 +48,7 @@ internal class Registros(private val arquivo: File, private val sincronizar: (Fi
     }
 
     fun gravar(midias: List<Midia>, preservados: List<String>, organizacao: OrganizacaoBiblioteca = OrganizacaoBiblioteca()) {
-        gravarAtomicamente(arquivo, codificarRegistros(midias, preservados, organizacao).toByteArray(), sincronizar)
+        gravarAtomicamente(arquivo, codificador.codificar(midias, preservados, organizacao).toByteArray(), sincronizar)
     }
 
     /** Move o arquivo ilegível para o lado, sem apagá-lo. Devolve o novo nome ou `null`. */
@@ -57,15 +60,43 @@ internal class Registros(private val arquivo: File, private val sincronizar: (Fi
 
 internal const val VersaoRegistros = 2
 
-internal fun codificarRegistros(midias: List<Midia>, preservados: List<String> = emptyList(), organizacao: OrganizacaoBiblioteca = OrganizacaoBiblioteca()): String {
-    val lista = JSONArray()
-    midias.forEach { lista.put(codificarMidia(it)) }
+/** Midia é imutável. Uma cópia com o mesmo id exige nova codificação. */
+internal class CodificadorRegistros {
+    private var anteriores = IdentityHashMap<Midia, String>()
+
+    fun codificar(midias: List<Midia>, preservados: List<String>, organizacao: OrganizacaoBiblioteca): String {
+        val atuais = IdentityHashMap<Midia, String>()
+        var caracteresLivres = 1_000_000
+        val texto = montarRegistros(midias, preservados, organizacao) { midia ->
+            val json = anteriores[midia] ?: codificarMidia(midia).toString()
+            if (json.length <= caracteresLivres) {
+                atuais[midia] = json
+                caracteresLivres -= json.length
+            }
+            json
+        }
+        anteriores = atuais
+        return texto
+    }
+}
+
+internal fun codificarRegistros(midias: List<Midia>, preservados: List<String> = emptyList(), organizacao: OrganizacaoBiblioteca = OrganizacaoBiblioteca()): String =
+    montarRegistros(midias, preservados, organizacao) { codificarMidia(it).toString() }
+
+private fun montarRegistros(
+    midias: List<Midia>,
+    preservados: List<String>,
+    organizacao: OrganizacaoBiblioteca,
+    codificar: (Midia) -> String,
+): String = buildString {
+    append("""{"versao":$VersaoRegistros,"midias":[""")
+    midias.joinTo(this, separator = ",", transform = codificar)
     val antigos = JSONArray()
     preservados.forEach { bruto ->
         antigos.put(runCatching<Any> { JSONObject(bruto) }.getOrElse { bruto })
     }
-    return JSONObject().put("versao", VersaoRegistros).put("midias", lista).put("preservados", antigos)
-        .put("organizacao", organizacao.codificar()).toString()
+    append("""],"preservados":""").append(antigos)
+    append(""","organizacao":""").append(organizacao.codificar()).append('}')
 }
 
 internal fun decodificarRegistros(texto: String): Registros.Leitura {
