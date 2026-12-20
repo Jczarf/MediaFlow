@@ -107,10 +107,10 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 | Limite | Por quê | O que fazer |
 | --- | --- | --- |
 | No computador, a pasta de downloads não pode ficar em pendrive exFAT ou FAT32 | A [publicação segura](../engenharia/arquitetura.md#publicar-e-recuperar) exige hard links, que esses formatos não oferecem | Baixe no disco do computador e copie depois, ou use NTFS, ext4 ou Btrfs |
-| Um download por vez | A fila limita a execução a uma tarefa ativa; as origens ainda podem limitar ou bloquear requisições | A fila segue sozinha |
+| Um download por vez | O Android pode processar uma mídia enquanto baixa a próxima. As origens podem limitar requisições | A fila segue sozinha |
 | Parte de uma transferência foi interrompida | As trilhas parciais são descartadas | Veja [o que a fila consegue recuperar](uso.md#se-o-download-parar-no-meio) |
 | Prazo para downloads em segundo plano no Android 15+ | Limite do sistema | Abra o app e use **Tentar novamente**. Veja [Downloads com a tela apagada](solucao-de-problemas.md#downloads-com-a-tela-apagada) |
-| MP4 só em H.264; no Android, até 1080p | O MediaFlow não converte vídeo | Escolha outra qualidade ou MP3 |
+| A resolução desejada não aparece | O Android verifica se o aparelho reproduz o VP9 e os vídeos acima de 1080p. O computador exige H.264. | Escolha uma das resoluções disponíveis |
 | Sem login, sem DRM, sem transmissões ao vivo | Só conteúdo acessível sem conta | |
 | Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | Espere alguns minutos |
 | No Android, não aparece em **Compartilhar** do YouTube | Ainda não implementado | Copie o link e toque em **Colar link** |

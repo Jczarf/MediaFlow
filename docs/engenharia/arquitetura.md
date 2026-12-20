@@ -606,7 +606,7 @@ seu próprio `MediaController` e serviço. Veja o
 | Arquivo em [`com/mediaflow/android/`](../../android/app/src/main/java/com/mediaflow/android/) | Responsabilidade |
 | --- | --- |
 | `biblioteca/Midia.kt` | Estados, tarefa, progresso, trecho pedido |
-| `biblioteca/Biblioteca.kt` | Fila sequencial, transferência, recorte, publicação, implementação da recuperação (importação) e da exportação da biblioteca, exclusão e pasta de downloads |
+| `biblioteca/Biblioteca.kt` | Coordenação da fila, transferência, recorte, publicação, implementação da recuperação (importação) e da exportação da biblioteca, exclusão e pasta de downloads |
 | `biblioteca/RecuperacaoTela.kt`, `InventarioRecuperacao.kt`, `ManifestoBiblioteca.kt` | Importação e exportação, inventário de pastas autorizadas e conferência de vínculos por tamanho e SHA-256 |
 | `MediaFlowApp.kt`, `transferencias/PoliticaMidia.kt` | Inicialização da aplicação e regras de mídia/erros |
 | `transferencias/Trecho.kt` | Regras do trecho: máscara e leitura dos tempos, validação, conferência com a duração real, nome do arquivo |
@@ -812,6 +812,9 @@ do `FileProvider` ou da pasta escolhida, com leitura temporária.
 
 [`Registros.kt`](../../android/app/src/main/java/com/mediaflow/android/biblioteca/Registros.kt)
 guarda mídia, fila e organização em `registros.json`, no **formato 2**.
+A gravação continua atômica. O codificador guarda até um milhão de
+caracteres de JSON da última gravação e só reutiliza o conteúdo de
+instâncias imutáveis que continuam na lista.
 O app também migra os registros das preferências da versão 0.3.0.
 
 #### Leitura e recuperação
@@ -890,8 +893,10 @@ e a fila tratam o cancelamento conforme a etapa:
 - **FFmpeg.** O app pede SIGTERM e espera até 2 s. Se o processo continuar
   ativo, força o encerramento e espera até 5 s. Processos remanescentes
   podem pausar a fila.
-- **Fila.** Um `Mutex` serializa as sessões. A próxima tarefa aguarda o
-  `join` da anterior e a confirmação de que seus processos terminaram.
+- **Fila.** Um `Mutex` serializa as sessões. Com espaço disponível, a
+  próxima transferência pode começar durante o processamento local.
+  A conversão e a publicação aguardam a conclusão da tarefa anterior.
+  Cada transferência tem seu próprio sinal de cancelamento.
 
 ### Diferenças em relação ao computador
 
@@ -900,7 +905,7 @@ e a fila tratam o cancelamento conforme a etapa:
 | Persistência | SQLite com schema versionado | `registros.json` | Volume pequeno e um processo; ver decisão acima |
 | Links aceitos | Cinco origens | Cinco origens e HTTPS direto | O link direto já existia no Android e não foi levado ao computador |
 | Inspeção de codec | Python busca o cabeçalho; FFprobe lê arquivo local | OkHttp busca o cabeçalho e a caixa `moov`; MediaExtractor lê arquivo local | Ferramenta disponível em cada plataforma |
-| Qualidade máxima | Sem teto além do H.264 da origem | 1080p | Teto herdado do catálogo Android |
+| Qualidade máxima | Sem teto além do H.264 da origem | Até 2160p | Acima de 1080p, depende do decodificador do aparelho |
 | Validação da saída | FFprobe (codecs, resolução, bitrate) | MediaExtractor (contêiner e trilhas) | FFprobe não vai no APK |
 | Pasta de destino | Configurável | Download › MediaFlow (MediaStore) ou pasta escolhida pelo seletor do Android | Sem permissão de todos os arquivos |
 | Trecho | Recorte na pasta de trabalho do worker; interrupção apaga tudo e a tarefa fica interrompida | Inteiro guardado em `pendentes/` até publicar; interrupção pode retomar o recorte sem baixar de novo, se o intermediário estiver íntegro | No computador a pasta de trabalho já é limpa pela recuperação; no celular, desligar no meio é comum e baixar de novo custa dados móveis |
@@ -939,7 +944,7 @@ URL + origem escolhida
   → destino após redirecionamentos continua na origem
   → fluxos HTTPS sem DRM, só das CDNs da origem
   → inspeção dos progressivos sem codec declarado
-  → catálogo: MP4 H.264+AAC por qualidade, MP3
+  → catálogo de vídeo e áudio conforme a plataforma
 ```
 
 A lista fechada permite aceitar as plataformas suportadas com três
@@ -1000,10 +1005,47 @@ UUID do grupo, com a posição de cada item.
 
 ### Formatos e inspeção de codecs
 
-O motor das plataformas publica MP4 H.264, com AAC quando há áudio. As
-receitas não incluem codificador H.264. Se a origem entrega VP9 ou AV1,
-a opção MP3 pode continuar disponível. Links HTTPS diretos no Android
+O computador usa H.264 no MP4. No Android, o catálogo prefere H.264
+até 1080p e admite também VP9 e AV1 acima disso, até 2160p. Até 1080p,
+o VP9 separado só entra se superar a maior qualidade H.264 que o aparelho
+decodifica, como no Reel com H.264 em 720p e VP9 em 1080p. Na mesma
+qualidade, o H.264 compatível é mantido. O AV1 continua só acima de 1080p.
+A seleção confere o codec, as dimensões e a taxa de quadros no aparelho
+antes de ordenar as opções. Nas playlists, o VP9 é comparado só com o H.264
+que cabe no limite escolhido. O recorte de um VP9 é conferido como VP9.
+Cada opção de vídeo informa a compatibilidade com outros apps: `ampla`
+(H.264), `restrita` (VP9 e AV1) ou `desconhecida`, que também vale para um
+catálogo sem o campo. A preferência `qualidade_video`, gravada como o tema,
+usa esse dado só em `escolherOpcaoInicial`. Nas playlists, ela define o
+limite inicial; a política gravada continua `ate-N`, sem preferência de
+codec, pois os formatos de cada item só são conhecidos no download.
+O VP9 pode vir em WebM ou em MP4, como no DASH do Facebook e do Instagram.
+O VP9 que já traz AAC no mesmo MP4, como o `hd` do Facebook, segue a mesma
+regra e é mantido como a origem o entregou. Com outro áudio, áudio não
+identificado ou WebM combinado, fica fora; o AAC separado não o substitui.
+O FFmpeg junta as trilhas por cópia. O decodificador e o parser de VP9
+permitem gravar a configuração do vídeo no MP4. O Android confere as
+dimensões e os codecs ao ler a saída. O áudio separado em M4A só é
+oferecido para uma faixa AAC original e é validado antes da publicação. Links HTTPS diretos no Android
 têm regras de validação próprias.
+
+No TikTok, a faixa separada que o extrator informa é a música associada ao
+post e pode não ter a fala. O Android não a usa: M4A e MP3 saem do áudio do
+próprio vídeo. O app baixa o MP4 combinado e o FFmpeg copia a faixa AAC para
+o M4A, sem recodificar. Sem um vídeo com AAC declarado, o áudio não é oferecido.
+
+O catálogo aceita só arquivos HTTPS diretos. O HLS, comum no X, fica fora:
+cada segmento é um endereço novo, que precisaria da mesma conferência de CDN,
+tamanho e integridade, e o FFmpeg do app não tem rede. Por isso, uma
+qualidade ou faixa de áudio que o X só publique em HLS não aparece.
+
+No Android, reconhecer o link prepara o interpretador local. Se o ID
+coincidir e os codecs dispensarem sondagem, a consulta de um vídeo
+individual do YouTube pode ser reutilizada por 30 s para o mesmo link
+e por até 60 s para iniciar um download. Repetir a consulta não renova
+os prazos. O download encerra o reaproveitamento. A tentativa
+usa arquivos temporários separados. Se o servidor recusar a URL assinada,
+o motor pode renovar a extração uma vez.
 
 #### Antes de montar o catálogo
 
@@ -1018,7 +1060,21 @@ distingui-los para oferecer as opções compatíveis.
   fluxos, com 12 s cada, por HTTPS e na CDN da origem.
 - **Android.** O adaptador devolve a lista `sondar`. Kotlin inspeciona
   com MediaExtractor e chama `catalogar`. O download repete a inspeção
-  para reencontrar o plano.
+  para reencontrar o plano. O MP4 direto do Instagram pode declarar
+  só o vídeo. Ele também é inspecionado, salvo se outro formato já garante
+  H.264 com AAC na mesma qualidade. Se a leitura não encontra áudio em nenhuma
+  versão, como nos GIFs do X, o vídeo é oferecido como "sem áudio".
+  Uma publicação toda sem áudio e sem H.264 declarado também é
+  inspecionada: há Reels em que o extrator informa só a falta de áudio.
+- **MP4 que o MediaExtractor não lê.** Os GIFs do X têm uma caixa `ctts`
+  com flags fora do padrão, e o leitor do Android informa zero trilhas. O app
+  conta as trilhas declaradas na `moov`. Se faltar alguma na leitura, o
+  FFmpeg copia o primeiro segundo do arquivo local para um MP4 novo, sem
+  recodificar, em até 4 s e cerca de 8 MB, e o MediaExtractor lê essa cópia.
+  Não há novas requisições. Só a `moov` sem áudio confirma que o vídeo é
+  mudo; uma trilha declarada e não lida fica com codec desconhecido. No
+  download, o arquivo completo passa pela mesma cópia antes da validação,
+  que exige todas as trilhas. Links diretos não usam esse caminho.
 - **Qualidade.** É o menor lado do vídeo. 1920×1080 e 1080×1920
   aparecem como 1080p.
 
@@ -1070,8 +1126,9 @@ escolhe a maior qualidade compatível até o limite. A saída registra
   contam como mídias inteiras; no computador, o arquivo precisa passar pela
   validação de publicação. Posições duplicadas não são aceitas na criação
   de um grupo no computador.
-- A fila continua sequencial: uma tarefa por vez, inclusive entre
-  playlists e tarefas avulsas.
+- Playlists e tarefas avulsas compartilham a ordem de publicação.
+  O Android pode adiantar uma transferência. O computador executa
+  uma tarefa por vez.
 
 ### Novas origens
 

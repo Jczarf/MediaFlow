@@ -73,7 +73,7 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
 2. **Consulte.** A origem é identificada automaticamente no computador
    e no Android.
 3. **Confira** o título, o autor, a duração e a miniatura.
-4. **Escolha** vídeo (MP4) ou áudio (MP3) e a qualidade.
+4. **Escolha** vídeo ou áudio e a qualidade.
 5. **Adicione à fila.** Quando terminar, o arquivo aparece na Biblioteca.
 
 <img src="../assets/capturas/desktop/resultado.webp" width="720" alt="Computador: vídeo consultado, com as qualidades e o botão Adicionar à fila">
@@ -86,9 +86,23 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
 
 ### Formatos e links
 
-- **MP4.** O vídeo mantém a codificação H.264 da origem, com áudio AAC
-  quando disponível. No Android, as qualidades vão até 1080p. Quando
-  a origem só oferece vídeo incompatível, procure a opção MP3.
+- **MP4.** O vídeo mantém a codificação da origem. No Android, abra
+  **Qualidade do vídeo** para ver todas as resoluções. O app pode oferecer
+  até 2160p (4K) conforme a origem e o aparelho. Quando o formato escolhido
+  é menos aceito, aparece o aviso **Pode não ser reproduzido em outros
+  aplicativos**.
+- **Sugestão de qualidade no Android.** Em **Configurações**, **Qualidade
+  de vídeo** define a resolução sugerida nas próximas consultas. **Maior
+  compatibilidade (padrão)** sugere a melhor opção em H.264 até 1080p; sem
+  ela, sugere outra disponível. **Maior qualidade** sugere a maior resolução
+  compatível com o aparelho, até 2160p. Nas playlists, a preferência define
+  só o limite inicial: até 1080p ou até 2160p. Cada vídeo sai na maior
+  qualidade até o limite, mesmo em formato menos aceito. A fila e as
+  mídias já salvas não mudam.
+- **Áudio.** O Android oferece M4A quando a origem fornece uma faixa AAC
+  separada nesse formato. No TikTok, a faixa vem do próprio vídeo, que é
+  baixado inteiro antes. A faixa é salva sem conversão. O MP3 continua
+  disponível a 320 kbps. A conversão não recupera detalhes perdidos na origem.
 - **YouTube.** Um link com vídeo e playlist pergunta qual você quer
   consultar. Para selecionar vários vídeos, veja [Playlists do YouTube](#playlists-do-youtube).
 - **Android.** Também aceita links HTTPS diretos para MP4, MP3, M4A,
@@ -103,7 +117,8 @@ link continua no campo. **×** limpa o endereço.
 ## Downloads e fila
 
 A fila baixa um item por vez. No computador, aparece ao lado da
-Biblioteca. No Android, abra a aba **Downloads**.
+Biblioteca. No Android, abra a aba **Downloads**. Enquanto uma mídia
+termina de ser processada, a próxima já pode começar a baixar.
 
 ### Depois de adicionar à fila
 
@@ -182,7 +197,8 @@ o app dos recentes. Se a fila parar com a tela apagada, consulte as
 
 Em **O que baixar**, escolha **Trecho** e informe início e fim. Funciona
 com MP4 e MP3 das cinco origens quando a duração é conhecida. Playlists
-e links HTTPS diretos são baixados inteiros.
+e links HTTPS diretos são baixados inteiros. No Android, o mesmo vale
+para M4A e vídeos acima de 1080p.
 
 - Digite só os números. Por exemplo, 230 vira **2:30** e 13000 vira **1:30:00**.
   Apagar volta a **0:00**. Minutos e segundos vão de 00 a 59.
@@ -224,7 +240,8 @@ Veja também [o que a fila recupera após uma interrupção](#se-o-download-para
    removidos) ficam desmarcados.
 3. Escolha MP4 com uma qualidade máxima ("melhor até 720p", por
    exemplo) ou MP3. Cada vídeo sai na maior qualidade compatível até o
-   limite; um vídeo sem essa qualidade não é ampliado.
+   limite, sem ampliação. No Android, também é possível escolher M4A.
+   Itens sem uma faixa AAC em M4A não são convertidos para outro formato.
 4. Confirme. A confirmação mostra quantos vídeos foram escolhidos,
    quantos estão indisponíveis e quantos já estão na biblioteca no mesmo
    formato, que são pulados, a menos que você marque **Baixar de novo**.
@@ -588,7 +605,8 @@ Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 
 | Recurso | Computador | Android |
 | --- | --- | --- |
-| MP4 | Maior qualidade H.264 da origem | H.264 até 1080p |
+| MP4 | Maior qualidade H.264 da origem | Até 2160p conforme a origem e o aparelho |
+| Áudio das plataformas | MP3 | MP3 ou M4A com AAC original |
 | Links HTTPS diretos para mídia | — | MP4, MP3, M4A, WebM, OGG e WAV |
 | Reprodução | Player integrado e teclas de mídia | Áudio com controles do sistema; vídeo no player do aparelho |
 | Acesso aos arquivos | **Abrir pasta** | **Abrir pasta**, **Abrir local do arquivo**, **Compartilhar** e **Exportar para pasta…** |

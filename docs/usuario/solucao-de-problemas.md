@@ -47,9 +47,9 @@ Se o problema é na instalação, veja o guia de
 
 | O que apareceu | O que fazer |
 | --- | --- |
-| Só aparece a opção MP3 | Não foi oferecido vídeo H.264 compatível. O MediaFlow não recodifica vídeo; escolha MP3 se disponível. |
+| Só aparecem opções de áudio | A origem não ofereceu vídeo compatível. O MediaFlow não recodifica vídeo. |
 | "…codec incompatível com o MP4 do MediaFlow" | A origem não informava o codec e entregou outro. Tente outra qualidade ou o MP3. |
-| "Nenhuma qualidade compatível até …p" | Na playlist, o vídeo não tem nenhuma versão em H.264 até o limite escolhido. Escolha um limite maior. |
+| "Nenhuma qualidade compatível até …p" | Na playlist, o vídeo não tem nenhuma versão compatível até o limite escolhido. Escolha um limite maior. |
 | "O arquivo recebido não é uma mídia compatível" | O servidor entregou outra coisa (uma página, por exemplo) ou um arquivo corrompido. Nada é adicionado à biblioteca. |
 
 ### Falha durante o download
