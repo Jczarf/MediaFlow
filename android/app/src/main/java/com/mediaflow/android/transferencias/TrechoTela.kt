@@ -78,7 +78,7 @@ internal fun SeletorTrecho(
                         inactiveContentColor = cores.onSurface,
                         inactiveBorderColor = cores.outlineVariant,
                     ),
-                ) { Text(rotulo, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+                ) { Text(rotulo, style = MaterialTheme.typography.labelLarge) }
             }
         }
         if (!disponivel) {
