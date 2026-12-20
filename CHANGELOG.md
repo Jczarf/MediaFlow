@@ -9,7 +9,7 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
-## Android 1.3.0 (25) — não publicada
+## Android 1.3.0 (25) — 2026-12-20
 
 - Vídeos podem chegar a 2160p conforme a origem e o aparelho. A opção
   M4A preserva a faixa AAC original, quando disponível.

@@ -2,7 +2,8 @@
 
 # Testes e homologação
 
-Consulte a [homologação do Android 1.2.0](#android-120), a
+Consulte a [homologação do Android 1.3.0](#android-130), a
+[homologação do Android 1.2.0](#android-120), a
 [validação do Computador 1.1.0](#computador-110), a
 [homologação do Android 1.1.0](#android-110), a
 [validação do candidato 1.0.1](#candidato-101), os
@@ -37,6 +38,23 @@ reinstalação, preservação dos dados, motor e encerramento. Os 13 arquivos
 da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0)
 tiveram seus hashes conferidos no GitHub antes da publicação, em 10 de
 dezembro de 2026.
+
+---
+
+## Android 1.3.0
+
+Ensaios locais de 19 e 20 de dezembro de 2026 da versão **1.3.0 (25)**.
+A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/50653482473) passou no commit `bb286bc` da [release](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.3.0).
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| JVM, Python e lint | 192 testes JVM e 108 testes Python aprovados. Lint com 0 erros e 62 avisos. |
+| Atualização direta, Galaxy S25 | APK da release instalado sobre a 1.2.0 (24), sem remoção. A data da primeira instalação, 498 registros de áudio e três agrupamentos foram preservados. Os nomes e SHA-256 dos 493 arquivos da pasta coincidiram antes e depois. |
+| Qualidades, Galaxy S25 | A consulta de um vídeo público do YouTube ofereceu de 144p a 2160p, MP3 e M4A. Nenhum download foi iniciado nesse ensaio. |
+
+**Limites.** A atualização foi testada em um único aparelho físico. Os
+registros privados não tinham cópia, porque a exportação recusa bibliotecas
+com mídias indisponíveis.
 
 ---
 

@@ -161,8 +161,8 @@ O APK contém código para `arm64-v8a` e `x86_64` (API 26 ou mais recente). Com 
 ferramentas do Android:
 
 ```bash
-sha256sum -c MediaFlow-1.2.0-android.apk.sha256
-apksigner verify --print-certs MediaFlow-1.2.0-android.apk
+sha256sum -c MediaFlow-1.3.0-android.apk.sha256
+apksigner verify --print-certs MediaFlow-1.3.0-android.apk
 ```
 
 Compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).
