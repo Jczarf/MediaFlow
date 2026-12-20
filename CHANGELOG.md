@@ -9,6 +9,36 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Android 1.3.0 (25) — não publicada
+
+- Vídeos podem chegar a 2160p conforme a origem e o aparelho. A opção
+  M4A preserva a faixa AAC original, quando disponível.
+- Até 1080p, o VP9 é oferecido quando supera a maior qualidade H.264
+  disponível e o aparelho é compatível. Na mesma qualidade, o H.264
+  continua preferido. Vale também para o MP4 que já traz VP9 e AAC
+  juntos, como no Facebook.
+- **Qualidade de vídeo**, em Configurações, define a resolução sugerida:
+  **Maior compatibilidade (padrão)** prefere H.264 até 1080p; **Maior
+  qualidade** prefere a maior resolução compatível com o aparelho. A consulta
+  avisa quando o formato escolhido pode não abrir em outros aplicativos.
+- No TikTok, MP3 e M4A usam o áudio do próprio vídeo, e não a música
+  associada ao post.
+- Vídeos do Instagram que não informam o codec de áudio e GIFs do X
+  passam a ser oferecidos após a inspeção do arquivo. O contêiner dos
+  GIFs que o Android não consegue ler é refeito sem recodificar o vídeo.
+- Reels que o Instagram entrega sem áudio passam a ser oferecidos como
+  vídeo "sem áudio".
+- A fila pode baixar o próximo item enquanto termina de preparar o
+  anterior. A publicação mantém a ordem dos pedidos.
+- O app prepara o extrator ao reconhecer o endereço e pode aproveitar
+  a consulta recente de um vídeo do YouTube ao iniciar o download.
+- Ao salvar a biblioteca, o app reaproveita os dados já codificados
+  das mídias que permaneceram iguais.
+- Com a fonte do Android ampliada, as opções **Vídeo inteiro** e
+  **Áudio inteiro** não perdem mais parte do texto.
+
+---
+
 ## Android 1.2.0 (24) — 2026-12-18
 
 - A importação distingue registros novos de vínculos a restaurar. A
