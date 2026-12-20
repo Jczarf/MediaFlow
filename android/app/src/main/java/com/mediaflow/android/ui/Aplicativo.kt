@@ -120,6 +120,7 @@ internal fun Aplicativo(
     var endereco by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var consulta by rememberSaveable { mutableStateOf<Consulta?>(null) }
     var opcao by rememberSaveable { mutableStateOf<Opcao?>(null) }
+    val preferenciaVideo by biblioteca.preferenciaVideo.collectAsStateWithLifecycle()
     // Mídia inteira ou trecho: recomeça a cada consulta, com o fim na duração informada.
     var trecho by rememberSaveable(consulta) { mutableStateOf(PedidoTrecho.inicial(consulta?.duracao ?: 0)) }
     // Origem escolhida no seletor: sobrevive à recriação da atividade e fica gravada.
@@ -319,7 +320,9 @@ internal fun Aplicativo(
         endereco = valor
         if (!alterado) return
         descartarResultado()
-        origemDoLink(valor.text)?.takeIf { it != origem }?.let {
+        val identificada = origemDoLink(valor.text)
+        if (identificada != null) biblioteca.prepararConsulta()
+        identificada?.takeIf { it != origem }?.let {
             origem = it
             biblioteca.lembrarOrigem(it)
         }
@@ -353,7 +356,7 @@ internal fun Aplicativo(
                     is Resultado.Unica -> {
                         Origem.porId(resultado.consulta.idOrigem)?.let { origem = it; biblioteca.lembrarOrigem(it) }
                         consulta = resultado.consulta
-                        opcao = escolherOpcaoInicial(resultado.consulta.opcoes)
+                        opcao = escolherOpcaoInicial(resultado.consulta.opcoes, preferencia = biblioteca.preferenciaVideo.value)
                     }
                     is Resultado.Lista -> { origem = Origem.YouTube; biblioteca.lembrarOrigem(origem); playlist = resultado.playlist }
                     is Resultado.Escolha -> { origem = Origem.YouTube; biblioteca.lembrarOrigem(origem); escolha = resultado }
@@ -655,6 +658,7 @@ internal fun Aplicativo(
                                 },
                                 { playlist = null },
                                 motorPronto = true,
+                                limiteInicial = preferenciaVideo.limitePlaylist,
                             )
                         } ?: ConsultaTela(
                             origem, { nova -> mudarOrigem(nova) }, divergente, escolha, { modo -> consultar(modo) },
@@ -667,6 +671,7 @@ internal fun Aplicativo(
                             }, { consultar() }, { descartarResultado(); erroConsulta = null; avisar("Consulta cancelada.") }, consultaJob != null, erroConsulta, consulta, opcao,
                             { opcao = it }, trecho, { trecho = it },
                             pasta.bloqueio.takeIf { inicializada }, { resolverArmazenamento(pasta.bloqueio) },
+                            preferencia = preferenciaVideo,
                         )
                         Tela.Downloads -> DownloadsTela(
                             midias.filter { it.id !in ocultos },

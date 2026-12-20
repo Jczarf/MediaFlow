@@ -13,6 +13,7 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -21,11 +22,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,6 +84,7 @@ import com.mediaflow.android.motor.Motor
 import com.mediaflow.android.motor.ObservadorTransferencia
 import com.mediaflow.android.motor.Opcao
 import com.mediaflow.android.motor.Origem
+import com.mediaflow.android.motor.PreferenciaVideo
 import com.mediaflow.android.motor.Produzido
 import com.mediaflow.android.motor.Resultado
 import com.mediaflow.android.motor.SemEspacoLocal
@@ -90,7 +94,9 @@ import com.mediaflow.android.motor.enderecoHttps
 import com.mediaflow.android.motor.extensao
 import com.mediaflow.android.motor.falhaDeRede
 import com.mediaflow.android.motor.lerMetadados
+import com.mediaflow.android.motor.lerTrilhas
 import com.mediaflow.android.motor.pedidoHttps
+import com.mediaflow.android.motor.planoVp9
 import com.mediaflow.android.motor.validarMidia
 import com.mediaflow.android.sistema.ApresentacaoLocal
 import com.mediaflow.android.sistema.Atualizador
@@ -174,9 +180,13 @@ internal class Biblioteca(
         Aparencia.entries.firstOrNull { it.name == preferencias.getString("tema", null) } ?: Aparencia.Sistema
     )
     val aparencia = tema.asStateFlow()
+    private val video = MutableStateFlow(PreferenciaVideo.de(preferencias.getString("qualidade_video", null)))
+    /** Vale para as próximas consultas; não altera a fila nem as mídias salvas. */
+    val preferenciaVideo = video.asStateFlow()
     private val sessao = Mutex()
-    private var tarefa: Job? = null
-    private var observador: ObservadorTransferencia? = null
+    private val emCurso = linkedMapOf<String, Execucao>()
+    private val entradaNaFila = dados.value.filter { it.estado == Estado.Pendente }
+        .associateTo(mutableMapOf()) { it.id to SystemClock.elapsedRealtime() }
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     /** Conferências da abertura (publicações e migração interrompidas) concluídas. */
     private val pronta = CompletableDeferred<Unit>()
@@ -672,13 +682,48 @@ internal class Biblioteca(
         preferencias.edit().putString("tema", valor.name).apply()
     }
 
-    suspend fun consultar(valor: String, origem: Origem?, modo: String? = null): Resultado = withContext(Dispatchers.IO) {
-        exigirTermos()
+    fun selecionarPreferenciaVideo(valor: PreferenciaVideo) {
+        video.value = valor
+        preferencias.edit { putString("qualidade_video", valor.name) }
+    }
+
+    // Inicializa o interpretador uma única vez, sem consultar o endereço na rede.
+    private val aquecimento = escopo.launch(start = CoroutineStart.LAZY) {
         try {
-            motor.consultar(valor, origem, modo, diagnostico)
+            motor.versao()
         } catch (erro: Exception) {
-            if (erro !is ErroMidia) diagnostico.registrar("consulta", erro)
-            throw erro
+            diagnostico.registrar("extrator", erro)
+        }
+    }
+
+    fun prepararConsulta() {
+        if (apresentacao.aceito.value) aquecimento.start()
+    }
+
+    private val consultas = Mutex()
+
+    suspend fun consultar(valor: String, origem: Origem?, modo: String? = null): Resultado = consultas.withLock {
+        withContext(Dispatchers.IO) {
+            exigirTermos()
+            val observador = ObservadorTransferencia { _, _, _ -> }
+            // A chamada ao Python é bloqueante. Propague o cancelamento mesmo durante a extração.
+            val vigia = launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    observador.cancelar()
+                }
+            }
+            try {
+                ensureActive()
+                motor.consultar(valor, origem, modo, diagnostico, observador)
+            } catch (erro: Exception) {
+                ensureActive()
+                if (erro !is ErroMidia) diagnostico.registrar("consulta", erro)
+                throw erro
+            } finally {
+                vigia.cancel()
+            }
         }
     }
 
@@ -724,8 +769,8 @@ internal class Biblioteca(
         val registrosPorVideo = mutableMapOf<String, Set<String>>()
         for (item in itens) {
             val identidade = identidadeOrigem(item.url, Origem.YouTube.id) ?: continue
-            val pedido = Midia("", item.titulo, item.url, formato = if (politica == "mp3") "mp3" else "mp4",
-                opcao = politica, audio = politica == "mp3", plataforma = Origem.YouTube.id)
+            val pedido = Midia("", item.titulo, item.url, formato = if (politica in setOf("mp3", "m4a")) politica else "mp4",
+                opcao = politica, audio = politica in setOf("mp3", "m4a"), plataforma = Origem.YouTube.id)
             val candidatos = porOrigem[identidade].orEmpty().filter {
                 atendePolitica(it, politica) || variantePossivelNaFila(it, pedido) ||
                     (it.trecho == null && it.formato == pedido.formato && !it.semAudio && it.opcao == politica && it.estado != Estado.Disponivel)
@@ -750,7 +795,7 @@ internal class Biblioteca(
     fun adicionarPlaylist(playlist: ConsultaPlaylist, itens: List<ItemPlaylist>, politica: String, confirmados: Set<String> = emptySet()): Pair<Int, Int> {
         exigirLiberacao()
         val grupo = UUID.randomUUID().toString()
-        val audio = politica == "mp3"
+        val audio = politica in setOf("mp3", "m4a")
         var criadas = 0
         confirmar { lista ->
             val resumo = existentes(lista, itens, politica)
@@ -759,8 +804,8 @@ internal class Biblioteca(
             val novas = escolhidos.sortedBy { it.posicao }.map { item ->
                 Midia(
                     id = UUID.randomUUID().toString(), titulo = item.titulo, origem = item.url,
-                    formato = if (audio) "mp3" else "mp4", opcao = politica,
-                    qualidade = if (audio) "320 kbps" else "", audio = audio, miniatura = item.miniatura,
+                    formato = if (audio) politica else "mp4", opcao = politica,
+                    qualidade = if (politica == "mp3") "320 kbps" else "", audio = audio, miniatura = item.miniatura,
                     duracao = item.duracao, plataforma = Origem.YouTube.id, grupo = grupo,
                     grupoTitulo = playlist.titulo.take(240), posicao = item.posicao,
                 )
@@ -772,13 +817,13 @@ internal class Biblioteca(
         return criadas to (itens.size - criadas)
     }
 
-    /** Cancela a tarefa ativa e as pendentes da playlist; concluídas ficam como estão. */
+    /** Cancela as tarefas ativas e as pendentes da playlist; concluídas ficam como estão. */
     @Synchronized
     fun cancelarGrupo(grupo: String) {
         val pendentesDoGrupo = dados.value.filter { it.grupo == grupo && it.estado == Estado.Pendente }
         confirmar { lista -> lista.map { if (it.grupo == grupo && it.estado == Estado.Pendente) it.copy(estado = Estado.Cancelado) else it } }
         pendentesDoGrupo.filter { it.fonte.isNotBlank() }.forEach { apagarInteiro(it.id) }
-        dados.value.firstOrNull { it.grupo == grupo && it.estado.ativo }?.let { cancelar(it.id) }
+        dados.value.filter { it.grupo == grupo && it.estado.ativo }.forEach { cancelar(it.id) }
     }
 
     @Synchronized
@@ -841,7 +886,7 @@ internal class Biblioteca(
             if (midia.fonte.isNotBlank()) apagarInteiro(id)
         } else if (midia.estado.ativo && midia.estado != Estado.Cancelando) {
             atualizar(id) { it.copy(estado = Estado.Cancelando, transferencia = Transferencia()) }
-            interromper()
+            emCurso[id]?.cancelar()
         }
     }
 
@@ -1301,116 +1346,160 @@ internal class Biblioteca(
 
     @Synchronized
     fun interromper() {
-        observador?.cancelar()
-        tarefa?.cancel()
+        emCurso.values.forEach { it.cancelar() }
     }
 
-    /**
-     * Executa as tarefas pendentes, uma por vez, na ordem da lista.
-     *
-     * O [Mutex] impede duas sessões simultâneas: um serviço recriado espera a
-     * sessão anterior terminar a limpeza da tarefa cancelada. Cancelar a
-     * coroutine não interrompe o Python nem o FFmpeg na hora; por isso a próxima
-     * tarefa só começa depois do `join` da anterior.
-     */
+    private class Execucao(val id: String) {
+        val etapa = EtapaFila()
+        lateinit var observador: ObservadorTransferencia
+        lateinit var tarefa: Deferred<Midia>
+        var publicada: Midia? = null
+        @Volatile var devolver = false
+        /** Cancelada antes da sua vez; um erro posterior do motor é efeito do cancelamento, não falha. */
+        @Volatile var antecipadaCancelada = false
+            private set
+
+        fun cancelar() {
+            if (!etapa.liberada && !tarefa.isCompleted) antecipadaCancelada = true
+            observador.cancelar()
+            tarefa.cancel()
+        }
+    }
+
     suspend fun aguardarRecuperacao() = pronta.await()
 
+    private suspend fun podeAvancar(): Boolean {
+        if (pausarFila || !apresentacao.aceito.value) return false
+        bloqueioAtual()?.let {
+            revalidar()
+            diagnostico.registrar("fila", "downloads bloqueados (${it.name}); fila pausada")
+            return false
+        }
+        if (synchronized(this) { falha.value != null && !gravar(dados.value) }) return false
+        if (withContext(Dispatchers.IO) { motor.aguardarProcessos() }) return true
+        falha.value = "Um processamento anterior não terminou. Feche e abra o MediaFlow para continuar a fila."
+        diagnostico.registrar("fila", "FFmpeg remanescente; fila pausada")
+        return false
+    }
+
+    // Só o coordenador admite tarefas e libera a etapa local, sempre na ordem de admissão.
     suspend fun executarFila() = sessao.withLock {
         if (!apresentacao.aceito.value) return@withLock
         pronta.await()
         supervisorScope {
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                // Uma transferência de pasta pediu a vez: a fila para entre duas tarefas.
-                if (pausarFila) break
-                val midia = dados.value.firstOrNull { it.estado == Estado.Pendente } ?: break
-                // Nada começa sem destino confirmado, acessível e disponível: as tarefas continuam pendentes.
-                bloqueioAtual()?.let { bloqueio ->
-                    revalidar()
-                    diagnostico.registrar("fila", "downloads bloqueados (${bloqueio.name}); fila pausada")
-                    break
-                }
-                // Sem registro gravado, uma tarefa concluída não sobreviveria a um encerramento.
-                if (synchronized(this@Biblioteca) { falha.value != null && !gravar(dados.value) }) break
-                if (!motor.aguardarProcessos()) {
-                    falha.value = "Um processamento anterior não terminou. Feche e abra o MediaFlow para continuar a fila."
-                    diagnostico.registrar("fila", "FFmpeg remanescente; fila pausada")
-                    break
-                }
-                // A transferência só começa com o novo estado gravado; sem isso, um
-                // encerramento deixaria o registro sem saber da tarefa em andamento.
-                val medida = MedidaTransferencia(midia.id)
-                val acompanhamento = ObservadorTransferencia(medida::informar)
-                var publicada: Midia? = null
-                val execucao = synchronized(this@Biblioteca) {
-                    val atual = dados.value.firstOrNull { it.id == midia.id && it.estado == Estado.Pendente }
-                        ?: return@synchronized null
-                    val lista = dados.value.map {
-                        if (it.id == atual.id) it.copy(estado = Estado.Preparando, erro = "", transferencia = Transferencia()) else it
-                    }
-                    if (!gravar(lista)) return@synchronized null
-                    dados.value = lista
-                    observador = acompanhamento
-                    async(Dispatchers.IO, start = CoroutineStart.LAZY) {
-                        transferir(atual, acompanhamento).also { publicada = it }
-                    }.also { tarefa = it }
-                }
-                if (execucao == null) {
-                    if (falha.value != null) break
-                    continue
-                }
-                try {
-                    concluir(execucao.await())
-                } catch (erro: CancellationException) {
-                    withContext(NonCancellable) {
-                        acompanhamento.cancelar()
-                        execucao.join()
-                        val pronta = publicada
-                        if (pronta != null) {
-                            // O cancelamento chegou depois da publicação: a mídia está pronta.
-                            concluir(pronta)
-                        } else {
-                            synchronized(this@Biblioteca) {
-                                val cancelada = dados.value.firstOrNull { it.id == midia.id }?.estado == Estado.Cancelando
-                                atualizar(midia.id) {
-                                    it.copy(
-                                        estado = if (cancelada) Estado.Cancelado else Estado.Interrompido,
-                                        erro = if (cancelada) "" else "A transferência foi interrompida pelo Android.",
-                                        transferencia = Transferencia(),
-                                    )
-                                }
-                                // Interrupção pelo Android conserva o inteiro para retomar o recorte.
-                                if (cancelada) apagarInteiro(midia.id)
-                            }
+            try {
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    if (synchronized(this@Biblioteca) { emCurso.isEmpty() } &&
+                        dados.value.none { it.estado == Estado.Pendente }
+                    ) break
+                    if (!podeAvancar()) break
+                    val primeira = synchronized(this@Biblioteca) { emCurso.values.firstOrNull() }
+                        ?: iniciar(this, 0L) ?: break
+                    primeira.etapa.conduzir(primeira.tarefa) { reserva ->
+                        if (dados.value.any { it.estado == Estado.Pendente } &&
+                            cabeAntecipacao(trabalhos.usableSpace, reserva) && podeAvancar()
+                        ) {
+                            iniciar(this, reserva)
                         }
                     }
-                    currentCoroutineContext().ensureActive()
-                } catch (adiada: PublicacaoAdiada) {
-                    diagnostico.registrar("tarefa ${midia.id.take(8)}", "destino bloqueado; saída guardada para publicar depois")
-                    // Volta para a fila: quando o destino for liberado, publica sem baixar de novo.
-                    atualizar(midia.id) {
-                        it.copy(
-                            estado = Estado.Pendente, erro = adiada.message.orEmpty(), pendente = adiada.nome,
-                            documento = "", arquivo = "", transferencia = Transferencia(),
-                        )
+                    if (!finalizar(primeira)) break
+                }
+            } finally {
+                withContext(NonCancellable) {
+                    val restantes = synchronized(this@Biblioteca) { emCurso.values.toList() }
+                    restantes.forEach {
+                        if (!it.etapa.liberada) it.devolver = true
+                        it.cancelar()
                     }
-                    // O trecho recortado está guardado; o download inteiro não é mais necessário.
-                    apagarInteiro(midia.id)
-                    revalidar()
-                    break
-                } catch (erro: Exception) {
-                    diagnostico.registrar("tarefa ${midia.id.take(8)}", erro)
-                    atualizar(midia.id) {
-                        it.copy(estado = Estado.Falhou, erro = mensagemDeFalha(erro), transferencia = Transferencia())
-                    }
-                } finally {
-                    synchronized(this@Biblioteca) {
-                        tarefa = null
-                        observador = null
+                    restantes.forEach {
+                        it.tarefa.join()
+                        finalizar(it)
                     }
                 }
             }
         }
+    }
+
+    @Synchronized
+    private fun iniciar(escopoFila: CoroutineScope, reserva: Long): Execucao? {
+        escopoFila.ensureActive()
+        if (pausarFila || emCurso.size >= 2) return null
+        val atual = dados.value.firstOrNull { it.estado == Estado.Pendente } ?: return null
+        if (atual.id in emCurso) return null
+        // Reconciliação e reaproveitamento de arquivos também pertencem à etapa serial.
+        if (reserva > 0 && (atual.externa || atual.pendente.isNotBlank() || atual.fonte.isNotBlank())) return null
+        val lista = dados.value.map {
+            if (it.id == atual.id) it.copy(estado = Estado.Preparando, erro = "", transferencia = Transferencia()) else it
+        }
+        if (!gravar(lista)) return null
+        dados.value = lista
+        val execucao = Execucao(atual.id)
+        val medida = MedidaTransferencia(atual.id)
+        execucao.observador = ObservadorTransferencia { recebido, total, estimado ->
+            if (!execucao.etapa.liberada && reserva > 0 &&
+                !cabeAntecipacao(trabalhos.usableSpace, reserva, (total - recebido).coerceAtLeast(0))
+            ) {
+                execucao.devolver = true
+                execucao.cancelar()
+            } else medida.informar(recebido, total, estimado)
+        }
+        val entrada = entradaNaFila.remove(atual.id)
+        execucao.tarefa = escopoFila.async(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            entrada?.let { diagnostico.registrar("fila", "espera_fila_ms=${SystemClock.elapsedRealtime() - it}") }
+            transferir(atual, execucao).also { execucao.publicada = it }
+        }
+        emCurso[atual.id] = execucao
+        execucao.tarefa.start()
+        return execucao
+    }
+
+    // Chamado somente depois do join, inclusive quando o serviço foi destruído.
+    private suspend fun finalizar(execucao: Execucao): Boolean {
+        val id = execucao.id
+        try {
+            concluir(execucao.tarefa.await())
+        } catch (erro: CancellationException) {
+            val publicada = execucao.publicada
+            if (publicada != null) concluir(publicada)
+            else encerrarCancelada(execucao)
+        } catch (adiada: PublicacaoAdiada) {
+            diagnostico.registrar("tarefa ${id.take(8)}", "destino bloqueado; saída guardada para publicar depois")
+            atualizar(id) {
+                it.copy(
+                    estado = Estado.Pendente, erro = adiada.message.orEmpty(), pendente = adiada.nome,
+                    documento = "", arquivo = "", transferencia = Transferencia(),
+                )
+            }
+            apagarInteiro(id)
+            revalidar()
+            return false
+        } catch (erro: Exception) {
+            diagnostico.registrar("tarefa ${id.take(8)}", erro)
+            if (execucao.antecipadaCancelada) encerrarCancelada(execucao)
+            else atualizar(id) { it.copy(estado = Estado.Falhou, erro = mensagemDeFalha(erro), transferencia = Transferencia()) }
+        } finally {
+            synchronized(this) { emCurso.remove(id) }
+        }
+        return true
+    }
+
+    @Synchronized
+    private fun encerrarCancelada(execucao: Execucao) {
+        val id = execucao.id
+        val cancelada = dados.value.firstOrNull { it.id == id }?.estado == Estado.Cancelando
+        val estado = when {
+            cancelada -> Estado.Cancelado
+            execucao.devolver -> Estado.Pendente
+            else -> Estado.Interrompido
+        }
+        atualizar(id) {
+            it.copy(
+                estado = estado, transferencia = Transferencia(),
+                erro = if (estado == Estado.Interrompido) "A transferência foi interrompida pelo Android." else "",
+            )
+        }
+        if (cancelada) apagarInteiro(id)
     }
 
     private fun concluir(pronta: Midia) {
@@ -1430,48 +1519,69 @@ internal class Biblioteca(
      * antes de o registro ser gravado, a reconciliação da próxima abertura
      * encontra o arquivo (pasta padrão) ou confere o documento pelo SHA-256.
      */
-    private suspend fun transferir(midia: Midia, observador: ObservadorTransferencia): Midia =
+    private suspend fun transferir(midia: Midia, execucao: Execucao): Midia =
         diagnostico.medirOperacao(OperacaoMedida.Download, Origem.porId(midia.plataforma)) { medicao ->
-            transferirMedido(midia, observador, medicao)
+            transferirMedido(midia, execucao, medicao)
         }
 
-    private suspend fun transferirMedido(midia: Midia, observador: ObservadorTransferencia, medicao: MedicaoDesempenho): Midia {
+    private suspend fun transferirMedido(midia: Midia, execucao: Execucao, medicao: MedicaoDesempenho): Midia {
         val midia = if (midia.externa) {
             val conferida = conferirPublicacao(midia)
             if (conferida.estado == Estado.Disponivel) return conferida
             if (conferida.externa) throw ErroMidia(conferida.erro)
-            if (!atualizar(midia.id) { conferida }) throw IOException("Não foi possível registrar a publicação interrompida")
+            if (!atualizar(midia.id) { conferida.copy(estado = it.estado) }) {
+                throw IOException("Não foi possível registrar a publicação interrompida")
+            }
+            currentCoroutineContext().ensureActive()
             conferida
         } else midia
         val trabalho = File(trabalhos, midia.id).apply { deleteRecursively(); mkdirs() }
         val saida = File(trabalho, "saida")
+        val observador = execucao.observador
+        suspend fun processar() {
+            val bytes = trabalho.listFiles()?.sumOf { it.length() } ?: 0L
+            val inicio = SystemClock.elapsedRealtime()
+            execucao.etapa.aguardar(bytes)
+            currentCoroutineContext().ensureActive()
+            diagnostico.registrar("fila", "espera_processamento_ms=${SystemClock.elapsedRealtime() - inicio}")
+            atualizar(midia.id, persistir = false) {
+                if (it.estado == Estado.Cancelando) it
+                else it.copy(estado = Estado.Processando, transferencia = Transferencia())
+            }
+        }
         var produzido: Produzido? = null
         try {
             val guardada = midia.pendente.takeIf { it.isNotBlank() }?.let { File(pendentes, it) }?.takeIf { it.isFile }
             // Download inteiro guardado de uma tentativa anterior (app ou aparelho desligado no recorte): não baixa de novo.
             val inteiro = midia.fonte.takeIf { it.isNotBlank() && guardada == null }?.let { File(pendentes, it) }?.takeIf { it.isFile }
+            val esperadoDaOrigem = when (midia.formato) {
+                "mp3" -> Esperado.Audio
+                "m4a" -> Esperado.M4a
+                else -> Esperado.VideoComAudio
+            }
             val (fonte, formato, esperado) = when {
                 guardada != null -> Triple(guardada, midia.formato, Esperado.Qualquer)
-                inteiro != null -> Triple(inteiro, midia.formato, if (midia.formato == "mp3") Esperado.Audio else Esperado.VideoComAudio)
+                inteiro != null -> Triple(inteiro, midia.formato, esperadoDaOrigem)
                 midia.opcao == "" || midia.opcao == "original" ->
                     Triple(saida, medicao.medir(EtapaMedida.TransferenciaDireta) {
                         copiar(midia, Uri.parse(midia.origem), saida, observador)
                     }, Esperado.Qualquer)
                 else -> {
-                    produzido = motor.transferir(midia, trabalho, saida, observador, diagnostico, medicao) {
-                        atualizar(midia.id, persistir = false) { item ->
-                            if (item.estado == Estado.Cancelando) item
-                            else item.copy(estado = Estado.Processando, transferencia = Transferencia())
-                        }
-                    }
-                    Triple(saida, midia.formato, if (midia.formato == "mp3") Esperado.Audio else Esperado.VideoComAudio)
+                    produzido = motor.transferir(midia, trabalho, saida, observador, diagnostico, medicao) { processar() }
+                    Triple(saida, midia.formato, esperadoDaOrigem)
                 }
             }
             currentCoroutineContext().ensureActive()
-            // MP4 das origens precisa ser H.264 e AAC, inclusive quando a origem não declarou os codecs.
+            if (produzido == null) processar()
+            // Sem plano de alta resolução ou VP9, o MP4 continua restrito a H.264 e AAC.
             val semAudio = produzido?.semAudio ?: midia.semAudio
+            val altaResolucao = produzido?.altaResolucao
             val somenteAudio = medicao.medir(EtapaMedida.Validacao) {
-                validarMidia(fonte, esperado, exigirMp4H264 = produzido != null && formato == "mp4", semAudio = semAudio)
+                validarMidia(
+                    fonte, esperado, altaResolucao = altaResolucao,
+                    exigirMp4H264 = produzido != null && formato == "mp4" && altaResolucao == null,
+                    semAudio = semAudio,
+                )
             }
             val opcaoEfetiva = produzido?.opcao ?: midia.opcaoEfetiva
             // Trecho: o arquivo inteiro já está conferido; só o recorte, também conferido, é publicado.
@@ -1499,7 +1609,8 @@ internal class Biblioteca(
                 }
             }
         } finally {
-            trabalho.deleteRecursively()
+            // Um processo remanescente pode continuar usando as trilhas até a próxima abertura.
+            if (motor.aguardarProcessos(0)) trabalho.deleteRecursively()
         }
     }
 
@@ -1536,7 +1647,9 @@ internal class Biblioteca(
             currentCoroutineContext().ensureActive()
             val video = formato == "mp4"
             try {
-                validarMidia(recorte, esperado, exigirMp4H264 = video, semAudio = midia.semAudio)
+                // O codec vem do inteiro já conferido: vale também ao retomar o recorte em outra abertura.
+                val vp9 = if (video) planoVp9(lerTrilhas(guardado)) else null
+                validarMidia(recorte, esperado, exigirMp4H264 = video && vp9 == null, semAudio = midia.semAudio, altaResolucao = vp9)
             } catch (erro: ErroMidia) {
                 throw ErroMidia("O trecho recortado não passou na conferência do arquivo.")
             }
@@ -1727,6 +1840,11 @@ internal class Biblioteca(
     @Synchronized
     private fun atualizar(id: String, persistir: Boolean = true, mudar: (Midia) -> Midia): Boolean {
         dados.update { lista -> lista.map { if (it.id == id) mudar(it) else it } }
+        if (persistir) {
+            if (dados.value.any { it.id == id && it.estado == Estado.Pendente }) {
+                entradaNaFila.getOrPut(id) { SystemClock.elapsedRealtime() }
+            } else entradaNaFila.remove(id)
+        }
         return !persistir || gravar(dados.value)
     }
 
@@ -1740,6 +1858,10 @@ internal class Biblioteca(
         if (!gravar(lista)) {
             throw ErroMidia("Não foi possível gravar a biblioteca. Confira o espaço disponível e tente novamente.")
         }
+        val pendentes = lista.filter { it.estado == Estado.Pendente }.mapTo(mutableSetOf()) { it.id }
+        entradaNaFila.keys.retainAll(pendentes)
+        val agora = SystemClock.elapsedRealtime()
+        pendentes.forEach { entradaNaFila.getOrPut(it) { agora } }
         dados.value = lista
     }
 
@@ -1842,4 +1964,34 @@ internal class Biblioteca(
         if (relida.midias.size != esperados || !legadoPreservado) return
         if (preferencias.edit().remove("midias").commit()) migrarPreferencias = false
     }
+}
+
+/** A transferência antecipada só anuncia a próxima vaga quando chega à cabeça da fila. */
+internal class EtapaFila {
+    private val vez = CompletableDeferred<Unit>()
+    val transferida = CompletableDeferred<Long>()
+    val liberada get() = vez.isCompleted
+
+    suspend fun conduzir(tarefa: Job, antecipar: suspend (Long) -> Unit) {
+        tarefa.invokeOnCompletion { encerrar() }
+        liberar()
+        val bytes = transferida.await()
+        if (bytes > 0 && tarefa.isActive) antecipar(bytes)
+        tarefa.join()
+    }
+
+    fun liberar() { vez.complete(Unit) }
+    fun encerrar() { transferida.complete(0L) }
+
+    suspend fun aguardar(bytes: Long) {
+        vez.await()
+        transferida.complete(bytes)
+    }
+}
+
+// Reserva duas cópias da entrada para conversão/recorte e uma margem para tamanho desconhecido.
+internal fun cabeAntecipacao(livre: Long, entrada: Long, restante: Long = 0): Boolean {
+    val margem = 512L * 1024 * 1024
+    return entrada > 0 && livre >= margem && restante in 0..(livre - margem) &&
+        entrada <= (livre - margem - restante) / 2
 }

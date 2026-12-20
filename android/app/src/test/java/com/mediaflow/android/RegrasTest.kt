@@ -33,6 +33,9 @@ class RegrasTest {
     fun `trilhas definem se a saida e aceita`() {
         assertFalse(avaliarTrilhas(listOf("video/avc", "audio/mp4a-latm"), Esperado.VideoComAudio))
         assertTrue(avaliarTrilhas(listOf("audio/mpeg"), Esperado.Audio))
+        assertTrue(avaliarTrilhas(listOf("audio/mp4a-latm"), Esperado.M4a))
+        assertThrows(ErroMidia::class.java) { avaliarTrilhas(listOf("audio/opus"), Esperado.M4a) }
+        assertThrows(ErroMidia::class.java) { avaliarTrilhas(listOf("video/avc", "audio/mp4a-latm"), Esperado.M4a) }
         assertTrue(avaliarTrilhas(listOf("audio/mp4a-latm"), Esperado.Qualquer))
         assertFalse(avaliarTrilhas(listOf("video/avc"), Esperado.Qualquer))
         assertThrows(ErroMidia::class.java) { avaliarTrilhas(listOf("video/avc"), Esperado.VideoComAudio) }

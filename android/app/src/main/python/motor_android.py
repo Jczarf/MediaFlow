@@ -7,9 +7,10 @@ import os
 import re
 import socket
 import sys
+import tempfile
 import threading
 import time
-from collections import OrderedDict, deque
+from collections import OrderedDict, deque, namedtuple
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
@@ -102,10 +103,12 @@ ORIGENS = {
 }
 
 # Qualidade máxima no Android: o menor lado do vídeo, como no catálogo do computador.
-QUALIDADE_MAXIMA = 1080
+QUALIDADE_MAXIMA = 2160
 LIMITE_PLAYLIST = 1000
-# Consultas recentes: o download e a montagem do catálogo reaproveitam a extração
-# (as URLs assinadas dos fluxos valem por algumas horas).
+# A consulta alimenta o catálogo. Apenas vídeos individuais com ID estável
+# podem aproveitar a mesma extração uma vez no início do download.
+_trava_cache = threading.Lock()
+_Consulta = namedtuple("_Consulta", "origem inicio info usada", defaults=(False,))
 _CACHE = OrderedDict()
 _CACHE_MAXIMO = 4
 
@@ -236,16 +239,53 @@ def _h264(f):
     return codec == "h264" or codec.startswith("avc1")
 
 
+def _audio_omitido(f):
+    """H.264 sem informação de áudio, como no MP4 direto do Instagram."""
+    return _h264(f) and f.get("acodec") in (None, "")
+
+
+def _mudo_sem_codec(formatos):
+    """Publicação só de vídeo e sem H.264 declarado, como no Reel mudo do Instagram."""
+    return bool(formatos) and all(f.get("acodec") == "none" and not _h264(f) for f in formatos)
+
+
+# Object types AAC em mp4a.40.N (ISO 14496-3) e AAC MPEG-2 (mp4a.66 a 68).
+# mp4a.69 e mp4a.6B são MP3 e não contam como AAC.
+_AAC_MPEG4 = frozenset({"1", "2", "3", "4", "5", "6", "17", "19", "20", "23", "29", "39"})
+_AAC_MPEG2 = frozenset({"66", "67", "68"})
+
+
 def _aac(f):
-    codec = f.get("acodec") or ""
-    return codec == "aac" or codec.startswith("mp4a")
+    codec = (f.get("acodec") or "").lower()
+    if codec in ("aac", "mp4a"):  # "mp4a" sem perfil: extratores o usam para AAC.
+        return True
+    partes = codec.split(".")
+    if partes[0] != "mp4a" or len(partes) < 2:
+        return False
+    if partes[1] == "40":
+        return len(partes) == 3 and partes[2] in _AAC_MPEG4
+    return len(partes) == 2 and partes[1] in _AAC_MPEG2
 
 
 def _para_sondar(info, origem):
-    """Progressivos MP4 sem codec declarado: o app lê o cabeçalho deles com o MediaExtractor."""
+    """Progressivos MP4 sem codec declarado: o app lê o cabeçalho deles com o MediaExtractor.
+
+    Se falta só o codec de áudio, a leitura é dispensada quando outro formato
+    já garante H.264 com AAC na mesma qualidade. Se a publicação é muda, falta
+    ler o codec de vídeo.
+    """
+    brutos = [f for f in info.get("formats") or () if isinstance(f, dict)]
+    mudo = _mudo_sem_codec(brutos)
     candidatos = [
-        f for f in info.get("formats") or () if _elegivel(f, origem) and _desconhecido(f) and f.get("ext") == "mp4"
+        f for f in brutos
+        if _elegivel(f, origem) and f.get("ext") == "mp4"
+        and (_desconhecido(f) or _audio_omitido(f) or (mudo and f.get("vcodec") in (None, "")))
     ]
+    if any(_audio_omitido(f) for f in candidatos):
+        prontas = {k for k, (resumo, partes) in _catalogo(info, origem).items()
+                   if k.isdigit() and resumo["codecs_confirmados"] and _h264(partes[0])}
+        candidatos = [f for f in candidatos if _desconhecido(f)
+                      or str(min(f.get("width") or 0, f.get("height") or 0)) not in prontas]
     candidatos.sort(key=lambda f: (f.get("tbr") or 0, f.get("height") or 0), reverse=True)
     return [
         {"id": f["format_id"], "url": f["url"],
@@ -266,55 +306,122 @@ def _aplicar_sondagens(formatos, sondagens):
     return resultado
 
 
-def _catalogo(info, origem, sondagens=None):
-    """Planos por qualidade (menor lado), MP4 só com H.264 e AAC, e MP3.
+def _codec_alternativo(f, qualidade):
+    """VP9 em qualquer qualidade; AV1 só acima de 1080p. Com o áudio no mesmo
+    arquivo, só VP9 com AAC em MP4, como no `hd` do Facebook."""
+    codec = (f.get("vcodec") or "").split(".")[0]
+    vp9 = codec in ("vp9", "vp09")
+    if f.get("acodec") != "none":
+        return "vp9" if vp9 and _aac(f) and f.get("ext") == "mp4" else None
+    if vp9 and f.get("ext") in ("webm", "mp4"):
+        return "vp9"
+    if qualidade > 1080 and codec in ("av1", "av01") and f.get("ext") == "mp4":
+        return "av1"
+    return None
 
-    Ordem por qualidade: H.264+AAC num fluxo; H.264 combinado com AAC separado;
-    progressivo sem codec declarado (conferido depois); H.264 sem áudio só se a
-    origem não tiver áudio algum. VP9 e AV1 não viram MP4.
-    """
+
+def _melhor_aac(audios):
+    # Preserve a preferência de idioma do extrator antes de comparar taxas.
+    return max((f for f in reversed(audios) if _aac(f)),
+               key=lambda f: (f.get("language_preference") or 0, f.get("abr") or f.get("tbr") or 0),
+               default=None)
+
+
+def _decodificavel(compativel, codec, largura, altura, fps):
+    """Envia a taxa de quadros (0 se desconhecida); callbacks antigos recebem só as dimensões."""
+    try:
+        fps = float(fps or 0)
+    except (TypeError, ValueError):
+        fps = 0.0
+    try:
+        return bool(compativel(codec, largura, altura, fps))
+    except TypeError:
+        return bool(compativel(codec, largura, altura))
+
+
+def _catalogo(info, origem, sondagens=None, compativel=None, limite=QUALIDADE_MAXIMA):
+    """O menor lado define a qualidade, até `limite`. Acima de 1080p, VP9 e AV1
+    podem acompanhar AAC separado, e o VP9 pode já trazer o seu. Até 1080p, o VP9
+    só entra se superar o melhor H.264 compatível. A compatibilidade é conferida
+    pelo Android."""
     brutos = [f for f in info.get("formats") or () if isinstance(f, dict)]
+    brutos = _aplicar_sondagens(brutos, sondagens or {})
     mudo = bool(brutos) and all(f.get("acodec") == "none" for f in brutos)
-    formatos = [f for f in _aplicar_sondagens(brutos, sondagens or {}) if _elegivel(f, origem)]
+    formatos = [f for f in brutos if _elegivel(f, origem)]
     audios = [f for f in formatos if f.get("vcodec") == "none" and f.get("acodec") not in (None, "", "none")]
-    aac = next((f for f in reversed(audios) if _aac(f)), None)
-    candidatos = {}
+    if origem == "tiktok":
+        # A faixa separada é a música associada ao post (music.playUrl), que pode
+        # não ter a fala. O áudio do próprio vídeo está no arquivo combinado.
+        audios = []
+    aac = _melhor_aac(audios)
+    candidatos, superiores, h264 = {}, {}, []
     for f in formatos:
         largura, altura = f.get("width") or 0, f.get("height") or 0
         qualidade = min(largura, altura)
-        if f.get("ext") != "mp4" or not 0 < qualidade <= QUALIDADE_MAXIMA:
+        if not 0 < qualidade <= limite:
             continue
-        if _h264(f) and _aac(f):
+        codec = _codec_alternativo(f, qualidade)
+        if codec and _aac(f):
+            # O áudio é o do próprio arquivo; um plano com faixas separadas continua preferido.
+            prioridade, partes, confirmados, tipo = 5, [f], True, "video_audio"
+        elif codec and aac:
+            prioridade = 3 if codec == "vp9" else 4
+            partes, confirmados, tipo = [f, aac], True, "video_audio"
+        elif codec and mudo and qualidade <= 1080 and f.get("ext") == "mp4":
+            prioridade, partes, confirmados, tipo = 7, [f], True, "video"
+        elif f.get("ext") != "mp4":
+            continue
+        elif _h264(f) and _aac(f):
             prioridade, partes, confirmados, tipo = 1, [f], True, "video_audio"
         elif _h264(f) and f.get("acodec") == "none" and aac:
             prioridade, partes, confirmados, tipo = 2, [f, aac], True, "video_audio"
-        elif _desconhecido(f):
-            prioridade, partes, confirmados, tipo = 3, [f], False, "video_audio"
+        elif _desconhecido(f) or _audio_omitido(f):
+            prioridade, partes, confirmados, tipo = 6, [f], False, "video_audio"
         elif _h264(f) and mudo:
-            prioridade, partes, confirmados, tipo = 4, [f], True, "video"
+            prioridade, partes, confirmados, tipo = 7, [f], True, "video"
         else:
             continue
-        if qualidade in candidatos and candidatos[qualidade][0] <= prioridade:
+        if (codec or qualidade > 1080) and compativel is not None and not _decodificavel(
+                compativel, codec or "h264", largura, altura, f.get("fps")):
             continue
-        candidatos[qualidade] = (prioridade, partes, confirmados, tipo, largura, altura)
+        if qualidade <= 1080 and confirmados and not codec:
+            h264.append((qualidade, largura, altura, f.get("fps")))
+        ordem = (prioridade, -(f.get("fps") or 0), -(f.get("vbr") or f.get("tbr") or 0))
+        grupo = superiores if codec and qualidade <= 1080 else candidatos
+        if qualidade in grupo and grupo[qualidade][0] <= ordem:
+            continue
+        grupo[qualidade] = (ordem, partes, confirmados, tipo, largura, altura, codec)
+    if superiores:
+        # H.264 sem áudio confirmado ou que o aparelho não decodifica não impede o VP9.
+        melhor_h264 = max((q for q, *video in h264
+                           if compativel is None or _decodificavel(compativel, "h264", *video)), default=0)
+        candidatos.update({q: v for q, v in superiores.items() if q > melhor_h264})
 
     planos = {}
-    for qualidade, (_, partes, confirmados, tipo, largura, altura) in sorted(candidatos.items(), reverse=True):
+    for qualidade, (_, partes, confirmados, tipo, largura, altura, codec) in sorted(candidatos.items(), reverse=True):
         tamanhos = [_tamanho(f) for f in partes]
         planos[str(qualidade)] = ({
             "id": str(qualidade), "formato": "mp4", "altura": qualidade,
             "largura": largura, "pixels_altura": altura,
+            **({"codec": codec} if codec else {}),
+            # Em outros apps: H.264 é o formato mais aceito; VP9 e AV1, menos.
+            "compatibilidade": "restrita" if codec else "ampla" if _h264(partes[0]) else "desconhecida",
             "tamanho": sum(tamanhos) if all(tamanhos) else 0,
             "sem_audio": tipo == "video", "codecs_confirmados": confirmados,
         }, partes)
 
     audio = audios[-1] if audios else None
     confirmados = True
-    if audio is None:
+    do_video = None
+    if origem == "tiktok":
+        combinados = [f for f in formatos if _aac(f) and f.get("ext") == "mp4"]
+        combinados = [f for f in combinados if _h264(f)] or [f for f in combinados if f.get("vcodec") == "h265"]
+        audio = do_video = combinados[-1] if combinados else None
+    elif audio is None:
         com_audio = [f for f in formatos if _aac(f) or f.get("acodec") in ("opus", "vorbis", "mp3")]
         audio = com_audio[-1] if com_audio else None
     if audio is None:
-        desconhecidos = [f for f in formatos if _desconhecido(f)]
+        desconhecidos = [f for f in formatos if _desconhecido(f) or _audio_omitido(f)]
         audio = min(desconhecidos, key=lambda f: f.get("tbr") or float("inf")) if desconhecidos else None
         confirmados = False
     if audio:
@@ -322,6 +429,18 @@ def _catalogo(info, origem, sondagens=None):
             "id": "mp3", "formato": "mp3", "audio": True, "codecs_confirmados": confirmados,
             "tamanho": int((info.get("duration") or 0) * 40_000),
         }, [audio])
+    original = _melhor_aac([f for f in audios if f.get("ext") == "m4a"])
+    if original:
+        planos["m4a"] = ({
+            "id": "m4a", "formato": "m4a", "audio": True, "codecs_confirmados": True,
+            "tamanho": _tamanho(original),
+        }, [original])
+    elif do_video:
+        # O app copia a faixa AAC para o M4A; o tamanho final não é conhecido antes.
+        planos["m4a"] = ({
+            "id": "m4a", "formato": "m4a", "audio": True, "codecs_confirmados": True,
+            "tamanho": 0, "audio_do_video": True,
+        }, [do_video])
     return planos
 
 
@@ -395,18 +514,55 @@ class ForaDaOrigem(Exception):
     pass
 
 
-def _guardar(url, info):
-    _CACHE[url] = info
-    _CACHE.move_to_end(url)
-    while len(_CACHE) > _CACHE_MAXIMO:
-        _CACHE.popitem(last=False)
+def _guardar(url, origem, info):
+    with _trava_cache:
+        _CACHE[url] = _Consulta(origem, time.monotonic(), info)
+        _CACHE.move_to_end(url)
+        while len(_CACHE) > _CACHE_MAXIMO:
+            _CACHE.popitem(last=False)
 
 
-def _extrair_com_mensagens(url, origem, qjs, cache, registro, **opcoes):
+def _consulta_recente(url, origem, opcao=None):
+    if origem != "youtube" or (opcao and opcao.startswith("ate-")):
+        return None
+    with _trava_cache:
+        entrada = _CACHE.get(url)
+        prazo = 30 if opcao is None else 60
+        if not entrada or entrada.usada or entrada.origem != origem or time.monotonic() - entrada.inicio >= prazo:
+            return None
+        info = entrada.info
+        video = str(info.get("id") or "")
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{11}", video) or url != f"https://www.youtube.com/watch?v={video}":
+            return None
+        if _para_sondar(info, origem):
+            return None
+        if opcao is not None:
+            # catalogar pode estar em andamento para o mesmo vídeo.
+            _CACHE[url] = entrada._replace(usada=True)
+        return info
+
+
+def _extrair_com_mensagens(url, origem, qjs, cache, registro, observador=None, **opcoes):
     """(info, None) ou (None, json de erro)."""
     try:
         with _motor(qjs, cache, origem, registro, **opcoes) as motor:
-            return _extrair(motor, url, origem), None
+            if observador is not None:
+                abrir = motor.urlopen
+
+                def abrir_requisicao(pedido):
+                    if observador.cancelado():
+                        raise Cancelado
+                    return abrir(pedido)
+
+                motor.urlopen = abrir_requisicao
+                if observador.cancelado():
+                    raise Cancelado
+            info = _extrair(motor, url, origem)
+            if observador is not None and observador.cancelado():
+                raise Cancelado
+            return info, None
+    except Cancelado:
+        return None, json.dumps({"erro": "Consulta cancelada."})
     except ForaDaOrigem:
         return None, _falha("O link levou a um endereço fora da origem escolhida.", registro)
     except Exception as erro:  # noqa: BLE001 — a mensagem é classificada; o detalhe vai ao diagnóstico
@@ -428,11 +584,16 @@ def _destino_tiktok(info):
         return ""
 
 
-def consultar(url, origem, qjs, cache):
+def consultar(url, origem, qjs, cache, observador=None):
     """Metadados de uma mídia. Se houver progressivos sem codec declarado, a
     resposta traz `sondar`: o app inspeciona esses fluxos e chama `catalogar`."""
+    if observador is not None and observador.cancelado():
+        return json.dumps({"erro": "Consulta cancelada."})
+    recente = _consulta_recente(url, origem)
+    if recente is not None:
+        return _metadados(recente, origem)
     registro = Registro()
-    info, erro = _extrair_com_mensagens(url, origem, qjs, cache, registro)
+    info, erro = _extrair_com_mensagens(url, origem, qjs, cache, registro, observador)
     if erro:
         return erro
     if not info or info.get("is_live") or info.get("live_status") in ("is_live", "is_upcoming"):
@@ -441,7 +602,11 @@ def consultar(url, origem, qjs, cache):
         return json.dumps({"erro": "Esta publicação tem vários itens. O MediaFlow baixa publicações com um único vídeo."})
     if not info.get("title"):
         return json.dumps({"erro": "Os metadados retornados estão incompletos."})
-    _guardar(url, info)
+    _guardar(url, origem, info)
+    return _metadados(info, origem)
+
+
+def _metadados(info, origem):
     return json.dumps({
         "titulo": info["title"][:240],
         "origem_resolvida": _destino_tiktok(info) if origem == "tiktok" else "",
@@ -456,19 +621,21 @@ def consultar(url, origem, qjs, cache):
     })
 
 
-def catalogar(url, origem, sondagens):
+def catalogar(url, origem, sondagens, sondador=None):
     """Opções da última consulta de `url`, com as inspeções feitas pelo app."""
-    info = _CACHE.get(url)
-    if info is None:
+    with _trava_cache:
+        entrada = _CACHE.get(url)
+    if entrada is None or entrada.origem != origem:
         return json.dumps({"erro": "Consulte o endereço novamente."})
-    catalogo = _catalogo(info, origem, json.loads(sondagens or "{}"))
+    compativel = getattr(sondador, "compativel", None)
+    catalogo = _catalogo(entrada.info, origem, json.loads(sondagens or "{}"), compativel)
     return json.dumps({"opcoes": [resumo for resumo, _ in catalogo.values()]})
 
 
-def consultar_playlist(url, qjs, cache):
+def consultar_playlist(url, qjs, cache, observador=None):
     """Itens da playlist em extração plana, sem formatos (consultados ao baixar)."""
     registro = Registro()
-    info, erro = _extrair_com_mensagens(url, "youtube", qjs, cache, registro, noplaylist=False,
+    info, erro = _extrair_com_mensagens(url, "youtube", qjs, cache, registro, observador, noplaylist=False,
                                         extract_flat="in_playlist", playlist_items=f"1:{LIMITE_PLAYLIST}")
     if erro:
         return erro
@@ -504,11 +671,27 @@ def consultar_playlist(url, qjs, cache):
 
 
 def baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_esperado=""):
-    """Extrai, inspeciona os fluxos necessários e baixa na mesma sessão.
+    recente = None if id_esperado or observador.cancelado() else _consulta_recente(url, origem, opcao)
+    if recente:
+        # Isole os .part e as trilhas. Uma URL vencida não pode misturar bytes
+        # da primeira tentativa com os de uma extração nova.
+        saidas = json.loads(caminhos)
+        with tempfile.TemporaryDirectory(dir=os.path.dirname(saidas[0])) as pasta:
+            temporarios = [os.path.join(pasta, str(i)) for i in range(len(saidas))]
+            resultado = _baixar(url, origem, qjs, cache, opcao, sondador, json.dumps(temporarios),
+                                observador, id_esperado, recente)
+            dados = json.loads(resultado)
+            if "trilhas" in dados:
+                for i in range(dados["trilhas"]):
+                    os.replace(temporarios[i], saidas[i])
+                return resultado
+            if observador.cancelado() or not dados.get("renovar"):
+                dados.pop("renovar", None)
+                return json.dumps(dados)
+    return _baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_esperado)
 
-    A sondagem usa apenas os candidatos da extração atual. Cookies e URLs
-    temporárias permanecem na instância do yt-dlp que vai baixar.
-    """
+
+def _baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_esperado, recente=None):
     def checar_cancelamento():
         if observador.cancelado():
             raise Cancelado
@@ -546,7 +729,7 @@ def baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_es
             motor.urlopen = abrir_requisicao
             checar_cancelamento()
             inicio_extracao = time.monotonic_ns()
-            info = _extrair(motor, url, origem)
+            info = recente or _extrair(motor, url, origem)
             checar_cancelamento()
             extracao_ms = (time.monotonic_ns() - inicio_extracao) // 1_000_000
             if not info or info.get("_type") == "playlist" or info.get("entries") is not None:
@@ -557,8 +740,13 @@ def baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_es
             candidatos = _para_sondar(info, origem)
             sondagens = json.loads(sondador.sondar(json.dumps(candidatos))) if candidatos else {}
             checar_cancelamento()
-            selecao = _plano(_catalogo(info, origem, sondagens), opcao)
+            compativel = getattr(sondador, "compativel", None)
+            # Em "ate-N", o VP9 é comparado só com o H.264 que cabe no limite.
+            teto = min(int(opcao[4:]), QUALIDADE_MAXIMA) if opcao.startswith("ate-") else QUALIDADE_MAXIMA
+            selecao = _plano(_catalogo(info, origem, sondagens, compativel, teto), opcao)
             if not selecao:
+                if recente:
+                    return json.dumps({"renovar": True})
                 limite = opcao[4:] if opcao.startswith("ate-") else None
                 return json.dumps({"erro": f"Nenhuma qualidade compatível até {limite}p." if limite
                                    else "A qualidade selecionada não está mais disponível."})
@@ -571,18 +759,26 @@ def baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_es
                 # Cada trilha usa os cabeçalhos e tokens resolvidos pelo extrator.
                 ok, _ = motor.dl(caminho, {**info, **formato})
                 if not ok or not os.path.isfile(caminho) or not os.path.getsize(caminho):
+                    if recente and not ok:
+                        return json.dumps({"renovar": True})
                     return _falha("A origem não entregou a mídia completa.", registro)
                 tamanhos.append(os.path.getsize(caminho))
             checar_cancelamento()
             # Opção produzida: a pedida ou a qualidade escolhida pela política "ate-N".
-            return json.dumps({"trilhas": len(partes), "opcao": resumo["id"],
+            video = {}
+            if resumo.get("altura", 0) > 1080 or "codec" in resumo:
+                video = {k: resumo[k] for k in ("codec", "largura", "pixels_altura") if k in resumo}
+            return json.dumps({"trilhas": len(partes), "opcao": resumo["id"], **video,
                                "tempos_ms": {"extracao": extracao_ms,
                                              "transferencia": (time.monotonic_ns() - inicio_transferencia) // 1_000_000},
                                "sem_audio": bool(resumo.get("sem_audio")),
+                               "audio_do_video": bool(resumo.get("audio_do_video")),
                                "codecs_confirmados": bool(resumo.get("codecs_confirmados", True))})
     except Cancelado:
         return json.dumps({"erro": "Transferência cancelada."})
     except ForaDaOrigem:
         return _falha("O link levou a um endereço fora da origem escolhida.", registro)
     except Exception as erro:  # noqa: BLE001 — erros de rede do yt-dlp não derivam de DownloadError
+        if recente and re.search(r"\b(?:401|403|410)\b", str(erro)):
+            return json.dumps({"renovar": True})
         return _falha(_mensagem(erro, _nome(origem)), registro, erro)

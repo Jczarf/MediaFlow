@@ -90,7 +90,7 @@ def test_transferencia_real_por_origem(origem_https, monkeypatch, tmp_path, orig
     consulta = json.loads(motor.consultar(url, origem, "qjs", None))
     assert consulta["titulo"] == "Sintético" and consulta["sondar"] == []
     catalogo = json.loads(motor.catalogar(url, origem, "{}"))
-    assert [o["id"] for o in catalogo["opcoes"]] == ["180", "mp3"]
+    assert [o["id"] for o in catalogo["opcoes"]] == ["180", "mp3"] + (["m4a"] if origem == "tiktok" else [])
     progresso = []
     observador = SimpleNamespace(cancelado=lambda: False, informar=lambda *d: progresso.append(d))
     saida = tmp_path / "trilha.mp4"

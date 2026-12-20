@@ -1,6 +1,5 @@
 package com.mediaflow.android.transferencias
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -34,7 +33,7 @@ import com.mediaflow.android.ui.Margem
 import com.mediaflow.android.ui.Simbolo
 import com.mediaflow.android.ui.duracao
 
-private val Limites = listOf(1080, 720, 480, 360)
+private val Limites = listOf(2160, 1440, 1080, 720, 480, 360)
 
 /** Primeira ocorrência disponível de cada vídeo; uma ocorrência indisponível não bloqueia outra válida. */
 internal fun repetidos(itens: List<ItemPlaylist>): Map<Int, Int> {
@@ -48,7 +47,11 @@ internal fun repetidos(itens: List<ItemPlaylist>): Map<Int, Int> {
 }
 
 internal fun descreverPolitica(politica: String) =
-    if (politica == "mp3") "MP3, 320 kbps" else "MP4, melhor qualidade até ${politica.removePrefix("ate-")}p"
+    when (politica) {
+        "mp3" -> "MP3, 320 kbps"
+        "m4a" -> "M4A, áudio AAC original"
+        else -> "MP4, melhor qualidade até ${politica.removePrefix("ate-")}p"
+    }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -58,15 +61,18 @@ internal fun PlaylistTela(
     aoAdicionar: (List<ItemPlaylist>, String, Set<String>) -> Unit,
     aoFechar: () -> Unit,
     motorPronto: Boolean,
+    /** Limite sugerido ao abrir; depois vale a escolha da pessoa. */
+    limiteInicial: Int = 1080,
 ) {
     val cores = MaterialTheme.colorScheme
     val repeticoes = remember(playlist) { repetidos(playlist.itens) }
     val principais = remember(playlist) { playlist.itens.filter { it.disponivel && it.posicao !in repeticoes } }
     var selecionados by rememberSaveable(playlist.url) { mutableStateOf(principais.map { it.posicao }) }
     var audio by rememberSaveable(playlist.url) { mutableStateOf(false) }
-    var limite by rememberSaveable(playlist.url) { mutableIntStateOf(1080) }
+    var limite by rememberSaveable(playlist.url) { mutableIntStateOf(limiteInicial) }
     var confirmar by remember { mutableStateOf(false) }
-    val politica = if (audio) "mp3" else "ate-$limite"
+    var formatoAudio by rememberSaveable(playlist.url) { mutableStateOf("mp3") }
+    val politica = if (audio) formatoAudio else "ate-$limite"
     val indisponiveis = playlist.itens.count { !it.disponivel }
     val escolhidos = principais.filter { it.posicao in selecionados }
 
@@ -106,7 +112,7 @@ internal fun PlaylistTela(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().selectableGroup()) {
-                        listOf("Vídeo (MP4)" to false, "Áudio (MP3)" to true).forEachIndexed { i, (rotulo, valor) ->
+                        listOf("Vídeo (MP4)" to false, "Áudio" to true).forEachIndexed { i, (rotulo, valor) ->
                             SegmentedButton(
                                 selected = audio == valor, onClick = { audio = valor },
                                 shape = SegmentedButtonDefaults.itemShape(i, 2, FormaCampo),
@@ -124,18 +130,26 @@ internal fun PlaylistTela(
                         }
                     }
                     Text(
-                        if (audio) "Qualidade do áudio" else "Qualidade máxima do vídeo",
+                        if (audio) "Formato do áudio" else "Qualidade máxima do vídeo",
                         Modifier.padding(top = 6.dp).semantics { heading() },
                         style = MaterialTheme.typography.titleSmall,
                     )
                     if (audio) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = AlvoMinimo + 4.dp),
-                            shape = FormaCampo, color = cores.surface, border = BorderStroke(1.dp, cores.outlineVariant),
-                        ) {
-                            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
-                                Text("MP3 — 320 kbps", style = MaterialTheme.typography.bodyLarge)
+                        FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("mp3" to "MP3 · 320 kbps", "m4a" to "M4A · AAC original").forEach { (id, nome) ->
+                                FilterChip(
+                                    selected = formatoAudio == id,
+                                    onClick = { formatoAudio = id },
+                                    label = { Text(nome) },
+                                    modifier = Modifier.heightIn(min = AlvoMinimo),
+                                )
                             }
+                        }
+                        if (formatoAudio == "m4a") {
+                            Text(
+                                "Só serão baixados os itens que oferecem uma faixa AAC em M4A.",
+                                style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                            )
                         }
                     } else {
                         FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -154,7 +168,8 @@ internal fun PlaylistTela(
                             }
                         }
                         Text(
-                            "Cada vídeo sai na maior qualidade compatível até o limite; um vídeo sem essa qualidade não é ampliado.",
+                            "Cada vídeo sai na maior qualidade compatível até o limite; um vídeo sem essa qualidade não é ampliado. " +
+                                "Alguns podem não ser reproduzidos em outros aplicativos.",
                             style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
                         )
                     }
@@ -228,7 +243,7 @@ internal fun PlaylistTela(
                 val selecao = if (n == 1) "1 item selecionado" else "$n itens selecionados"
                 Text(selecao, style = MaterialTheme.typography.labelLarge, color = cores.onSurfaceVariant)
                 BotaoPrincipal(
-                    "Adicionar ${if (audio) "como MP3" else "como MP4"} à fila", Simbolo.Baixar,
+                    "Adicionar ${if (audio) "como ${formatoAudio.uppercase()}" else "como MP4"} à fila", Simbolo.Baixar,
                     { confirmar = true }, habilitado = n > 0 && motorPronto,
                 )
             }

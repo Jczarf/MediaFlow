@@ -14,7 +14,7 @@ private val clienteCompartilhamento by lazy {
         .proxy(Proxy.NO_PROXY).build()
 }
 
-internal fun resolverCompartilhamento(entrada: Endereco): Endereco {
+internal fun resolverCompartilhamento(entrada: Endereco, observador: ObservadorTransferencia? = null): Endereco {
     val inicio = System.nanoTime()
     return resolverCompartilhamento(entrada) { url ->
         val restante = 15_000 - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - inicio)
@@ -22,7 +22,12 @@ internal fun resolverCompartilhamento(entrada: Endereco): Endereco {
         try {
             val chamada = clienteCompartilhamento.newCall(Request.Builder().url(url).get().build())
             chamada.timeout().timeout(restante, TimeUnit.MILLISECONDS)
-            chamada.execute().use { RespostaCompartilhamento(it.code, it.header("Location")) }
+            observador?.acompanhar(chamada)
+            try {
+                chamada.execute().use { RespostaCompartilhamento(it.code, it.header("Location")) }
+            } finally {
+                observador?.liberar(chamada)
+            }
         } catch (erro: IOException) {
             if (erro is ErroMidia) throw erro
             throw falhaDeRede(erro, entrada.origem.nome, null)

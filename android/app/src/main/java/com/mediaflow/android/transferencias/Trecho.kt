@@ -152,7 +152,8 @@ internal fun avaliarTrecho(inicio: String, fim: String, duracao: Long): Avaliaca
 
 /** Trecho disponível: só nas cinco origens (yt-dlp), em MP4 ou MP3, com duração informada. */
 internal fun podeRecortar(consulta: Consulta, opcao: Opcao): Boolean =
-    consulta.idOrigem.isNotBlank() && consulta.duracao > 0 && opcao.formato in setOf("mp4", "mp3") && opcao.id != "original"
+    consulta.idOrigem.isNotBlank() && consulta.duracao > 0 && opcao.id != "original" &&
+        (opcao.formato == "mp3" || (opcao.formato == "mp4" && opcao.altura <= 1080))
 
 /** O trecho é a mídia inteira: baixa sem recortar. */
 internal fun Trecho.cobreTudo(duracao: Long) = inicio == 0L && fim >= duracao

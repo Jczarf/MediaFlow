@@ -143,6 +143,10 @@ class PlaylistsTest {
         assertFalse(atendePolitica(midia("mp4", "1080"), "ate-720"))
         assertFalse(atendePolitica(midia("mp4", "ate-1080"), "ate-1080"))
         assertTrue(atendePolitica(midia("mp3", "mp3"), "mp3"))
+        assertTrue(atendePolitica(midia("m4a", "m4a"), "m4a"))
+        assertFalse(atendePolitica(midia("mp3", "mp3"), "m4a"))
+        assertTrue(atendePolitica(midia("mp4", "ate-2160", "2160"), "ate-2160"))
+        assertFalse(atendePolitica(midia("mp4", "2160"), "ate-1080"))
         assertFalse(atendePolitica(midia("mp4", "720"), "mp3"))
         assertFalse(atendePolitica(midia("mp3", "mp3").copy(trechoInicio = 0, trechoFim = 10), "mp3"))
     }

@@ -14,6 +14,8 @@ internal enum class Esperado {
     VideoComAudio,
     /** MP3 convertido pelo motor. */
     Audio,
+    /** Faixa AAC original sem conversão. */
+    M4a,
     /** Arquivo baixado por link direto: qualquer mídia com trilhas. */
     Qualquer,
 }
@@ -29,6 +31,8 @@ internal fun avaliarTrilhas(tipos: List<String>, esperado: Esperado): Boolean {
         !video && !som -> throw ErroMidia("O arquivo recebido não contém áudio nem vídeo reconhecíveis.")
         esperado == Esperado.VideoComAudio && !(video && som) ->
             throw ErroMidia("O arquivo final ficou sem a trilha de ${if (video) "áudio" else "vídeo"}.")
+        esperado == Esperado.M4a && tipos.singleOrNull() != "audio/mp4a-latm" ->
+            throw ErroMidia("O M4A precisa conter somente uma faixa de áudio AAC.")
         esperado == Esperado.Audio && !som -> throw ErroMidia("O arquivo final não contém áudio.")
     }
     return !video
@@ -40,17 +44,37 @@ internal fun avaliarTrilhas(tipos: List<String>, esperado: Esperado): Boolean {
  * um arquivo truncado depois do cabeçalho passa por aqui e é tratado no player.
  * Os bytes recebidos já foram conferidos com o tamanho anunciado pela origem.
  */
-internal fun validarMidia(arquivo: File, esperado: Esperado, exigirMp4H264: Boolean = false, semAudio: Boolean = false): Boolean {
+internal fun validarMidia(
+    arquivo: File,
+    esperado: Esperado,
+    exigirMp4H264: Boolean = false,
+    semAudio: Boolean = false,
+    altaResolucao: VideoAltaResolucao? = null,
+): Boolean {
     if (!arquivo.isFile) throw ErroMidia("O arquivo final não foi produzido.")
     if (arquivo.length() == 0L) throw ErroMidia("O arquivo recebido está vazio.")
+    if (esperado == Esperado.M4a) {
+        // O MediaExtractor também identifica AAC bruto. M4A exige o contêiner MP4.
+        val cabecalho = ByteArray(8)
+        val lidos = arquivo.inputStream().use { it.read(cabecalho) }
+        if (lidos != 8 || String(cabecalho, 4, 4, Charsets.US_ASCII) != "ftyp") {
+            throw ErroMidia("A faixa recebida não está em M4A.")
+        }
+    }
     val extrator = MediaExtractor()
-    val tipos = try {
+    val trilhas = try {
         extrator.setDataSource(arquivo.path)
-        List(extrator.trackCount) { extrator.getTrackFormat(it).getString(MediaFormat.KEY_MIME).orEmpty() }
+        List(extrator.trackCount) { extrator.getTrackFormat(it) }
     } catch (_: Exception) {
         throw ErroMidia("O arquivo recebido não é uma mídia compatível.")
     } finally {
         extrator.release()
+    }
+    val tipos = trilhas.map { it.getString(MediaFormat.KEY_MIME).orEmpty() }
+    if (altaResolucao != null) {
+        val video = trilhas.getOrNull(tipos.indexOfFirst { it.startsWith("video/") })
+        altaResolucao.conferir(tipos, video?.getInteger(MediaFormat.KEY_WIDTH) ?: 0,
+            video?.getInteger(MediaFormat.KEY_HEIGHT) ?: 0, semAudio)
     }
     if (exigirMp4H264) exigirH264(tipos, semAudio)
     return avaliarTrilhas(tipos, if (semAudio) Esperado.Qualquer else esperado)
@@ -112,15 +136,125 @@ internal fun codecDoMime(mime: String): String = when (mime) {
     else -> mime
 }
 
-/** Codecs e dimensões em JSON para o adaptador, a partir das trilhas lidas. */
-internal fun descreverTrilhas(trilhas: List<Triple<String, Int, Int>>): JSONObject? {
+/**
+ * Codecs e dimensões em JSON para o adaptador, a partir das trilhas lidas.
+ * Uma trilha que o MP4 declara, mas que não foi lida, fica sem codec: só a
+ * ausência confirmada em [declaradas] (ou a leitura, sem essa contagem) vira "none".
+ */
+internal fun descreverTrilhas(trilhas: List<Triple<String, Int, Int>>, declaradas: TrilhasMp4? = null): JSONObject? {
     val video = trilhas.firstOrNull { it.first.startsWith("video/") }
     val audio = trilhas.firstOrNull { it.first.startsWith("audio/") }
-    if (video == null && audio == null) return null
+    if (video == null && audio == null) {
+        return if (declaradas != null && declaradas.video > 0 && declaradas.audio == 0) JSONObject().put("acodec", "none") else null
+    }
     return JSONObject()
-        .put("vcodec", video?.let { codecDoMime(it.first) } ?: "none")
-        .put("acodec", audio?.let { codecDoMime(it.first) } ?: "none")
+        .apply {
+            if (video != null || (declaradas?.video ?: 0) == 0) put("vcodec", video?.let { codecDoMime(it.first) } ?: "none")
+            if (audio != null || (declaradas?.audio ?: 0) == 0) put("acodec", audio?.let { codecDoMime(it.first) } ?: "none")
+        }
         .apply { if (video != null && video.second > 0 && video.third > 0) put("width", video.second).put("height", video.third) }
+}
+
+/** Trilhas de vídeo e de áudio, com amostras, declaradas na `moov` de um MP4. */
+internal data class TrilhasMp4(val video: Int, val audio: Int) {
+    /** O leitor encontrou os tipos de trilha que o arquivo declara. */
+    fun reconhecidasEm(tipos: List<String>) =
+        (video == 0 || tipos.any { it.startsWith("video/") }) && (audio == 0 || tipos.any { it.startsWith("audio/") })
+
+    /** Uma cópia remontada manteve todas as trilhas. */
+    fun preservadasEm(tipos: List<String>) = video + audio > 0 &&
+        tipos.count { it.startsWith("video/") } == video && tipos.count { it.startsWith("audio/") } == audio
+}
+
+/** Conta as trilhas da caixa [moov] completa; `null` se a estrutura for inválida. */
+internal fun contarTrilhas(moov: ByteArray): TrilhasMp4? {
+    val dados = java.nio.ByteBuffer.wrap(moov)
+    class Caixa(val tipo: String, val inicio: Int, val fim: Int)
+    fun filhas(inicio: Int, fim: Int): List<Caixa> = buildList {
+        var posicao = inicio
+        while (posicao < fim) {
+            require(fim - posicao >= 8)
+            val tamanho = dados.getInt(posicao)
+            require(tamanho in 8..fim - posicao)
+            add(Caixa(String(moov, posicao + 4, 4, Charsets.ISO_8859_1), posicao + 8, posicao + tamanho))
+            posicao += tamanho
+        }
+    }
+    fun Caixa.filha(tipo: String) = filhas(inicio, fim).firstOrNull { it.tipo == tipo }
+    return try {
+        val partes = filhas(0, moov.size).single { it.tipo == "moov" }.let { filhas(it.inicio, it.fim) }
+        val fragmentado = partes.any { it.tipo == "mvex" }
+        val tipos = partes.filter { it.tipo == "trak" }.mapNotNull { trilha ->
+            val midia = requireNotNull(trilha.filha("mdia"))
+            val tipo = requireNotNull(midia.filha("hdlr")).let { require(it.fim - it.inicio >= 12); String(moov, it.inicio + 8, 4, Charsets.ISO_8859_1) }
+            val tabela = requireNotNull(midia.filha("minf")?.filha("stbl"))
+            val tamanhos = filhas(tabela.inicio, tabela.fim).firstOrNull { it.tipo == "stsz" || it.tipo == "stz2" }
+            val amostras = tamanhos?.let { require(it.fim - it.inicio >= 12); dados.getInt(it.inicio + 8) } ?: 0
+            tipo.takeIf { fragmentado || amostras != 0 }
+        }
+        TrilhasMp4(tipos.count { it == "vide" }, tipos.count { it == "soun" })
+    } catch (_: RuntimeException) {
+        null
+    }
+}
+
+/** Trilhas declaradas por um MP4 local; `null` se não for MP4 ou passar dos limites de leitura. */
+internal fun trilhasDeclaradas(arquivo: File): TrilhasMp4? = try {
+    java.io.RandomAccessFile(arquivo, "r").use { leitor ->
+        val total = leitor.length()
+        fun ler(posicao: Long, tamanho: Int) = ByteArray(tamanho).also { leitor.seek(posicao); leitor.readFully(it) }
+        localizarMoov(ByteArray(0), total) { ler(it, minOf(16L, total - it).toInt()) }
+            ?.takeIf { it.last < total }
+            ?.let { contarTrilhas(ler(it.first, (it.last - it.first + 1).toInt())) }
+    }
+} catch (_: java.io.IOException) {
+    null
+}
+
+/** MIME, largura e altura das trilhas que o MediaExtractor reconhece; vazia se ele recusa o arquivo. */
+internal fun lerTrilhas(arquivo: File): List<Triple<String, Int, Int>> {
+    val extrator = MediaExtractor()
+    return try {
+        extrator.setDataSource(arquivo.path)
+        List(extrator.trackCount) { i ->
+            val formato = extrator.getTrackFormat(i)
+            Triple(
+                formato.getString(MediaFormat.KEY_MIME).orEmpty(),
+                if (formato.containsKey(MediaFormat.KEY_WIDTH)) formato.getInteger(MediaFormat.KEY_WIDTH) else 0,
+                if (formato.containsKey(MediaFormat.KEY_HEIGHT)) formato.getInteger(MediaFormat.KEY_HEIGHT) else 0,
+            )
+        }
+    } catch (_: Exception) {
+        emptyList()
+    } finally {
+        extrator.release()
+    }
+}
+
+/**
+ * Trilhas de um MP4 que o MediaExtractor não reconhece por completo, como os
+ * GIFs do X, cuja caixa `ctts` traz flags fora do padrão. `null` se a leitura
+ * do Android basta ou se o arquivo não é um MP4 válido.
+ */
+internal fun trilhasIlegiveis(arquivo: File): TrilhasMp4? =
+    trilhasDeclaradas(arquivo)?.takeIf { !it.reconhecidasEm(lerTrilhas(arquivo).map { trilha -> trilha.first }) }
+
+/**
+ * Codecs e dimensões de um MP4 local. Só quando o MediaExtractor não reconhece
+ * as trilhas declaradas, [remontar] grava uma amostra no segundo arquivo, sem
+ * recodificar, e ela é lida no lugar, desde que mantenha todas as trilhas.
+ */
+internal fun inspecionarLocal(arquivo: File, remontar: (File, File) -> Boolean): JSONObject? {
+    val lidas = lerTrilhas(arquivo)
+    val declaradas = trilhasDeclaradas(arquivo)
+    if (declaradas == null || declaradas.reconhecidasEm(lidas.map { it.first })) return descreverTrilhas(lidas, declaradas)
+    val amostra = File(arquivo.path + ".remontado")
+    try {
+        val novas = if (remontar(arquivo, amostra)) lerTrilhas(amostra) else emptyList()
+        return descreverTrilhas(if (declaradas.preservadasEm(novas.map { it.first })) novas else lidas, declaradas)
+    } finally {
+        amostra.delete()
+    }
 }
 
 private const val TempoInspecaoMs = 12_000L
@@ -174,9 +308,10 @@ internal fun localizarMoov(inicio: ByteArray, total: Long?, cabecaEm: (Long) -> 
  * redirecionamentos): o começo do arquivo e a caixa `moov`, por requisições
  * com Range. Eles vão para um arquivo esparso local do mesmo tamanho, e o
  * MediaExtractor lê esse arquivo, sem acesso à rede. Antes, ele recebia a URL
- * e resolvia o nome sozinho, fora do filtro de DNS.
+ * e resolvia o nome sozinho, fora do filtro de DNS. [remontar] trabalha só
+ * sobre esse arquivo local, sem novas requisições ([inspecionarLocal]).
  */
-internal fun inspecionarRemoto(url: String, cabecalhos: Map<String, String>, pasta: File): JSONObject? {
+internal fun inspecionarRemoto(url: String, cabecalhos: Map<String, String>, pasta: File, remontar: (File, File) -> Boolean): JSONObject? {
     if (!url.startsWith("https://")) return null
     val permitidos = cabecalhos.filter { (nome, valor) ->
         nome.lowercase() in CabecalhosPermitidos && '\n' !in valor && '\r' !in valor
@@ -185,20 +320,7 @@ internal fun inspecionarRemoto(url: String, cabecalhos: Map<String, String>, pas
         val local = File.createTempFile("inspecao-", ".mp4", pasta)
         try {
             if (!copiarCabecalhoMp4(url, permitidos, local)) return@FutureTask null
-            val extrator = MediaExtractor()
-            try {
-                extrator.setDataSource(local.path)
-                descreverTrilhas(List(extrator.trackCount) { i ->
-                    val formato = extrator.getTrackFormat(i)
-                    Triple(
-                        formato.getString(MediaFormat.KEY_MIME).orEmpty(),
-                        if (formato.containsKey(MediaFormat.KEY_WIDTH)) formato.getInteger(MediaFormat.KEY_WIDTH) else 0,
-                        if (formato.containsKey(MediaFormat.KEY_HEIGHT)) formato.getInteger(MediaFormat.KEY_HEIGHT) else 0,
-                    )
-                })
-            } finally {
-                extrator.release()
-            }
+            inspecionarLocal(local, remontar)
         } catch (_: Exception) {
             null
         } finally {

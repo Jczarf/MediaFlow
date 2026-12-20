@@ -51,6 +51,7 @@ import com.mediaflow.android.biblioteca.RecuperacaoTela
 import com.mediaflow.android.biblioteca.TituloSecao
 import com.mediaflow.android.motor.ErroMidia
 import com.mediaflow.android.motor.Motor
+import com.mediaflow.android.motor.PreferenciaVideo
 import com.mediaflow.android.sistema.Sessoes
 import com.mediaflow.android.sistema.configuracoesDoApp
 
@@ -198,6 +199,33 @@ internal fun ConfiguracoesTela(
                     }
                 }
             }
+        }
+
+        val preferenciaVideo by biblioteca.preferenciaVideo.collectAsStateWithLifecycle()
+        TituloSecao("Qualidade de vídeo")
+        GrupoConfiguracao(Modifier.selectableGroup()) {
+            PreferenciaVideo.entries.forEachIndexed { i, opcao ->
+                if (i > 0) Divisor()
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(
+                        selected = preferenciaVideo == opcao, role = Role.RadioButton,
+                        onClick = { biblioteca.selecionarPreferenciaVideo(opcao) },
+                    ).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    RadioButton(selected = preferenciaVideo == opcao, onClick = null)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(opcao.rotulo, style = MaterialTheme.typography.bodyLarge)
+                        Text(opcao.descricao, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
+                    }
+                }
+            }
+            Divisor()
+            Text(
+                "Você pode mudar a resolução antes de baixar. Em playlists, a preferência define só o limite inicial.",
+                Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+            )
         }
 
         TituloSecao("Biblioteca")
@@ -386,7 +414,7 @@ internal fun ConfiguracoesTela(
                             }) { Text("Compartilhar diagnóstico") }
                         }
                         "Como usar" -> {
-                            Text("Em Consultar, escolha a origem (YouTube, Instagram, TikTok, Facebook ou X), cole o link de um vídeo, Short, Reel, publicação ou playlist do YouTube e escolha vídeo (MP4) ou áudio (MP3).")
+                            Text("Em Consultar, escolha a origem (YouTube, Instagram, TikTok, Facebook ou X), cole o link de um vídeo, Short, Reel, publicação ou playlist do YouTube e escolha vídeo (MP4) ou áudio (MP3 ou M4A, quando disponível).")
                             Text("Links HTTPS diretos para arquivos de mídia também funcionam. Os downloads são feitos um por vez, na ordem da fila.")
                             Text("Na Biblioteca, vídeos abrem no player que você usa no Android; áudios tocam no próprio MediaFlow, um a um ou em sequência, com controles na tela de bloqueio.")
                             Text("Os downloads usam a pasta padrão do MediaFlow. Em Armazenamento, você pode escolher outra pasta pelo seletor do Android.")

@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import okhttp3.Call
 import okhttp3.Request
 import org.json.JSONArray
@@ -28,6 +29,25 @@ import com.mediaflow.android.sistema.medirOperacao
 import com.mediaflow.android.transferencias.PlanoRecorte
 import com.mediaflow.android.transferencias.Trecho
 
+/** Aceitação do formato em outros apps, informada pelo catálogo a partir do codec. */
+internal enum class Compatibilidade {
+    Ampla, Restrita, Desconhecida;
+
+    companion object {
+        fun de(valor: String) = entries.firstOrNull { it.name.equals(valor, ignoreCase = true) } ?: Desconhecida
+    }
+}
+
+/** Orienta só a sugestão inicial; nenhuma opção deixa de ser oferecida. */
+internal enum class PreferenciaVideo(val rotulo: String, val descricao: String, val limitePlaylist: Int) {
+    Compatibilidade("Maior compatibilidade (padrão)", "Prefere o formato aceito por mais aplicativos, até 1080p", 1080),
+    Qualidade("Maior qualidade", "Sugere a maior resolução compatível com este aparelho, até 2160p", 2160);
+
+    companion object {
+        fun de(valor: String?) = entries.firstOrNull { it.name == valor } ?: Compatibilidade
+    }
+}
+
 internal data class Opcao(
     val id: String,
     val formato: String,
@@ -40,6 +60,7 @@ internal data class Opcao(
     val semAudio: Boolean = false,
     /** Falso quando a origem não declarou os codecs; o arquivo é conferido depois do download. */
     val codecsConfirmados: Boolean = true,
+    val compatibilidade: Compatibilidade = Compatibilidade.Desconhecida,
 ) : Serializable {
     val qualidade: String
         get() = when {
@@ -51,6 +72,9 @@ internal data class Opcao(
     val rotulo: String
         get() = when {
             id == "mp3" -> "MP3 — 320 kbps"
+            id == "m4a" -> "M4A — AAC original"
+            altura == 2160 -> "2160p — 4K"
+            altura == 1440 -> "1440p — QHD"
             altura == 1080 -> "1080p — Full HD"
             altura == 720 -> "720p — HD"
             altura > 0 -> "${altura}p"
@@ -58,14 +82,29 @@ internal data class Opcao(
         } + if (semAudio) " · sem áudio" else ""
 }
 
-/** Sugestão igual à do computador: melhor qualidade até 1080p; se não houver, a menor. */
-internal fun escolherOpcaoInicial(opcoes: List<Opcao>, audio: Boolean? = null, preferida: String? = null): Opcao? {
+/**
+ * A escolha anterior ([preferida]) prevalece. Sem ela, "Maior qualidade" sugere a maior
+ * resolução; "Maior compatibilidade", a melhor até 1080p no formato mais aceito ou, se
+ * não houver, em qualquer formato. Se só houver acima de 1080p, sugere a menor.
+ */
+internal fun escolherOpcaoInicial(
+    opcoes: List<Opcao>, audio: Boolean? = null, preferida: String? = null,
+    preferencia: PreferenciaVideo = PreferenciaVideo.Compatibilidade,
+): Opcao? {
     val candidatas = if (audio != null) opcoes.filter { it.audio == audio }
         else opcoes.filterNot { it.audio }.ifEmpty { opcoes }
     candidatas.firstOrNull { it.id == preferida }?.let { return it }
     val videos = candidatas.filter { !it.audio && it.formato == "mp4" && it.altura > 0 }
-    return videos.filter { it.altura <= 1080 }.maxByOrNull { it.altura }
-        ?: videos.minByOrNull { it.altura } ?: candidatas.firstOrNull()
+    val ate1080 = videos.filter { it.altura <= 1080 }
+    val sugerida = when (preferencia) {
+        PreferenciaVideo.Qualidade -> videos.maxByOrNull { it.altura }
+        PreferenciaVideo.Compatibilidade ->
+            ate1080.filter { it.compatibilidade == Compatibilidade.Ampla }.maxByOrNull { it.altura } ?: ate1080.maxByOrNull { it.altura }
+    }
+    return sugerida
+        ?: videos.minByOrNull { it.altura }
+        ?: candidatas.firstOrNull { it.id == "mp3" }
+        ?: candidatas.firstOrNull()
 }
 
 internal data class Consulta(
@@ -116,7 +155,12 @@ internal sealed interface Resultado : Serializable {
 }
 
 /** Opção efetivamente produzida pelo motor (a pedida ou a escolhida por "ate-N"). */
-internal data class Produzido(val opcao: String, val semAudio: Boolean, val codecsConfirmados: Boolean)
+internal data class Produzido(
+    val opcao: String,
+    val semAudio: Boolean,
+    val codecsConfirmados: Boolean,
+    val altaResolucao: VideoAltaResolucao? = null,
+)
 
 internal open class ErroMidia(mensagem: String) : IOException(mensagem)
 
@@ -147,7 +191,13 @@ class ObservadorTransferencia internal constructor(private val progresso: (Long,
 @Keep
 class SondadorFluxos internal constructor(private val inspecionar: (String) -> String) {
     fun sondar(fluxos: String): String = inspecionar(fluxos)
+    fun compativel(codec: String, largura: Int, altura: Int): Boolean = compativel(codec, largura, altura, 0.0)
+    fun compativel(codec: String, largura: Int, altura: Int, fps: Double): Boolean =
+        VideoAltaResolucao(codec, largura, altura).compativel(fps)
 }
+
+private const val TempoAmostraMs = 4_000L
+private const val MaximoAmostra = 8 * 1024 * 1024
 
 internal class Motor(private val contexto: Context) {
     private val nativos = File(contexto.applicationInfo.nativeLibraryDir)
@@ -172,12 +222,12 @@ internal class Motor(private val contexto: Context) {
      * Consulta pela origem escolhida. Hosts fora das cinco origens seguem como
      * link HTTPS direto; um link de outra origem suportada levanta [OrigemDivergente].
      */
-    fun consultar(valor: String, esperada: Origem?, modo: String? = null, diagnostico: Diagnostico? = null): Resultado {
+    fun consultar(valor: String, esperada: Origem?, modo: String? = null, diagnostico: Diagnostico? = null, observador: ObservadorTransferencia? = null): Resultado {
         val endereco = identificarOrigem(valor, esperada)
         return diagnostico.medirOperacao(OperacaoMedida.Consulta, endereco?.origem) { medicao ->
             if (endereco == null) {
                 Resultado.Unica(medicao.medir(EtapaMedida.ConsultaDireta) {
-                    consultarArquivo(enderecoHttps(valor), diagnostico)
+                    consultarArquivo(enderecoHttps(valor), diagnostico, observador = observador)
                 })
             } else {
                 verificar()
@@ -185,27 +235,28 @@ internal class Motor(private val contexto: Context) {
                     endereco.tipo == TipoEndereco.VideoEmPlaylist && modo == null ->
                         Resultado.Escolha(endereco.url, endereco.urlPlaylist!!)
                     endereco.tipo == TipoEndereco.Playlist || modo == "playlist" ->
-                        Resultado.Lista(consultarPlaylist(endereco.urlPlaylist ?: endereco.url, diagnostico, medicao))
+                        Resultado.Lista(consultarPlaylist(endereco.urlPlaylist ?: endereco.url, diagnostico, medicao, observador))
                     else -> {
                         val destino = if (endereco.origem in setOf(Origem.Facebook, Origem.Instagram) && endereco.idExterno == null)
-                            resolverCompartilhamento(endereco) else endereco
-                        Resultado.Unica(consultarMidia(destino, diagnostico, medicao))
+                            resolverCompartilhamento(endereco, observador) else endereco
+                        Resultado.Unica(consultarMidia(destino, diagnostico, medicao, observador))
                     }
                 }
             }
         }
     }
 
-    private fun consultarMidia(endereco: Endereco, diagnostico: Diagnostico?, medicao: MedicaoDesempenho): Consulta {
+    private fun consultarMidia(endereco: Endereco, diagnostico: Diagnostico?, medicao: MedicaoDesempenho, observador: ObservadorTransferencia?): Consulta {
         val origem = endereco.origem
         val modulo = medicao.medir(EtapaMedida.Python) { python() }
         val dados = medicao.medir(EtapaMedida.ExtracaoConsulta) {
-            JSONObject(modulo.callAttr("consultar", endereco.url, origem.id, qjs.path, cache.path).toString())
+            JSONObject(modulo.callAttr("consultar", endereco.url, origem.id, qjs.path, cache.path, observador).toString())
                 .also { verificarErro(it, diagnostico) }
         }
-        val sondagens = medicao.medir(EtapaMedida.SondagemConsulta) { inspecionarFluxos(dados.optJSONArray("sondar")) }
+        val sondagens = medicao.medir(EtapaMedida.SondagemConsulta) { inspecionarFluxos(dados.optJSONArray("sondar")) { observador?.cancelado() == true } }
         val catalogo = medicao.medir(EtapaMedida.Catalogo) {
-            JSONObject(modulo.callAttr("catalogar", endereco.url, origem.id, sondagens.toString()).toString())
+            val sondador = SondadorFluxos { fluxos -> inspecionarFluxos(JSONArray(fluxos)) { observador?.cancelado() == true }.toString() }
+            JSONObject(modulo.callAttr("catalogar", endereco.url, origem.id, sondagens.toString(), sondador).toString())
                 .also { verificarErro(it, diagnostico) }
         }
         val opcoes = catalogo.getJSONArray("opcoes")
@@ -234,15 +285,16 @@ internal class Motor(private val contexto: Context) {
                     tamanho = opcao.optLong("tamanho"),
                     semAudio = opcao.optBoolean("sem_audio"),
                     codecsConfirmados = opcao.optBoolean("codecs_confirmados", true),
+                    compatibilidade = Compatibilidade.de(opcao.optString("compatibilidade")),
                 )
             },
         )
     }
 
-    private fun consultarPlaylist(url: String, diagnostico: Diagnostico?, medicao: MedicaoDesempenho): ConsultaPlaylist {
+    private fun consultarPlaylist(url: String, diagnostico: Diagnostico?, medicao: MedicaoDesempenho, observador: ObservadorTransferencia?): ConsultaPlaylist {
         val modulo = medicao.medir(EtapaMedida.Python) { python() }
         val dados = medicao.medir(EtapaMedida.Playlist) {
-            JSONObject(modulo.callAttr("consultar_playlist", url, qjs.path, cache.path).toString())
+            JSONObject(modulo.callAttr("consultar_playlist", url, qjs.path, cache.path, observador).toString())
                 .also { verificarErro(it, diagnostico) }
         }
         val itens = dados.getJSONArray("itens")
@@ -262,16 +314,46 @@ internal class Motor(private val contexto: Context) {
     }
 
     /** Inspeciona, com o MediaExtractor, os progressivos que a origem entregou sem codec declarado. */
-    private fun inspecionarFluxos(lista: JSONArray?): JSONObject {
+    private fun inspecionarFluxos(lista: JSONArray?, cancelado: () -> Boolean): JSONObject {
         val resultado = JSONObject()
         if (lista == null) return resultado
         for (i in 0 until lista.length()) {
+            if (cancelado()) throw kotlinx.coroutines.CancellationException()
             val fluxo = lista.getJSONObject(i)
             val cabecalhos = fluxo.optJSONObject("cabecalhos")?.let { c -> c.keys().asSequence().associateWith { c.getString(it) } }.orEmpty()
-            inspecionarRemoto(fluxo.getString("url"), cabecalhos, contexto.cacheDir)?.let { resultado.put(fluxo.getString("id"), it) }
+            inspecionarRemoto(fluxo.getString("url"), cabecalhos, contexto.cacheDir) { de, para -> remontarAmostra(de, para, cancelado) }?.let { resultado.put(fluxo.getString("id"), it) }
         }
         return resultado
     }
+
+    /**
+     * Copia o primeiro segundo de um MP4 local para um contêiner novo, sem
+     * recodificar, para a inspeção de um arquivo que o MediaExtractor não lê.
+     */
+    internal fun remontarAmostra(fonte: File, destino: File, cancelado: () -> Boolean): Boolean {
+        if (cancelado() || !temFFmpeg) return false
+        val processo = runCatching {
+            ProcessBuilder(
+                listOf(ffmpeg.path, "-hide_banner", "-nostdin", "-loglevel", "error", "-y") +
+                    remontagem(fonte, "-t", "1", "-fs", "$MaximoAmostra") + destino.path
+            ).redirectErrorStream(true).redirectOutput(File("/dev/null")).start()
+        }.getOrNull() ?: return false
+        val prazo = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(TempoAmostraMs)
+        return try {
+            while (!processo.waitFor(50, TimeUnit.MILLISECONDS)) {
+                if (cancelado() || System.nanoTime() >= prazo) return false
+            }
+            processo.exitValue() == 0
+        } finally {
+            if (processo.isAlive && !encerrar(processo)) remanescentes += processo
+        }
+    }
+
+    /** Cópia de todas as trilhas de vídeo e áudio de um MP4 local; só o protocolo de arquivo é aceito. */
+    private fun remontagem(fonte: File, vararg limites: String) = listOf(
+        "-protocol_whitelist", "file", "-f", "mov", "-i", fonte.path, "-map", "0:v?", "-map", "0:a?", "-c", "copy",
+        *limites, "-movflags", "+faststart", "-f", "mp4",
+    )
 
     /**
      * Resultado da verificação feita em Configurações: o Python importa o
@@ -326,7 +408,7 @@ internal class Motor(private val contexto: Context) {
         observador: ObservadorTransferencia,
         diagnostico: Diagnostico,
         medicao: MedicaoDesempenho,
-        processando: () -> Unit,
+        processando: suspend () -> Unit,
     ): Produzido {
         verificar()
         val origem = Origem.porId(midia.plataforma) ?: throw ErroMidia("Origem da tarefa desconhecida.")
@@ -335,7 +417,7 @@ internal class Motor(private val contexto: Context) {
         val sondador = SondadorFluxos { fluxos ->
             contextoCorrotina.ensureActive()
             medicao.medir(EtapaMedida.SondagemDownload) {
-                inspecionarFluxos(JSONArray(fluxos)).toString()
+                inspecionarFluxos(JSONArray(fluxos)) { observador.cancelado() || !contextoCorrotina.isActive }.toString()
             }.also { contextoCorrotina.ensureActive() }
         }
         contextoCorrotina.ensureActive()
@@ -360,20 +442,43 @@ internal class Motor(private val contexto: Context) {
             medicao.registrar(EtapaMedida.ExtracaoDownload, it.optLong("extracao", -1))
             medicao.registrar(EtapaMedida.TransferenciaRede, it.optLong("transferencia", -1))
         }
+        val opcao = dados.optString("opcao", midia.opcao)
+        val qualidade = opcao.toIntOrNull() ?: 0
+        val altaResolucao = if (qualidade > 1080 || dados.has("codec")) dados.videoAltaResolucao() else null
+        if (altaResolucao != null && (qualidade != minOf(altaResolucao.largura, altaResolucao.altura) ||
+                !altaResolucao.compativel())) {
+            throw ErroMidia("Este aparelho não oferece suporte à resolução recebida.")
+        }
         val produzido = Produzido(
-            opcao = dados.optString("opcao", midia.opcao),
+            opcao = opcao,
+            altaResolucao = altaResolucao,
             semAudio = dados.optBoolean("sem_audio"),
             codecsConfirmados = dados.optBoolean("codecs_confirmados", true),
         )
         val total = dados.getInt("trilhas")
-        if (total == 1 && midia.formato == "mp4") {
-            if (!trilhas[0].renameTo(saida)) throw IOException("Falha ao mover a trilha")
+        processando()
+        if (midia.formato == "m4a" && (total != 1 || produzido.opcao != "m4a" || produzido.semAudio)) {
+            throw ErroMidia("A origem não forneceu a faixa M4A solicitada.")
+        }
+        // No TikTok, a faixa AAC vem dentro do vídeo e precisa ser copiada para o M4A.
+        val audioDoVideo = midia.formato == "m4a" && dados.optBoolean("audio_do_video")
+        if (total == 1 && !audioDoVideo && (midia.formato == "mp4" || midia.formato == "m4a")) {
+            val ilegiveis = trilhasIlegiveis(trilhas[0])
+            if (ilegiveis == null) {
+                if (!trilhas[0].renameTo(saida)) throw IOException("Falha ao mover a trilha")
+            } else {
+                // O MP4 é válido, mas o Android não o lê: só o contêiner é refeito.
+                medicao.medir(EtapaMedida.Ffmpeg) { executarFfmpeg(remontagem(trilhas[0]), pasta, saida, diagnostico) }
+                if (!ilegiveis.preservadasEm(lerTrilhas(saida).map { it.first })) {
+                    throw ErroMidia("O aparelho não consegue ler o arquivo entregue pela origem.")
+                }
+            }
             return produzido
         }
 
-        processando()
         val argumentos = when (midia.formato) {
             "mp3" -> listOf("-i", trilhas[0].path, "-map", "0:a:0", "-c:a", "libmp3lame", "-b:a", "320k", "-f", "mp3")
+            "m4a" -> listOf("-i", trilhas[0].path, "-map", "0:a:0", "-c", "copy", "-movflags", "+faststart", "-f", "mp4")
             "mp4" -> listOf("-i", trilhas[0].path, "-i", trilhas[1].path, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", "-f", "mp4")
             else -> throw ErroMidia("Formato de saída indisponível.")
         }
@@ -406,6 +511,9 @@ internal class Motor(private val contexto: Context) {
         argumentos: List<String>, pasta: File, saida: File, diagnostico: Diagnostico,
         falha: String = "O processamento local não conseguiu finalizar a mídia.",
     ) {
+        currentCoroutineContext().ensureActive()
+        check(aguardarProcessos()) { "Processamento anterior ainda ativo" }
+        currentCoroutineContext().ensureActive()
         val registro = File(pasta, "processamento.log")
         val processo = ProcessBuilder(
             listOf(ffmpeg.path, "-hide_banner", "-nostdin", "-loglevel", "error", "-y") + argumentos + saida.path
@@ -454,6 +562,9 @@ internal fun encerrar(processo: Process): Boolean {
     return processo.waitFor(5, TimeUnit.SECONDS)
 }
 
+private fun JSONObject.videoAltaResolucao() =
+    VideoAltaResolucao(optString("codec", "h264"), optInt("largura"), optInt("pixels_altura"))
+
 private fun JSONObject.texto(chave: String) = if (isNull(chave)) "" else optString(chave)
 
 internal fun enderecoHttps(valor: String): URI {
@@ -500,14 +611,19 @@ internal fun falhaDeRede(erro: IOException, host: String, diagnostico: Diagnosti
     return ErroMidia("Não foi possível conectar. Verifique a internet e tente de novo.")
 }
 
-internal fun consultarArquivo(uri: URI, diagnostico: Diagnostico?, cliente: Call.Factory = clienteConsulta): Consulta {
+internal fun consultarArquivo(uri: URI, diagnostico: Diagnostico?, cliente: Call.Factory = clienteConsulta, observador: ObservadorTransferencia? = null): Consulta {
     val titulo = uri.path.orEmpty().substringAfterLast('/').ifBlank { uri.host }
     // GET com Range também funciona com URLs assinadas para GET. Não lemos o corpo.
     val pedido = pedidoHttps(uri, faixa = "bytes=0-0")
+    val chamada = cliente.newCall(pedido)
+    observador?.acompanhar(chamada)
     val resposta = try {
-        cliente.newCall(pedido).execute()
+        chamada.execute()
     } catch (erro: IOException) {
+        if (observador?.cancelado() == true) throw kotlinx.coroutines.CancellationException()
         throw falhaDeRede(erro, uri.host, diagnostico)
+    } finally {
+        observador?.liberar(chamada)
     }
     val opcao = resposta.use {
         if (it.code !in listOf(200, 206)) {

@@ -40,9 +40,11 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.mediaflow.android.armazenamento.Bloqueio
 import com.mediaflow.android.armazenamento.avisoPastaDownloads
+import com.mediaflow.android.motor.Compatibilidade
 import com.mediaflow.android.motor.Consulta
 import com.mediaflow.android.motor.Opcao
 import com.mediaflow.android.motor.Origem
+import com.mediaflow.android.motor.PreferenciaVideo
 import com.mediaflow.android.motor.Resultado
 import com.mediaflow.android.motor.escolherOpcaoInicial
 import com.mediaflow.android.ui.AlvoMinimo
@@ -91,6 +93,7 @@ internal fun ConsultaTela(
     /** Motivo pelo qual um download não começaria agora; a consulta funciona de qualquer forma. */
     bloqueio: Bloqueio? = null,
     aoAutorizar: () -> Unit = {},
+    preferencia: PreferenciaVideo = PreferenciaVideo.Compatibilidade,
 ) {
     val teclado = LocalSoftwareKeyboardController.current
     val foco = LocalFocusManager.current
@@ -103,7 +106,7 @@ internal fun ConsultaTela(
     val grupoQualidade = remember { BringIntoViewRequester() }
     val campo = remember { FocusRequester() }
     LaunchedEffect(opcao?.id) {
-        if (opcao?.id == "mp3") grupoQualidade.bringIntoView()
+        if (opcao?.audio == true && opcao.id != "original") grupoQualidade.bringIntoView()
     }
 
     val iniciar = {
@@ -262,9 +265,9 @@ internal fun ConsultaTela(
                 DetalhesOpcao(opcao)
             } else {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().selectableGroup().surgir(atraso = 60)) {
-                    listOf("Vídeo (MP4)" to Simbolo.Filme, "Áudio (MP3)" to Simbolo.Nota).forEachIndexed { i, (rotulo, icone) ->
+                    listOf("Vídeo (MP4)" to Simbolo.Filme, "Áudio" to Simbolo.Nota).forEachIndexed { i, (rotulo, icone) ->
                         val audio = i == 1
-                        val primeira = escolherOpcaoInicial(consulta.opcoes, audio, if (audio) ultimoAudio else ultimoVideo)
+                        val primeira = escolherOpcaoInicial(consulta.opcoes, audio, if (audio) ultimoAudio else ultimoVideo, preferencia)
                         SegmentedButton(
                             selected = opcao.audio == audio,
                             onClick = {
@@ -326,6 +329,16 @@ internal fun ConsultaTela(
                     if (opcao.id == "mp3") {
                         Text(
                             "O bitrate de saída não aumenta a qualidade original.",
+                            style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                        )
+                    } else if (opcao.id == "m4a") {
+                        Text(
+                            "Preserva a faixa AAC da origem, sem conversão. Disponível para o áudio inteiro.",
+                            style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                        )
+                    } else if (opcao.compatibilidade == Compatibilidade.Restrita) {
+                        Text(
+                            "Pode não ser reproduzido em outros aplicativos.",
                             style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
                         )
                     } else if (!opcao.codecsConfirmados) {
@@ -444,7 +457,7 @@ private fun PreviaConsulta(consulta: Consulta) {
 private fun DetalhesOpcao(opcao: Opcao) {
     val dados = buildList {
         if (opcao.larguraPixels > 0 && opcao.alturaPixels > 0) add("${opcao.larguraPixels} × ${opcao.alturaPixels}")
-        if (opcao.rotulo != opcao.formato.uppercase() && opcao.id != "mp3") add(opcao.formato.uppercase())
+        if (opcao.rotulo != opcao.formato.uppercase() && !opcao.audio) add(opcao.formato.uppercase())
         if (opcao.tamanho > 0) add("${if (opcao.id == "original") "" else "≈ "}${tamanho(opcao.tamanho)}")
     }
     if (dados.isNotEmpty()) {
