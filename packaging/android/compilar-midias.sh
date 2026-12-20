@@ -58,8 +58,8 @@ for abi in ${MEDIAFLOW_ANDROID_ABIS:-arm64-v8a x86_64}; do
             --disable-autodetect --disable-x86asm --disable-doc --disable-debug --disable-network \
             --disable-ffplay --disable-ffprobe --disable-avdevice --disable-everything \
             --enable-protocol=file,pipe --enable-demuxer=mov,matroska,ogg,mp3,aac,wav \
-            --enable-muxer=mp4,mp3 --enable-decoder=aac,opus,vorbis,mp3,pcm_s16le,pcm_s24le \
-            --enable-encoder=libmp3lame --enable-parser=aac,mpegaudio,opus,h264 \
+            --enable-muxer=mp4,mp3 --enable-decoder=aac,opus,vorbis,mp3,pcm_s16le,pcm_s24le,vp9 \
+            --enable-encoder=libmp3lame --enable-parser=aac,mpegaudio,opus,h264,vp9 \
             --enable-bsf=aac_adtstoasc,extract_extradata --enable-filter=aresample,aformat,anull \
             --enable-libmp3lame --enable-static --disable-shared \
             --extra-cflags="-I../prefixo/include" --extra-ldflags="-L../prefixo/lib"
