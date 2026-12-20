@@ -35,7 +35,7 @@ import com.mediaflow.android.biblioteca.Estado
 import com.mediaflow.android.biblioteca.Midia
 import com.mediaflow.android.biblioteca.Registros
 
-/** Fila e MediaStore reais, com entrada HTTP controlada e reprodução local concorrente. */
+/** Fila e MediaStore reais (ver [aplicativoDaFila]), com entrada HTTP controlada e reprodução local concorrente. */
 @RunWith(AndroidJUnit4::class)
 class EnduranceFilaTest {
     @Test fun publicarEmSequenciaComReproducao() = runBlocking<Unit> {
@@ -43,7 +43,7 @@ class EnduranceFilaTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("endurance_fila") == "1")
         val total = InstrumentationRegistry.getArguments().getString("tarefas")?.toIntOrNull() ?: 60
         require(total in 20..200 && total % 20 == 0)
-        val app = ins.targetContext.applicationContext as Application
+        val app = aplicativoDaFila(ins.targetContext.applicationContext as Application)
         val nome = "endurance-fila-${UUID.randomUUID()}"
         val raiz = File(app.cacheDir, nome).apply { mkdirs() }
         val prefs = app.getSharedPreferences(nome, 0)
@@ -80,7 +80,7 @@ class EnduranceFilaTest {
             b.aguardarRecuperacao()
             val faixa = File(raiz, "reproducao.mp3").apply { writeBytes(bytes.getValue("mp3")) }
             val p = withContext(Dispatchers.Main) {
-                ExoPlayer.Builder(app).build().also {
+                ExoPlayer.Builder(ins.targetContext).build().also {
                     player = it
                     it.repeatMode = Player.REPEAT_MODE_ONE
                     it.setMediaItem(MediaItem.fromUri(Uri.fromFile(faixa)))

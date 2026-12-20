@@ -72,6 +72,9 @@ class ArmazenamentoTest {
     fun validaMidiasReais() {
         assertFalse(validarMidia(amostra("sintetico.mp4"), Esperado.VideoComAudio))
         assertTrue(validarMidia(amostra("sintetico.mp3"), Esperado.Audio))
+        assertTrue(validarMidia(amostra("importacao.m4a"), Esperado.M4a))
+        assertThrows(ErroMidia::class.java) { validarMidia(amostra("sintetico.mp4"), Esperado.M4a) }
+        assertThrows(ErroMidia::class.java) { validarMidia(amostra("sintetico.mp3"), Esperado.M4a) }
         assertTrue(validarMidia(amostra("sintetico.mp3"), Esperado.Qualquer))
     }
 

@@ -117,9 +117,18 @@ class RecorteTest {
     }
 
     @Test
-    fun recorteInterrompidoRecomecaSemBaixarDeNovoEApagaOInteiro() {
+    fun recorteInterrompidoRecomecaSemBaixarDeNovoEApagaOInteiro() = retomarRecorte("sintetico-20s.mp4")
+
+    /** O VP9 vertical em 1080p passa pelo mesmo recorte, e a saída continua em VP9. */
+    @Test
+    fun recorteInterrompidoDeVp9TambemRecomeca() {
+        assertEquals("1080x1920", primeiroQuadro(copiarAtivo("sintetico-20s-vp9.mp4", File(raiz, "fonte.mp4"))))
+        retomarRecorte("sintetico-20s-vp9.mp4")
+    }
+
+    private fun retomarRecorte(ativo: String) {
         val midia = tarefa("mp4", Trecho(5, 13))
-        copiarAtivo("sintetico-20s.mp4", File(raiz, "pendentes/${midia.fonte}"))
+        copiarAtivo(ativo, File(raiz, "pendentes/${midia.fonte}"))
         val b = abrir(midia)
         // Ao abrir: a tarefa interrompida com o inteiro guardado volta para a fila.
         assertEquals(Estado.Pendente, b.midias.value.single().estado)

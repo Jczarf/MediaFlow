@@ -40,7 +40,7 @@ class InterrupcaoFilaTest {
 
     private fun ensaiar(voluntario: Boolean) = runBlocking {
         val ins = InstrumentationRegistry.getInstrumentation()
-        val app = ins.targetContext.applicationContext as Application
+        val app = aplicativoDaFila(ins.targetContext.applicationContext as Application)
         val nome = "fila-interrupcao-${UUID.randomUUID()}"
         val raiz = File(app.cacheDir, nome).apply { mkdirs() }
         val preferencias = app.getSharedPreferences(nome, 0)

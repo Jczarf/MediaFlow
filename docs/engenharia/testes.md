@@ -314,6 +314,26 @@ cobertura de telas.
 tarefa em estados distintos e deixam a seguinte publicar. Não cobre latência em
 rede real.
 
+**Fila sem gravar em Downloads.** Com `-e armazem_isolado 1`, `EnduranceFilaTest`,
+`InterrupcaoFilaTest` e `AntecipacaoFilaTest` publicam em `cache/` do pacote de
+teste, e não em `Download/MediaFlow`. Exige Android 10 ou posterior e não
+exercita o MediaStore.
+
+**Instagram, Facebook, TikTok e X (Android 1.3.0).** Em 2026-12-19, `RedesRedeTest`
+consultou e baixou uma publicação de cada rede num Galaxy SM-S931B com Android 17.
+As licenças foram conferidas no Wikimedia Commons.
+
+| Rede | Publicação | Baixado e validado |
+| --- | --- | --- |
+| Instagram | [Wikimedia Foundation](https://www.instagram.com/p/DaYVdwCB27U/), CC BY-SA 4.0 | MP4 360p, MP3 e M4A |
+| Facebook | [Embaixada dos EUA na Guiana](https://www.facebook.com/USEmbassyGeorgetown/videos/1024077889206287/), domínio público | MP4 360p e MP3 |
+| TikTok | [Governo dos EUA](https://www.tiktok.com/@cabinet/video/7644628485444586782), domínio público | MP4 576p, MP3 e M4A |
+| X | [NOAA Fisheries](https://x.com/NOAAFisheries/status/1876783672105267506), domínio público | MP4 320p e MP3 |
+
+Um vídeo por rede não mostra quais qualidades ela oferece. `AudioDoVideoInstrumentadoTest`
+confere, com o extrator instalado e duas faixas locais diferentes, que o M4A do
+TikTok tem os mesmos quadros AAC do vídeo e que o MP3 dura o vídeo inteiro.
+
 ---
 
 ## Ambientes e desempenho

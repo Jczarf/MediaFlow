@@ -293,6 +293,17 @@ cd android
 ./gradlew :app:lintDebug
 ```
 
+O ensaio opcional `ConsultaRedeTest` acessa um vídeo público do YouTube e
+um MP4 por HTTPS. Use um pacote de teste separado e passe
+`-e consulta_rede 1` ao instrumentador. A opção `-e repeticoes 3` mede a
+primeira consulta e duas repetições. Os tempos e formatos ficam no
+Logcat sob `MF-Consulta`. A disponibilidade das origens pode variar.
+
+`RedesRedeTest` consulta uma publicação e baixa para o cache o menor vídeo e os
+áudios oferecidos: `-e redes_rede 1 -e url <publicação>`. Com `-e qualidade 1080`,
+baixa só essa opção e decodifica o primeiro quadro. Use só conteúdo de
+licença conferida. Os resultados ficam no Logcat sob `MF-Redes`.
+
 Os testes instrumentados usam uma pasta própria em `cache/` e mídias
 sintéticas de `app/src/androidTest/assets`. A instalação e a remoção do app durante testes instrumentados podem apagar
 os dados locais. Use um emulador ou aparelho dedicado, sem biblioteca pessoal.
