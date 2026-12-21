@@ -21,7 +21,7 @@ Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenhar
 > [!NOTE]
 > As versões 0.8.1 e 0.8.2 do computador e 0.8.1 do Android podiam repetir a verificação
 > de versão nova seis horas depois de uma falha. No computador 1.0.1,
-> o intervalo era de 24 horas, inclusive após falhas. Na versão 1.1.0, há até
+> o intervalo era de 24 horas, inclusive após falhas. A partir da 1.1.0, há até
 > uma tentativa automática por execução do servidor local no computador ou por
 > sessão de abertura no Android. Veja as
 > [regras de atualização](docs/engenharia/distribuicao.md#atualizações).
@@ -44,7 +44,11 @@ Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenhar
   acesso necessário para publicar os downloads.
 - **Downloads e arquivos:** nenhum download começa sem um destino autorizado; recortes e
   publicações só usam arquivos já conferidos, e originais só são apagados com autorização,
-  depois de a cópia ser conferida por SHA-256.
+  depois de a cópia ser conferida por SHA-256. No computador, uma transferência dentro do
+  mesmo disco não copia: o arquivo recebe um segundo nome antes de o antigo sair.
+- **Backup do computador.** O arquivo exportado traz títulos e endereços da biblioteca,
+  sem token, configuração ou caminhos completos. Um backup importado é validado, e os
+  arquivos só são reconhecidos dentro da pasta de downloads atual.
 - **Aviso de versão nova:** consulta só a API pública do GitHub, sem conta nem
   identificador, pode ser desativado e nunca baixa ou instala nada sozinho.
 - **Termos:** o aceite fica no perfil local, com o texto identificado por hash, e é exigido
@@ -58,8 +62,9 @@ Os mecanismos de cada proteção estão em
 ## Limites conhecidos
 
 - Um arquivo apagado ou trocado **fora do MediaFlow** numa pasta escolhida
-  pelo usuário é detectado (aparece como indisponível, e a transferência
-  entre pastas confere o SHA-256 registrado), mas o app não impede outros
+  pelo usuário é detectado (aparece como indisponível; no Android, a
+  transferência entre pastas confere o SHA-256 registrado, e no computador
+  a conferência é pelo nome e tamanho), mas o app não impede outros
   apps com acesso àquela pasta de mexer nela.
 - Um **proxy** configurado no sistema (variáveis `HTTPS_PROXY` etc. no
   computador) é aceito mesmo na rede local; o bloqueio vale para o destino

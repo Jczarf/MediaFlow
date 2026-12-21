@@ -48,7 +48,8 @@ arquivo é publicado na Biblioteca.
   à árvore de processos daquela tarefa. Entidades e eventos imutáveis
   registram as transições, e o desktop persiste a fila com `sqlite3`.
 - **Mídia validada antes da publicação.** O motor trabalha com MP4
-  H.264/AAC e MP3 a 320 kbps nas origens suportadas. O recorte reaproveita
+  em H.264, VP9 ou AV1 com AAC, MP3 a 320 kbps e M4A com a faixa AAC da
+  origem, conforme o que cada uma oferece. O recorte reaproveita
   a mídia já baixada e preserva a codificação. O MP4 pode começar no
   quadro-chave anterior e a validação de duração admite tolerância.
 
@@ -74,9 +75,9 @@ controla a fila e o motor prepara a mídia.
 | `schemas/` | Contratos Pydantic de mídia, formatos e downloads. |
 | `domain/tarefas.py`, `eventos.py` | Identidade, invariantes e estados da tarefa, trecho escolhido, eventos e agregação local de progresso. |
 | `repositories/tarefas.py` | Persistência, reserva FIFO e recuperação transacional. |
-| `services/motor/` | Origens em `origens.py`, consulta em `media.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py` e classificação em `falhas.py`. |
+| `services/motor/` | Origens em `origens.py`, consulta em `media.py`, cancelamento da consulta em `cancelamento.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py` e classificação em `falhas.py`. |
 | `services/execucao/` | `supervisor.py` reserva, cancela, publica e recupera tarefas. `worker.py` roda o motor em processo isolado. `runtime.py` integra o loop à API. `processos_windows.py` gerencia o bloqueio de arquivo, os Job Objects e o pipe no Windows. |
-| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
+| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos; `recuperacao.py` refaz vínculos de arquivos movidos e `transferencia.py` leva os arquivos da biblioteca à pasta atual; `backup.py` exporta e restaura a biblioteca. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
 | `static/` | HTML, folhas CSS e módulos JavaScript nativos para origens, consulta, trecho, playlists, fila, Biblioteca, notificações, configurações e player. |
 
 </details>
@@ -87,7 +88,10 @@ controla a fila e o motor prepara a mídia.
 | --- | --- |
 | `downloads.js` | Estado da fila, ações, expansão de grupos e polling. |
 | `fila-apresentacao.js` | Progresso, rótulos, estados e contagem dos itens de playlists. |
-| `biblioteca.js` | Estado da biblioteca, filtros, seleção e ações. |
+| `biblioteca.js` | Estado da biblioteca, filtros, seleção, ações e entrada de histórico dos grupos. |
+| `recuperacao.js` | Prévia e confirmação da recuperação de arquivos movidos. |
+| `transferencia.js` | Prévia, confirmação, andamento e resultado da transferência da biblioteca. |
+| `backup.js` | Exportação do backup da biblioteca e prévia, confirmação e resultado da restauração. |
 | `biblioteca-item.js` | Renderização e interações de cada item. |
 | `miniatura.js` | Componente compartilhado de miniatura. |
 
@@ -115,7 +119,7 @@ a fila ainda pode fazer com ela.
   inclusive concorrentes.
 - **Saída do worker.** O motor aceita o identificador da tarefa e um
   callback opcional. Com UUID, a saída fica em `<destino>/<uuid em hex>/media.mp4`
-  ou `media.mp3` na área temporária. O supervisor publica com um nome seguro
+  ou `.mp3`/`.m4a` na área temporária. O supervisor publica com um nome seguro
   derivado do título e preserva diretórios finais existentes.
 - **Eventos de execução.** Cada execução numera os eventos de preparação,
   transferência e processamento e registra horários em UTC. O supervisor
@@ -130,7 +134,7 @@ a fila ainda pode fazer com ela.
 
 ---
 
-## Persistência SQLite (schema 8)
+## Persistência SQLite (schema 9)
 
 ### Schema e migrações
 
@@ -148,9 +152,12 @@ A sequência de versões:
 | 6 (0.4.0) | `trecho_inicio` e `trecho_fim` (segundos inteiros), com restrições no próprio SQLite: os dois juntos ou nenhum, início ≥ 0, fim depois do início e até 99:59:59 |
 | 7 | Somente a tabela de recibos de criação (`operacoes`) |
 | 8 | Grupos manuais e ajustes de organização da biblioteca, independentes dos lotes de download |
+| 9 | Nenhuma tabela nova. O número marca que `formato_id` pode trazer VP9, AV1 e M4A |
 
-A criação inicial produz o schema 8 e as migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 são
-transacionais. Bancos atualizados
+A criação inicial produz o schema 9 e as migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 são
+transacionais. Versões até a 1.1.0 validam o formato ao ler cada linha, e uma
+única tarefa em M4A interromperia a listagem. Com o schema 9, elas recusam
+o banco sem alterá-lo. Bancos atualizados
 não devem ser abertos por versões anteriores; preserve uma cópia antes
 de instalar caso precise retornar à versão antiga.
 
@@ -211,6 +218,8 @@ pedidos passam por validação, corte e publicação.
    duração real pelo FFprobe e rejeita trechos fora dela, com tolerância
    de 1 s para arredondamento. O FFmpeg usa `-ss` antes da entrada e
    `-c copy`. Para MP4, aplica `-avoid_negative_ts make_zero` e `+faststart`.
+   No M4A, `make_zero` fica de fora: ele perderia a marca do preenchimento
+   inicial do AAC, que viraria silêncio.
 3. **Publicar.** Depois de conferir formato e duração do recorte, o motor
    troca o inteiro por ele com `os.replace`. A publicação inclui o sufixo
    do intervalo gerado por `nome_saida`.
@@ -274,8 +283,29 @@ Biblioteca têm ritmos e consultas próprios.
   usa `casefold()` para consultar título, nome, formato e URL, excluindo
   o diretório de destino. Total e página vêm da mesma transação. Se a
   página pedida passou do fim, a API devolve a última.
+- **Grupos e Voltar.** Abrir um grupo cria uma entrada de histórico com a
+  mesma URL (`history.pushState`). Voltar do navegador ou o botão
+  **Biblioteca** a consomem e fecham o grupo. Busca, filtros, páginas
+  abertas e rolagem voltam como estavam. Avançar reabre o grupo. O player
+  não é tocado. Fora de um grupo, nenhuma entrada é criada e Voltar sai da
+  página. Com um diálogo aberto, a vista muda só quando ele fecha. Recarregar
+  dentro de um grupo abre a biblioteca. Grupo desfeito, excluído ou vazio
+  troca a própria entrada por uma da biblioteca, para Avançar não reabri-lo.
+- **Reprodução contínua.** O botão do cabeçalho toca o recorte exibido:
+  áudios disponíveis do escopo (a biblioteca inteira ou o grupo aberto), com
+  a busca, a origem e a ordem da tela. O filtro **Vídeos** esconde o botão.
+  O botão do cartão toca o grupo inteiro, na ordem da tela.
+  `GET /api/biblioteca/reproducao` aceita `busca`, `origem` e `ordem` e
+  usa o mesmo filtro e as mesmas chaves de ordem da listagem. Nesse modo,
+  `apos` e `proximo` são posições opacas (chave da ordem e `rowid`), que
+  continuam válidas se o último item entregue for excluído. Sem esses
+  parâmetros, o percurso segue por ID, com `apos` em UUID, como antes. Itens
+  sem arquivo no disco ficam de fora, e uma página pode vir vazia com
+  `proximo`. O player busca 100 por vez.
 - **Exclusão.** A interface mantém 7 s para desfazer e a API aceita até
-  100 IDs concluídos por chamada. Fechar a página desfaz ações ainda
+  100 IDs concluídos por chamada. Para itens indisponíveis, a confirmação
+  avisa que só o registro sai e sugere procurar arquivos movidos; o aviso
+  de arquivos não apagados não os conta. Fechar a página desfaz ações ainda
   pendentes. O registro é apagado antes do arquivo. Um arquivo alterado
   por fora permanece no disco.
 
@@ -286,7 +316,8 @@ Biblioteca têm ritmos e consultas próprios.
 - **API.** Recusa a criação ou repetição com `507` se faltarem os
   64 MiB de margem no destino.
 - **Motor.** Antes de transferir, exige o dobro da estimativa mais a margem,
-  pois as trilhas de origem e a saída coexistem.
+  pois as trilhas de origem e a saída coexistem. Quando o áudio sai de um vídeo
+  baixado inteiro, conta o tamanho desse vídeo.
 - **Prontidão.** Avisa quando restarem menos de 2 GB, sem bloquear por esse aviso.
 
 #### Falha no loop do supervisor
@@ -405,15 +436,32 @@ formato durante o download. Título e miniatura servem à apresentação.
 | Mídia | 45 s | 60 s |
 | Modo playlist ou URL com `list=` | 120 s | 135 s |
 
-Cancelar no navegador interrompe a espera da interface. Se a extração
-já começou no servidor, ela segue os limites do extrator.
+Cada consulta tem um [sinal de cancelamento](../../desktop/src/mediaflow/services/motor/cancelamento.py)
+com o prazo da rota. Ele é acionado quando o navegador fecha a conexão
+(cancelar ou trocar o endereço aborta o `fetch`) ou quando o prazo acaba.
+A thread não é interrompida à força: o motor para no próximo ponto
+conferido e não abre conexão nova. Os pontos são cada salto do resolvedor
+de compartilhamento, cada requisição do yt-dlp (`urlopen`, inclusive novas
+tentativas) e cada leitura da inspeção de codecs. Cada chamada bloqueante
+recebe como tempo-limite o menor entre o seu e o prazo restante. Durante um
+salto do resolvedor, o cancelamento desliga o socket (`shutdown`), o que
+desbloqueia o handshake ou a leitura. A interrupção chega ao yt-dlp como
+`DownloadCancelled`, que ele repassa sem registrar erro. A rota não registra
+cancelamentos. Consultas paralelas têm sinais próprios, e o download não
+usa esse sinal.
+
+Limites: uma requisição do yt-dlp já em andamento termina pelo próprio
+tempo-limite (até 15 s, ou o prazo restante). A resolução DNS, o FFprobe da
+inspeção (arquivo local, até 12 s) e o Node.js dos desafios do YouTube não
+são interrompidos. A desconexão é lida em `request.receive()`, porque
+`Request.is_disconnected()` perde o aviso sob o middleware HTTP do app.
 
 ### Entrega do arquivo
 
 `GET /api/downloads/{tarefa_id}/arquivo` confere o estado, o caminho
 esperado, o tamanho e a ausência de links simbólicos nos níveis
 relevantes. A resposta padrão é um anexo. Com `?reproduzir=true`,
-entrega MP4 ou MP3 inline, com suporte a `Range` para o player.
+entrega MP4, MP3 ou M4A inline, com suporte a `Range` para o player.
 
 ### Sessão e dados locais
 
@@ -512,8 +560,78 @@ dois apps. A API consulta releases públicas após o aceite e pode retornar
   aceitar escrita e hard links. Se ficar indisponível, novos downloads
   aguardam a reconexão ou a escolha de outra pasta.
 - **Arquivos existentes.** Registros antigos continuam apontando para o
-  destino anterior. A API confere UUID, caminho, nome, tipo, tamanho e
-  redirecionamentos antes de entregar ou excluir.
+  destino anterior, até uma transferência explícita. A API confere UUID,
+  caminho, nome, tipo, tamanho e redirecionamentos antes de entregar ou
+  excluir.
+- **Transferência.** [`transferencia.py`](../../desktop/src/mediaflow/services/infraestrutura/transferencia.py)
+  leva à pasta atual os concluídos que `arquivo_publicado` reconhece; nada
+  fora do banco é varrido. `GET /api/biblioteca/transferencia` classifica,
+  sem alterar nada, em transferível, conflito (já existe `<destino>/<id>`),
+  já no destino e indisponível, com tamanho, espaço necessário e livre e uma
+  assinatura (caminho, revisão, inode, tamanho e data de cada item).
+  `POST` recebe a assinatura e `remover_originais`; a prévia é refeita e,
+  se algo mudou, nada começa (409). A execução roda numa thread, um arquivo
+  por vez, com andamento (`GET …/andamento`) e cancelamento cooperativo
+  (`POST …/cancelar`, também no encerramento). Cada item é conferido de
+  novo (revisão, caminho e identidade). No mesmo volume, o novo nome é um
+  hard link (mesmo inode, sem espaço extra); em outro, a cópia vai para
+  `<trabalho>/transferencia/<id>.parcial`, é relida e comparada por tamanho
+  e SHA-256 calculados nos dois arquivos. A publicação repete a do download:
+  `mkdir` exclusivo e `os.link`, sem sobrescrever. Uma cópia idêntica deixada
+  por uma queda é adotada depois do mesmo SHA-256; divergente, fica como
+  está. O vínculo muda por `revincular` (transação condicional, só caminho e
+  revisão). O original só sai se a confirmação pediu, depois do vínculo, e
+  se volume, inode, tamanho e data ainda conferem; em uso (Windows) ou
+  alterado, fica e é relatado. Falha do banco desfaz a cópia criada ali;
+  cópia que não pode ser apagada com segurança é relatada, não apagada.
+  Disco cheio, falha de cópia ou do banco interrompem; conflitos e mudanças
+  só pulam o item. A troca de pasta espera a transferência e limpa antes só
+  os `.parcial` próprios. Limites: uma queda entre o vínculo e a remoção
+  deixa o original na pasta antiga, sem aviso; não há diário como no Android.
+- **Arquivos movidos.** [`recuperacao.py`](../../desktop/src/mediaflow/services/infraestrutura/recuperacao.py)
+  refaz o vínculo de concluídos indisponíveis cujas pastas foram movidas
+  para dentro do destino configurado. O escopo é só esse destino, e
+  nenhum caminho vem do cliente. Vale a estrutura da publicação: pasta com
+  o ID da tarefa, nome esperado e tamanho registrado. Sem hash no banco,
+  arquivo renomeado ou solto nunca é ligado. A varredura não segue links
+  nem junctions, não entra em outro volume, ignora `.mediaflow-work` e
+  para em 6 níveis ou 200 mil entradas. `GET /api/biblioteca/recuperacao`
+  classifica, sem alterar nada, em recuperável, ambíguo (cópias da
+  pasta), conflito (caminho de outro registro), inválido (tamanho, link,
+  tipo ou nome) e ausente, em ordem determinística. `POST` recebe o destino
+  da prévia e os vínculos confirmados (até 1.000), refaz a varredura e
+  liga só o que continua recuperável no mesmo caminho. A gravação é uma
+  transação condicional (revisão e caminho antigo) com o arquivo
+  conferido de novo dentro dela. A operação é idempotente e devolve cada
+  vínculo ignorado com o motivo. Muda só o caminho e a revisão: nada é
+  movido, copiado ou apagado, e grupos e metadados ficam como estão. A
+  interface fica em **Configurações › Procurar arquivos movidos**.
+- **Backup da biblioteca.** [`backup.py`](../../desktop/src/mediaflow/services/infraestrutura/backup.py)
+  gera um JSON `mediaflow-biblioteca-computador`, versão 1, a partir de uma
+  fotografia feita pela API de backup do SQLite (nunca cópia do arquivo ou do
+  WAL), em [`repositories/backup.py`](../../desktop/src/mediaflow/repositories/backup.py).
+  Leva só concluídos, playlists, nomes de grupos e ajustes de organização, em
+  colunas conhecidas. Não leva mídias (`inclui_midias: false`), fila, erros,
+  miniaturas (podem ser URLs assinadas), recibos, configuração, token ou logs.
+  O caminho vai relativo à pasta de downloads; fora dela, só o nome.
+  Endereços passam por `identificar`. A importação recusa (422) arquivo acima
+  de 32 MiB ou 50 mil itens, JSON inválido ou profundo, outro tipo (inclusive
+  o manifesto do Android), versão futura, chaves extras, tipos e referências
+  inválidos; nenhum SQL vem do arquivo. A restauração mescla:
+  `POST …/backup/previa` mostra novos, existentes, divergentes, conflitos
+  (mesmo ID com outro conteúdo ou fora da biblioteca), playlists e coleções
+  novas, arquivos encontrados e fila ativa. `POST …/backup/restaurar` recebe a
+  assinatura da prévia e roda com a fila parada (`com_fila_parada`, sob o mutex
+  do supervisor) e sem transferência. Numa transação `BEGIN IMMEDIATE`, refaz o
+  plano e só insere o que falta; existentes e conflitantes não mudam. Antes,
+  uma segunda conexão guarda a lista anterior em
+  `tarefas.sqlite3.antes-da-restauracao` (600). A API de backup não pode
+  partir da conexão que está na transação. Depois do commit, as linhas e o
+  `quick_check` são conferidos. Os caminhos são sempre refeitos dentro da
+  pasta atual: o relativo exportado vale se terminar em `<id>/<nome
+  esperado>`; senão, `<destino>/<id>/<nome>`. O que não estiver lá fica
+  indisponível, recuperável por **Procurar arquivos movidos**. Não há
+  restauração por substituição da biblioteca inteira.
 - **Abrir pasta.** Usa o destino configurado no gerenciador de arquivos,
   como o Explorer no Windows. Listagem, arquivamento e exclusão seguem
   as regras de [Fila, biblioteca e paginação](#fila-biblioteca-e-paginação).
@@ -905,7 +1023,7 @@ e a fila tratam o cancelamento conforme a etapa:
 | Persistência | SQLite com schema versionado | `registros.json` | Volume pequeno e um processo; ver decisão acima |
 | Links aceitos | Cinco origens | Cinco origens e HTTPS direto | O link direto já existia no Android e não foi levado ao computador |
 | Inspeção de codec | Python busca o cabeçalho; FFprobe lê arquivo local | OkHttp busca o cabeçalho e a caixa `moov`; MediaExtractor lê arquivo local | Ferramenta disponível em cada plataforma |
-| Qualidade máxima | Sem teto além do H.264 da origem | Até 2160p | Acima de 1080p, depende do decodificador do aparelho |
+| Qualidade máxima | Até 2160p, com aviso em VP9 e AV1 | Até 2160p, se o aparelho decodifica | O arquivo do computador pode ir para qualquer player; o navegador não decide o que é oferecido |
 | Validação da saída | FFprobe (codecs, resolução, bitrate) | MediaExtractor (contêiner e trilhas) | FFprobe não vai no APK |
 | Pasta de destino | Configurável | Download › MediaFlow (MediaStore) ou pasta escolhida pelo seletor do Android | Sem permissão de todos os arquivos |
 | Trecho | Recorte na pasta de trabalho do worker; interrupção apaga tudo e a tarefa fica interrompida | Inteiro guardado em `pendentes/` até publicar; interrupção pode retomar o recorte sem baixar de novo, se o intermediário estiver íntegro | No computador a pasta de trabalho já é limpa pela recuperação; no celular, desligar no meio é comum e baixar de novo custa dados móveis |
@@ -940,8 +1058,10 @@ sem código compartilhado.
 URL + origem escolhida
   → identificar(): HTTPS, sem usuário/senha/porta, host da lista,
     forma reconhecida, versão canônica   (divergente → "Este link pertence ao …")
+  → link de compartilhamento: resolvido salto a salto até a URL canônica
   → yt-dlp só com os extratores da origem (nunca o genérico)
-  → destino após redirecionamentos continua na origem
+  → destino após redirecionamentos continua na origem (e com o mesmo id,
+    no YouTube e no TikTok)
   → fluxos HTTPS sem DRM, só das CDNs da origem
   → inspeção dos progressivos sem codec declarado
   → catálogo de vídeo e áudio conforme a plataforma
@@ -953,8 +1073,28 @@ dos fluxos. O extrator genérico fica desativado.
 
 #### Links oficiais de compartilhamento
 
-- **Computador.** Use o link final do vídeo ou Reel. `fb.watch` e
-  `facebook.com/share/…` ficam fora da entrada.
+- **Computador.** O [resolvedor](../../desktop/src/mediaflow/services/motor/compartilhamento.py)
+  aceita os mesmos aliases do Android: `fb.watch/…`, `facebook.com/share/r/…`
+  e `/share/v/…`, e `instagram.com/share/…`, `/share/reel/…` e
+  `/share/p/…`. `identificar()` marca esses links como compartilhamento,
+  sem id: o código do link nunca vira o id da mídia. Só a consulta os
+  resolve, sob `somente_internet()`, em até cinco saltos e 15 s no total.
+  Cada `Location` passa por `identificar()` na mesma origem antes da
+  próxima conexão. Isso recusa outro domínio, host parecido, HTTP,
+  usuário/senha, porta, IP literal e laço. O nome é resolvido antes, e
+  todos os IPs precisam ser públicos. A conexão vai direto ao IP
+  conferido, com certificado e SNI do nome, sem proxy, cookies ou
+  credenciais, e lê só o status e o `Location`, sem o corpo. A consulta
+  devolve a URL canônica do vídeo ou Reel, e é ela que a fila guarda. A
+  API de downloads e o worker recusam link de compartilhamento não
+  resolvido e pedem uma nova consulta. Login (401, `/login`,
+  `/checkpoint`, `/accounts/login`), 403, resposta sem redirecionamento e
+  destino fora da lista têm mensagem própria. O `fb.watch` não entra em
+  `Origem.hosts`: nunca é aceito como destino de uma extração. Testes:
+  `unit/test_compartilhamento.py`, com transporte, DNS e TLS simulados.
+  O formato dos redirecionamentos segue o resolvedor do Android, e uma
+  mudança das plataformas cai na recusa com orientação, nunca num id
+  inventado.
 - **Android.** O [resolvedor](../../android/app/src/main/java/com/mediaflow/android/motor/Compartilhamento.kt)
   reconhece esses aliases do Facebook e `/share/…`, `/share/reel/…` e
   `/share/p/…` do Instagram. Confere cada destino HTTPS na mesma origem
@@ -962,9 +1102,25 @@ dos fluxos. O extrator genérico fica desativado.
   e sem proxy, cookies ou redirecionamento automático. O extrator
   recebe a URL canônica do vídeo ou Reel. Login, destino fora da lista
   e respostas sem redirecionamento são recusados.
-- **TikTok e X.** O Android usa o extrator curto para `tiktok.com/t/…`
-  e confere a identidade final. `t.co` fica fora do catálogo em ambas
+- **TikTok e X.** As duas plataformas usam o extrator `vm.tiktok` para
+  `vm.tiktok.com/…`, `vt.tiktok.com/…` e `tiktok.com/t/…` (no computador,
+  canonizado com `www.`, a única forma que o extrator aceita). No
+  computador, quando o extrator confirma o id, a consulta devolve a URL
+  `tiktok.com/@perfil/video/ID`. Assim a fila não depende de o link curto
+  continuar levando à mesma mídia. `t.co` fica fora do catálogo em ambas
   as plataformas.
+
+#### Conferência do destino no download
+
+O seletor de formato do yt-dlp recebe só `formats`, `has_merged_format` e
+`incomplete_formats`, sem `webpage_url` nem `duration`. A mídia completa
+passa antes pelo `match_filter`, ainda antes de qualquer byte transferido.
+Em [`download.py`](../../desktop/src/mediaflow/services/motor/download.py)
+é ali que `confirmar_destino()` confere o host e, no YouTube e no TikTok,
+o id da URL canônica, e que a duração da estimativa do MP3 é guardada. Sem
+essa etapa, o seletor falha sem baixar. O tamanho do vídeo inteiro usado
+pelo M4A do TikTok vem nos formatos: o yt-dlp preenche `filesize_approx` por
+`tbr` × duração antes da seleção. Testes: `integration/test_destino_download.py`.
 
 ### Bloqueio de conexões à rede local
 
@@ -984,6 +1140,9 @@ extração de mídia restrita à internet pública.
 - **Exceções da operação local.** O `socketpair` emulado no Windows é
   usado pelo asyncio. O hook também considera os proxies configurados no
   ambiente. FFmpeg e FFprobe trabalham com arquivos locais.
+- **Links de compartilhamento.** O resolvedor confere o DNS antes de
+  conectar e não usa proxy, como no Android. O hook continua valendo
+  como segunda barreira.
 
 Os testes estão em `desktop/tests/unit/test_rede.py`, `android/tests`
 e `RedeTest.kt`.
@@ -1005,7 +1164,43 @@ UUID do grupo, com a posição de cada item.
 
 ### Formatos e inspeção de codecs
 
-O computador usa H.264 no MP4. No Android, o catálogo prefere H.264
+#### Catálogo do computador
+
+O catálogo prefere H.264 e vai até 2160p. O VP9 entra acima de 1080p ou, até
+1080p, quando supera o melhor H.264 confirmado. O AV1 entra só acima de 1080p
+e sem VP9 na mesma qualidade. Com SDR e HDR na mesma qualidade, fica o SDR.
+Os fluxos são copiados para o MP4, nunca recodificados nem ampliados. O VP9
+com outro áudio no próprio arquivo fica fora. Cada opção informa `codec_video`
+e `compatibilidade` (`ampla`, `restrita` ou `desconhecida`). A interface
+identifica VP9 e AV1 na lista e avisa antes do download; o suporte do
+navegador não esconde opções.
+
+O codec faz parte do identificador gravado na tarefa
+([`domain/formatos.py`](../../desktop/src/mediaflow/domain/formatos.py)):
+
+| Identificador | Significado |
+| --- | --- |
+| `mp4-N` | H.264 com menor lado N |
+| `mp4-N-vp9`, `mp4-N-av1` | O mesmo, no codec indicado |
+| `mp4-ate-N` | Playlist: maior qualidade em H.264 até N |
+| `mp4-max-N` | Playlist: maior qualidade até N, em qualquer codec do catálogo |
+| `mp3-320` | MP3 convertido a 320 kbps |
+| `m4a-original` | Cópia da faixa AAC da origem |
+
+`mp4-N` e `mp4-ate-N` nunca resultam em VP9 ou AV1. Por isso, uma tarefa que
+ficou na fila de uma versão anterior mantém o que foi pedido; se não houver
+H.264, ela falha. A preferência salva no navegador segue a mesma regra: sem
+`prioridade: "qualidade"`, gravada ao salvar uma opção em VP9 ou AV1, a
+sugestão fica no H.264.
+
+O M4A sai de uma faixa AAC separada ou, sem ela, do AAC de um vídeo. Só é
+oferecido com AAC declarado ou lido na inspeção. O FFmpeg copia os pacotes, e
+uma faixa em outro codec interrompe a tarefa, sem conversão. No TikTok, MP3 e
+M4A saem do próprio vídeo, nunca da música associada à publicação.
+
+#### Catálogo do Android
+
+No Android, o catálogo prefere H.264
 até 1080p e admite também VP9 e AV1 acima disso, até 2160p. Até 1080p,
 o VP9 separado só entra se superar a maior qualidade H.264 que o aparelho
 decodifica, como no Reel com H.264 em 720p e VP9 em 1080p. Na mesma
@@ -1106,8 +1301,8 @@ e recuperação próprios. O grupo fica em `grupos` no SQLite, ou nos
 campos `grupo` e `posicao` dos registros do Android. Veja a
 [sequência de uso](../usuario/uso.md#playlists-do-youtube).
 
-**Qualidade.** O pedido `mp4-ate-N` no computador ou `ate-N` no Android
-escolhe a maior qualidade compatível até o limite. A saída registra
+**Qualidade.** O pedido `mp4-ate-N` ou `mp4-max-N` no computador, ou `ate-N`
+no Android, escolhe a maior qualidade permitida até o limite. A saída registra
 `formato_efetivo` ou `opcaoEfetiva`.
 
 #### O que a fila garante
@@ -1122,7 +1317,9 @@ escolhe a maior qualidade compatível até o limite. A saída registra
   interrompidas, na mesma posição.
 - Vídeo repetido na playlist aparece desmarcado, apontando para a
   primeira ocorrência. Vídeos já baixados num formato equivalente são
-  pulados, a menos que o usuário peça para baixar de novo. Recortes não
+  pulados, a menos que o usuário peça para baixar de novo. Para `mp4-max-N`,
+  um arquivo abaixo do limite só equivale se também veio de uma busca pela
+  maior qualidade até N ou mais. Recortes não
   contam como mídias inteiras; no computador, o arquivo precisa passar pela
   validação de publicação. Posições duplicadas não são aceitas na criação
   de um grupo no computador.

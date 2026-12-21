@@ -86,11 +86,17 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
 
 ### Formatos e links
 
-- **MP4.** O vídeo mantém a codificação da origem. No Android, abra
-  **Qualidade do vídeo** para ver todas as resoluções. O app pode oferecer
-  até 2160p (4K) conforme a origem e o aparelho. Quando o formato escolhido
-  é menos aceito, aparece o aviso **Pode não ser reproduzido em outros
+- **MP4.** O vídeo mantém a codificação da origem e pode chegar a 2160p
+  (4K). No computador, as opções em VP9 ou AV1 aparecem identificadas, com
+  um aviso antes de baixar: alguns aparelhos, TVs, players e editores não as
+  abrem. No Android, abra **Qualidade do vídeo** para ver todas as
+  resoluções, que também dependem do aparelho. Quando o formato escolhido é
+  menos aceito, aparece o aviso **Pode não ser reproduzido em outros
   aplicativos**.
+- **Sugestão de qualidade no computador.** Sem um padrão salvo, a sugestão
+  é a melhor opção em H.264 até 1080p. Ao marcar **Salvar como padrão** numa
+  opção em VP9 ou AV1, a sugestão passa a ser a maior qualidade. Um padrão
+  salvo em versão anterior continua em H.264.
 - **Sugestão de qualidade no Android.** Em **Configurações**, **Qualidade
   de vídeo** define a resolução sugerida nas próximas consultas. **Maior
   compatibilidade (padrão)** sugere a melhor opção em H.264 até 1080p; sem
@@ -99,15 +105,19 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
   só o limite inicial: até 1080p ou até 2160p. Cada vídeo sai na maior
   qualidade até o limite, mesmo em formato menos aceito. A fila e as
   mídias já salvas não mudam.
-- **Áudio.** O Android oferece M4A quando a origem fornece uma faixa AAC
-  separada nesse formato. No TikTok, a faixa vem do próprio vídeo, que é
-  baixado inteiro antes. A faixa é salva sem conversão. O MP3 continua
-  disponível a 320 kbps. A conversão não recupera detalhes perdidos na origem.
+- **Áudio.** O M4A guarda a faixa AAC da origem sem conversão. No Android,
+  aparece quando a origem fornece essa faixa separada. No computador, ela
+  também pode sair de um vídeo com áudio AAC. No TikTok, MP3 e M4A vêm do
+  próprio vídeo, que é baixado inteiro antes. O MP3 continua disponível a
+  320 kbps. A conversão não recupera detalhes perdidos na origem.
 - **YouTube.** Um link com vídeo e playlist pergunta qual você quer
   consultar. Para selecionar vários vídeos, veja [Playlists do YouTube](#playlists-do-youtube).
+- **Links de compartilhamento.** Os links oficiais do Facebook
+  (`fb.watch/…` e `facebook.com/share/…`) e do Instagram
+  (`instagram.com/share/…`) funcionam quando o destino é público, assim como
+  `tiktok.com/t/…`.
 - **Android.** Também aceita links HTTPS diretos para MP4, MP3, M4A,
-  WebM, OGG e WAV. Abre links oficiais de compartilhamento do Facebook e
-  do Instagram com destino público, além de `tiktok.com/t/…`.
+  WebM, OGG e WAV.
 
 Para corrigir o endereço, use **Cancelar consulta**. No computador, o
 link continua no campo. **×** limpa o endereço.
@@ -196,9 +206,9 @@ o app dos recentes. Se a fila parar com a tela apagada, consulte as
 <sub>Opções de download com um trecho de 2:30 a 9:00.</sub>
 
 Em **O que baixar**, escolha **Trecho** e informe início e fim. Funciona
-com MP4 e MP3 das cinco origens quando a duração é conhecida. Playlists
-e links HTTPS diretos são baixados inteiros. No Android, o mesmo vale
-para M4A e vídeos acima de 1080p.
+com MP4 e MP3 das cinco origens quando a duração é conhecida e, no
+computador, também com M4A. Playlists e links HTTPS diretos são baixados
+inteiros. No Android, o mesmo vale para M4A e vídeos acima de 1080p.
 
 - Digite só os números. Por exemplo, 230 vira **2:30** e 13000 vira **1:30:00**.
   Apagar volta a **0:00**. Minutos e segundos vão de 00 a 59.
@@ -239,9 +249,10 @@ Veja também [o que a fila recupera após uma interrupção](#se-o-download-para
    vêm marcados, uma vez cada; repetidos e indisponíveis (privados,
    removidos) ficam desmarcados.
 3. Escolha MP4 com uma qualidade máxima ("melhor até 720p", por
-   exemplo) ou MP3. Cada vídeo sai na maior qualidade compatível até o
-   limite, sem ampliação. No Android, também é possível escolher M4A.
-   Itens sem uma faixa AAC em M4A não são convertidos para outro formato.
+   exemplo), MP3 ou M4A. Cada vídeo sai na maior qualidade compatível até
+   o limite, sem ampliação. No computador, **Maior compatibilidade** usa só
+   H.264; **Maior qualidade** aceita VP9 ou AV1 quando o H.264 não chega ao
+   limite. Itens sem áudio AAC não são convertidos para outro formato.
 4. Confirme. A confirmação mostra quantos vídeos foram escolhidos,
    quantos estão indisponíveis e quantos já estão na biblioteca no mesmo
    formato, que são pulados, a menos que você marque **Baixar de novo**.
@@ -305,14 +316,19 @@ Com busca ou filtro, a lista é única.
   minimizado ou expandido. **Encerrar reprodução** libera o arquivo.
   Em caso de falha, use **Tentar novamente**.
 - **Áudios da Biblioteca.** **Reproduzir todos os áudios** inclui
-  as faixas acessíveis, até as avulsas, uma vez cada. Os filtros não
-  afetam essa fila. Dentro de um grupo, a ação usa só seus áudios.
-  Grupos mistos pedem confirmação e vídeos são abertos individualmente.
+  as faixas acessíveis, até as avulsas, uma vez cada, na ordem da tela.
+  Com busca ou filtro de origem, o botão vira **Reproduzir áudios
+  filtrados** e toca só o que está na lista. Dentro de um grupo, a ação
+  usa só seus áudios. Grupos mistos pedem confirmação e vídeos são abertos
+  individualmente.
 - **Áudios selecionados.** A seleção tem reprodução própria. Use
   os controles que aparecem na barra de seleção.
 
 Em telas estreitas, o título recolhido usa uma linha. Os controles em
 ícone mantêm seus nomes acessíveis.
+
+Dentro de um grupo, o botão **Biblioteca** ou o Voltar do navegador
+retornam à lista com a busca, os filtros e a posição de antes.
 
 #### Selecionar e excluir
 
@@ -334,6 +350,9 @@ Em telas estreitas, o título recolhido usa uma linha. Os controles em
 Com a página ativa, a Biblioteca revalida os arquivos. Registros
 indisponíveis ficam sinalizados e com reprodução desativada. Se a
 consulta falhar, as ações voltam quando a lista for atualizada.
+
+Se você moveu a pasta do arquivo, veja [como recuperar o vínculo](#trocar-de-pasta-ou-mover-arquivos-no-computador).
+Excluir um item indisponível tira só o registro.
 
 Um arquivo alterado ou trocado fora do MediaFlow pode ficar no disco
 depois de excluído da Biblioteca. Se a exclusão for interrompida,
@@ -416,10 +435,11 @@ os filtros e a posição anteriores.
 
 | Opção | Computador | Android |
 | --- | --- | --- |
-| Pasta de downloads | Sim, com a fila parada; os arquivos antigos ficam onde estavam | Sim, pelo seletor do Android |
+| Pasta de downloads | Sim, com a fila parada; os arquivos antigos ficam onde estavam até você [transferi-los](#trocar-de-pasta-ou-mover-arquivos-no-computador) | Sim, pelo seletor do Android |
 | Tema claro, escuro ou do sistema | Sim | Sim |
 | Formato preferido | Marque **Salvar como padrão** ao escolher a qualidade | Idem |
 | Aviso de versão nova | Sim | Sim |
+| Backup | [Registros da biblioteca](#backup-da-biblioteca-no-computador), sem as mídias | [Biblioteca completa](#exportar-e-importar-a-biblioteca-completa) |
 | Permissões e acessos | — | Estado de cada uma, com atalho |
 | Encerrar o MediaFlow | Sim; com um download em andamento, pede confirmação | Cancele as tarefas pendentes e ativas e encerre a reprodução antes de fechar |
 | Detalhes técnicos | Em **Detalhes técnicos** | Em **Diagnóstico** |
@@ -448,6 +468,34 @@ os filtros e a posição anteriores.
 
 No computador, cada download fica numa subpasta própria dentro da pasta
 de downloads, e a remoção do programa não apaga nada disso.
+
+### Trocar de pasta ou mover arquivos no computador
+
+As opções ficam em **Configurações → Armazenamento**. As duas mostram o
+que será feito antes de mudar algo.
+
+- **Transferir biblioteca para esta pasta.** Depois de trocar a pasta de
+  downloads, leva para ela os arquivos já baixados. No mesmo disco, não
+  ocupa espaço extra. Em outro, cada cópia é conferida por SHA-256. Os
+  originais ficam onde estão, a menos que você marque **Apagar cada
+  original depois de conferir a cópia** e confirme de novo. Nada é
+  sobrescrito, e a transferência pode ser cancelada.
+- **Procurar arquivos movidos.** Se você moveu as pastas dos downloads para
+  dentro da pasta atual, refaz o vínculo com os registros. A busca usa a
+  subpasta de cada download, o nome e o tamanho. Arquivos renomeados ou
+  soltos ficam de fora.
+
+### Backup da biblioteca no computador
+
+Em **Configurações → Backup da biblioteca**, **Exportar backup** salva um
+arquivo com títulos, endereços, playlists, coleções e datas. Ele **não
+inclui os vídeos e áudios**: copie também a pasta de downloads.
+
+Em outra instalação, escolha em Configurações a pasta com os arquivos e use
+**Restaurar backup…**, com a fila parada. A restauração só acrescenta o que
+falta; os registros que já existem ficam como estão. Antes de gravar, o
+MediaFlow guarda uma cópia da lista atual na pasta do histórico. O arquivo
+de backup do Android não é aceito no computador, nem o contrário.
 
 ### Pasta de downloads no Android
 

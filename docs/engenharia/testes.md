@@ -4,12 +4,56 @@
 
 Consulte a [homologação do Android 1.3.0](#android-130), a
 [homologação do Android 1.2.0](#android-120), a
+[validação do Computador 1.2.0](#computador-120), a
 [validação do Computador 1.1.0](#computador-110), a
 [homologação do Android 1.1.0](#android-110), a
 [validação do candidato 1.0.1](#candidato-101), os
 [workflows atuais](#validação-contínua) e as evidências históricas por versão.
 Os [requisitos por aparelho](../usuario/compatibilidade.md) distinguem
 compatibilidade prevista de ambientes ensaiados.
+
+---
+
+## Computador 1.2.0
+
+Ensaios locais de 20 e 21 de dezembro de 2026. As suítes e os pacotes usaram
+mídias e dados sintéticos; as origens reais foram consultadas à parte. A versão
+ainda não foi publicada.
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| Suítes, Fedora 45 | 1.353 testes Python aprovados, com Chromium 157, e 6 exclusivos do Windows ignorados. 130 testes JavaScript, 108 do adaptador Android, Ruff e ESLint aprovados. |
+| Fedora 45, Ubuntu 22.04 e Debian 12, raízes descartáveis | RPM e DEB: instalação limpa, remoção e atualização da 1.1.0, com o banco do schema 8 para o 9 e arquivos preservados. |
+| AppImage, Fedora 45 | `validar.py` aprovado, com e sem FUSE. Da 1.1.0 para a 1.2.0, biblioteca, playlist, coleção, fila, destino, aceite e sessão foram preservados. A 1.1.0 recusou o banco novo sem alterá-lo e voltou a abrir a cópia anterior. |
+| Windows 11 LTSC, build 26100.9974, VM, conta comum | EXE candidato `b2a643b1…`: atualização da 1.1.0 publicada com biblioteca, playlist, coleção, fila, destino, preferência de aviso, aceite e sessão preservados; interface e reprodução no Edge 159; transferência de 6 arquivos na mesma unidade; exportação do backup; encerramento; remoção sem alterar dados; instalação limpa; 6 testes nativos aprovados. **A restauração do backup falhou** (HTTP 500, nada gravado). Com a correção aplicada à instalação de ensaio, foi aprovada. |
+| Origens reais, AppImage candidato, sem conta nem cookies | Uma mídia com licença livre ou de domínio público por origem, conferida com FFprobe e decodificada por inteiro: YouTube (trecho em 2160p VP9 e M4A), Facebook, Instagram (sem áudio na origem), TikTok e X. Links `facebook.com/share/v` e `/share/r` aprovados só depois da correção abaixo. |
+
+Tempos no servidor local, em 16 execuções por formato (i5-13420H, origem HTTP
+em loopback). Não incluem a extração nem a transferência pela internet.
+
+| Mídia | Iniciar o processo | Juntar ou converter | Total, mediana | Total, p95 |
+| --- | ---: | ---: | ---: | ---: |
+| MP4 1080p, 10 min, 301 MB | 0,26 s | 0,57 s | 1,32 s | 1,57 s |
+| MP4 2160p em VP9, 3 min, 454 MB | 0,24 s | 0,96 s | 1,65 s | 1,83 s |
+| MP3, 10 min | 0,24 s | 6,41 s | 6,85 s | 7,94 s |
+| M4A, 10 min | 0,24 s | 0,35 s | 0,84 s | 0,89 s |
+
+Com 20.000 itens, a página da biblioteca levou 40 ms, a busca por título
+154 ms, a exportação do backup 1,4 s e a restauração numa lista vazia 3,1 s
+(medianas). MP4 1080p, MP3 e biblioteca ficaram equivalentes à 1.1.0.
+
+**Correções posteriores ao candidato.** Os ensaios mostraram dois defeitos dos
+recursos novos, corrigidos na árvore com testes focais. A cópia feita antes da
+restauração era sincronizada por um descritor só de leitura, o que o Windows
+recusa. A resolução dos links de compartilhamento podia escolher um endereço
+IPv6 em rede sem essa rota. Os pacotes candidatos não contêm as correções:
+gere-os de novo antes de publicar.
+
+**Limites.** Não foram ensaiados o Firefox, o Windows 10, a transferência entre
+unidades no Windows nem os links `fb.watch`, `instagram.com/share` e
+`tiktok.com/t`, sem exemplo com licença verificável. Um link `vt.tiktok.com` foi
+recusado pelo TikTok nesta rede. Links `/share/r` que levam a `story.php` não são
+aceitos.
 
 ---
 

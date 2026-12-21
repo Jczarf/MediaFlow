@@ -110,7 +110,8 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 | Um download por vez | O Android pode processar uma mídia enquanto baixa a próxima. As origens podem limitar requisições | A fila segue sozinha |
 | Parte de uma transferência foi interrompida | As trilhas parciais são descartadas | Veja [o que a fila consegue recuperar](uso.md#se-o-download-parar-no-meio) |
 | Prazo para downloads em segundo plano no Android 15+ | Limite do sistema | Abra o app e use **Tentar novamente**. Veja [Downloads com a tela apagada](solucao-de-problemas.md#downloads-com-a-tela-apagada) |
-| A resolução desejada não aparece | O Android verifica se o aparelho reproduz o VP9 e os vídeos acima de 1080p. O computador exige H.264. | Escolha uma das resoluções disponíveis |
+| A resolução desejada não aparece | O Android verifica se o aparelho reproduz o VP9 e os vídeos acima de 1080p. O computador vai até 2160p, conforme a origem. | Escolha uma das resoluções disponíveis |
+| No computador, um MP4 em VP9 ou AV1 não abre em outro aparelho ou programa | O vídeo mantém o codec da origem | Baixe uma opção em H.264, sem a marca VP9 ou AV1 |
 | Sem login, sem DRM, sem transmissões ao vivo | Só conteúdo acessível sem conta | |
 | Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | Espere alguns minutos |
 | No Android, não aparece em **Compartilhar** do YouTube | Ainda não implementado | Copie o link e toque em **Colar link** |

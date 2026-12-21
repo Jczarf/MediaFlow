@@ -25,7 +25,7 @@ Se o problema é na instalação, veja o guia de
 | "Este link corresponde a um Mix automático do YouTube" | Mixes (listas `RD…` geradas pelo YouTube) ainda não são suportados. Use uma playlist convencional ou o link de um vídeo; um link de vídeo aberto dentro de um Mix baixa só esse vídeo. |
 | "Este link corresponde a um canal…" ou "…a um perfil…" | Canais e perfis inteiros não são baixados. Use o link de um vídeo, Reel ou publicação, ou uma playlist convencional. |
 | "Informe o link de…" | O endereço não foi reconhecido como vídeo, Reel, publicação ou playlist da origem (uma foto, uma página de busca, um link incompleto). Copie o link de um único conteúdo. |
-| Links compartilhados do Facebook ou Instagram | No Android, o app resolve os aliases oficiais quando o destino é público. Se não funcionar, abra o vídeo e copie o endereço direto. No computador, use o endereço direto. |
+| Links compartilhados do Facebook ou Instagram | O MediaFlow resolve os aliases oficiais quando o destino é público. Se não funcionar, abra o vídeo e copie o endereço direto. |
 | Links t.co | Não são aceitos. Abra a publicação e copie o endereço completo. |
 | "Esta publicação tem vários itens" | Carrosséis com várias fotos ou vídeos não são suportados. |
 
@@ -48,7 +48,8 @@ Se o problema é na instalação, veja o guia de
 | O que apareceu | O que fazer |
 | --- | --- |
 | Só aparecem opções de áudio | A origem não ofereceu vídeo compatível. O MediaFlow não recodifica vídeo. |
-| "…codec incompatível com o MP4 do MediaFlow" | A origem não informava o codec e entregou outro. Tente outra qualidade ou o MP3. |
+| O vídeo baixado não abre na TV, no editor ou em outro player | Opções marcadas como VP9 ou AV1 não abrem em todos os programas. Baixe a versão em H.264, sem essa marca. |
+| "…codec incompatível com o MP4 do MediaFlow" ou "…codec diferente do esperado para esta opção" | A origem não informava o codec e entregou outro. Consulte de novo e escolha outra qualidade ou o MP3. |
 | "Nenhuma qualidade compatível até …p" | Na playlist, o vídeo não tem nenhuma versão compatível até o limite escolhido. Escolha um limite maior. |
 | "O arquivo recebido não é uma mídia compatível" | O servidor entregou outra coisa (uma página, por exemplo) ou um arquivo corrompido. Nada é adicionado à biblioteca. |
 
@@ -86,6 +87,8 @@ Se o problema é na instalação, veja o guia de
 | "Use um diretório próprio e dedicado…" ou "…pertence a outra conta do Windows" | Confira se a pasta de dados pertence à sua conta. No Windows, abra **Propriedades → Segurança → Avançadas → Proprietário** em `%LOCALAPPDATA%\MediaFlow` ou na pasta indicada no erro. |
 | "A lista de downloads estava danificada e começou de novo" | Seus vídeos e áudios continuam na pasta de downloads. A lista antiga ficou guardada ao lado, como `tarefas.sqlite3.ilegivel-…`. |
 | "A pasta de downloads escolhida não está disponível" | Conecte o pendrive ou o disco, ou escolha outra pasta em Configurações. Os downloads esperam. |
+| Item indisponível na biblioteca do computador | Se você moveu a pasta, use [Procurar arquivos movidos](uso.md#trocar-de-pasta-ou-mover-arquivos-no-computador). Se o disco estava desconectado, conecte-o. |
+| "Não foi possível iniciar o MediaFlow" depois de voltar a uma versão antiga | A lista já foi atualizada por uma versão mais nova e continua intacta. Reinstale a versão nova ou restaure a cópia do histórico feita antes de atualizar. |
 | "Destino inválido, inacessível ou sem suporte a hard links" | Confira se a pasta existe, permite gravação e oferece hard links. FAT32 e exFAT não oferecem esse recurso. Escolha um destino compatível, como NTFS ou ext4. |
 
 ---

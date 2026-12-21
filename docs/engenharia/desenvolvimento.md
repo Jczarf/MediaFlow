@@ -104,6 +104,7 @@ de mudar o código Python, reinicie o servidor.
 | Arquivo ou pasta | Conteúdo |
 | --- | --- |
 | `tarefas.sqlite3` | Fila e histórico |
+| `tarefas.sqlite3.antes-da-restauracao` | Cópia da lista feita antes da última restauração de backup |
 | `sessao.token` | Credencial da sessão local, com permissões restritas |
 | `configuracao.json` | Pasta de downloads escolhida |
 | `logs/mediaflow.log` | Eventos operacionais |
@@ -111,7 +112,8 @@ de mudar o código Python, reinicie o servidor.
 
 **Destino.** Cada mídia vai para `<destino>/<uuid>/<título sanitizado>.<extensão>`.
 A pasta precisa ser absoluta, do usuário e aceitar hard links. Troque com
-a fila ociosa. Os arquivos que já existiam continuam na pasta anterior.
+a fila ociosa. Os arquivos que já existiam continuam na pasta anterior até
+uma [transferência](arquitetura.md#destino-e-arquivos) explícita.
 
 **Registro.** Rotação a cada 1 MiB, com até cinco arquivos anteriores.
 Anota versões, início e fim, transições, falhas classificadas e reinícios.
@@ -201,7 +203,14 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 | POST | `/api/biblioteca/grupos/{grupo}/retirar` | Retira mídias do agrupamento (204) |
 | POST | `/api/biblioteca/grupos/{grupo}/desagrupar` | Desfaz o agrupamento (204) |
 | GET | `/api/biblioteca/composicao` | Contagem de áudio e vídeo para a visão da biblioteca |
-| GET | `/api/biblioteca/reproducao` | Página de áudios acessíveis, geral ou por agrupamento |
+| GET | `/api/biblioteca/reproducao` | Página de áudios acessíveis, geral ou por agrupamento; `busca`, `origem` e `ordem` restringem ao recorte exibido |
+| GET, POST | `/api/biblioteca/recuperacao` | Prévia dos arquivos movidos para dentro do destino; restaura os vínculos confirmados |
+| GET, POST | `/api/biblioteca/transferencia` | Prévia da transferência para a pasta atual; início com a assinatura da prévia (202) |
+| GET | `/api/biblioteca/transferencia/andamento` | Fase, contagens e bytes da transferência |
+| POST | `/api/biblioteca/transferencia/cancelar` | Pede o cancelamento da transferência (204) |
+| GET | `/api/biblioteca/backup` | Exporta os registros da biblioteca em JSON, sem as mídias |
+| POST | `/api/biblioteca/backup/previa` | Confere um backup e mostra o que seria acrescentado |
+| POST | `/api/biblioteca/backup/restaurar` | Acrescenta os registros que faltam, com a assinatura da prévia |
 | POST | `/api/biblioteca/excluir` | Exclui registros concluídos e os arquivos reconhecidos |
 | GET | `/api/downloads/{tarefa_id}/arquivo` | Arquivo final; `?reproduzir=true` para o player |
 
@@ -262,15 +271,25 @@ registros adicionais, movimento reduzido, zoom de 200% e larguras de 320 a 1536 
 `test_navegador_playlist.py` percorre a playlist pela interface: escolha entre vídeo e
 playlist, selecionar e desmarcar todos, seleção parcial, qualidade, confirmação, fila
 agrupada em ordem, repetição da falha, expansão do grupo, biblioteca filtrada, player,
-vídeos já baixados pulados e cancelamento coletivo sem afetar uma tarefa avulsa. O
-terceiro cenário verifica o encerramento pela interface. Todos registram violações da
+vídeos já baixados pulados e cancelamento coletivo sem afetar uma tarefa avulsa.
+`test_navegador_qualidades.py` cobre a escolha e o aviso de VP9 e AV1, a preferência
+salva, o M4A da fila ao player e a playlist na maior qualidade.
+`test_navegador_historico.py` cobre Voltar e Avançar nos grupos (busca, filtros,
+páginas, rolagem e player preservados; botão, Esc, diálogo aberto, recarga e grupo
+desfeito) e a reprodução contínua do recorte exibido. `test_navegador_recuperacao.py`
+percorre a busca de arquivos movidos em 1280 e 360 px; `test_navegador_transferencia.py`,
+a transferência da biblioteca (prévia, dupla confirmação para apagar originais,
+andamento, reabertura e cancelamento); `test_navegador_backup.py`, exportar e restaurar
+um backup (prévia, Esc, confirmação, fila ocupada e arquivo inválido). Outro
+cenário verifica o encerramento pela interface. Todos registram violações da
 Content-Security-Policy.
 
 </details>
 
 Os testes de integração do motor geram mídia sintética e precisam de
 FFmpeg e FFprobe com encoders H.264 (libx264 ou OpenH264), AAC, Opus e
-libmp3lame. Os de persistência usam bancos SQLite temporários reais; os
+libmp3lame. `test_qualidades_integracao.py` precisa também de VP9 (libvpx) e
+AV1 (SVT-AV1 ou libaom); sem eles, é pulado. Os de persistência usam bancos SQLite temporários reais; os
 de supervisão usam processos reais.
 
 ---

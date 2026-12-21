@@ -75,7 +75,7 @@ Os guias abaixo explicam os avisos do Windows e do Android.
 
 ## Recursos
 
-- Vídeos MP4 (H.264/AAC) e áudio MP3 a 320 kbps, conforme os formatos da origem.
+- Vídeos MP4 em até 2160p e áudio em MP3 a 320 kbps ou M4A, conforme os formatos da origem.
 - Recortes, playlists do YouTube e fila com progresso, cancelamento e nova tentativa.
 - Biblioteca local com busca, filtros, coleções e reprodução contínua de áudio.
 - No Android, miniplayer, controles de reprodução do sistema e links HTTPS diretos.
