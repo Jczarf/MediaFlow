@@ -12,7 +12,7 @@
   <description>
     <p>
       Cole o link de um vídeo do YouTube, Instagram, TikTok, Facebook ou X e baixe
-      em MP4 ou MP3 de 320 kbps. Escolha só um trecho, baixe playlists inteiras e
+      em MP4, M4A ou MP3 de 320 kbps. Escolha só um trecho, baixe playlists inteiras e
       organize tudo numa biblioteca com busca e player.
     </p>
     <p>
@@ -32,6 +32,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.0" date="2026-12-21">
+      <description>
+        <p>Vídeos em até 2160p com VP9 e AV1, áudio M4A sem conversão, links de compartilhamento do Facebook, Instagram e TikTok, transferência da biblioteca para outra pasta, busca de arquivos movidos e backup dos registros.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-10">
       <description>
         <p>Uma consulta automática de atualização por execução do servidor local, compartilhada por verificações simultâneas. O diálogo só abre quando há nova versão. Termos de uso e política de privacidade atualizados para a versão 1.2.</p>

@@ -9,6 +9,47 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Computador 1.2.0 — não publicada
+
+### Destaques
+
+- Vídeos em até 2160p, conforme a origem. As opções em VP9 e AV1 são
+  identificadas e avisam que podem não abrir em outros programas; o H.264
+  continua sendo a sugestão padrão.
+- Áudio em M4A, com a faixa AAC da origem sem conversão, também em
+  playlists e trechos.
+- Links de compartilhamento oficiais do Facebook (`fb.watch`, `/share/r` e
+  `/share/v`), do Instagram (`/share/`) e do TikTok (`/t/`).
+- **Transferir biblioteca para esta pasta** leva os arquivos já baixados
+  para a pasta atual, e **Procurar arquivos movidos** refaz os vínculos de
+  pastas movidas para dentro dela. As duas mostram uma prévia.
+- **Backup da biblioteca** exporta e restaura títulos, playlists e coleções,
+  sem as mídias. A restauração só acrescenta o que falta.
+- A reprodução contínua segue a busca, a origem e a ordem exibidas, e o
+  Voltar do navegador fecha o grupo aberto sem perder a posição.
+
+### Correções
+
+- No TikTok, o MP3 usa o áudio do próprio vídeo, e não a música associada
+  ao post.
+- Vídeos do Instagram que não informam o codec de áudio e Reels sem áudio
+  passam a ser oferecidos.
+- Links `/share/` do Instagram deixam de ser confundidos com o endereço de
+  outra publicação.
+- O download confere o endereço final da mídia antes de transferir, e a
+  verificação de espaço considera o tamanho do MP3.
+- Cancelar uma consulta também interrompe a busca no servidor local, e não
+  só a espera da tela.
+
+### Compatibilidade
+
+- O banco passa ao schema 9 na primeira abertura, com fila, biblioteca e
+  grupos preservados. A 1.1.0 recusa esse banco sem alterá-lo: para voltar
+  a ela, guarde antes uma cópia da pasta de dados.
+- Tarefas da fila e o formato padrão salvos na 1.1.0 continuam em H.264.
+
+---
+
 ## Android 1.3.0 (25) — 2026-12-20
 
 - Vídeos podem chegar a 2160p conforme a origem e o aparelho. A opção
