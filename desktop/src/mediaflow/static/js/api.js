@@ -189,12 +189,73 @@ export function obterComposicaoBiblioteca(grupo = null, sinal) {
         {signal: sinal ? AbortSignal.any([sinal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000)});
 }
 
-export function obterReproducaoBiblioteca(grupo, apos, sinal) {
+/** Áudios do escopo. Com `ordem` (e busca ou origem), segue o recorte e a ordem da listagem. */
+export function obterReproducaoBiblioteca(grupo, apos, sinal, {busca = "", origem = "", ordem = ""} = {}) {
     const parametros = new URLSearchParams();
     if (grupo) parametros.set("grupo", grupo);
     if (apos) parametros.set("apos", apos);
+    if (busca) parametros.set("busca", busca);
+    if (origem) parametros.set("origem", origem);
+    if (ordem) parametros.set("ordem", ordem);
     return requisitar(`/api/biblioteca/reproducao?${parametros}`,
         {signal: AbortSignal.any([AbortSignal.timeout(15_000), sinal])});
+}
+
+/** Prévia da recuperação de arquivos movidos para dentro da pasta de downloads. */
+export function obterRecuperacao(sinal) {
+    return requisitar("/api/biblioteca/recuperacao", {signal: AbortSignal.any([sinal, AbortSignal.timeout(120_000)])});
+}
+
+export function aplicarRecuperacao(destino, vinculos) {
+    return enviar("/api/biblioteca/recuperacao", {destino, vinculos}, {limiteMs: 120_000});
+}
+
+/** Prévia da transferência dos arquivos da biblioteca para a pasta de downloads atual. */
+export function obterTransferencia(sinal) {
+    return requisitar("/api/biblioteca/transferencia", {signal: AbortSignal.any([sinal, AbortSignal.timeout(120_000)])});
+}
+
+export function iniciarTransferencia(destino, assinatura, removerOriginais) {
+    return enviar("/api/biblioteca/transferencia", {destino, assinatura, remover_originais: removerOriginais}, {limiteMs: 120_000});
+}
+
+export function obterAndamentoTransferencia(sinal) {
+    return requisitar("/api/biblioteca/transferencia/andamento", {signal: AbortSignal.any([sinal, AbortSignal.timeout(15_000)])});
+}
+
+export function cancelarTransferencia() {
+    return enviar("/api/biblioteca/transferencia/cancelar", {}, {limiteMs: 15_000});
+}
+
+/** Backup da biblioteca: o documento e o total de registros, para salvar como arquivo. */
+export async function baixarBackup() {
+    let resposta;
+    try {
+        resposta = await fetch("/api/biblioteca/backup", {signal: AbortSignal.timeout(120_000)});
+    } catch {
+        throw new Error("Não foi possível conectar ao MediaFlow. Verifique se ele está em execução.");
+    }
+    if (!resposta.ok) {
+        let detalhe = null;
+        try { detalhe = (await resposta.json())?.detail; } catch { /* sem JSON */ }
+        throw new Error(typeof detalhe === "string" ? detalhe : `Erro HTTP: ${resposta.status}`);
+    }
+    return {blob: await resposta.blob(), registros: Number(resposta.headers.get("X-MediaFlow-Registros") ?? 0)};
+}
+
+function enviarBackup(caminho, texto) {
+    return requisitar(caminho, {
+        method: "POST", headers: {"Content-Type": "application/json", "X-MediaFlow": "1"}, body: texto,
+        signal: AbortSignal.timeout(120_000),
+    });
+}
+
+export function previaBackup(texto) {
+    return enviarBackup("/api/biblioteca/backup/previa", texto);
+}
+
+export function restaurarBackup(texto, assinatura) {
+    return enviarBackup(`/api/biblioteca/backup/restaurar?assinatura=${encodeURIComponent(assinatura)}`, texto);
 }
 
 /** Relatório de problema (texto), sem dados pessoais. */

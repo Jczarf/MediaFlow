@@ -173,12 +173,17 @@ class SecoesFila:
 
 LIMITE_SECAO = 1000
 LIMITE_PAGINA = 100
+# Ordens da biblioteca: chave e sentido, o mesmo para a chave e para o rowid que desempata.
+# A listagem e a reprodução contínua usam a mesma definição.
+_CHAVES_BIBLIOTECA = {
+    "recentes": ("coalesce(finalizado_em, criado_em)", "DESC"),
+    # Pelo nome exibido (sem acento e sem caixa) e pelo maior arquivo.
+    "nome": ("mf_chave_nome(coalesce(titulo, mf_nome(arquivo)))", "ASC"),
+    "tamanho": ("tamanho_bytes", "DESC"),
+}
 _ORDENS = {
     "fila": "criado_em, rowid",
-    "recentes": "coalesce(finalizado_em, criado_em) DESC, rowid DESC",
-    # Biblioteca: pelo nome exibido (sem acento e sem caixa) e pelo maior arquivo.
-    "nome": "mf_chave_nome(coalesce(titulo, mf_nome(arquivo))), rowid",
-    "tamanho": "tamanho_bytes DESC, rowid DESC",
+    **{ordem: f"{chave} {sentido}, rowid {sentido}" for ordem, (chave, sentido) in _CHAVES_BIBLIOTECA.items()},
 }
 # Tipo de mídia pelo prefixo do formato ("mp4-1080", "mp3-320", "m4a-original").
 _TIPOS = {"video": ("mp4",), "audio": EXTENSOES_AUDIO}
@@ -803,6 +808,35 @@ class RepositorioTarefas:
         registros = [_registro(linha) for linha in linhas[:limite]]
         return registros, registros[-1].tarefa.id if len(linhas) > limite else None
 
+    def percorrer_audios(
+        self, *, ordem: str, apos: tuple[str | int, int] | None, limite: int, grupo: str | None = None,
+        busca: str | None = None, prefixos: tuple[str, ...] | None = None,
+    ) -> tuple[list[RegistroTarefa], tuple[str | int, int] | None]:
+        """
+        Áudios concluídos com os filtros e a ordem da listagem, a partir de uma
+        posição (chave da ordem e rowid do último item entregue). A posição não
+        depende de o último item continuar existindo.
+        """
+        if ordem not in _CHAVES_BIBLIOTECA:
+            raise ValueError("Ordem inválida.")
+        if type(limite) is not int or not 1 <= limite <= LIMITE_PAGINA:
+            raise ValueError("Limite de página inválido.")
+        chave, sentido = _CHAVES_BIBLIOTECA[ordem]
+        where, parametros = self._filtro(None, EstadoTarefa.CONCLUIDO, busca, prefixos, "audio")
+        if grupo is not None:
+            where += f" AND {_SQL_ESCOPO_BIBLIOTECA}"
+            parametros.append(chave_do_escopo(grupo))
+        if apos is not None:
+            where += f" AND ({chave}, rowid) {'<' if sentido == 'DESC' else '>'} (?, ?)"
+            parametros += list(apos)
+        with self._conexao() as c:
+            linhas = c.execute(
+                f"SELECT *, {chave} AS mf_chave, rowid AS mf_linha FROM tarefas{where} ORDER BY {_ORDENS[ordem]} LIMIT ?",
+                [*parametros, limite + 1],
+            ).fetchall()
+        ultima = linhas[limite - 1] if len(linhas) > limite else None
+        return [_registro(linha) for linha in linhas[:limite]], (ultima["mf_chave"], ultima["mf_linha"]) if ultima else None
+
     def secoes_da_fila(
         self, *, concluidas_desde: datetime, limite_fila: int, limite_problemas: int,
         grupos_abertos=(), limite_grupo: int = 50, problemas_apos: datetime | None = None,
@@ -889,6 +923,27 @@ class RepositorioTarefas:
         with self._conexao() as c:
             linha = c.execute(f"SELECT * FROM tarefas WHERE {_SQL_ATIVOS} LIMIT 1").fetchone()
             return _registro(linha) if linha is not None else None
+
+    def revincular(self, vinculos, conferir) -> list[UUID]:
+        """
+        Troca o caminho de concluídos cujo arquivo foi movido. Cada vínculo é
+        (id, versão, caminho antigo, caminho novo, tamanho). A linha só muda se
+        continua igual à da prévia e se `conferir(caminho, tamanho)` aceita o
+        arquivo dentro da mesma transação. Muda só o caminho (e a revisão).
+        """
+        alterados = []
+        with self._conexao(escrita=True) as c:
+            for tarefa_id, versao, antigo, novo, tamanho in vinculos:
+                if not conferir(novo, tamanho):
+                    continue
+                cursor = c.execute(
+                    "UPDATE tarefas SET arquivo = ?, versao = versao + 1"
+                    " WHERE id = ? AND estado = 'concluido' AND versao = ? AND arquivo = ?",
+                    (str(novo), tarefa_id.hex, versao, str(antigo)),
+                )
+                if cursor.rowcount == 1:
+                    alterados.append(tarefa_id)
+        return alterados
 
     def existe(self, *, arquivado: bool | None = None, estado: EstadoTarefa | None = None) -> bool:
         where, parametros = self._filtro(arquivado, estado, None)

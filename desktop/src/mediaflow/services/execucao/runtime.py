@@ -9,6 +9,7 @@ from threading import Event, Lock, Thread
 from mediaflow.repositories.tarefas import abrir_repositorio, listas_isoladas
 from mediaflow.services.infraestrutura.privado import preparar_diretorio
 from mediaflow.services.infraestrutura.prontidao import aviso_espaco, aviso_lista, avisos, diagnosticar
+from mediaflow.services.infraestrutura.transferencia import Transferencias
 from mediaflow.services.execucao.supervisor import SupervisorDownloads
 
 logger = logging.getLogger(__name__)
@@ -28,6 +29,8 @@ class RuntimeDownloads:
         self._destino_padrao = dados / "downloads"
         # Falha na inicialização é imediata e visível: o servidor não sobe.
         self.supervisor = fabrica(self.repositorio, self._destino_padrao)
+        # Transferência da biblioteca para a pasta atual (uma por vez, cancelável).
+        self.transferencias = Transferencias()
         self._trava_diagnostico = Lock()
         self._problemas = []
         self._validade_diagnostico = 0.0
@@ -126,7 +129,14 @@ class RuntimeDownloads:
     def pronto(self):
         return self._autorizado() and self.ativo() and not self.problemas()
 
+    def destino_atual(self):
+        """Pasta de downloads em uso, ou None se a salva está indisponível."""
+        supervisor = self.supervisor
+        return None if supervisor.destino_indisponivel is not None else supervisor.destino
+
     def encerrar(self):
+        # Cancelamento cooperativo: o arquivo em cópia é descartado e o original fica.
+        self.transferencias.encerrar()
         self._parar.set()
         self._thread_supervisor.join(timeout=20)
         if self._thread_supervisor.is_alive():

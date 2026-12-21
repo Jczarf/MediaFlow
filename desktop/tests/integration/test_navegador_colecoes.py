@@ -44,9 +44,14 @@ def test_colecoes_pela_interface(origem, tmp_path):
         p.js("document.querySelector('#player .fechar-dialogo').click(); document.querySelector('#biblioteca-voltar').click()")
         p.esperar("return document.querySelectorAll('#biblioteca-lista-grupos > li').length === 2 && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'")
         assert p.js("return document.querySelector('#biblioteca-caminho').hidden && document.activeElement.id === 'buscar-biblioteca'")
-        # Busca sem resultados não pode restringir a reprodução global.
+        # A reprodução contínua segue o recorte exibido: busca sem resultados não toca nada.
         p.js("const b=document.querySelector('#buscar-biblioteca'); b.value='nenhum resultado xyz'; b.dispatchEvent(new Event('input'))")
         p.esperar("return document.querySelector('#biblioteca-status').textContent.includes('Nenhum arquivo') && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'")
+        p.js("document.querySelector('#biblioteca-tocar-tudo').click()")
+        p.esperar("return document.body.textContent.includes('Nenhum áudio disponível nesta busca')")
+        assert p.js("return document.querySelector('#player').hidden")
+        p.js("const b=document.querySelector('#buscar-biblioteca'); b.value=''; b.dispatchEvent(new Event('input'))")
+        p.esperar("return document.querySelector('#biblioteca-tocar-tudo').textContent.trim() === 'Reproduzir todos os áudios' && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'")
         p.js("document.querySelector('#biblioteca-tocar-tudo').click()")
         p.esperar("return document.querySelector('#player-midia audio')?.readyState >= 1")
         ids = []
@@ -57,7 +62,7 @@ def test_colecoes_pela_interface(origem, tmp_path):
                 p.js("document.querySelector('#player-proxima').click()")
         assert set(ids) == {a, b, c}
         assert p.js("return document.querySelector('#player-proxima').disabled")
-        p.js("document.querySelector('#player .fechar-dialogo').click(); const b=document.querySelector('#buscar-biblioteca'); b.value=''; b.dispatchEvent(new Event('input'))")
+        p.js("document.querySelector('#player .fechar-dialogo').click()")
         p.esperar("return document.querySelectorAll('#biblioteca-lista-grupos > li').length === 2 && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'")
         p.js("Array.from(document.querySelectorAll('[data-acao=abrir-grupo]')).find(b=>b.textContent.includes('Brega')).click()")
         p.esperar("return document.querySelector('#biblioteca-grupo-titulo').textContent === 'Brega' && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'")

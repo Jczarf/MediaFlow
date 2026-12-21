@@ -272,6 +272,12 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .confirmacao-lista { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--espacamento-xs) var(--espacamento-lg); margin: var(--espacamento-md) 0; padding: var(--espacamento-md); border-radius: var(--radius-lg); background: var(--cor-segmento); font-size: var(--fonte-tamanho-sm); }
 .confirmacao-lista dt { color: var(--cor-texto-secundario); }
 .confirmacao-lista dd { margin: 0; font-weight: var(--fonte-peso-medio); overflow-wrap: anywhere; }
+/* Recuperação de arquivos movidos: a prévia rola dentro do diálogo; caminhos longos quebram. */
+.recuperacao code { overflow-wrap: anywhere; }
+.recuperacao-corpo { display: grid; gap: var(--espacamento-sm); max-height: min(50vh, 28rem); overflow-y: auto; overscroll-behavior: contain; }
+.recuperacao-grupo summary { cursor: pointer; font-weight: var(--fonte-peso-medio); }
+.recuperacao-lista { display: grid; gap: var(--espacamento-xs); margin: var(--espacamento-xs) 0 0; padding: 0; list-style: none; font-size: var(--fonte-tamanho-sm); }
+.recuperacao-lista li { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .confirmacao .acoes-linha { justify-content: flex-end; margin: var(--espacamento-md) 0 0; }
 .confirmacao .acoes-linha .botao, .confirmacao .acoes-linha .botao-secundario { min-height: 44px; font-size: var(--fonte-tamanho-md); }
 @media (max-width: 480px) {
@@ -279,3 +285,5 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
     .confirmacao-lista dd { margin-bottom: var(--espacamento-xs); }
     .confirmacao .acoes-linha > * { flex: 1 1 100%; }
 }
+.transferencia-opcoes:empty { display: none; }
+.transferencia-opcoes p { margin: var(--espacamento-xs) 0 0; }

@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from mediaflow import __version__
 from mediaflow.api.middleware import proteger_local
-from mediaflow.api.rotas import apresentacao, atualizacao, biblioteca, downloads, midia, pagina, playlists, sistema
+from mediaflow.api.rotas import apresentacao, atualizacao, backup, biblioteca, downloads, midia, pagina, playlists, sistema
 from mediaflow.services.execucao.runtime import RuntimeDownloads
 from mediaflow.services.execucao.supervisor import SupervisorDownloads
 from mediaflow.services.infraestrutura import registro as logs
@@ -74,7 +74,7 @@ def criar_app(dados: Path | None = None, *, fabrica=SupervisorDownloads, token: 
                         docs_url=None, redoc_url=None)
     aplicacao.middleware("http")(proteger_local)
     aplicacao.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-    for modulo in (pagina, sistema, apresentacao, atualizacao, midia, downloads, biblioteca, playlists):
+    for modulo in (pagina, sistema, apresentacao, atualizacao, midia, downloads, biblioteca, backup, playlists):
         aplicacao.include_router(modulo.router)
     return aplicacao
 

@@ -101,7 +101,7 @@ export function atualizarItem(r, tarefa, termo) {
     const disponivel = tarefa.arquivo_url === `/api/downloads/${tarefa.id}/arquivo`;
     r.botaoTocar.disabled = !disponivel;
     r.disponibilidade.hidden = disponivel;
-    r.disponibilidade.textContent = disponivel ? "" : "Arquivo indisponível · verifique a pasta de downloads";
+    r.disponibilidade.textContent = disponivel ? "" : "Arquivo indisponível · se você moveu a pasta, use Configurações › Procurar arquivos movidos";
     r.botaoTocar.setAttribute("aria-label", disponivel ? `Reproduzir ${nome}` : `${nome}: arquivo indisponível`);
     r.botaoTocar.title = disponivel ? "Reproduzir" : "Arquivo indisponível";
     r.menu.botao.setAttribute("aria-label", `Ações de ${nome}`);

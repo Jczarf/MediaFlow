@@ -1,5 +1,7 @@
 """Grupos visuais e filas de reprodução da biblioteca local."""
 
+import base64
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -13,9 +15,13 @@ from mediaflow.repositories.biblioteca import (
 )
 from mediaflow.repositories.tarefas import LIMITE_PAGINA
 from mediaflow.schemas.biblioteca import (
-    ChaveGrupo, CriarColecaoBiblioteca, FaixaBiblioteca, GrupoBibliotecaPublico, NomeGrupoBiblioteca,
-    PaginaGruposBiblioteca, PaginaMembrosBiblioteca, PaginaReproducaoBiblioteca, SelecaoOrganizacao,
+    AndamentoTransferencia, AplicarRecuperacao, ChaveGrupo, CriarColecaoBiblioteca, FaixaBiblioteca, GrupoBibliotecaPublico,
+    IgnoradoRecuperacao, IniciarTransferencia, ItemRecuperacao, ItemTransferencia, NomeGrupoBiblioteca,
+    OcorrenciaTransferencia, PaginaGruposBiblioteca, PaginaMembrosBiblioteca,
+    PaginaReproducaoBiblioteca, PreviaRecuperacao, PreviaTransferencia, ResultadoRecuperacao, SelecaoOrganizacao,
 )
+from mediaflow.repositories.tarefas import TarefaNaoEncontrada
+from mediaflow.services.infraestrutura import recuperacao, transferencia
 from mediaflow.services.infraestrutura.arquivos import arquivo_publicado
 from mediaflow.services.motor.origens import PREFIXOS_CANONICOS
 
@@ -94,14 +100,56 @@ def composicao(request: Request, grupo: ChaveGrupo | None = None) -> dict[str, i
         return repo.composicao(grupo)
 
 
+def _codificar_posicao(ordem: str, posicao: tuple[str | int, int] | None) -> str | None:
+    if posicao is None:
+        return None
+    return base64.urlsafe_b64encode(json.dumps([ordem, *posicao]).encode()).decode().rstrip("=")
+
+
+def _ler_posicao(ordem: str, valor: str) -> tuple[str | int, int]:
+    """Posição opaca devolvida em `proximo`: ordem, chave da ordem e rowid."""
+    try:
+        dados = json.loads(base64.urlsafe_b64decode(valor + "=" * (-len(valor) % 4)))
+    except ValueError:
+        dados = None
+    tipo_chave = int if ordem == "tamanho" else str
+    if (not isinstance(dados, list) or len(dados) != 3 or dados[0] != ordem
+            or type(dados[1]) is not tipo_chave or type(dados[2]) is not int):
+        raise HTTPException(400, "Posição de reprodução inválida.")
+    return dados[1], dados[2]
+
+
 @router.get("/reproducao", response_model=PaginaReproducaoBiblioteca)
 def reproducao(
-    request: Request, grupo: ChaveGrupo | None = None, apos: UUID | None = None,
+    request: Request, grupo: ChaveGrupo | None = None, apos: str | None = Query(None, max_length=2048),
     limite: int = Query(LIMITE_PAGINA, ge=1, le=LIMITE_PAGINA),
+    busca: str = Query("", max_length=200), origem: str = Query("", max_length=20),
+    ordem: str | None = Query(None, pattern="^(?:recentes|nome|tamanho)$"),
 ) -> PaginaReproducaoBiblioteca:
-    registros, proximo = obter_runtime(request).repositorio.percorrer_biblioteca(
-        apos=apos, limite=limite, grupo=grupo, somente_audio=True,
-    )
+    """
+    Áudios disponíveis do escopo. Sem `ordem`, `busca` e `origem`, percorre por
+    id e `apos` é o UUID do último item. Com eles, segue os filtros e a ordem
+    da listagem da biblioteca, e `apos`/`proximo` são posições opacas.
+    """
+    if origem and origem not in PREFIXOS_CANONICOS:
+        raise HTTPException(400, "Origem desconhecida.")
+    repositorio = obter_runtime(request).repositorio
+    if ordem is None and not busca.strip() and not origem:
+        try:
+            anterior = UUID(apos) if apos is not None else None
+        except ValueError as erro:
+            raise HTTPException(422, "Posição de reprodução inválida.") from erro
+        registros, ultimo = repositorio.percorrer_biblioteca(
+            apos=anterior, limite=limite, grupo=grupo, somente_audio=True,
+        )
+        proximo = str(ultimo) if ultimo else None
+    else:
+        ordem = ordem or "recentes"
+        registros, posicao = repositorio.percorrer_audios(
+            ordem=ordem, apos=_ler_posicao(ordem, apos) if apos is not None else None, limite=limite,
+            grupo=grupo, busca=busca, prefixos=PREFIXOS_CANONICOS.get(origem),
+        )
+        proximo = _codificar_posicao(ordem, posicao)
     itens = []
     for registro in registros:
         tarefa = registro.tarefa
@@ -110,3 +158,157 @@ def reproducao(
             itens.append(FaixaBiblioteca(id=tarefa.id, titulo=registro.titulo, nome_arquivo=arquivo.name,
                                         formato_id=tarefa.formato_id, arquivo_url=f"/api/downloads/{tarefa.id}/arquivo"))
     return PaginaReproducaoBiblioteca(itens=itens, proximo=proximo)
+
+
+# Itens descritos numa prévia; os recuperáveis vêm primeiro.
+LIMITE_PREVIA = 2000
+
+
+def _destino_da_recuperacao(request: Request):
+    supervisor = obter_runtime(request).supervisor
+    if getattr(supervisor, "destino_indisponivel", None) is not None:
+        raise HTTPException(409, "A pasta de downloads está indisponível. Confira Configurações.")
+    return supervisor.destino
+
+
+@router.get("/recuperacao", response_model=PreviaRecuperacao)
+def previa_recuperacao(request: Request) -> PreviaRecuperacao:
+    """
+    Prévia, sem alterar nada, dos arquivos indisponíveis que podem voltar a ser
+    ligados dentro da pasta de downloads configurada (pasta da tarefa, nome e
+    tamanho). O escopo nunca vem do cliente.
+    """
+    destino = _destino_da_recuperacao(request)
+    try:
+        previa = recuperacao.previa(obter_runtime(request).repositorio, destino)
+    except recuperacao.VarreduraGrandeDemais as erro:
+        raise HTTPException(422, str(erro)) from erro
+    totais = dict.fromkeys(recuperacao.CATEGORIAS, 0)
+    for vinculo in previa.vinculos:
+        totais[vinculo.categoria] += 1
+    itens = [ItemRecuperacao(
+        id=v.registro.tarefa.id, titulo=v.registro.titulo, categoria=v.categoria,
+        motivo=recuperacao.MOTIVOS.get(v.motivo), caminho=recuperacao.relativo(previa, v),
+    ) for v in previa.vinculos[:LIMITE_PREVIA]]
+    return PreviaRecuperacao(destino=str(destino), disponiveis=len(previa.disponiveis), totais=totais,
+                             itens=itens, truncado=len(previa.vinculos) > LIMITE_PREVIA)
+
+
+@router.post("/recuperacao", response_model=ResultadoRecuperacao, dependencies=[protecao_docs])
+def aplicar_recuperacao(dados: AplicarRecuperacao, request: Request) -> ResultadoRecuperacao:
+    """Liga os vínculos confirmados que continuam inequívocos; o resto volta com o motivo."""
+    destino = _destino_da_recuperacao(request)
+    if dados.destino != str(destino):
+        raise HTTPException(409, "A pasta de downloads mudou. Refaça a busca.")
+    confirmados = {v.id: v.caminho for v in dados.vinculos}
+    try:
+        ligados, ignorados = recuperacao.aplicar(obter_runtime(request).repositorio, destino, confirmados)
+    except recuperacao.VarreduraGrandeDemais as erro:
+        raise HTTPException(422, str(erro)) from erro
+    return ResultadoRecuperacao(vinculados=len(ligados),
+                                ignorados=[IgnoradoRecuperacao(id=i, motivo=m) for i, m in ignorados])
+
+
+# Ocorrências descritas no andamento de uma transferência.
+LIMITE_OCORRENCIAS = 200
+
+
+def _previa_transferencia(runtime):
+    destino = runtime.destino_atual()
+    if destino is None:
+        raise HTTPException(409, "A pasta de downloads está indisponível. Confira Configurações.")
+    try:
+        return transferencia.previa(runtime.repositorio, destino)
+    except transferencia.TransferenciaRecusada as erro:
+        raise HTTPException(409, str(erro)) from erro
+
+
+@router.get("/transferencia", response_model=PreviaTransferencia)
+def previa_transferencia(request: Request) -> PreviaTransferencia:
+    """
+    Prévia, sem alterar nada, da transferência dos arquivos já cadastrados e
+    disponíveis para a pasta de downloads atual. Só o banco é consultado; o
+    destino nunca vem do cliente.
+    """
+    runtime = obter_runtime(request)
+    if runtime.transferencias.ativa():
+        raise HTTPException(409, "Uma transferência da biblioteca já está em andamento.")
+    previa = _previa_transferencia(runtime)
+    totais = dict.fromkeys(transferencia.CATEGORIAS, 0)
+    for item in previa.itens:
+        totais[item.categoria] += 1
+    descritos = [i for i in previa.itens if i.categoria in ("transferivel", "conflito")]
+    itens = [ItemTransferencia(
+        id=i.registro.tarefa.id, titulo=i.registro.titulo, categoria=i.categoria,
+        tamanho_bytes=i.registro.tarefa.tamanho_bytes, motivo=transferencia.MOTIVOS.get(i.motivo), modo=i.modo,
+    ) for i in descritos[:LIMITE_PREVIA]]
+    return PreviaTransferencia(
+        destino=str(previa.destino), totais=totais,
+        bytes_transferir=sum(i.registro.tarefa.tamanho_bytes for i in previa.transferiveis),
+        espaco_necessario=previa.espaco_necessario, espaco_livre=previa.espaco_livre,
+        espaco_suficiente=previa.espaco_suficiente, itens=itens, truncado=len(descritos) > LIMITE_PREVIA,
+        assinatura=previa.assinatura,
+    )
+
+
+def _andamento(runtime) -> AndamentoTransferencia:
+    a = runtime.transferencias.andamento()
+    titulos = {}
+
+    def titulo(tarefa_id):
+        if tarefa_id not in titulos:
+            try:
+                titulos[tarefa_id] = runtime.repositorio.obter(tarefa_id).titulo
+            except TarefaNaoEncontrada:
+                titulos[tarefa_id] = None
+        return titulos[tarefa_id]
+
+    def ocorrencias(lista):
+        return [OcorrenciaTransferencia(id=o[0], titulo=titulo(o[0]), motivo=o[1], caminho=o[2] if len(o) > 2 else None)
+                for o in lista[:LIMITE_OCORRENCIAS]]
+
+    return AndamentoTransferencia(
+        fase=a.fase, remover_originais=a.remover_originais, total=a.total, feitos=a.feitos,
+        bytes_total=a.bytes_total, bytes_feitos=a.bytes_feitos, atual=a.atual, transferidos=a.transferidos,
+        originais_removidos=a.originais_removidos, originais_mantidos=ocorrencias(a.originais_mantidos),
+        ignorados=ocorrencias(a.ignorados), residuais=ocorrencias(a.residuais), erro=a.erro,
+    )
+
+
+@router.post("/transferencia", status_code=202, response_model=AndamentoTransferencia, dependencies=[protecao_docs])
+def iniciar_transferencia(dados: IniciarTransferencia, request: Request) -> AndamentoTransferencia:
+    """
+    Começa a transferência confirmada. A prévia é refeita: se a pasta, algum
+    item ou o espaço mudaram, nada começa (409). Remover os originais só com
+    `remover_originais` explícito, e cada um só depois do vínculo conferido.
+    """
+    runtime = obter_runtime(request)
+    try:
+        with runtime.transferencias.exclusivo():
+            previa = _previa_transferencia(runtime)
+            if dados.destino != str(previa.destino):
+                raise HTTPException(409, "A pasta de downloads mudou. Confira a prévia de novo.")
+            if dados.assinatura != previa.assinatura:
+                raise HTTPException(409, "A biblioteca mudou desde a prévia. Confira de novo.")
+            if not previa.transferiveis:
+                raise HTTPException(409, "Nenhum arquivo para transferir.")
+            if not previa.espaco_suficiente:
+                raise HTTPException(409, "Espaço insuficiente na pasta de downloads.")
+            runtime.transferencias.iniciar(
+                runtime.repositorio, previa, runtime.supervisor.trabalho,
+                remover_originais=dados.remover_originais, destino_atual=runtime.destino_atual,
+            )
+    except transferencia.TransferenciaRecusada as erro:
+        raise HTTPException(409, str(erro)) from erro
+    return _andamento(runtime)
+
+
+@router.get("/transferencia/andamento", response_model=AndamentoTransferencia)
+def andamento_transferencia(request: Request) -> AndamentoTransferencia:
+    return _andamento(obter_runtime(request))
+
+
+@router.post("/transferencia/cancelar", status_code=204, response_class=Response, dependencies=[protecao_docs])
+def cancelar_transferencia(request: Request) -> None:
+    """Pede a parada; o arquivo em cópia é descartado e os que faltam ficam onde estão."""
+    obter_runtime(request).transferencias.cancelar()

@@ -134,3 +134,98 @@ def test_composicao_e_remocao_de_playlist(client, tmp_path):
     assert repo.obter(regs[2].tarefa.id).arquivado
     assert repo.obter(UUID(id_ok)).tarefa.estado == E.CONCLUIDO
     assert f.read_bytes() == arquivo.read_bytes() == b"1234"
+
+
+def test_formatos_novos_em_filtros_grupos_reproducao_e_entrega(client, tmp_path):
+    repo = client.app.state.runtime.repositorio
+    mp3, _ = playlist(repo, tmp_path)
+    m4a, _ = playlist(repo, tmp_path, externo="PLm4a", formato="m4a-original")
+    vp9, _ = playlist(repo, tmp_path, externo="PLvp9", formato="mp4-2160-vp9")
+
+    def ids(rota, **params):
+        return {i["id"] for i in client.get(rota, params=params).json()["itens"]}
+
+    assert ids("/api/biblioteca", tipo="audio") == {mp3, m4a}
+    assert ids("/api/biblioteca", tipo="video") == {vp9}
+    assert ids("/api/biblioteca", busca="m4a") == {m4a}
+    # Uma página por vez: o total considera os dois formatos de áudio.
+    paginas = [client.get("/api/biblioteca", params={"tipo": "audio", "limite": 1, "pagina": n}).json() for n in (0, 1)]
+    assert [p["total"] for p in paginas] == [2, 2] and {p["itens"][0]["id"] for p in paginas} == {mp3, m4a}
+    assert ids("/api/biblioteca/reproducao") == {mp3, m4a}
+    grupos = client.get("/api/biblioteca/grupos", params={"tipo": "audio"}).json()
+    assert [(g["audios"], g["videos"]) for g in grupos["itens"]] == [(1, 0), (1, 0)]
+    assert client.get("/api/biblioteca/composicao").json() == {"total": 3, "audios": 2, "videos": 1}
+    for tarefa, tipo in ((m4a, "audio/mp4"), (vp9, "video/mp4"), (mp3, "audio/mpeg")):
+        resposta = client.get(f"/api/downloads/{tarefa}/arquivo", params={"reproduzir": True}, headers={"Range": "bytes=0-1"})
+        assert (resposta.status_code, resposta.headers["content-type"], resposta.content) == (206, tipo, b"12")
+    anexo = client.get(f"/api/downloads/{m4a}/arquivo").headers["content-disposition"]
+    assert "Faixa.m4a" in anexo
+
+
+def test_reproducao_segue_recorte_e_ordem_da_listagem(client, tmp_path):
+    """Busca, origem, grupo e ordem da tela; indisponíveis ficam de fora, inclusive páginas inteiras."""
+    repo = client.app.state.runtime.repositorio
+    yt, tk = "https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://www.tiktok.com/@canal/video/7123456789012345678"
+    faixas = [("Ária", yt, "mp3-320", 5), ("banda", tk, "m4a-original", 9), ("Côro", yt, "m4a-original", 2),
+              ("ária dupla", yt, "mp3-320", 7), ("Duo", tk, "mp3-320", 3), ("Bis", yt, "mp3-320", 4)]
+    ids = {}
+    for titulo, url, formato, tamanho in faixas:
+        ids[titulo], _ = concluir(repo, repo.criar(TarefaDownload.criar(url, formato), titulo=titulo), tmp_path, b"x" * tamanho)
+    video, _ = concluir(repo, repo.criar(TarefaDownload.criar(yt, "mp4-240"), titulo="ária em vídeo"), tmp_path)
+    # Sem arquivo no disco: continua na listagem, nunca na reprodução.
+    sumido, arquivo = concluir(repo, repo.criar(TarefaDownload.criar(yt, "mp3-320"), titulo="ária sumida"), tmp_path)
+    arquivo.unlink()
+    colecao = client.post("/api/biblioteca/grupos", json={"titulo": "Coro", "ids": [ids["Côro"], ids["banda"], ids["Bis"], video]}).json()["id"]
+
+    def tocar(**params):
+        vistos, apos, paginas = [], None, 0
+        while True:
+            resposta = client.get("/api/biblioteca/reproducao", params={**params, "limite": 1, **({"apos": apos} if apos else {})})
+            assert resposta.status_code == 200, resposta.text
+            pagina = resposta.json()
+            vistos += [i["id"] for i in pagina["itens"]]
+            paginas += 1
+            apos = pagina["proximo"]
+            if apos is None:
+                return vistos, paginas
+
+    def listados(**params):
+        grupo = params.pop("grupo", None)
+        resposta = client.get("/api/biblioteca", params={**params, "tipo": "audio", "limite": 100, **({"grupo": grupo} if grupo else {})})
+        return [i["id"] for i in resposta.json()["itens"] if i["id"] != sumido]
+
+    for ordem in ("recentes", "nome", "tamanho"):
+        for filtros in ({}, {"busca": "ária"}, {"busca": "ÁRIA"}, {"origem": "tiktok"}, {"grupo": colecao},
+                        {"grupo": colecao, "busca": "co"}, {"grupo": colecao, "origem": "youtube"}):
+            esperado = listados(ordem=ordem, **filtros)
+            obtidos, _ = tocar(ordem=ordem, **filtros)
+            assert obtidos == esperado, (ordem, filtros)
+    assert tocar(ordem="nome", busca="ÁRIA")[0] == [ids["Ária"], ids["ária dupla"]]
+    assert tocar(ordem="tamanho")[0][:2] == [ids["banda"], ids["ária dupla"]]
+    # O item sem arquivo ocupa uma página vazia, e o percurso segue até o fim.
+    obtidos, paginas = tocar(ordem="nome", busca="ária")
+    assert obtidos == [ids["Ária"], ids["ária dupla"]] and paginas == 3
+    assert tocar(ordem="nome", busca="vídeo") == ([], 1)
+    assert tocar(ordem="recentes", busca="nada corresponde") == ([], 1)
+
+
+def test_reproducao_ordenada_continua_apos_exclusao_e_recusa_posicao_invalida(client, tmp_path):
+    repo = client.app.state.runtime.repositorio
+    url = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+    ids = [concluir(repo, repo.criar(TarefaDownload.criar(url, "mp3-320"), titulo=f"Faixa {n}"), tmp_path)[0] for n in range(5)]
+    rota = "/api/biblioteca/reproducao"
+    primeira = client.get(rota, params={"ordem": "nome", "limite": 2}).json()
+    assert [i["id"] for i in primeira["itens"]] == ids[:2]
+    # O último item entregue sai da biblioteca: a posição não depende dele.
+    assert client.post("/api/biblioteca/excluir", json={"ids": [ids[1]]}).json()["excluidos"] == 1
+    resto = client.get(rota, params={"ordem": "nome", "limite": 10, "apos": primeira["proximo"]}).json()
+    assert [i["id"] for i in resto["itens"]] == ids[2:] and resto["proximo"] is None
+    for params in ({"ordem": "tamanho", "apos": primeira["proximo"]}, {"ordem": "nome", "apos": "x"},
+                   {"ordem": "nome", "apos": "W10"}, {"busca": "faixa", "apos": primeira["proximo"]},
+                   {"origem": "outra"}):
+        assert client.get(rota, params=params).status_code == 400, params
+    # Sem ordem, busca e origem: o percurso original por id, com UUID.
+    assert client.get(rota, params={"apos": "nao-e-uuid"}).status_code == 422
+    original = client.get(rota, params={"limite": 2}).json()
+    assert [i["id"] for i in original["itens"]] == sorted(set(ids) - {ids[1]}, key=lambda i: i.replace("-", ""))[:2]
+    assert original["proximo"] == original["itens"][-1]["id"]

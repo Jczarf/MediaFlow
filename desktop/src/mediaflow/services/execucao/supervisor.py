@@ -157,6 +157,11 @@ class SupervisorDownloads:
             os.close(self._lock)
             raise
 
+    @property
+    def trabalho(self) -> Path:
+        """Área de trabalho em uso na pasta de downloads atual."""
+        return self._trabalho
+
     def _area_de_trabalho(self, destino):
         """
         No Windows, uma área sem acesso (deixada por uma versão antiga aberta "como
@@ -628,6 +633,18 @@ class SupervisorDownloads:
             self.destino, self._trabalho = destino, trabalho
             self.destino_indisponivel = None
             return destino
+
+    def com_fila_parada(self, operacao):
+        """
+        Executa `operacao` sem tarefa ativa nem pendente, sob o mutex do ciclo:
+        nenhuma tarefa é criada ou começa enquanto ela roda.
+        """
+        with self._mutex:
+            if self._fechado or self._ativa is not None or any(
+                not estado_terminal(r.tarefa.estado) for r in self.repositorio.listar()
+            ):
+                raise ErroSupervisor("Aguarde a conclusão ou cancelamento da fila.")
+            return operacao()
 
     def ciclo(self, *, reservar=True):
         """Avança uma iteração sem bloquear durante a transferência."""

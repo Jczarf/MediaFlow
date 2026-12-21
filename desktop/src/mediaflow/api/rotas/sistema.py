@@ -12,6 +12,7 @@ from mediaflow.api.dependencias import obter_runtime, protecao_docs
 from mediaflow.schemas.downloads import ConfigurarDestino, EstadoConfiguracoes, Versoes
 from mediaflow.services.execucao.supervisor import ErroSupervisor
 from mediaflow.services.infraestrutura.prontidao import versao_ytdlp
+from mediaflow.services.infraestrutura.transferencia import TransferenciaRecusada, limpar_temporarios
 
 router = APIRouter()
 
@@ -76,8 +77,11 @@ def configurar_destino(dados: ConfigurarDestino, request: Request):
     if not runtime.ativo():
         raise HTTPException(503, "Supervisor indisponível.")
     try:
-        runtime.supervisor.alterar_destino(dados.destino)
-    except ErroSupervisor as erro:
+        with runtime.transferencias.exclusivo():
+            # Restos de uma transferência interrompida não podem travar a troca de pasta.
+            limpar_temporarios(runtime.supervisor.trabalho)
+            runtime.supervisor.alterar_destino(dados.destino)
+    except (ErroSupervisor, TransferenciaRecusada) as erro:
         raise HTTPException(409, str(erro)) from erro
     except (ValueError, OSError) as erro:
         raise HTTPException(400, "Destino inválido, inacessível ou sem suporte a hard links.") from erro

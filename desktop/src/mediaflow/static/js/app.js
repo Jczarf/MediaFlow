@@ -11,6 +11,9 @@ import { criarPainel } from "./paineis.js";
 import { inicializarApresentacao } from "./apresentacao.js";
 import { inicializarAtualizacao } from "./atualizacao.js";
 import { inicializarAvisos } from "./avisos.js";
+import { inicializarRecuperacao } from "./recuperacao.js";
+import { inicializarTransferencia } from "./transferencia.js";
+import { inicializarBackup } from "./backup.js";
 import { inicializarMensagens, mostrarErro } from "./mensagens.js";
 
 /** Assinatura da fila: muda quando uma tarefa termina, começa ou sai da fila. */
@@ -134,6 +137,9 @@ function inicializarInterface() {
     const player = inicializarPlayer();
     const notificacoes = inicializarNotificacoes();
     const biblioteca = inicializarBiblioteca(player);
+    inicializarRecuperacao({aoConcluir: () => biblioteca.atualizar()});
+    inicializarTransferencia({aoConcluir: () => biblioteca.atualizar()});
+    inicializarBackup({aoConcluir: () => biblioteca.atualizar()});
     inicializarAtalhos(inicializarAjuda());
     let fila;
     let assinatura = "";

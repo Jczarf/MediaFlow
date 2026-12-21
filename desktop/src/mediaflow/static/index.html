@@ -563,7 +563,7 @@
             <form id="form-configuracoes">
                 <label for="destino-downloads">Pasta de downloads</label>
                 <input id="destino-downloads" class="campo" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" translate="no">
-                <p class="texto-auxiliar">Informe o caminho completo de uma pasta que já existe. Vale para os próximos downloads, com a fila parada. Os arquivos já baixados ficam onde estão.</p>
+                <p class="texto-auxiliar">Informe o caminho completo de uma pasta que já existe. Vale para os próximos downloads, com a fila parada. Os arquivos já baixados ficam onde estão, a menos que você os transfira.</p>
                 <p id="configuracoes-status" role="status"></p>
                 <div class="acoes-linha">
                     <button id="salvar-configuracoes" class="botao botao-compacto-primario" type="submit">Salvar pasta</button>
@@ -571,6 +571,25 @@
                         <svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg>Abrir pasta</button>
                 </div>
             </form>
+            <p class="texto-auxiliar">Trocou de pasta? Traga para ela os arquivos já baixados. Antes de mudar algo, o MediaFlow mostra quantos são, o espaço necessário e os conflitos.</p>
+            <div class="acoes-linha">
+                <button id="transferir-biblioteca" class="botao-secundario" type="button" aria-haspopup="dialog">Transferir biblioteca para esta pasta</button>
+            </div>
+            <p class="texto-auxiliar">Moveu pastas da biblioteca para dentro desta pasta? O MediaFlow procura cada arquivo pela pasta da tarefa, pelo nome e pelo tamanho, e mostra o que encontrou antes de alterar algo.</p>
+            <div class="acoes-linha">
+                <button id="procurar-movidos" class="botao-secundario" type="button" aria-haspopup="dialog">Procurar arquivos movidos</button>
+            </div>
+        </section>
+
+        <section class="painel-secao" aria-labelledby="titulo-backup">
+            <h3 id="titulo-backup">Backup da biblioteca</h3>
+            <p class="texto-auxiliar">Guarda títulos, playlists, coleções e o histórico da biblioteca num arquivo. Não inclui os arquivos de vídeo e áudio.</p>
+            <p id="backup-status" role="status"></p>
+            <div class="acoes-linha">
+                <button id="exportar-backup" class="botao-secundario" type="button">Exportar backup</button>
+                <button id="restaurar-backup" class="botao-secundario" type="button" aria-haspopup="dialog">Restaurar backup…</button>
+                <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
+            </div>
         </section>
 
         <section class="painel-secao" aria-labelledby="titulo-aparencia">
@@ -596,7 +615,7 @@
                 <input id="avisar-atualizacao" type="checkbox" autocomplete="off">
                 <span>Avisar quando houver uma versão nova</span>
             </label>
-            <p class="texto-auxiliar">Consulta a página de versões no GitHub uma vez por dia, sem conta nem identificador. Nada é instalado sozinho.</p>
+            <p class="texto-auxiliar">Consulta a página de versões no GitHub a cada vez que o MediaFlow é iniciado, sem conta nem identificador. Nada é instalado sozinho.</p>
             <p id="estado-atualizacao" class="texto-auxiliar" role="status"></p>
             <div class="acoes-linha">
                 <button id="verificar-atualizacao" class="botao-secundario botao-compacto" type="button" disabled>Verificar agora</button>

@@ -21,6 +21,14 @@ const POR_SECAO = 6;
 const PREFERENCIAS = "mediaflow:biblioteca";
 const ORDENS = new Set(["recentes", "nome", "tamanho"]);
 const TIPOS = new Set(["", "video", "audio"]);
+// Marca da entrada de histórico criada ao abrir um grupo (mesma URL).
+const HISTORICO = "mediaflowGrupo";
+
+/** Grupo da entrada de histórico atual, se ela foi criada pela biblioteca. */
+function grupoDoHistorico() {
+    const grupo = history.state?.[HISTORICO];
+    return typeof grupo?.id === "string" && typeof grupo.titulo === "string" ? grupo : null;
+}
 
 function lerPreferencias() {
     try {
@@ -86,7 +94,11 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
     let grupoAtual = null;
     let composicaoAtual = null;
     let menuAtual = null;
-    let buscaPrincipal = "";
+    // Busca, páginas e rolagem da biblioteca no momento em que o grupo foi aberto.
+    let retorno = null;
+    let rolagemPendente = null;
+    // Voltar ou Avançar com um diálogo aberto: o grupo muda quando ele fecha.
+    let sincronizarAoFechar = false;
     let preparandoExclusao = false;
     let organizando = false;
     let pedidoReproducao = null;
@@ -94,7 +106,7 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
     const escopo = () => grupoAtual?.id ?? AVULSOS;
     const contexto = () => JSON.stringify([escopo(), busca.value.trim(), origem, tipo, ordem]);
     const acoesGrupo = {
-        abrir: entrarNoGrupo, tocar: g => reproduzir(g.id), renomear,
+        abrir: grupo => entrarNoGrupo(grupo), tocar: g => reproduzir(g.id), renomear,
         desagrupar, excluir: excluirGrupo, adicionar: adicionarAoGrupo,
     };
 
@@ -170,8 +182,12 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         renderizar({itens: ultimos, total}, busca.value.trim());
     }
 
+    function disponivel(tarefa) {
+        return Boolean(tarefa) && tarefa.arquivo_url === `/api/downloads/${tarefa.id}/arquivo`;
+    }
+
     function audioDisponivel(tarefa) {
-        return tipoDe(tarefa) === "audio" && tarefa.arquivo_url === `/api/downloads/${tarefa.id}/arquivo`;
+        return tipoDe(tarefa) === "audio" && disponivel(tarefa);
     }
 
     function cancelarReproducaoPendente() {
@@ -181,11 +197,14 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         $("biblioteca-tocar-grupo").disabled = contextoPendente;
     }
 
-    async function reproduzir(grupo) {
+    /** O botão do cabeçalho toca o recorte exibido; o cartão toca o grupo inteiro. Os dois na ordem da tela. */
+    async function reproduzir(grupo, {recorte = false} = {}) {
         if (contextoPendente) return;
         cancelarReproducaoPendente();
         const pedido = new AbortController();
         pedidoReproducao = pedido;
+        const filtros = {busca: recorte ? busca.value.trim() : "", origem: recorte ? origem : "", ordem};
+        const filtrado = Boolean(filtros.busca || filtros.origem);
         const botao = $(grupo ? "biblioteca-tocar-grupo" : "biblioteca-tocar-tudo");
         botao.disabled = true;
         try {
@@ -196,7 +215,7 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
                     texto: composicao.videos ? "Para assistir aos vídeos, abra o agrupamento ou a biblioteca e escolha um vídeo individualmente." : "Adicione arquivos de áudio para usar esta função."});
                 return;
             }
-            if (grupo && composicao.videos) {
+            if (grupo && composicao.videos && !filtrado) {
                 const confirmar = await dialogoBiblioteca({
                     id: "reproduzir-audios-titulo", titulo: "Reproduzir somente os áudios?",
                     texto: `Este grupo contém ${formatarContagem(composicao.audios)} áudio(s) e ${formatarContagem(composicao.videos)} vídeo(s). A reprodução contínua inclui apenas os áudios. Abra os vídeos individualmente.`,
@@ -204,7 +223,7 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
                 });
                 if (!confirmar || pedido.signal.aborted) return;
             }
-            const ler = apos => obterReproducaoBiblioteca(grupo, apos, pedido.signal);
+            const ler = apos => obterReproducaoBiblioteca(grupo, apos, pedido.signal, filtros);
             let apos = null;
             let pagina;
             // Uma página pode conter só arquivos indisponíveis.
@@ -214,7 +233,9 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
                 if (pedido.signal.aborted) return;
             } while (!pagina.itens.length && apos);
             if (!pagina.itens.length) {
-                mostrarMensagem({tipo: "aviso", titulo: "Os áudios estão indisponíveis", texto: "Os arquivos de áudio cadastrados não estão acessíveis no disco. Verifique a pasta da biblioteca."});
+                mostrarMensagem(filtrado
+                    ? {tipo: "aviso", titulo: "Nenhum áudio disponível nesta busca", texto: "Nenhum áudio acessível no disco corresponde à busca ou à origem escolhida."}
+                    : {tipo: "aviso", titulo: "Os áudios estão indisponíveis", texto: "Os arquivos de áudio cadastrados não estão acessíveis no disco. Verifique a pasta da biblioteca."});
                 return;
             }
             // O player busca a próxima página quando chega ao fim do lote local.
@@ -338,13 +359,16 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         });
     }
 
-    function confirmarExclusao(n, reproduzindo, grupo) {
+    function confirmarExclusao(n, reproduzindo, grupo, indisponiveis = 0) {
         return dialogoBiblioteca({
             id: "confirmar-exclusao-titulo",
             titulo: grupo ? `Excluir ${grupo.titulo} e seus arquivos?`
                 : n === 1 ? "Excluir arquivo?" : `Excluir ${formatarContagem(n)} arquivos?`,
             texto: (grupo ? `${formatarContagem(n)} arquivos deste grupo serão excluídos. ` : "") +
                 "Os arquivos serão removidos da biblioteca e da pasta de downloads. Você poderá desfazer antes da exclusão." +
+                // Remover o registro de um arquivo indisponível não apaga nada no disco.
+                (indisponiveis ? ` ${indisponiveis === n ? (n === 1 ? "Este item está indisponível" : "Estes itens estão indisponíveis")
+                    : `${formatarContagem(indisponiveis)} item(ns) indisponível(is)`}: só o registro sai da biblioteca; nenhum arquivo é apagado. Se você moveu a pasta, procure os arquivos em Configurações antes.` : "") +
                 (reproduzindo ? " A reprodução deste arquivo será encerrada se a exclusão for efetivada." : ""),
             rotulo: "Excluir", perigo: true,
         });
@@ -376,9 +400,10 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         try {
             const alvo = [...new Set(await listarIds())].filter(id => !ocultos.has(id));
             if (!alvo.length || contexto() !== anterior) return;
-            if (!await confirmarExclusao(alvo.length, emUso(alvo), grupo)) return;
+            const indisponiveis = grupo ? 0 : alvo.filter(id => !disponivel(itens.get(id)?.tarefa)).length;
+            if (!await confirmarExclusao(alvo.length, emUso(alvo), grupo, indisponiveis)) return;
             if (contexto() !== anterior || (!grupo && alvo.some(id => !itens.has(id)))) return;
-            adiarExclusao(alvo, grupoId, grupo);
+            adiarExclusao(alvo, grupoId, grupo, indisponiveis);
         } catch (erro) {
             mostrarErro("Não foi possível preparar a exclusão", erro);
         } finally {
@@ -387,7 +412,7 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         }
     }
 
-    function adiarExclusao(alvo, grupoId, grupo) {
+    function adiarExclusao(alvo, grupoId, grupo, indisponiveis = 0) {
         for (const id of alvo) { ocultos.add(id); selecionados.delete(id); }
         if (grupo) gruposOcultos.add(grupo.id);
         redesenhar();
@@ -415,6 +440,8 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
                 } catch (erro) {
                     mostrarErro(`Exclusão interrompida após ${formatarContagem(excluidos)} registros confirmados`, erro);
                 } finally {
+                    // Itens já indisponíveis não tinham arquivo a apagar: não entram no aviso.
+                    falhas = Math.max(0, falhas - indisponiveis);
                     if (falhas) {
                         mostrarMensagem({tipo: "aviso", titulo: `Arquivos não apagados: ${formatarContagem(falhas)}`,
                             texto: "Os registros saíram da biblioteca. Os arquivos podem ter sido alterados, estar em uso ou já não existir.",
@@ -433,8 +460,12 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         const contagem = $("biblioteca-contagem");
         contagem.hidden = !c?.total;
         contagem.textContent = formatarContagem(c?.total ?? 0);
-        $("biblioteca-tocar-grupo").hidden = !grupoAtual || !grupoAtual.audios;
-        $("biblioteca-tocar-tudo").hidden = !!grupoAtual || !c?.audios;
+        // Com o filtro "Vídeos" não há áudio na tela para tocar.
+        $("biblioteca-tocar-grupo").hidden = !grupoAtual || !grupoAtual.audios || tipo === "video";
+        $("biblioteca-tocar-tudo").hidden = !!grupoAtual || !c?.audios || tipo === "video";
+        const filtrado = Boolean(busca.value.trim() || origem);
+        $("biblioteca-tocar-tudo").lastChild.textContent = filtrado ? "Reproduzir áudios filtrados" : "Reproduzir todos os áudios";
+        $("biblioteca-tocar-grupo").lastChild.textContent = filtrado ? "Reproduzir áudios filtrados" : "Reproduzir áudios do grupo";
         const dica = $("biblioteca-reproducao-dica");
         dica.hidden = !c?.videos;
         dica.textContent = c?.audios
@@ -457,24 +488,72 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         recipiente.hidden = !menuAtual || gruposOcultos.has(grupoAtual.id);
     }
 
-    function entrarNoGrupo(grupo) {
-        if (contextoPendente || gruposOcultos.has(grupo.id)) return;
+    /** O foco só acompanha a troca de vista se estava na biblioteca (não no player, por exemplo). */
+    function focoNaBiblioteca() {
+        const foco = document.activeElement;
+        return !foco || foco === document.body || secao.contains(foco);
+    }
+
+    /**
+     * Abrir um grupo cria uma entrada de histórico com a mesma URL; Voltar do navegador
+     * a consome e fecha o grupo. `historico`: a abertura veio de Avançar (a entrada já existe).
+     */
+    function entrarNoGrupo(grupo, {historico = false} = {}) {
+        if ((contextoPendente && !historico) || gruposOcultos.has(grupo.id) || grupoAtual) return;
         cancelarReproducaoPendente();
-        buscaPrincipal = busca.value;
+        retorno = {busca: busca.value, paginas, paginasGrupos, rolagem: scrollY};
+        if (!historico) {
+            // A biblioteca devolve a rolagem depois de recarregar as páginas.
+            history.scrollRestoration = "manual";
+            history.pushState({[HISTORICO]: {id: grupo.id, titulo: grupo.titulo}}, "");
+        }
+        const focar = focoNaBiblioteca();
         busca.value = "";
         grupoAtual = {...grupo};
         renderizarContexto();
-        $("biblioteca-grupo-titulo").focus();
+        if (focar) $("biblioteca-grupo-titulo").focus();
         recomecar();
     }
 
-    function sairDoGrupo() {
+    /**
+     * Fecha o grupo e devolve a busca, as páginas e a rolagem de antes. Saídas forçadas
+     * (grupo desfeito, excluído ou vazio) trocam a entrada do grupo por uma da biblioteca,
+     * para Avançar não reabrir um grupo que já não existe.
+     */
+    function sairDoGrupo({manterHistorico = false} = {}) {
+        if (!grupoAtual) return;
         cancelarReproducaoPendente();
+        if (!manterHistorico && grupoDoHistorico()?.id === grupoAtual.id) history.replaceState(null, "");
+        const anterior = retorno;
+        retorno = null;
+        const focar = focoNaBiblioteca();
         grupoAtual = null;
-        busca.value = buscaPrincipal;
+        busca.value = anterior?.busca ?? "";
         renderizarContexto();
-        busca.focus();
-        recomecar();
+        if (focar) busca.focus({preventScroll: true});
+        recomecar({paginas: anterior?.paginas, paginasGrupos: anterior?.paginasGrupos, rolagem: anterior?.rolagem});
+    }
+
+    /** Botão "Biblioteca": fecha na hora e consome a entrada do grupo, como o Voltar do navegador. */
+    function voltarDoGrupo() {
+        const daEntrada = Boolean(grupoAtual) && grupoDoHistorico()?.id === grupoAtual.id;
+        sairDoGrupo({manterHistorico: daEntrada});
+        if (daEntrada) history.back();
+    }
+
+    /** Ajusta a vista à entrada de histórico atual (Voltar ou Avançar). */
+    function sincronizarHistorico() {
+        if (document.querySelector("dialog[open]")) {
+            sincronizarAoFechar = true;
+            fimDosDialogos.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ["open"]});
+            return;
+        }
+        sincronizarAoFechar = false;
+        const alvo = grupoDoHistorico();
+        if (!alvo) history.scrollRestoration = "auto";
+        if (alvo?.id === grupoAtual?.id) return;
+        if (grupoAtual) sairDoGrupo({manterHistorico: true});
+        if (alvo) entrarNoGrupo(alvo, {historico: true});
     }
 
     function renderizarGrupos() {
@@ -616,6 +695,9 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         ultimaConsulta = Date.now();
         const atual = ++sequencia;
         const termo = busca.value.trim();
+        // A rolagem a devolver vale só para esta consulta; uma ação posterior a descarta.
+        const rolagem = rolagemPendente;
+        rolagemPendente = null;
         carregando = true;
         consultaPeriodica = periodica;
         try {
@@ -662,6 +744,7 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
             $("biblioteca-recarregar").hidden = true;
             estadoContexto(false);
             renderizar({itens: ultimos, total}, termo);
+            if (rolagem !== null) scrollTo({top: rolagem, behavior: "instant"});
         } catch (erro) {
             if (atual === sequencia) {
                 assinatura = "";
@@ -677,11 +760,12 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         }
     }
 
-    function recomecar() {
+    function recomecar({paginas: abertas = 1, paginasGrupos: abertasGrupos = 1, rolagem = null} = {}) {
         clearTimeout(esperaBusca);
         esperaBusca = null;
-        paginas = 1;
-        paginasGrupos = 1;
+        paginas = abertas ?? 1;
+        paginasGrupos = abertasGrupos ?? 1;
+        rolagemPendente = rolagem;
         limparSelecao();
         estadoContexto(true);
         status.textContent = "Consultando biblioteca…";
@@ -752,9 +836,9 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
         }, {rootMargin: "0px 0px 320px 0px"}).observe(mais);
     }
     $("abrir-pasta").addEventListener("click", abrirPasta);
-    $("biblioteca-voltar").addEventListener("click", sairDoGrupo);
-    $("biblioteca-tocar-tudo").addEventListener("click", () => reproduzir(null));
-    $("biblioteca-tocar-grupo").addEventListener("click", () => { if (grupoAtual) reproduzir(grupoAtual.id); });
+    $("biblioteca-voltar").addEventListener("click", voltarDoGrupo);
+    $("biblioteca-tocar-tudo").addEventListener("click", () => reproduzir(null, {recorte: true}));
+    $("biblioteca-tocar-grupo").addEventListener("click", () => { if (grupoAtual) reproduzir(grupoAtual.id, {recorte: true}); });
     $("biblioteca-mais-grupos").addEventListener("click", () => {
         if (podePaginar($("biblioteca-mais-grupos"), true)) { paginasGrupos += 1; carregar(); }
     });
@@ -809,6 +893,20 @@ export function inicializarBiblioteca({tocar, tocarFila, emUso, removerDaFila}) 
             if (solta) ferramentas.dataset.solta = ""; else delete ferramentas.dataset.solta;
         });
     }, {passive: true});
+
+    // Recarregar dentro de um grupo abre a biblioteca; a entrada deixa de apontar para ele.
+    if (grupoDoHistorico()) {
+        history.replaceState(null, "");
+        history.scrollRestoration = "auto";
+    }
+    // Diálogos e Esc seguem como estão: com um diálogo aberto, a vista muda quando ele fecha
+    // (ou sai da página), depois de quem o abriu tratar a resposta.
+    const fimDosDialogos = new MutationObserver(() => {
+        if (document.querySelector("dialog[open]")) return;
+        fimDosDialogos.disconnect();
+        setTimeout(() => { if (sincronizarAoFechar) sincronizarHistorico(); });
+    });
+    addEventListener("popstate", sincronizarHistorico);
 
     estadoContexto(true);
     carregar();

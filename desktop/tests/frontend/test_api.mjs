@@ -6,6 +6,11 @@ import {
     requisitar,
     obterInfo,
     obterMetadados,
+    obterReproducaoBiblioteca,
+    iniciarTransferencia,
+    cancelarTransferencia,
+    restaurarBackup,
+    baixarBackup,
 } from "../../src/mediaflow/static/js/api.js";
 
 
@@ -183,4 +188,55 @@ test("JSON truncado em erro mantém status HTTP", async (t) => {
     t.mock.method(globalThis, "fetch", async () =>
         new Response("{", {status: 503, headers: {"Content-Type":"application/json"}}));
     await assert.rejects(requisitar("/api/teste"), {message: "Erro HTTP: 503", status: 503});
+});
+
+
+test("reprodução da biblioteca leva o recorte só quando pedido", async (t) => {
+    const fetchMock = t.mock.method(globalThis, "fetch", async () => respostaJSON({itens: [], proximo: null}));
+    const sinal = new AbortController().signal;
+    await obterReproducaoBiblioteca(null, null, sinal);
+    await obterReproducaoBiblioteca("colecao:" + "a".repeat(32), "pos", sinal, {busca: "ária", origem: "tiktok", ordem: "nome"});
+    await obterReproducaoBiblioteca(null, null, sinal, {busca: "", origem: "", ordem: "recentes"});
+    assert.deepEqual(fetchMock.mock.calls.map(c => c.arguments[0]), [
+        "/api/biblioteca/reproducao?",
+        `/api/biblioteca/reproducao?grupo=colecao%3A${"a".repeat(32)}&apos=pos&busca=%C3%A1ria&origem=tiktok&ordem=nome`,
+        "/api/biblioteca/reproducao?ordem=recentes",
+    ]);
+});
+
+
+test("transferência envia a confirmação explícita e o cancelamento com a proteção local", async (t) => {
+    const fetchMock = t.mock.method(globalThis, "fetch", async () => respostaJSON({fase: "transferindo"}, 202));
+    await iniciarTransferencia("/pasta", "a".repeat(64), true);
+    const [caminho, opcoes] = fetchMock.mock.calls[0].arguments;
+    assert.equal(caminho, "/api/biblioteca/transferencia");
+    assert.equal(opcoes.method, "POST");
+    assert.equal(opcoes.headers["X-MediaFlow"], "1");
+    assert.deepEqual(JSON.parse(opcoes.body), {destino: "/pasta", assinatura: "a".repeat(64), remover_originais: true});
+    fetchMock.mock.mockImplementation(async () => new Response(null, {status: 204}));
+    assert.equal(await cancelarTransferencia(), null);
+    assert.equal(fetchMock.mock.calls[1].arguments[0], "/api/biblioteca/transferencia/cancelar");
+});
+
+
+test("backup: restauração envia o arquivo como está, com a assinatura e a proteção local", async (t) => {
+    const fetchMock = t.mock.method(globalThis, "fetch", async () => respostaJSON({inseridos: 1}));
+    const texto = '{"tipo": "mediaflow-biblioteca-computador"}';
+    await restaurarBackup(texto, "b".repeat(64));
+    const [caminho, opcoes] = fetchMock.mock.calls[0].arguments;
+    assert.equal(caminho, `/api/biblioteca/backup/restaurar?assinatura=${"b".repeat(64)}`);
+    assert.equal(opcoes.body, texto);
+    assert.equal(opcoes.headers["X-MediaFlow"], "1");
+    assert.equal(opcoes.headers["Content-Type"], "application/json");
+});
+
+test("backup: exportação devolve o arquivo e o total, e traduz a falha", async (t) => {
+    const fetchMock = t.mock.method(globalThis, "fetch", async () => new Response("{}", {
+        status: 200, headers: {"Content-Type": "application/json", "X-MediaFlow-Registros": "7"},
+    }));
+    const {blob, registros} = await baixarBackup();
+    assert.equal(registros, 7);
+    assert.equal(await blob.text(), "{}");
+    fetchMock.mock.mockImplementation(async () => respostaJSON({detail: "A biblioteca é grande demais para um backup."}, 422));
+    await assert.rejects(baixarBackup(), /grande demais/);
 });
