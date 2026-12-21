@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 import pytest
+from yt_dlp import YoutubeDL
 
 from mediaflow.services.motor import origens, rede
 
@@ -34,3 +35,21 @@ def _sem_consulta_de_versao(monkeypatch):
     def recusar(url):
         raise OSError("rede desligada nos testes")
     monkeypatch.setattr("mediaflow.services.infraestrutura.atualizacao.buscar", recusar)
+
+
+@pytest.fixture
+def catalogo_do_extrator():
+    """Formatos montados pelo extrator instalado a partir de uma resposta sintética, sem rede."""
+    def montar(extrator, metodo, resposta):
+        with YoutubeDL({"quiet": True}) as motor:
+            formatos = getattr(motor.get_info_extractor(extrator), metodo)(resposta)
+            if isinstance(formatos, dict):
+                formatos = formatos["formats"]
+            for formato in formatos:
+                # O yt-dlp testaria estas URLs pela rede.
+                formato.pop("__needs_testing", None)
+            return motor.process_ie_result({
+                "id": "1", "title": "Teste sintetico", "duration": 4, "formats": formatos,
+                "extractor": extrator, "extractor_key": extrator, "webpage_url": "https://exemplo.invalid/1",
+            }, download=False)["formats"]
+    return montar

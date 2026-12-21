@@ -58,7 +58,7 @@ def test_schema_versionado_e_reabertura(banco, repo):
 
 
 @pytest.mark.parametrize("versao, app", [
-    (9, APPLICATION_ID), (1, 0), (0, 123), (9, 0),
+    (VERSAO_SCHEMA + 1, APPLICATION_ID), (1, 0), (0, 123), (VERSAO_SCHEMA, 0),
 ])
 def test_rejeitar_schema_desconhecido(banco, versao, app):
     banco.parent.mkdir()
@@ -544,7 +544,7 @@ def test_migracao_do_schema_4_preserva_historico(banco):
     # A tentativa nova de uma tarefa antiga continua sem grupo.
     assert repo.repetir(falha).grupo_id is None
     with closing(sqlite3.connect(banco)) as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert c.execute("PRAGMA user_version").fetchone()[0] == VERSAO_SCHEMA
     # Reabrir não migra de novo.
     assert RepositorioTarefas(banco).obter(concluida).versao == 4
 
@@ -614,7 +614,7 @@ def test_playlist_nao_pula_recorte_ou_arquivo_alterado(repo, tmp_path):
     concluida(Trecho(0, 10))
     assert repo.concluidas_com_url([url]) == {}
     inteira = concluida()
-    assert repo.concluidas_com_url([url]) == {url: ["mp3-320"]}
+    assert repo.concluidas_com_url([url]) == {url: [("mp3-320", "mp3-320")]}
     inteira.write_bytes(b"alterado")
     assert repo.concluidas_com_url([url]) == {}
 
@@ -633,6 +633,28 @@ def test_schema_6_para_7_preserva_dados_e_recibo(banco, repo):
     criado = novo.criar(TarefaDownload.criar(URL, "mp3-320"), operacao=operacao)
     assert RepositorioTarefas(banco).recibo(operacao).id == criado.tarefa.id
     assert len(novo.listar()) == 2
+
+
+def test_schema_8_para_9_preserva_a_fila_e_a_politica_antiga(banco, repo):
+    """O schema 8 é o da 1.1.0; a versão 9 só marca os formatos que ela não conhece."""
+    antigas = [nova(repo, formato=f) for f in ("mp4-ate-1080", "mp4-1080", "mp3-320")]
+    with closing(sqlite3.connect(banco)) as c, c:
+        tabelas = c.execute("SELECT name, sql FROM sqlite_master ORDER BY name").fetchall()
+        c.execute("PRAGMA user_version = 8")
+    novo = RepositorioTarefas(banco)
+    assert novo.listar() == antigas
+    criada = nova(novo, formato="mp4-max-2160")
+    assert novo.obter(criada.tarefa.id).tarefa.formato_id == "mp4-max-2160"
+    with closing(sqlite3.connect(banco)) as c:
+        assert c.execute("PRAGMA user_version").fetchone()[0] == 9
+        assert c.execute("SELECT name, sql FROM sqlite_master ORDER BY name").fetchall() == tabelas
+
+
+@pytest.mark.parametrize("formato", ["mp4-ate-720", "mp4-max-720"])
+def test_trecho_nao_vale_para_politica_de_playlist(repo, formato):
+    from mediaflow.domain.tarefas import Trecho
+    with pytest.raises(ValueError, match="Trecho"):
+        repo.criar(TarefaDownload.criar(URL, formato), duracao=60, trecho=Trecho(1, 2))
 
 
 def test_recibo_e_tarefa_atomicos_entre_conexoes(banco, repo):

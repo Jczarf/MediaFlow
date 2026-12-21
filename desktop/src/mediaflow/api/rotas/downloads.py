@@ -23,7 +23,7 @@ from mediaflow.services.execucao.supervisor import ErroSupervisor
 from mediaflow.services.infraestrutura.arquivos import apagar_publicado, arquivo_publicado, nome_saida
 from mediaflow.services.motor.download import MARGEM_DISCO_BYTES
 from mediaflow.services.motor.falhas import MENSAGENS, PERIODO_FALHAS, CodigoFalha, falha_do_link
-from mediaflow.services.motor.origens import ORIGENS, PREFIXOS_CANONICOS, identificar
+from mediaflow.services.motor.origens import MENSAGEM_CONSULTAR_COMPARTILHAMENTO, ORIGENS, PREFIXOS_CANONICOS, identificar
 
 router = APIRouter()
 
@@ -58,6 +58,8 @@ def criar_download(dados: CriarDownload, request: Request):
         endereco = identificar(dados.url)
         if endereco.tipo == "playlist":
             raise URLInvalidaError("Use a seleção da playlist para adicionar vários vídeos.")
+        if endereco.compartilhamento:
+            raise URLInvalidaError(MENSAGEM_CONSULTAR_COMPARTILHAMENTO)
         tarefa = TarefaDownload.criar(endereco.url, dados.formato_id)
         trecho = Trecho(dados.trecho_inicio, dados.trecho_fim) if dados.trecho_inicio is not None else None
         # Do início ao fim é a mídia inteira: baixa sem recortar.
@@ -263,7 +265,7 @@ def repetir_download(tarefa_id: UUID, request: Request):
     return publicar(runtime, registro)
 
 
-TIPOS_MIDIA = {"mp4": "video/mp4", "mp3": "audio/mpeg"}
+TIPOS_MIDIA = {"mp4": "video/mp4", "mp3": "audio/mpeg", "m4a": "audio/mp4"}
 
 
 @router.get("/api/atividade", response_model=AtividadeRecente)

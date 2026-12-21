@@ -12,7 +12,7 @@ class OpcaoFormato(BaseModel):
 
     id: str = Field(min_length=1)
 
-    formato: Literal["mp4", "mp3"]
+    formato: Literal["mp4", "mp3", "m4a"]
     # "video": a origem não tem trilha de áudio (ex.: Reel sem som).
     tipo: Literal["video_audio", "video", "audio"]
 
@@ -28,3 +28,7 @@ class OpcaoFormato(BaseModel):
     # False quando a origem não declarou os codecs; o arquivo é conferido
     # com o FFprobe depois do download e recusado se não for H.264 e AAC.
     codecs_confirmados: bool = True
+    # None no áudio e no vídeo cujo codec a origem não informa.
+    codec_video: Literal["h264", "vp9", "av1"] | None = None
+    # Em outros players e aparelhos: H.264, MP3 e AAC são os mais aceitos; VP9 e AV1, menos.
+    compatibilidade: Literal["ampla", "restrita", "desconhecida"] = "ampla"

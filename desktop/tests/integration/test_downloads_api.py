@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from mediaflow.app import criar_app
 from conftest import AUTORIZACAO, TOKEN, aceitar_termos
 from mediaflow.domain.tarefas import TarefaDownload
-from mediaflow.repositories.tarefas import RepositorioTarefas
+from mediaflow.repositories.tarefas import VERSAO_SCHEMA, RepositorioTarefas
 from mediaflow.services.execucao.supervisor import SupervisorDownloads
 
 URL = "https://youtu.be/jNQXAC9IVRw"
@@ -198,7 +198,7 @@ def test_migracao_schema_1(tmp_path):
     repo = RepositorioTarefas(caminho)
     assert repo.obter(t.tarefa.id) == t
     with closing(sqlite3.connect(caminho)) as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert c.execute("PRAGMA user_version").fetchone()[0] == VERSAO_SCHEMA
     outro = repo.criar(TarefaDownload.criar(URL, "mp3-320"), titulo="Persistente")
     assert RepositorioTarefas(caminho).obter(outro.tarefa.id).titulo == "Persistente"
 
@@ -529,7 +529,7 @@ def test_migracao_schema_3_e_duracao(tmp_path):
     repo = RepositorioTarefas(caminho)
     assert repo.obter(t.tarefa.id) == t and repo.obter(t.tarefa.id).duracao is None
     with closing(sqlite3.connect(caminho)) as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert c.execute("PRAGMA user_version").fetchone()[0] == VERSAO_SCHEMA
     com = repo.criar(TarefaDownload.criar(URL, "mp4-240"), duracao=624.5)
     assert RepositorioTarefas(caminho).obter(com.tarefa.id).duracao == 624.5
     for invalida in (-1, float("inf"), float("nan"), "10", 1e8):
@@ -675,6 +675,27 @@ def test_playlist_em_lote_sequencial_cancelavel_e_repetivel(api):
     assert api.post("/api/playlists/existentes", json=existentes).json() == {"ids": []}
     assert api.get("/api/biblioteca", params={"origem": "tiktok"}).json()["total"] == 0
     assert api.get("/api/biblioteca", params={"origem": "vimeo"}).status_code == 400
+
+
+@pytest.mark.parametrize("formato, status", [
+    ("mp4-1080", 202), ("mp4-2160-vp9", 202), ("mp4-1440-av1", 202), ("mp3-320", 202), ("m4a-original", 202),
+    ("mp4-ate-1080", 422), ("mp4-max-2160", 422), ("mp4-1080-hevc", 422), ("m4a-128", 422), ("mp4-2160-vp9\n", 422),
+])
+def test_formatos_aceitos_num_download(api, formato, status):
+    assert api.post("/api/downloads", json={**DADOS, "formato_id": formato}).status_code == status
+
+
+@pytest.mark.parametrize("formato, status", [
+    ("mp4-ate-1080", 202), ("mp4-max-2160", 202), ("mp4-max-1440", 202), ("m4a-original", 202),
+    ("mp4-max-4320", 422), ("mp4-2160-vp9", 422), ("mp4-max-2160-vp9", 422),
+])
+def test_formatos_aceitos_numa_playlist(api, formato, status):
+    resposta = api.post("/api/playlists", json={**PLAYLIST, "formato_id": formato})
+    assert resposta.status_code == status
+    if status == 202:
+        grupo = resposta.json()["grupo"]
+        assert grupo["formato_id"] == formato
+        assert {i["formato_id"] for i in api.get(f"/api/grupos/{grupo['id']}").json()["itens"]} == {formato}
 
 
 def test_playlist_valida_endereco_e_itens(api):
@@ -871,4 +892,15 @@ def test_playlist_idempotente_inclusive_quando_todos_ignorados(api):
     ids = [i["id"] for i in api.get("/api/downloads").json()]
     assert api.post("/api/biblioteca/excluir", json={"ids": ids}).json()["excluidos"] == 3
     assert api.post("/api/playlists", json=PLAYLIST, headers=outra).json() == vazio
+    assert api.get("/api/downloads").json() == []
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.facebook.com/share/r/1ABCdef/", "https://fb.watch/abcDEF123/",
+    "https://www.instagram.com/share/reel/BAabc12345/",
+])
+def test_fila_recusa_link_de_compartilhamento_nao_resolvido(api, url):
+    r = api.post("/api/downloads", json={"url": url, "formato_id": "mp4-720"})
+    assert r.status_code == 400
+    assert "consultados antes de baixar" in r.json()["detail"]
     assert api.get("/api/downloads").json() == []

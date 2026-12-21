@@ -1,4 +1,5 @@
 // Reprodução local de arquivos publicados. Uma sessão por aba.
+import { codecRestrito, ehAudio } from "./formatacao.js";
 import { urlReproducao } from "./api.js";
 import { mostrarErro } from "./mensagens.js";
 
@@ -145,7 +146,9 @@ export function inicializarPlayer() {
             avancar();
         });
         ouvir("error", () => {
-            mostrarEstado("Não foi possível reproduzir.", true);
+            const codec = codecRestrito(tarefa.formato_efetivo ?? tarefa.formato_id);
+            mostrarEstado(codec ? `Não foi possível reproduzir. Se este navegador não abre ${codec}, use outro player.`
+                : "Não foi possível reproduzir.", true);
             atualizarAlternar();
         });
         area.replaceChildren(midia);
@@ -161,7 +164,7 @@ export function inicializarPlayer() {
     }
 
     function faixasValidas(itens, ignorados = new Set()) {
-        return itens.filter(tarefa => tarefa.estado === "concluido" && tarefa.formato_id?.startsWith("mp3-")
+        return itens.filter(tarefa => tarefa.estado === "concluido" && ehAudio(tarefa.formato_id)
             && tarefa.arquivo_url === `/api/downloads/${tarefa.id}/arquivo`
             && !ignorados.has(tarefa.id) && ignorados.add(tarefa.id));
     }

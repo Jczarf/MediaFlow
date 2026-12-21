@@ -77,7 +77,7 @@ VIDEO = {
 }
 
 
-def consulta(url, origem=None, modo=None):
+def consulta(url, origem=None, modo=None, **_):
     if url == URL_MISTA and modo is None:
         return {"tipo": "escolha", "origem": "youtube", "url_video": "https://www.youtube.com/watch?v=aaaaaaaaaa1",
                 "url_playlist": PLAYLIST["url"]}

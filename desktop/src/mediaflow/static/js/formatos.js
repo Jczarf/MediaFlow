@@ -1,5 +1,5 @@
 // Seletor de formatos: abas Vídeo/Áudio, qualidades com rótulo e preferência salva.
-import { escalarBytes, rotuloQualidade } from "./formatacao.js";
+import { codecRestrito, escalarBytes, rotuloQualidade } from "./formatacao.js";
 
 const numero = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
 const CHAVE_PADRAO = "mediaflow.formatoPadrao";
@@ -24,19 +24,21 @@ export function descreverFormato(opcao) {
     }
     // Qualidade é o menor lado: 1080 tanto em 1920 × 1080 quanto em 1080 × 1920.
     const qualidade = inteiroPositivo(opcao.qualidade) ? opcao.qualidade : opcao.altura;
+    if (typeof opcao.id !== "string") return null;
     if (opcao.formato === "mp4" && (opcao.tipo === "video_audio" || opcao.tipo === "video") &&
         inteiroPositivo(opcao.largura) && inteiroPositivo(opcao.altura) &&
-        opcao.id === `mp4-${qualidade}`) {
+        opcao.id.replace(/-(?:vp9|av1)$/, "") === `mp4-${qualidade}`) {
         const rotulo = rotuloQualidade(qualidade);
+        const codec = codecRestrito(opcao.id);
         const notas = [
             opcao.tipo === "video" ? "sem áudio na origem" : null,
             opcao.codecs_confirmados === false ? "codec conferido após o download" : null,
         ].filter(Boolean);
         return {
-            id: opcao.id, tipo: "mp4", altura: qualidade,
+            id: opcao.id, aba: "video", tipo: "mp4", altura: qualidade, codec,
             qualidade: rotulo.texto, selo: rotulo.selo,
             resolucao: [`${opcao.largura} × ${opcao.altura}`, ...notas].join(" · "),
-            descricao: `MP4 ${rotulo.texto}${opcao.tipo === "video" ? " sem áudio" : ""}`,
+            descricao: `MP4 ${rotulo.texto}${opcao.tipo === "video" ? " sem áudio" : ""}${codec ? ` em ${codec}, menos compatível` : ""}`,
             tamanho: formatarTamanho(opcao.tamanho_estimado_bytes),
         };
     }
@@ -44,30 +46,46 @@ export function descreverFormato(opcao) {
         inteiroPositivo(opcao.bitrate_audio_kbps) && opcao.id === `mp3-${opcao.bitrate_audio_kbps}`) {
         const bitrate = `${opcao.bitrate_audio_kbps} kbps`;
         return {
-            id: opcao.id, tipo: "mp3", altura: null,
-            qualidade: bitrate, selo: null, resolucao: "Somente áudio",
+            id: opcao.id, aba: "audio", tipo: "mp3", altura: null, codec: null,
+            qualidade: `MP3 ${bitrate}`, selo: null, resolucao: "Somente áudio",
             descricao: `MP3 ${bitrate}`,
+            tamanho: formatarTamanho(opcao.tamanho_estimado_bytes),
+        };
+    }
+    if (opcao.id === "m4a-original" && opcao.formato === "m4a" && opcao.tipo === "audio") {
+        return {
+            id: opcao.id, aba: "audio", tipo: "m4a", altura: null, codec: null,
+            qualidade: "M4A original", selo: null, resolucao: "Somente áudio, sem conversão",
+            descricao: "M4A com o áudio original",
             tamanho: formatarTamanho(opcao.tamanho_estimado_bytes),
         };
     }
     return null;
 }
 
-/** Preferência salva ou sugestão: maior qualidade que não passe do alvo. */
+/**
+ * Preferência salva ou sugestão: maior qualidade que não passe do alvo. VP9 e AV1
+ * só são sugeridos a quem salvou um deles ("prioridade": "qualidade") ou quando
+ * não há opção em H.264; as preferências antigas não têm esse campo.
+ */
 export function escolherInicial(opcoes, padrao) {
-    const videos = opcoes.filter(o => o.tipo === "mp4");
-    const audios = opcoes.filter(o => o.tipo === "mp3");
+    const videos = opcoes.filter(o => o.aba === "video");
+    const audios = opcoes.filter(o => o.aba === "audio");
     const alvo = padrao?.tipo === "mp4" && inteiroPositivo(padrao.altura) ? padrao.altura : ALTURA_SUGERIDA;
-    const ordenados = [...videos].sort((a, b) => b.altura - a.altura);
+    const compativeis = videos.filter(o => o.codec === null);
+    const candidatos = padrao?.prioridade === "qualidade" || !compativeis.length ? videos : compativeis;
+    const ordenados = [...candidatos].sort((a, b) => b.altura - a.altura);
     const video = ordenados.find(o => o.altura <= alvo) ?? ordenados.at(-1) ?? null;
-    const tipo = padrao?.tipo === "mp3" && audios.length ? "mp3" : videos.length ? "mp4" : audios.length ? "mp3" : null;
-    return {tipo, mp4: video?.id ?? null, mp3: audios[0]?.id ?? null};
+    const audio = audios.find(o => o.tipo === padrao?.tipo) ?? audios[0] ?? null;
+    const prefereAudio = padrao?.tipo === "mp3" || padrao?.tipo === "m4a";
+    const aba = audio && (prefereAudio || !video) ? "audio" : video ? "video" : null;
+    return {aba, video: video?.id ?? null, audio: audio?.id ?? null};
 }
 
 export function lerPadrao() {
     try {
         const valor = JSON.parse(globalThis.localStorage?.getItem(CHAVE_PADRAO) ?? "null");
-        return valor && (valor.tipo === "mp4" || valor.tipo === "mp3") ? valor : null;
+        return valor && ["mp4", "mp3", "m4a"].includes(valor.tipo) ? valor : null;
     } catch { return null; }
 }
 
@@ -81,7 +99,9 @@ export function gravarPadrao(valor) {
 /** "MP4 1080p (Full HD)" ou "MP3 320 kbps" para exibir a preferência salva. */
 export function descreverPadrao(padrao) {
     if (!padrao) return null;
-    return padrao.tipo === "mp3" ? "MP3 320\u00A0kbps" : `MP4 ${rotuloQualidade(padrao.altura).texto}`;
+    if (padrao.tipo === "mp3") return "MP3 320\u00A0kbps";
+    if (padrao.tipo === "m4a") return "M4A com o áudio original";
+    return `MP4 ${rotuloQualidade(padrao.altura).texto}${padrao.prioridade === "qualidade" ? ", em qualquer codec" : ""}`;
 }
 
 export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
@@ -91,25 +111,44 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
     const selecao = document.getElementById("formatos-selecao");
     const abas = document.getElementById("formatos-abas");
     const caixaPadrao = document.getElementById("formato-padrao");
-    const botoesAba = {mp4: document.getElementById("aba-video"), mp3: document.getElementById("aba-audio")};
+    const compatibilidade = document.getElementById("formatos-compatibilidade");
+    const botoesAba = {video: document.getElementById("aba-video"), audio: document.getElementById("aba-audio")};
 
     let opcoes = [];
-    let tipoAtivo = null;
-    const escolha = {mp4: null, mp3: null};
+    let abaAtiva = null;
+    const escolha = {video: null, audio: null};
 
-    const atual = () => opcoes.find(o => o.id === escolha[tipoAtivo]) ?? null;
+    const atual = () => opcoes.find(o => o.id === escolha[abaAtiva]) ?? null;
+
+    /** O que "Salvar como padrão" grava para a opção. */
+    const padraoDe = opcao => ({
+        tipo: opcao.tipo, altura: opcao.altura, ...(opcao.codec ? {prioridade: "qualidade"} : {}),
+    });
 
     function sincronizarPadrao() {
         if (!caixaPadrao) return;
         const padrao = lerPadrao(), opcao = atual();
         caixaPadrao.checked = Boolean(padrao && opcao && padrao.tipo === opcao.tipo &&
-            (opcao.tipo === "mp3" || padrao.altura === opcao.altura));
+            (opcao.aba === "audio" || (padrao.altura === opcao.altura &&
+                (padrao.prioridade === "qualidade") === (opcao.codec !== null))));
         caixaPadrao.disabled = opcao === null;
+    }
+
+    /** Antes de baixar, o que muda ao escolher VP9 ou AV1. */
+    function avisarCompatibilidade(opcao) {
+        if (!compatibilidade) return;
+        const codec = opcao?.codec ?? null;
+        const alternativa = opcoes.some(o => o.aba === "video" && o.codec === null);
+        compatibilidade.hidden = codec === null;
+        compatibilidade.textContent = codec === null ? ""
+            : `Este vídeo vem em ${codec}. Alguns aparelhos, TVs, players e editores não abrem esse formato.`
+              + (alternativa ? " Para maior compatibilidade, escolha uma opção sem essa indicação." : "");
     }
 
     function anunciar() {
         const opcao = atual();
         selecao.textContent = opcao ? `Selecionado: ${opcao.descricao}` : "";
+        avisarCompatibilidade(opcao);
         sincronizarPadrao();
         aoMudar();
     }
@@ -121,11 +160,12 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
         radio.type = "radio";
         radio.name = "formato-media";
         radio.value = opcao.id;
-        radio.checked = escolha[opcao.tipo] === opcao.id;
+        radio.checked = escolha[opcao.aba] === opcao.id;
         radio.setAttribute("aria-label", `Selecionar ${opcao.descricao}`);
+        if (opcao.codec) radio.setAttribute("aria-describedby", "formatos-compatibilidade");
         radio.addEventListener("change", () => {
             if (!radio.checked) return;
-            escolha[opcao.tipo] = opcao.id;
+            escolha[opcao.aba] = opcao.id;
             anunciar();
         });
         celulaSelecao.append(radio);
@@ -142,6 +182,12 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
         const texto = document.createElement("span");
         texto.textContent = opcao.qualidade;
         rotulo.append(texto);
+        if (opcao.codec) {
+            const codec = document.createElement("span");
+            codec.className = "formato-codec";
+            codec.textContent = opcao.codec;
+            rotulo.append(codec);
+        }
         qualidade.append(rotulo);
 
         const resolucao = document.createElement("td");
@@ -157,37 +203,37 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
     }
 
     function renderizar() {
-        corpo.replaceChildren(...opcoes.filter(o => o.tipo === tipoAtivo).map(criarLinha));
-        for (const [tipo, botao] of Object.entries(botoesAba)) {
+        corpo.replaceChildren(...opcoes.filter(o => o.aba === abaAtiva).map(criarLinha));
+        for (const [aba, botao] of Object.entries(botoesAba)) {
             if (!botao) continue;
-            const ativa = tipo === tipoAtivo;
+            const ativa = aba === abaAtiva;
             botao.setAttribute("aria-selected", String(ativa));
             botao.tabIndex = ativa ? 0 : -1;
-            botao.disabled = !opcoes.some(o => o.tipo === tipo);
+            botao.disabled = !opcoes.some(o => o.aba === aba);
         }
-        tabela.setAttribute?.("aria-labelledby", botoesAba[tipoAtivo]?.id ?? "titulo-formatos");
+        tabela.setAttribute?.("aria-labelledby", botoesAba[abaAtiva]?.id ?? "titulo-formatos");
         anunciar();
     }
 
-    function ativarAba(tipo, focar = false) {
-        if (!opcoes.some(o => o.tipo === tipo) || tipo === tipoAtivo) return;
-        tipoAtivo = tipo;
+    function ativarAba(aba, focar = false) {
+        if (!opcoes.some(o => o.aba === aba) || aba === abaAtiva) return;
+        abaAtiva = aba;
         renderizar();
-        if (focar) botoesAba[tipo]?.focus();
+        if (focar) botoesAba[aba]?.focus();
     }
 
-    for (const [tipo, botao] of Object.entries(botoesAba)) {
-        botao?.addEventListener("click", () => ativarAba(tipo));
+    for (const [aba, botao] of Object.entries(botoesAba)) {
+        botao?.addEventListener("click", () => ativarAba(aba));
     }
     abas?.addEventListener("keydown", evento => {
         // Padrão de abas: setas alternam entre Vídeo e Áudio.
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(evento.key)) return;
         evento.preventDefault();
-        ativarAba(tipoAtivo === "mp4" ? "mp3" : "mp4", true);
+        ativarAba(abaAtiva === "video" ? "audio" : "video", true);
     });
     caixaPadrao?.addEventListener("change", () => {
         const opcao = atual();
-        gravarPadrao(caixaPadrao.checked && opcao ? {tipo: opcao.tipo, altura: opcao.altura} : null);
+        gravarPadrao(caixaPadrao.checked && opcao ? padraoDe(opcao) : null);
     });
 
     function limpar() {
@@ -197,8 +243,9 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
         if (abas) abas.hidden = true;
         selecao.textContent = "";
         opcoes = [];
-        tipoAtivo = null;
-        escolha.mp4 = escolha.mp3 = null;
+        abaAtiva = null;
+        escolha.video = escolha.audio = null;
+        avisarCompatibilidade(null);
         sincronizarPadrao();
     }
 
@@ -212,9 +259,9 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
             opcoes.push(opcao);
         }
         const inicial = escolherInicial(opcoes, lerPadrao());
-        escolha.mp4 = inicial.mp4;
-        escolha.mp3 = inicial.mp3;
-        tipoAtivo = inicial.tipo;
+        escolha.video = inicial.video;
+        escolha.audio = inicial.audio;
+        abaAtiva = inicial.aba;
         tabela.hidden = opcoes.length === 0;
         vazios.hidden = opcoes.length !== 0;
         if (abas) abas.hidden = opcoes.length === 0;

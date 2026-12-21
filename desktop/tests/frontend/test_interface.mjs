@@ -1,15 +1,16 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {descreverFormatoId, formatarCompacto, formatarDataCurta, formatarRelativo, formatarRelogio, iniciais, rotuloQualidade}
+import {codecRestrito, descreverFormatoId, ehAudio, formatarCompacto, formatarDataCurta, formatarRelativo, formatarRelogio, iniciais, rotuloQualidade}
     from "../../src/mediaflow/static/js/formatacao.js";
 import {descreverFormato, descreverPadrao, escolherInicial} from "../../src/mediaflow/static/js/formatos.js";
 import {detalharEstado} from "../../src/mediaflow/static/js/fila-apresentacao.js";
 import {montarNotificacoes} from "../../src/mediaflow/static/js/notificacoes.js";
 
 const NBSP = " ";
-const video = altura => descreverFormato({id: `mp4-${altura}`, formato: "mp4", tipo: "video_audio",
+const video = (altura, codec) => descreverFormato({id: `mp4-${altura}${codec ? `-${codec}` : ""}`, formato: "mp4", tipo: "video_audio",
     largura: Math.round(altura * 16 / 9), altura, tamanho_estimado_bytes: null});
 const audio = descreverFormato({id: "mp3-320", formato: "mp3", tipo: "audio", bitrate_audio_kbps: 320, tamanho_estimado_bytes: 1});
+const m4a = descreverFormato({id: "m4a-original", formato: "m4a", tipo: "audio", bitrate_audio_kbps: null, tamanho_estimado_bytes: 1});
 
 test("rótulos de qualidade com selo somente acima de 1080p", () => {
     assert.deepEqual(rotuloQualidade(2160), {texto: "2160p (Ultra HD)", selo: "4K"});
@@ -51,15 +52,45 @@ test("iniciais por grafema, ignorando símbolos", () => {
 
 test("formato inicial: preferência salva ou melhor qualidade até 1080p", () => {
     const opcoes = [video(2160), video(1080), video(720), audio];
-    assert.deepEqual(escolherInicial(opcoes, null), {tipo: "mp4", mp4: "mp4-1080", mp3: "mp3-320"});
-    assert.equal(escolherInicial(opcoes, {tipo: "mp4", altura: 2160}).mp4, "mp4-2160");
+    assert.deepEqual(escolherInicial(opcoes, null), {aba: "video", video: "mp4-1080", audio: "mp3-320"});
+    assert.equal(escolherInicial(opcoes, {tipo: "mp4", altura: 2160}).video, "mp4-2160");
     // Preferência indisponível: a maior qualidade que não passe dela.
-    assert.equal(escolherInicial(opcoes, {tipo: "mp4", altura: 900}).mp4, "mp4-720");
-    assert.equal(escolherInicial([video(2160)], null).mp4, "mp4-2160");
-    assert.equal(escolherInicial(opcoes, {tipo: "mp3"}).tipo, "mp3");
-    assert.deepEqual(escolherInicial([audio], {tipo: "mp4", altura: 1080}), {tipo: "mp3", mp4: null, mp3: "mp3-320"});
+    assert.equal(escolherInicial(opcoes, {tipo: "mp4", altura: 900}).video, "mp4-720");
+    assert.equal(escolherInicial([video(2160)], null).video, "mp4-2160");
+    assert.equal(escolherInicial(opcoes, {tipo: "mp3"}).aba, "audio");
+    assert.deepEqual(escolherInicial([audio], {tipo: "mp4", altura: 1080}), {aba: "audio", video: null, audio: "mp3-320"});
     assert.equal(descreverPadrao({tipo: "mp4", altura: 1080}), "MP4 1080p (Full HD)");
     assert.equal(descreverPadrao(null), null);
+});
+
+test("VP9 e AV1 só são sugeridos a quem os escolheu ou sem H.264", () => {
+    const opcoes = [video(2160, "vp9"), video(1440, "av1"), video(1080, "vp9"), video(720), audio, m4a];
+    // Padrões gravados pela 1.1.0 não têm "prioridade": continuam em H.264.
+    for (const antigo of [null, {tipo: "mp4", altura: 1080}, {tipo: "mp4", altura: 2160}]) {
+        assert.equal(escolherInicial(opcoes, antigo).video, "mp4-720");
+    }
+    assert.equal(escolherInicial(opcoes, {tipo: "mp4", altura: 2160, prioridade: "qualidade"}).video, "mp4-2160-vp9");
+    assert.equal(escolherInicial(opcoes, {tipo: "mp4", altura: 1440, prioridade: "qualidade"}).video, "mp4-1440-av1");
+    assert.equal(escolherInicial(opcoes.slice(0, 3), null).video, "mp4-1080-vp9");
+    assert.equal(descreverPadrao({tipo: "mp4", altura: 2160, prioridade: "qualidade"}), "MP4 2160p (Ultra HD), em qualquer codec");
+});
+
+test("M4A é sugerido só a quem o salvou, e a falta dele não muda de aba", () => {
+    assert.deepEqual(escolherInicial([video(720), audio, m4a], {tipo: "m4a"}), {aba: "audio", video: "mp4-720", audio: "m4a-original"});
+    assert.equal(escolherInicial([video(720), audio, m4a], {tipo: "mp3"}).audio, "mp3-320");
+    assert.deepEqual(escolherInicial([video(720), audio], {tipo: "m4a"}), {aba: "audio", video: "mp4-720", audio: "mp3-320"});
+    assert.equal(descreverPadrao({tipo: "m4a"}), "M4A com o áudio original");
+});
+
+test("rótulos e tipo dos identificadores de formato", () => {
+    assert.equal(descreverFormatoId("mp4-2160-vp9"), "MP4 · 2160p (Ultra HD) · VP9");
+    assert.equal(descreverFormatoId("mp4-ate-1080"), "MP4 · até 1080p");
+    assert.equal(descreverFormatoId("mp4-max-2160"), "MP4 · até 2160p, maior qualidade");
+    assert.equal(descreverFormatoId("mp4-max-2160", "mp4-1440-av1"), "MP4 · 1440p (QHD) · AV1");
+    assert.equal(descreverFormatoId("m4a-original"), "M4A · áudio original");
+    assert.deepEqual(["mp3-320", "m4a-original", "mp4-720", "mp4-max-2160", null].map(ehAudio), [true, true, false, false, false]);
+    assert.deepEqual(["mp4-2160-vp9", "mp4-1440-av1", "mp4-1080", "mp4-max-2160", undefined].map(codecRestrito),
+        ["VP9", "AV1", null, null, null]);
 });
 
 test("linha de estado da fila", () => {

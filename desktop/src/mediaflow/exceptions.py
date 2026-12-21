@@ -20,3 +20,7 @@ class ErroDownload(MediaFlowError):
 
 class FormatoIndisponivel(ErroDownload):
     pass
+
+
+class ConsultaCancelada(MediaFlowError):
+    """A consulta foi abandonada pelo navegador ou passou do prazo; nada a informar ao usuário."""

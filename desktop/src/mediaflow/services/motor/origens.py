@@ -33,6 +33,11 @@ class Origem:
     instrucao: str
     exemplo: str
     playlists: bool = False
+    # A faixa só de áudio informada pelo extrator é a da própria mídia.
+    audio_separado: bool = True
+    # O id devolvido pelo extrator é o mesmo da URL canônica: um destino com
+    # outro id é outra mídia.
+    id_conferido: bool = False
 
 
 ORIGENS: dict[str, Origem] = {o.id: o for o in (
@@ -45,6 +50,7 @@ ORIGENS: dict[str, Origem] = {o.id: o for o in (
         instrucao="Cole o link de um vídeo, Short ou playlist.",
         exemplo="https://www.youtube.com/watch?v=…",
         playlists=True,
+        id_conferido=True,
     ),
     Origem(
         id="instagram", nome="Instagram",
@@ -63,6 +69,9 @@ ORIGENS: dict[str, Origem] = {o.id: o for o in (
         hosts_miniatura=("tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com"),
         instrucao="Cole o link de um vídeo do TikTok.",
         exemplo="https://www.tiktok.com/@perfil/video/…",
+        # É a música associada à publicação (music.playUrl), que pode não ter a fala.
+        audio_separado=False,
+        id_conferido=True,
     ),
     Origem(
         id="facebook", nome="Facebook",
@@ -84,11 +93,13 @@ ORIGENS: dict[str, Origem] = {o.id: o for o in (
     ),
 )}
 
-# Encurtadores e links de compartilhamento que só o extrator genérico resolveria.
+# Encurtadores que só o extrator genérico resolveria.
 _SEM_SUPORTE = {
-    "fb.watch": ("facebook", "Links fb.watch não são aceitos. Abra o vídeo e copie o endereço facebook.com/reel/… ou facebook.com/watch?v=…."),
     "t.co": ("twitter", "Links t.co podem levar a qualquer site. Abra a publicação e copie o endereço x.com/…/status/…."),
 }
+# Hosts usados só em links de compartilhamento, resolvidos por `compartilhamento.py`.
+# Não entram em `Origem.hosts`: o destino de uma extração nunca é um deles.
+_HOSTS_COMPARTILHAMENTO = {"fb.watch": "facebook"}
 
 _ID_YOUTUBE = re.compile(r"[A-Za-z0-9_-]{11}")
 _LISTA_YOUTUBE = re.compile(r"[A-Za-z0-9_-]{12,64}")
@@ -101,6 +112,7 @@ _ID_INSTAGRAM = re.compile(r"[A-Za-z0-9_-]{5,64}")
 _ID_NUMERICO = re.compile(r"[0-9]{5,25}")
 _CODIGO_CURTO = re.compile(r"[A-Za-z0-9]{5,20}")
 _USUARIO = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+_CODIGO_FACEBOOK = re.compile(r"[A-Za-z0-9_-]{3,64}")
 
 
 @dataclass(frozen=True)
@@ -112,6 +124,9 @@ class Endereco:
     id_externo: str | None
     url_playlist: str | None = None
     id_playlist: str | None = None
+    # Link oficial de compartilhamento: precisa ser resolvido antes de chegar
+    # ao yt-dlp (veja compartilhamento.py). A fila nunca guarda um destes.
+    compartilhamento: bool = False
 
 
 class OrigemDivergente(URLInvalidaError):
@@ -170,7 +185,7 @@ def identificar(url: str, origem_esperada: str | None = None) -> Endereco:
     if host in _SEM_SUPORTE:
         _, mensagem = _SEM_SUPORTE[host]
         raise URLInvalidaError(mensagem)
-    origem = origem_do_host(host)
+    origem = origem_do_host(host) or ORIGENS.get(_HOSTS_COMPARTILHAMENTO.get(host, ""))
     if origem is None:
         raise URLInvalidaError("Endereço de um site não suportado pelo MediaFlow.")
     if origem_esperada is not None and origem.id != origem_esperada:
@@ -218,7 +233,14 @@ def _youtube(origem, host, caminho, consulta):
 
 
 def _instagram(origem, host, caminho, consulta):
-    if len(caminho) == 3 and _USUARIO.fullmatch(caminho[0]):
+    if caminho and caminho[0] == "share":
+        # /share/CÓDIGO, /share/reel/CÓDIGO e /share/p/CÓDIGO: o código não é o da mídia.
+        if len(caminho) == 2 or (len(caminho) == 3 and caminho[1] in ("reel", "p")):
+            if _ID_INSTAGRAM.fullmatch(caminho[-1]):
+                return Endereco(origem, "video", f"https://{host}/{'/'.join(caminho)}/", None, compartilhamento=True)
+        return None
+    if (len(caminho) == 3 and _USUARIO.fullmatch(caminho[0])
+            and caminho[0].lower() not in _RESERVADOS["instagram"]):
         caminho = caminho[1:]
     if len(caminho) != 2 or caminho[0] not in ("reel", "reels", "p", "tv"):
         return None
@@ -236,6 +258,9 @@ def _tiktok(origem, host, caminho, consulta):
         if len(caminho) == 1 and _CODIGO_CURTO.fullmatch(caminho[0]):
             return Endereco(origem, "video", f"https://{host}/{caminho[0]}/", None)
         return None
+    if len(caminho) == 2 and caminho[0] == "t" and _CODIGO_CURTO.fullmatch(caminho[1]):
+        # Mesmo link curto no domínio principal; o extrator vm.tiktok só aceita o www.
+        return Endereco(origem, "video", f"https://www.tiktok.com/t/{caminho[1]}/", None)
     if (len(caminho) == 3 and caminho[0].startswith("@") and _USUARIO.fullmatch(caminho[0][1:])
             and caminho[1] == "video" and _ID_NUMERICO.fullmatch(caminho[2])):
         return Endereco(origem, "video", f"https://www.tiktok.com/{caminho[0]}/video/{caminho[2]}", caminho[2])
@@ -243,6 +268,13 @@ def _tiktok(origem, host, caminho, consulta):
 
 
 def _facebook(origem, host, caminho, consulta):
+    if host == "fb.watch":
+        if len(caminho) == 1 and _CODIGO_FACEBOOK.fullmatch(caminho[0]):
+            return Endereco(origem, "video", f"https://fb.watch/{caminho[0]}/", None, compartilhamento=True)
+        return None
+    if (len(caminho) == 3 and caminho[0] == "share" and caminho[1] in ("r", "v")
+            and _CODIGO_FACEBOOK.fullmatch(caminho[2])):
+        return Endereco(origem, "video", f"https://{host}/share/{caminho[1]}/{caminho[2]}/", None, compartilhamento=True)
     video = None
     if len(caminho) == 2 and caminho[0] == "reel" and _ID_NUMERICO.fullmatch(caminho[1]):
         return Endereco(origem, "video", f"https://www.facebook.com/reel/{caminho[1]}", caminho[1])
@@ -275,9 +307,10 @@ _CANONICOS = {
 
 _MENSAGEM_FORMA = {
     "youtube": "Informe o link de um vídeo, Short ou playlist do YouTube.",
-    "instagram": "Informe o link de um Reel ou de uma publicação (instagram.com/reel/… ou /p/…).",
-    "tiktok": "Informe o link de um vídeo do TikTok (tiktok.com/@perfil/video/… ou vm.tiktok.com/…).",
-    "facebook": "Informe o link de um vídeo ou Reel (facebook.com/reel/…, /watch?v=… ou /página/videos/…).",
+    "instagram": "Informe o link de um Reel ou de uma publicação (instagram.com/reel/…, /p/… ou /share/…).",
+    "tiktok": "Informe o link de um vídeo do TikTok (tiktok.com/@perfil/video/…, tiktok.com/t/… ou vm.tiktok.com/…).",
+    "facebook": ("Informe o link de um vídeo ou Reel (facebook.com/reel/…, /watch?v=…, /página/videos/…, "
+                 "/share/r/…, /share/v/… ou fb.watch/…)."),
     "twitter": "Informe o link de uma publicação do X (x.com/perfil/status/…).",
 }
 
@@ -289,6 +322,8 @@ MENSAGEM_LISTA_PESSOAL = ("Este link corresponde a uma lista pessoal do YouTube,
                           "Utilize uma playlist pública ou o link de um vídeo individual.")
 MENSAGEM_CANAL = ("Este link corresponde a um canal do YouTube. Baixar canais inteiros não é suportado pelo "
                   "MediaFlow. Utilize uma playlist convencional ou o link de um vídeo individual.")
+MENSAGEM_COMPARTILHAMENTO = ("Este link de compartilhamento do Instagram não é reconhecido. Abra a publicação e "
+                             "copie o endereço instagram.com/reel/… ou instagram.com/p/….")
 _PERFIL = {
     "instagram": "Utilize o link de um Reel ou de uma publicação em vídeo.",
     "tiktok": "Utilize o link de um vídeo individual.",
@@ -296,7 +331,8 @@ _PERFIL = {
 }
 # Primeiros segmentos que não são nomes de perfil.
 _RESERVADOS = {
-    "instagram": {"explore", "accounts", "direct", "about", "legal", "developer", "stories", "reel", "reels", "p", "tv"},
+    "instagram": {"explore", "accounts", "direct", "about", "legal", "developer", "stories", "reel", "reels", "p", "tv",
+                  "share"},
     "twitter": {"i", "home", "explore", "search", "settings", "notifications", "messages", "login", "signup", "tos", "privacy"},
 }
 
@@ -320,6 +356,8 @@ def _nao_suportado(origem: Origem, caminho: list[str], consulta: dict) -> str | 
         if caminho and (caminho[0].startswith("@") or caminho[0] in ("channel", "c", "user")):
             return MENSAGEM_CANAL
         return None
+    if origem.id == "instagram" and len(caminho) > 1 and caminho[0].lower() == "share":
+        return MENSAGEM_COMPARTILHAMENTO
     if origem.id == "tiktok" and len(caminho) == 1 and caminho[0].startswith("@"):
         return mensagem_perfil(origem)
     if origem.id in ("instagram", "twitter") and len(caminho) == 1 and caminho[0].lower() not in _RESERVADOS[origem.id]:
@@ -338,13 +376,43 @@ PREFIXOS_CANONICOS = {
 }
 
 
-def confirmar_destino(origem: Origem, webpage_url: object) -> None:
-    """Depois da extração: o conteúdo precisa continuar na mesma origem."""
-    if not isinstance(webpage_url, str):
-        return
+MENSAGEM_DESTINO = "O link levou a um endereço fora da origem escolhida."
+MENSAGEM_CONSULTAR_COMPARTILHAMENTO = ("Links de compartilhamento precisam ser consultados antes de baixar: "
+                                       "a fila guarda o endereço final do vídeo. Cole o link e consulte novamente.")
+MENSAGEM_OUTRA_MIDIA = "O link levou a outra mídia, diferente da consultada. Consulte o link novamente."
+
+
+def confirmar_destino(origem: Origem, webpage_url: object, id_esperado: str | None = None,
+                      id_obtido: object = None) -> None:
+    """Depois da extração: o conteúdo precisa continuar na mesma origem.
+
+    Com `id_esperado` (o id da URL canônica), nas origens com `id_conferido`
+    o id devolvido pelo extrator também precisa ser o mesmo.
+    """
+    if isinstance(webpage_url, str):
+        try:
+            host = (urlsplit(webpage_url).hostname or "").lower()
+        except ValueError:
+            host = ""
+        if host not in origem.hosts:
+            raise URLInvalidaError(MENSAGEM_DESTINO)
+    # Sem id devolvido, a consulta já falha como metadados incompletos.
+    if origem.id_conferido and id_esperado is not None and id_obtido is not None and str(id_obtido) != id_esperado:
+        raise URLInvalidaError(MENSAGEM_OUTRA_MIDIA)
+
+
+def endereco_apos_extracao(endereco: Endereco, dados: dict) -> Endereco:
+    """Link curto já extraído: o endereço canônico da mídia, se o extrator o confirmar.
+
+    A fila passa a guardar a URL estável com o id, em vez de depender de o link
+    curto continuar levando à mesma mídia. Sem confirmação, fica o original.
+    """
+    if endereco.id_externo is not None or not endereco.origem.id_conferido:
+        return endereco
     try:
-        host = (urlsplit(webpage_url).hostname or "").lower()
-    except ValueError:
-        host = ""
-    if host not in origem.hosts:
-        raise URLInvalidaError("O link levou a um endereço fora da origem escolhida.")
+        final = identificar(str(dados.get("webpage_url") or ""), endereco.origem.id)
+    except URLInvalidaError:
+        return endereco
+    if final.tipo != "video" or final.compartilhamento or final.id_externo != str(dados.get("id")):
+        return endereco
+    return final

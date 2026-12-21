@@ -218,9 +218,9 @@ def test_extrair_inscritos_do_canal(mock_ytdlp, bruto, esperado):
 @patch("mediaflow.services.motor.media.YoutubeDL")
 def test_miniatura_fora_da_cdn_da_origem_e_descartada(mock_ytdlp):
     motor = mock_ytdlp.return_value.__enter__.return_value
-    motor.extract_info.return_value = {"id": "x", "title": "t", "thumbnail": "https://example.com/thumb.jpg"}
+    motor.extract_info.return_value = {"id": "jNQXAC9IVRw", "title": "t", "thumbnail": "https://example.com/thumb.jpg"}
     assert extrair_metadados(URL_CANONICA)["miniatura"] is None
-    motor.extract_info.return_value = {"id": "x", "title": "t", "thumbnail": "https://user@i.ytimg.com/x.jpg"}
+    motor.extract_info.return_value = {"id": "jNQXAC9IVRw", "title": "t", "thumbnail": "https://user@i.ytimg.com/x.jpg"}
     assert extrair_metadados(URL_CANONICA)["miniatura"] is None
 
 
@@ -296,3 +296,58 @@ def test_limite_de_mil_itens_e_leitura_parcial(mock_ytdlp, carregados, total, pa
     resposta = extrair_metadados("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", "youtube")
     assert len(resposta["itens"]) == carregados and resposta["parcial"] is parcial
     assert [i["posicao"] for i in resposta["itens"]] == list(range(1, carregados + 1))
+
+
+@patch("mediaflow.services.motor.media.YoutubeDL")
+def test_consulta_recusa_outra_midia_na_mesma_origem(mock_ytdlp):
+    motor = mock_ytdlp.return_value.__enter__.return_value
+    motor.extract_info.return_value = {"id": "outro123456", "title": "t",
+                                       "webpage_url": "https://www.youtube.com/watch?v=outro123456"}
+    with pytest.raises(URLInvalidaError, match="outra mídia"):
+        extrair_metadados(URL_CANONICA)
+
+
+@pytest.mark.parametrize("curto", ["https://vm.tiktok.com/ZMabc123/", "https://www.tiktok.com/t/ZTRC5xgJp/"])
+@patch("mediaflow.services.motor.media.YoutubeDL")
+def test_link_curto_do_tiktok_devolve_url_canonica_para_a_fila(mock_ytdlp, curto):
+    motor = mock_ytdlp.return_value.__enter__.return_value
+    motor.extract_info.return_value = {
+        "id": "7059698374567611694", "title": "t",
+        "webpage_url": "https://www.tiktok.com/@perfil/video/7059698374567611694?_r=1",
+    }
+    resposta = extrair_metadados(curto, "tiktok")
+    assert resposta["url"] == "https://www.tiktok.com/@perfil/video/7059698374567611694"
+    motor.extract_info.assert_called_once_with(curto, download=False)
+    assert mock_ytdlp.call_args.args[0]["allowed_extractors"] == ["tiktok", r"vm\.tiktok"]
+
+
+@patch("mediaflow.services.motor.media.YoutubeDL")
+def test_link_curto_sem_id_confirmado_mantem_o_link(mock_ytdlp):
+    motor = mock_ytdlp.return_value.__enter__.return_value
+    motor.extract_info.return_value = {"id": "7059698374567611694", "title": "t",
+                                       "webpage_url": "https://www.tiktok.com/@perfil/video/1"}
+    assert extrair_metadados("https://vm.tiktok.com/ZMabc123/", "tiktok")["url"] == "https://vm.tiktok.com/ZMabc123/"
+
+
+@patch("mediaflow.services.motor.media.resolver_compartilhamento")
+@patch("mediaflow.services.motor.media.YoutubeDL")
+def test_compartilhamento_e_resolvido_antes_do_extrator(mock_ytdlp, mock_resolver):
+    reel = identificar("https://www.instagram.com/reel/Chunk8-jurw/")
+    mock_resolver.return_value = reel
+    motor = mock_ytdlp.return_value.__enter__.return_value
+    motor.extract_info.return_value = {"id": "Chunk8-jurw", "title": "t", "webpage_url": reel.url}
+    resposta = extrair_metadados("https://www.instagram.com/share/reel/BAabc12345/", "instagram")
+    assert mock_resolver.call_args.args[0].compartilhamento
+    motor.extract_info.assert_called_once_with(reel.url, download=False)
+    assert resposta["url"] == reel.url
+
+
+@patch("mediaflow.services.motor.media.YoutubeDL")
+def test_compartilhamento_sem_resolucao_nao_chega_ao_extrator(mock_ytdlp):
+    from mediaflow.services.motor import compartilhamento
+    with patch.object(compartilhamento, "consultar_salto", return_value=(200, None)), \
+            patch("mediaflow.services.motor.media.resolver_compartilhamento",
+                  lambda e, **kw: compartilhamento.resolver_compartilhamento(e, compartilhamento.consultar_salto, **kw)):
+        with pytest.raises(ErroExtracao, match="copie o endereço direto"):
+            extrair_metadados("https://www.facebook.com/share/v/1ABCdef/", "facebook")
+    mock_ytdlp.assert_not_called()

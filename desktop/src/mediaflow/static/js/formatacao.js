@@ -88,15 +88,28 @@ export function rotuloQualidade(altura) {
     return {texto: nome ? `${altura}p (${nome})` : `${altura}p`, selo: SELOS_QUALIDADE[altura] ?? null};
 }
 
+/** MP3 e M4A, pelo identificador do formato. */
+export function ehAudio(formatoId) {
+    return typeof formatoId === "string" && /^(?:mp3|m4a)-/.test(formatoId);
+}
+
+/** Codec que nem todo player abre ("VP9" ou "AV1"); null em H.264 e no áudio. */
+export function codecRestrito(formatoId) {
+    return typeof formatoId === "string" && /^mp4-\d+-(?:vp9|av1)$/.test(formatoId) ? formatoId.slice(-3).toUpperCase() : null;
+}
+
 /** "MP4 · 1080p (Full HD)" ou "MP3 · 320 kbps" a partir do identificador do formato. */
 export function descreverFormatoId(formatoId, efetivo = null) {
     // Política de playlist: mostra a qualidade produzida quando já se sabe qual foi.
-    if (typeof formatoId === "string" && formatoId.startsWith("mp4-ate-")) {
-        if (typeof efetivo === "string" && /^mp4-\d+$/.test(efetivo)) return descreverFormatoId(efetivo);
-        return `MP4 · até ${formatoId.slice(8)}p`;
+    const politica = typeof formatoId === "string" ? /^mp4-(ate|max)-(\d+)$/.exec(formatoId) : null;
+    if (politica) {
+        if (typeof efetivo === "string" && /^mp4-\d+/.test(efetivo)) return descreverFormatoId(efetivo);
+        return `MP4 · até ${politica[2]}p${politica[1] === "max" ? ", maior qualidade" : ""}`;
     }
     if (typeof formatoId === "string" && formatoId.startsWith("mp4-")) {
-        return `MP4 · ${rotuloQualidade(Number(formatoId.slice(4))).texto}`;
+        return ["MP4", rotuloQualidade(Number.parseInt(formatoId.slice(4), 10)).texto, codecRestrito(formatoId)]
+            .filter(Boolean).join(" · ");
     }
+    if (typeof formatoId === "string" && formatoId.startsWith("m4a-")) return "M4A · áudio original";
     return "MP3 · 320 kbps";
 }

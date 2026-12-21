@@ -4,7 +4,7 @@ import {
     obterBiblioteca, obterOrigens, abrirDestino, excluirDaBiblioteca, obterGruposBiblioteca,
     obterMembrosBiblioteca, obterReproducaoBiblioteca, obterComposicaoBiblioteca, criarColecaoBiblioteca, alterarGrupoBiblioteca,
 } from "./api.js";
-import { formatarContagem } from "./formatacao.js";
+import { ehAudio, formatarContagem } from "./formatacao.js";
 import { criarItem, atualizarItem } from "./biblioteca-item.js";
 import { campoNome, criarCartaoGrupo, dialogoBiblioteca, escolherGrupo, escolherArquivos, menuGrupo } from "./biblioteca-grupos.js";
 import { criarMenu } from "./menu.js";
@@ -38,7 +38,7 @@ function digitando(alvo) {
 }
 
 export function tipoDe(tarefa) {
-    return tarefa.formato_id?.startsWith("mp3-") ? "audio" : "video";
+    return ehAudio(tarefa.formato_id) ? "audio" : "video";
 }
 
 /** Troca de filtro ou de exibição com transição de vista, quando o navegador tem e o movimento é permitido. */

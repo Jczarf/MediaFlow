@@ -5,12 +5,17 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from yt_dlp import YoutubeDL
-from yt_dlp.utils import DownloadError
+from yt_dlp.networking import Request
+from yt_dlp.utils import DownloadCancelled, DownloadError
 
-from mediaflow.exceptions import ErroExtracao, URLInvalidaError
+from mediaflow.exceptions import ConsultaCancelada, ErroExtracao, URLInvalidaError
+from mediaflow.services.motor.cancelamento import Cancelamento
 from mediaflow.services.motor.falhas import FALHA_EXTRACAO, MENSAGENS, CodigoFalha, classificar, mensagem, nome_com_artigo
 from mediaflow.services.motor.formatos import listar_planos_formatos
-from mediaflow.services.motor.origens import Endereco, Origem, confirmar_destino, host_permitido, identificar
+from mediaflow.services.motor.compartilhamento import resolver_compartilhamento
+from mediaflow.services.motor.origens import (
+    Endereco, Origem, confirmar_destino, endereco_apos_extracao, host_permitido, identificar,
+)
 from mediaflow.services.motor.rede import somente_internet
 from mediaflow.services.motor.sondagem import completar_formatos
 
@@ -77,27 +82,63 @@ def opcoes_extrator(origem: Origem, **extras) -> dict:
     }
 
 
-def _extrair(endereco: Endereco, url: str, **extras) -> dict:
+class _Interrompida(DownloadCancelled):
+    """Levantada dentro do yt-dlp, que a repassa sem tratar nem registrar como erro."""
+    msg = "Consulta cancelada."
+
+
+def _cancelavel(ydl: YoutubeDL, cancelamento: Cancelamento) -> None:
+    """Cada requisição do extrator (inclusive novas tentativas) confere o cancelamento e
+    recebe como tempo-limite o menor entre o seu e o prazo restante da consulta."""
+    abrir = ydl.urlopen
+
+    def urlopen(pedido):
+        try:
+            if isinstance(pedido, str):
+                pedido = Request(pedido)
+            if isinstance(pedido, Request):
+                padrao = pedido.extensions.get("timeout") or ydl.params.get("socket_timeout") or 20
+                pedido.extensions["timeout"] = cancelamento.limite(padrao)
+            else:
+                cancelamento.conferir()
+        except ConsultaCancelada:
+            raise _Interrompida from None
+        return abrir(pedido)
+
+    ydl.urlopen = urlopen
+
+
+def _extrair(endereco: Endereco, url: str, cancelamento: Cancelamento, **extras) -> dict:
     nome = nome_com_artigo(endereco.origem.nome)
     try:
         with somente_internet(), YoutubeDL(opcoes_extrator(endereco.origem, **extras)) as ydl:
+            _cancelavel(ydl, cancelamento)
             dados = ydl.extract_info(url, download=False)
+    except _Interrompida:
+        raise ConsultaCancelada("Consulta cancelada.") from None
     except DownloadError as erro:
+        # Um extrator que engoliu a interrupção e falhou depois: ainda é cancelamento.
+        cancelamento.conferir()
         codigo = classificar(erro)
         raise ErroExtracao(mensagem(codigo, FALHA_EXTRACAO, nome), codigo=codigo) from erro
+    cancelamento.conferir()
     if not isinstance(dados, dict):
         raise ErroExtracao("O extrator retornou dados inválidos.")
-    confirmar_destino(endereco.origem, dados.get("webpage_url"))
+    confirmar_destino(endereco.origem, dados.get("webpage_url"), endereco.id_externo, dados.get("id"))
     return dados
 
 
-def extrair_metadados(url: str, origem: str | None = None, modo: str | None = None) -> dict:
+def extrair_metadados(url: str, origem: str | None = None, modo: str | None = None, *,
+                      cancelamento: Cancelamento | None = None) -> dict:
     """Consulta um endereço já validado pela origem escolhida.
 
     Um link de vídeo com playlist pede uma escolha explícita (`modo` "video"
     ou "playlist"); sem ela, a resposta descreve as duas opções e nada é
-    extraído.
+    extraído. Com `cancelamento` acionado, para no próximo ponto conferido e
+    levanta ConsultaCancelada (`cancelamento.py`).
     """
+    cancelamento = cancelamento or Cancelamento()
+    cancelamento.conferir()
     endereco = identificar(url, origem)
     if endereco.tipo == "video_em_playlist":
         if modo is None:
@@ -106,15 +147,16 @@ def extrair_metadados(url: str, origem: str | None = None, modo: str | None = No
                 "url_video": endereco.url, "url_playlist": endereco.url_playlist,
             }
         if modo == "playlist":
-            return extrair_playlist(identificar(endereco.url_playlist, endereco.origem.id))
+            return extrair_playlist(identificar(endereco.url_playlist, endereco.origem.id), cancelamento)
     if endereco.tipo == "playlist":
-        return extrair_playlist(endereco)
-    return extrair_midia(endereco)
+        return extrair_playlist(endereco, cancelamento)
+    return extrair_midia(resolver_compartilhamento(endereco, cancelamento=cancelamento), cancelamento)
 
 
-def extrair_midia(endereco: Endereco) -> dict:
+def extrair_midia(endereco: Endereco, cancelamento: Cancelamento | None = None) -> dict:
+    cancelamento = cancelamento or Cancelamento()
     origem = endereco.origem
-    dados = _extrair(endereco, endereco.url, noplaylist=True)
+    dados = _extrair(endereco, endereco.url, cancelamento, noplaylist=True)
     if dados.get("_type") == "playlist" or dados.get("entries") is not None:
         raise ErroExtracao("Esta publicação tem vários itens. O MediaFlow baixa publicações com um único vídeo.",
                            codigo=CodigoFalha.SEM_VIDEO)
@@ -128,8 +170,10 @@ def extrair_midia(endereco: Endereco) -> dict:
 
     # Sem planos compatíveis a consulta ainda devolve os metadados; a interface
     # explica que não há formato que o MediaFlow consiga produzir.
-    dados = {**dados, "formats": completar_formatos(dados.get("formats"), origem.hosts_midia)}
-    planos = listar_planos_formatos(dados, origem.hosts_midia)
+    dados = {**dados, "formats": completar_formatos(dados.get("formats"), origem.hosts_midia, origem.audio_separado,
+                                                    cancelamento)}
+    cancelamento.conferir()
+    planos = listar_planos_formatos(dados, origem.hosts_midia, origem.audio_separado)
 
     return {
         "tipo": "midia",
@@ -140,7 +184,7 @@ def extrair_midia(endereco: Endereco) -> dict:
         "autor": _texto(dados.get("channel")) or _texto(dados.get("uploader")),
         "miniatura": miniatura_da_origem(origem, dados.get("thumbnail")),
         # O endereço canônico, não o devolvido pelo extrator, é o que a fila guarda.
-        "url": endereco.url,
+        "url": endereco_apos_extracao(endereco, dados).url,
         "plataforma": origem.nome,
         "data_publicacao": normalizar_data_publicacao(dados.get("upload_date")),
         "visualizacoes": normalizar_visualizacoes(dados.get("view_count")),
@@ -151,13 +195,13 @@ def extrair_midia(endereco: Endereco) -> dict:
     }
 
 
-def extrair_playlist(endereco: Endereco) -> dict:
+def extrair_playlist(endereco: Endereco, cancelamento: Cancelamento | None = None) -> dict:
     """Lista os itens sem resolver formatos: cada vídeo é consultado só ao baixar."""
     origem = endereco.origem
     if not origem.playlists:
         raise URLInvalidaError(f"Playlists de {origem.nome} não são suportadas.")
     dados = _extrair(
-        endereco, endereco.url_playlist,
+        endereco, endereco.url_playlist, cancelamento or Cancelamento(),
         extract_flat="in_playlist", playlist_items=f"1:{LIMITE_PLAYLIST}", lazy_playlist=False,
     )
     entradas = dados.get("entries") or []

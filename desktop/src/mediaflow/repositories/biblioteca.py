@@ -111,7 +111,7 @@ class RepositorioBiblioteca:
             WITH grupos_visiveis AS (
                 SELECT o.grupo AS id, coalesce(max(g.titulo), min(o.titulo_origem)) AS titulo,
                     count(*) AS total, sum(tamanho_bytes) AS tamanho,
-                    sum(CASE WHEN t.formato_id LIKE 'mp3-%' THEN 1 ELSE 0 END) AS audios,
+                    sum(CASE WHEN t.formato_id LIKE 'mp4-%' THEN 0 ELSE 1 END) AS audios,
                     sum(CASE WHEN t.formato_id LIKE 'mp4-%' THEN 1 ELSE 0 END) AS videos,
                     max(coalesce(finalizado_em, criado_em)) AS recente,
                     max(CASE WHEN ({filtro}) AND ({filtro_midia}) THEN 1 ELSE 0 END) AS corresponde,
@@ -145,7 +145,7 @@ class RepositorioBiblioteca:
         with self._tarefas._conexao() as c:
             linha = c.execute(f"""
                 SELECT count(*) AS total,
-                    count(CASE WHEN t.formato_id LIKE 'mp3-%' THEN 1 END) AS audios,
+                    count(CASE WHEN t.formato_id NOT LIKE 'mp4-%' THEN 1 END) AS audios,
                     count(CASE WHEN t.formato_id LIKE 'mp4-%' THEN 1 END) AS videos,
                     coalesce(max(g.titulo), min(o.titulo_origem)) AS titulo
                 FROM tarefas t JOIN biblioteca_organizacao o ON o.id = t.id

@@ -59,7 +59,7 @@ MENSAGENS = {
     CodigoFalha.LOGIN: "{origem} só libera este conteúdo com login. O MediaFlow não usa contas nem cookies.",
     CodigoFalha.BLOQUEIO: "{origem} bloqueou o acesso a este conteúdo a partir da sua rede.",
     CodigoFalha.SEM_VIDEO: "Esta publicação não tem um vídeo que o MediaFlow possa baixar.",
-    CodigoFalha.CODEC: "{origem} entregou o vídeo em um codec incompatível com o MP4 do MediaFlow (H.264 e AAC). Tente o áudio em MP3.",
+    CodigoFalha.CODEC: "{origem} entregou um codec diferente do esperado para esta opção. Consulte o link de novo e escolha outra qualidade ou o MP3.",
     CodigoFalha.TRECHO: "A mídia baixada é mais curta do que a origem informou e não tem o trecho escolhido. Consulte de novo e escolha um trecho dentro da duração.",
     CodigoFalha.RECORTE: "Não foi possível recortar o trecho escolhido. O arquivo inteiro foi descartado; tente novamente.",
 }

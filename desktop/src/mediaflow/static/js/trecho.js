@@ -100,7 +100,7 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
     const nota = $("trecho-nota");
     const modos = [...grupo.querySelectorAll('input[name="trecho-modo"]')];
     let duracao = null;
-    let tipo = "mp4";
+    let video = true;
     let tamanho = null;
     let tocados = {inicio: false, fim: false};
 
@@ -129,7 +129,7 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
             resumo.textContent = a.inteiro ? "É a mídia inteira; ela será baixada sem recorte." : "";
         }
         nota.textContent = "A mídia inteira é baixada, recortada no computador e apagada em seguida; fica só o trecho."
-            + (tipo === "mp4" ? " O vídeo pode começar alguns segundos antes do início, no quadro-chave anterior." : "");
+            + (video ? " O vídeo pode começar alguns segundos antes do início, no quadro-chave anterior." : "");
         aoMudar();
     }
 
@@ -167,7 +167,7 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
         },
         /** Formato e tamanho estimado da qualidade escolhida, para o resumo e a nota. */
         definirFormato(novoTipo, bytes) {
-            tipo = novoTipo === "mp3" ? "mp3" : "mp4";
+            video = novoTipo !== "mp3" && novoTipo !== "m4a";
             tamanho = bytes;
             atualizar();
         },

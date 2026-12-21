@@ -23,6 +23,14 @@ VIDEO = {
 URL = "https://youtu.be/jNQXAC9IVRw"
 
 
+def simular_ytdlp(opcoes, formatos, **info):
+    """Ordem do yt-dlp: o filtro vê a mídia completa, depois o seletor só os formatos."""
+    midia = {"id": "jNQXAC9IVRw", "webpage_url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+             "duration": 10, "formats": formatos, **info}
+    assert opcoes["match_filter"](midia, incomplete=True) is None
+    return opcoes["format"]({"formats": formatos, "has_merged_format": False, "incomplete_formats": False})
+
+
 def test_resolver_plano_mp4_e_mp3():
     mp4 = resolver_plano([AUDIO, VIDEO], "mp4-1080")
     mp3 = resolver_plano([AUDIO, VIDEO], "mp3-320")
@@ -72,7 +80,7 @@ def test_download_publica_arquivo_validado(mock_ytdlp, mock_which, mock_verifica
 
     def extrair(url, download):
         opcoes = mock_ytdlp.call_args.args[0]
-        opcoes["format"]({"formats": [AUDIO, VIDEO]})
+        simular_ytdlp(opcoes, [AUDIO, VIDEO])
         (Path(opcoes["paths"]["home"]) / f"media.{extensao}").write_bytes(b"teste")
 
     motor.extract_info.side_effect = extrair
@@ -99,7 +107,7 @@ def test_download_limpa_saida_incompleta(mock_ytdlp, mock_which, tmp_path):
 
     def extrair(url, download):
         opcoes = mock_ytdlp.call_args.args[0]
-        opcoes["format"]({"formats": [AUDIO]})
+        simular_ytdlp(opcoes, [AUDIO])
         (Path(opcoes["paths"]["home"]) / "media.webm.part").write_bytes(b"parcial")
 
     motor.extract_info.side_effect = extrair
@@ -137,7 +145,7 @@ def test_fluxo_fora_da_cdn_nao_e_baixado(mock_ytdlp, mock_which, tmp_path):
     locais = [{**AUDIO, "url": "https://127.0.0.1/a"}, {**VIDEO, "url": "https://192.168.0.1/v"}]
 
     def extrair(url, download):
-        mock_ytdlp.call_args.args[0]["format"]({"formats": locais})
+        simular_ytdlp(mock_ytdlp.call_args.args[0], locais)
 
     motor.extract_info.side_effect = extrair
     with pytest.raises(FormatoIndisponivel):
@@ -177,3 +185,24 @@ def test_codec_diferente_de_h264_tem_falha_propria(tmp_path):
         with pytest.raises(ErroDownload) as erro:
             verificar_arquivo(arquivo, plano)
     assert erro.value.codigo == CodigoFalha.CODEC
+
+
+@patch("mediaflow.services.motor.download.shutil.which", return_value="/usr/bin/ffmpeg")
+@patch("mediaflow.services.motor.download.YoutubeDL")
+def test_seletor_sem_midia_confirmada_falha_fechado(mock_ytdlp, mock_which, tmp_path):
+    motor = mock_ytdlp.return_value.__enter__.return_value
+    motor.extract_info.side_effect = lambda url, download: mock_ytdlp.call_args.args[0]["format"]({"formats": [AUDIO]})
+    with pytest.raises(ErroDownload, match="confirmar a mídia"):
+        executar_download(URL, "mp3-320", tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.facebook.com/share/r/1ABCdef/", "https://fb.watch/abcDEF123/", "https://www.instagram.com/share/reel/BAabc12345/",
+])
+@patch("mediaflow.services.motor.download.YoutubeDL")
+def test_download_recusa_link_de_compartilhamento(mock_ytdlp, url, tmp_path):
+    """A fila guarda o endereço resolvido na consulta; o worker nunca resolve nem fabrica id."""
+    with pytest.raises(URLInvalidaError, match="consultados antes de baixar"):
+        executar_download(url, "mp4-720", tmp_path)
+    mock_ytdlp.assert_not_called()

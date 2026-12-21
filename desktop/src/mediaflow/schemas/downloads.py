@@ -5,13 +5,14 @@ from math import ceil
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from mediaflow.domain.formatos import M4A_ORIGINAL, PADRAO_EXATO
 from mediaflow.domain.tarefas import EstadoTarefa
 
 
 class CriarDownload(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     url: str = Field(min_length=1, max_length=2048)
-    formato_id: str = Field(pattern=r"^(?:mp4-[1-9][0-9]{0,4}|mp3-320)$")
+    formato_id: str = Field(pattern=f"^{PADRAO_EXATO}$")
     titulo: str | None = Field(default=None, min_length=1, max_length=512)
     miniatura: str | None = Field(default=None, max_length=2048)
     duracao: int | float | None = Field(default=None, ge=0, lt=10_000_000, allow_inf_nan=False)
@@ -51,9 +52,10 @@ class CriarPlaylist(BaseModel):
     autor: str | None = Field(default=None, max_length=512)
     miniatura: str | None = Field(default=None, max_length=2048)
     total: int | None = Field(default=None, ge=0)
-    # Melhor qualidade até o limite, ou MP3. Uma qualidade exata não faz
-    # sentido numa playlist com vídeos de resoluções diferentes.
-    formato_id: str = Field(pattern=r"^(?:mp4-ate-(?:2160|1440|1080|720|480|360)|mp3-320)$")
+    # Melhor qualidade até o limite ("ate", em H.264; "max", em qualquer codec)
+    # ou áudio. Uma qualidade exata não faz sentido numa playlist com vídeos de
+    # resoluções diferentes.
+    formato_id: str = Field(pattern=f"^(?:mp4-(?:ate|max)-(?:2160|1440|1080|720|480|360)|mp3-320|{M4A_ORIGINAL})$")
     itens: list[ItemSelecionado] = Field(min_length=1, max_length=1000)
     # Vídeos já baixados no mesmo formato: pular ou baixar de novo.
     ignorar_existentes: bool = True
@@ -68,7 +70,7 @@ class CriarPlaylist(BaseModel):
 class VerificarExistentes(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     ids: list[str] = Field(max_length=1000)
-    formato_id: str = Field(pattern=r"^(?:mp4-ate-[1-9][0-9]{0,4}|mp3-320)$")
+    formato_id: str = Field(pattern=f"^(?:mp4-(?:ate|max)-[1-9][0-9]{{0,4}}|mp3-320|{M4A_ORIGINAL})$")
 
 
 class GrupoDownload(BaseModel):

@@ -3,11 +3,12 @@
 import asyncio
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from mediaflow.api.dependencias import protecao_docs, termos_vigentes
-from mediaflow.exceptions import ErroExtracao, URLInvalidaError
+from mediaflow.exceptions import ConsultaCancelada, ErroExtracao, URLInvalidaError
 from mediaflow.schemas.media import ConsultaMedia, EscolhaMedia, MetadadosMedia, PlaylistMedia
+from mediaflow.services.motor.cancelamento import Cancelamento
 from mediaflow.services.motor.origens import ORIGENS, OrigemDivergente
 from mediaflow.services.motor.media import extrair_metadados
 
@@ -15,11 +16,26 @@ logger = logging.getLogger("mediaflow.api")
 router = APIRouter()
 
 # Limite total da consulta: o socket_timeout do yt-dlp vale por conexão, e
-# novas tentativas podem somar minutos. A thread abandonada termina sozinha
-# quando o socket expira; a interface não fica presa esperando.
+# novas tentativas podem somar minutos. Ao fim do prazo, ou se o navegador
+# desistir (cancelar fecha a conexão), a consulta é cancelada: a thread para no
+# próximo ponto conferido pelo motor (`cancelamento.py`), sem ser interrompida
+# à força e sem afetar outras consultas.
 TEMPO_CONSULTA_S = 45.0
 # Playlists longas pedem várias páginas ao YouTube.
 TEMPO_PLAYLIST_S = 120.0
+
+
+async def _desconectado(request: Request) -> None:
+    """Termina quando o navegador fecha a conexão. O corpo já foi lido; resta só o aviso de desconexão.
+    (`Request.is_disconnected()` não serve aqui: sob o middleware HTTP, a consulta sem espera perde o aviso.)"""
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
+
+
+def _descartar(tarefa: asyncio.Future) -> None:
+    """Resultado de uma consulta já respondida: lido só para não virar aviso do asyncio."""
+    if not tarefa.cancelled():
+        tarefa.exception()
 
 
 @router.post("/api/media/info", response_model=MetadadosMedia | PlaylistMedia | EscolhaMedia,
@@ -28,13 +44,28 @@ TEMPO_PLAYLIST_S = 120.0
                         409: {"description": "O endereço pertence a outra origem suportada"},
                         502: {"description": "Falha na extração de metadados"},
                         504: {"description": "Consulta excedeu o tempo-limite"}})
-async def consultar_media(consulta: ConsultaMedia):
+async def consultar_media(consulta: ConsultaMedia, request: Request):
     limite = TEMPO_PLAYLIST_S if consulta.modo == "playlist" or "list=" in consulta.url else TEMPO_CONSULTA_S
+    cancelamento = Cancelamento(limite)
+    tarefa = asyncio.ensure_future(asyncio.to_thread(
+        extrair_metadados, consulta.url, consulta.origem, consulta.modo, cancelamento=cancelamento))
+    vigia = asyncio.ensure_future(_desconectado(request))
     try:
-        return await asyncio.wait_for(
-            asyncio.to_thread(extrair_metadados, consulta.url, consulta.origem, consulta.modo), limite,
-        )
-    except TimeoutError as erro:
+        await asyncio.wait({tarefa, vigia}, timeout=limite, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        vigia.cancel()
+    if not tarefa.done():
+        cancelamento.cancelar()
+        tarefa.add_done_callback(_descartar)
+        if vigia.done() and not vigia.cancelled():
+            # Ninguém espera a resposta; nada a registrar.
+            raise HTTPException(408, "Consulta cancelada.")
+        logger.warning("Consulta de metadados excedeu %.0f s.", limite)
+        raise HTTPException(504, "A origem demorou demais para responder. Tente novamente.")
+    try:
+        return tarefa.result()
+    except ConsultaCancelada as erro:
+        # O motor percebeu o fim do prazo antes da rota.
         logger.warning("Consulta de metadados excedeu %.0f s.", limite)
         raise HTTPException(504, "A origem demorou demais para responder. Tente novamente.") from erro
     except OrigemDivergente as erro:

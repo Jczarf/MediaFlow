@@ -232,11 +232,11 @@
                     </header>
 
                     <div id="formatos-abas" class="abas" role="tablist" aria-label="Tipo de arquivo">
-                        <button id="aba-video" class="aba" type="button" role="tab" aria-selected="true" aria-controls="formatos-tabela" data-tipo="mp4">
+                        <button id="aba-video" class="aba" type="button" role="tab" aria-selected="true" aria-controls="formatos-tabela" data-tipo="video">
                             <svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg>Vídeo (MP4)
                         </button>
-                        <button id="aba-audio" class="aba" type="button" role="tab" aria-selected="false" aria-controls="formatos-tabela" data-tipo="mp3" tabindex="-1">
-                            <svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg>Áudio (MP3)
+                        <button id="aba-audio" class="aba" type="button" role="tab" aria-selected="false" aria-controls="formatos-tabela" data-tipo="audio" tabindex="-1">
+                            <svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg>Áudio (MP3 ou M4A)
                         </button>
                     </div>
 
@@ -257,6 +257,7 @@
                         </table>
                     </div>
 
+                    <p id="formatos-compatibilidade" class="formatos-compatibilidade" hidden></p>
                     <p id="formatos-selecao" class="sr-only" aria-live="polite"></p>
 
                     <fieldset id="trecho" class="trecho" hidden>
@@ -319,18 +320,31 @@
                     <label class="selecionar-todos"><input id="playlist-todos" type="checkbox"> <span>Selecionar disponíveis (sem repetições)</span></label>
                     <div class="abas playlist-tipo-saida" role="tablist" aria-label="Tipo de arquivo">
                         <button id="playlist-video" class="aba" type="button" role="tab" aria-selected="true">Vídeo (MP4)</button>
-                        <button id="playlist-audio" class="aba" type="button" role="tab" aria-selected="false">Áudio (MP3)</button>
+                        <button id="playlist-audio" class="aba" type="button" role="tab" aria-selected="false">Áudio (MP3 ou M4A)</button>
                     </div>
                     <label class="playlist-qualidade" for="playlist-qualidade">Qualidade
                         <select id="playlist-qualidade" class="campo">
-                            <option value="mp4-ate-1080">Melhor até 1080p</option>
-                            <option value="mp4-ate-720">Melhor até 720p</option>
-                            <option value="mp4-ate-480">Melhor até 480p</option>
-                            <option value="mp4-ate-360">Melhor até 360p</option>
+                            <optgroup label="Maior compatibilidade (H.264)">
+                                <option value="mp4-ate-1080" selected>Melhor até 1080p</option>
+                                <option value="mp4-ate-720">Melhor até 720p</option>
+                                <option value="mp4-ate-480">Melhor até 480p</option>
+                                <option value="mp4-ate-360">Melhor até 360p</option>
+                            </optgroup>
+                            <optgroup label="Maior qualidade (H.264, VP9 ou AV1)">
+                                <option value="mp4-max-2160">Máxima até 2160p (4K)</option>
+                                <option value="mp4-max-1440">Máxima até 1440p (2K)</option>
+                                <option value="mp4-max-1080">Máxima até 1080p</option>
+                            </optgroup>
+                        </select>
+                    </label>
+                    <label class="playlist-qualidade" for="playlist-formato-audio" hidden>Formato
+                        <select id="playlist-formato-audio" class="campo">
+                            <option value="mp3-320">MP3, 320 kbps</option>
+                            <option value="m4a-original">M4A, áudio original</option>
                         </select>
                     </label>
                 </div>
-                <p class="texto-auxiliar playlist-nota">Cada vídeo sai na maior qualidade compatível até o limite escolhido; um vídeo sem essa qualidade não é ampliado.</p>
+                <p id="playlist-nota" class="texto-auxiliar playlist-nota" aria-live="polite"></p>
                 <ol id="playlist-itens" class="playlist-itens"></ol>
                 <p class="acoes-linha"><button id="playlist-mais" class="botao-secundario botao-compacto" type="button" hidden>Mostrar mais vídeos</button></p>
                 <footer class="playlist-rodape">
@@ -573,7 +587,7 @@
             <h3 id="titulo-comportamento">Formato preferido</h3>
             <p class="linha-config"><span>Padrão: <strong id="formato-padrao-atual">nenhum</strong></span>
                 <button id="limpar-formato-padrao" class="botao-secundario botao-compacto" type="button" hidden>Remover</button></p>
-            <p class="texto-auxiliar">Para definir, marque “Salvar como padrão” ao escolher a qualidade. Sem padrão, o MediaFlow sugere a melhor até 1080p.</p>
+            <p class="texto-auxiliar">Para definir, marque “Salvar como padrão” ao escolher a qualidade. Sem padrão, o MediaFlow sugere a melhor até 1080p em H.264, o formato mais aceito. Ao salvar uma opção em VP9 ou AV1, ele passa a sugerir a maior qualidade até aquela resolução.</p>
         </section>
 
         <section class="painel-secao" aria-labelledby="titulo-atualizacoes">
@@ -621,7 +635,7 @@
             <summary id="titulo-como-usar">Como usar</summary>
             <ol class="passos">
                 <li>Escolha a origem, cole o link no campo do topo e clique em <strong>Consultar</strong>.</li>
-                <li>Escolha vídeo (MP4) ou áudio (MP3) e a qualidade. Se quiser, baixe só um trecho.</li>
+                <li>Escolha vídeo (MP4) ou áudio (MP3 ou M4A) e a qualidade. Se quiser, baixe só um trecho.</li>
                 <li><strong>Adicione à fila.</strong> É um download por vez, e o arquivo vai sozinho para a sua pasta.</li>
                 <li>Ouça ou assista pela <strong>Biblioteca</strong>, ou abra a pasta de downloads.</li>
             </ol>
@@ -646,11 +660,11 @@
             <summary id="titulo-plataformas">O que dá para baixar</summary>
             <ul class="lista-simples">
                 <li><strong>YouTube</strong>: vídeos, Shorts e playlists (até 1.000 vídeos por consulta). Transmissões ao vivo não são suportadas.</li>
-                <li><strong>Instagram</strong>: Reels e publicações com um único vídeo.</li>
-                <li><strong>TikTok</strong>: vídeos individuais, inclusive links vm.tiktok.com.</li>
-                <li><strong>Facebook</strong>: vídeos públicos e Reels. Links fb.watch e de compartilhamento não são aceitos.</li>
+                <li><strong>Instagram</strong>: Reels e publicações com um único vídeo, inclusive links de compartilhamento instagram.com/share/….</li>
+                <li><strong>TikTok</strong>: vídeos individuais, inclusive links vm.tiktok.com e tiktok.com/t/….</li>
+                <li><strong>Facebook</strong>: vídeos públicos e Reels, inclusive links fb.watch e de compartilhamento facebook.com/share/r/… e /share/v/….</li>
                 <li><strong>X</strong>: publicações com vídeo.</li>
-                <li>Conteúdo que exige login, privado ou protegido por DRM não é baixado. O MP4 é sempre H.264 com AAC; quando a origem só oferece outro codec, use o MP3.</li>
+                <li>Conteúdo que exige login, privado ou protegido por DRM não é baixado. O MP4 vem em H.264 com AAC, aceito por quase todo aparelho. Opções marcadas como VP9 ou AV1 chegam a 2160p, mas nem todo player abre. O M4A só aparece quando a origem tem áudio em AAC.</li>
                 <li><strong>Sistema:</strong> Linux, Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits.</li>
             </ul>
         </details>

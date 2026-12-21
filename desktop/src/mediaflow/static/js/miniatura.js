@@ -1,4 +1,4 @@
-import { formatarRelogio } from "./formatacao.js";
+import { ehAudio, formatarRelogio } from "./formatacao.js";
 import { icone } from "./menu.js";
 
 function elemento(tag, classe) {
@@ -33,7 +33,7 @@ export function criarMiniatura() {
     return {
         caixa,
         atualizar(tarefa) {
-            const audio = tarefa.formato_id?.startsWith("mp3-") ?? false;
+            const audio = ehAudio(tarefa.formato_id);
             const tipo = audio ? "audio" : "video";
             if (caixa.dataset.tipo !== tipo) {
                 caixa.dataset.tipo = tipo;

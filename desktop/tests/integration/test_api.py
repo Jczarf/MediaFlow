@@ -204,11 +204,18 @@ def test_consultar_media_formatos_mp4_mp3(mock_ytdlp, client):
         {"id": "mp4-1080", "formato": "mp4", "tipo": "video_audio",
          "largura": 1920, "altura": 1080, "fps": 25.0,
          "bitrate_audio_kbps": None, "tamanho_estimado_bytes": 84361446,
-         "qualidade": 1080, "codecs_confirmados": True},
+         "qualidade": 1080, "codecs_confirmados": True,
+         "codec_video": "h264", "compatibilidade": "ampla"},
         {"id": "mp3-320", "formato": "mp3", "tipo": "audio",
          "largura": None, "altura": None, "fps": None,
          "bitrate_audio_kbps": 320, "tamanho_estimado_bytes": 8520000,
-         "qualidade": None, "codecs_confirmados": True},
+         "qualidade": None, "codecs_confirmados": True,
+         "codec_video": None, "compatibilidade": "ampla"},
+        {"id": "m4a-original", "formato": "m4a", "tipo": "audio",
+         "largura": None, "altura": None, "fps": None,
+         "bitrate_audio_kbps": None, "tamanho_estimado_bytes": 3449447,
+         "qualidade": None, "codecs_confirmados": True,
+         "codec_video": None, "compatibilidade": "ampla"},
     ]
     motor.extract_info.assert_called_once_with(URL_CANONICA, download=False)
 
@@ -249,7 +256,7 @@ def test_consulta_de_metadados_com_tempo_limite(client, monkeypatch):
     import time
     import mediaflow.api.rotas.midia as app_modulo
     monkeypatch.setattr(app_modulo, "TEMPO_CONSULTA_S", 0.1)
-    with patch("mediaflow.api.rotas.midia.extrair_metadados", side_effect=lambda *_: time.sleep(1)):
+    with patch("mediaflow.api.rotas.midia.extrair_metadados", side_effect=lambda *_, **__: time.sleep(1)):
         inicio = time.monotonic()
         resposta = client.post("/api/media/info", json={"url": URL})
     assert time.monotonic() - inicio < 0.9
@@ -288,3 +295,35 @@ def test_mix_do_youtube_e_explicado_sem_consultar(client):
     assert resposta.json()["detail"] == (
         "Este link corresponde a um Mix automático do YouTube. Esse tipo de coleção ainda não é "
         "suportado pelo MediaFlow. Utilize uma playlist convencional ou o link de um vídeo individual.")
+
+
+@pytest.mark.parametrize("resposta, status, trecho", [
+    ((302, "https://www.facebook.com/login/?next=x"), 502, "login"),
+    ((302, "https://evil.example/reel/1195289147628387"), 400, "fora do Facebook ou inseguro"),
+    ((200, None), 502, "copie o endereço direto"),
+])
+@patch("mediaflow.services.motor.media.YoutubeDL")
+def test_consulta_de_compartilhamento_explica_a_falha(mock_ytdlp, client, resposta, status, trecho):
+    with patch("mediaflow.services.motor.compartilhamento.consultar_salto", return_value=resposta):
+        from mediaflow.services.motor import compartilhamento, media
+        with patch.object(media, "resolver_compartilhamento",
+                          lambda e, **kw: compartilhamento.resolver_compartilhamento(e, compartilhamento.consultar_salto, **kw)):
+            r = client.post("/api/media/info", json={"url": "https://www.facebook.com/share/r/1ABCdef/", "origem": "facebook"})
+    assert r.status_code == status
+    assert trecho in str(r.json()["detail"])
+    mock_ytdlp.assert_not_called()
+
+
+@patch("mediaflow.services.motor.media.YoutubeDL")
+def test_consulta_de_compartilhamento_devolve_url_canonica(mock_ytdlp, client):
+    motor = mock_ytdlp.return_value.__enter__.return_value
+    motor.extract_info.return_value = {"id": "1195289147628387", "title": "Reel",
+                                       "webpage_url": "https://www.facebook.com/reel/1195289147628387"}
+    from mediaflow.services.motor import compartilhamento, media
+    salto = (302, "https://www.facebook.com/reel/1195289147628387/?fs=e")
+    with patch.object(media, "resolver_compartilhamento",
+                      lambda e, **kw: compartilhamento.resolver_compartilhamento(e, lambda url, restante: salto, **kw)):
+        r = client.post("/api/media/info", json={"url": "https://fb.watch/abcDEF123/", "origem": "facebook"})
+    assert r.status_code == 200
+    assert r.json()["url"] == "https://www.facebook.com/reel/1195289147628387"
+    motor.extract_info.assert_called_once_with("https://www.facebook.com/reel/1195289147628387", download=False)

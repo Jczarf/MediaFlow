@@ -124,6 +124,7 @@ function prepararDOM(t) {
     const corpoFormatos = criarElemento("tbody");
     const formatosVazios = { hidden: true };
     const selecaoFormato = { textContent: "" };
+    const compatibilidade = { hidden: true, textContent: "" };
 
     const elementos = {
         "form-media": formulario,
@@ -146,6 +147,7 @@ function prepararDOM(t) {
         "formatos-vazios": formatosVazios,
         "formatos-selecao": selecaoFormato,
         "formatos-abas": abasFormatos,
+        "formatos-compatibilidade": compatibilidade,
         "aba-video": abaVideo,
         "aba-audio": abaAudio,
         "formato-padrao": caixaPadrao,
@@ -188,10 +190,11 @@ function prepararDOM(t) {
         corpoFormatos,
         formatosVazios,
         selecaoFormato,
+        compatibilidade,
         abaVideo,
         abaAudio,
         trocarAba(tipo) {
-            (tipo === "mp3" ? abaAudio : abaVideo).eventos.get("click")();
+            (tipo === "audio" ? abaAudio : abaVideo).eventos.get("click")();
         },
         selecionarFormato(indice) {
             const radios = corpoFormatos.children.map(linha => linha.children[0].children[0]);
@@ -717,6 +720,11 @@ const MP3 = {
 };
 
 
+const M4A = {
+    ...MP3, id: "m4a-original", formato: "m4a", bitrate_audio_kbps: null, tamanho_estimado_bytes: 3449447,
+};
+
+
 /** Texto visível de uma célula, inclusive quando ela contém elementos (selo + rótulo). */
 function texto(no) {
     return no.textContent || (no.children ?? []).map(texto).join(" ");
@@ -744,19 +752,19 @@ test("media apresenta MP4 e MP3 em abas, com seleção lembrada por aba", async 
     assert.equal(radioVideo.checked, true);
     assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 1080p (Full HD)");
 
-    ui.trocarAba("mp3");
+    ui.trocarAba("audio");
     assert.equal(ui.abaAudio.atributos.get("aria-selected"), "true");
     assert.equal(ui.abaAudio.tabIndex, 0);
     assert.equal(ui.abaVideo.tabIndex, -1);
     const [audio] = ui.corpoFormatos.children;
     assert.deepEqual(audio.children.slice(1).map(texto),
-        ["320\u00A0kbps", "Somente áudio", "≈\u00A08,52\u00A0MB"]);
+        ["MP3 320\u00A0kbps", "Somente áudio", "≈\u00A08,52\u00A0MB"]);
     const radioAudio = audio.children[0].children[0];
     assert.equal(radioVideo.name, radioAudio.name);
     assert.equal(radioAudio.atributos.get("aria-label"), "Selecionar MP3 320\u00A0kbps");
     assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP3 320\u00A0kbps");
 
-    ui.trocarAba("mp4");
+    ui.trocarAba("video");
     assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 1080p (Full HD)");
 });
 
@@ -773,6 +781,31 @@ test("media marca 4K e sugere a melhor qualidade até 1080p", async (t) => {
     const [quatroK] = ui.corpoFormatos.children;
     assert.equal(texto(quatroK.children[1]), "4K 2160p (Ultra HD)");
     assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 1080p (Full HD)");
+});
+
+
+test("media identifica VP9 e AV1 e avisa só quando um deles é escolhido", async (t) => {
+    const ui = prepararDOM(t);
+    const quatroK = {...MP4, id: "mp4-2160-vp9", largura: 3840, altura: 2160, qualidade: 2160, codec_video: "vp9", compatibilidade: "restrita"};
+    t.mock.method(globalThis, "fetch", async () => respostaJSON({...METADADOS, formatos: [quatroK, MP4, MP3, M4A]}));
+
+    await ui.enviar();
+
+    assert.equal(texto(ui.corpoFormatos.children[0].children[1]), "4K 2160p (Ultra HD) VP9");
+    // A sugestão continua no formato mais aceito.
+    assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 1080p (Full HD)");
+    assert.equal(ui.compatibilidade.hidden, true);
+    ui.selecionarFormato(0);
+    assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 2160p (Ultra HD) em VP9, menos compatível");
+    assert.equal(ui.compatibilidade.hidden, false);
+    assert.match(ui.compatibilidade.textContent, /VP9.*não abrem.*escolha uma opção sem essa indicação/);
+    ui.trocarAba("audio");
+    assert.equal(ui.compatibilidade.hidden, true);
+    assert.deepEqual(ui.corpoFormatos.children.map(l => texto(l.children[1])), ["MP3 320\u00A0kbps", "M4A original"]);
+    ui.selecionarFormato(1);
+    assert.equal(ui.selecaoFormato.textContent, "Selecionado: M4A com o áudio original");
+    ui.alterar();
+    assert.equal(ui.compatibilidade.hidden, true);
 });
 
 
@@ -819,7 +852,7 @@ test("media remove opções duplicadas e inválidas", async (t) => {
 
     await ui.enviar();
     assert.equal(ui.corpoFormatos.children.length, 1);
-    ui.trocarAba("mp3");
+    ui.trocarAba("audio");
     assert.equal(ui.corpoFormatos.children.length, 1);
 });
 
@@ -831,7 +864,7 @@ test("media limpa catálogo e seleção ao editar URL", async (t) => {
     }));
 
     await ui.enviar();
-    ui.trocarAba("mp3");
+    ui.trocarAba("audio");
     ui.selecionarFormato(0);
     ui.alterar();
 

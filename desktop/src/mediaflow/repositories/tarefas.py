@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
+from mediaflow.domain.formatos import EXTENSOES_AUDIO, politica
 from mediaflow.domain.tarefas import EstadoTarefa, TarefaDownload, Trecho, trecho_do_registro
 from mediaflow.exceptions import MediaFlowError
 from mediaflow.repositories.biblioteca import criar_organizacao, chave_do_escopo
@@ -19,7 +20,7 @@ from mediaflow.services.infraestrutura.arquivos import arquivo_publicado
 logger = logging.getLogger(__name__)
 
 
-VERSAO_SCHEMA = 8
+VERSAO_SCHEMA = 9
 # Identificador de aplicação "MFLW", para não migrar bancos de terceiros.
 APPLICATION_ID = 0x4D464C57
 _SQL_ATIVOS = "estado IN ('preparando', 'baixando', 'processando', 'cancelando')"
@@ -86,7 +87,7 @@ class RegistroTarefa:
     # Playlist à qual a tarefa pertence e posição do vídeo nela (1 = primeiro).
     grupo_id: UUID | None = None
     posicao: int | None = None
-    # Plano produzido: o mesmo formato_id, ou a qualidade escolhida por "mp4-ate-N".
+    # Plano produzido: o mesmo formato_id, ou a qualidade escolhida pela política da playlist.
     formato_efetivo: str | None = None
     # Nome da playlist, preenchido nas listagens paginadas (fila e biblioteca).
     grupo_titulo: str | None = None
@@ -179,8 +180,8 @@ _ORDENS = {
     "nome": "mf_chave_nome(coalesce(titulo, mf_nome(arquivo))), rowid",
     "tamanho": "tamanho_bytes DESC, rowid DESC",
 }
-# Tipo de mídia pelo prefixo do formato ("mp4-1080", "mp3-320").
-_TIPOS = {"video": "mp4", "audio": "mp3"}
+# Tipo de mídia pelo prefixo do formato ("mp4-1080", "mp3-320", "m4a-original").
+_TIPOS = {"video": ("mp4",), "audio": EXTENSOES_AUDIO}
 _SQL_ESCOPO_BIBLIOTECA = (
     "EXISTS (SELECT 1 FROM biblioteca_organizacao o WHERE o.id = tarefas.id AND o.grupo IS ?)"
 )
@@ -314,6 +315,11 @@ class RepositorioTarefas:
                 versao = 7
             if versao == 7 and app == APPLICATION_ID:
                 criar_organizacao(c)
+                versao = 8
+            if versao == 8 and app == APPLICATION_ID:
+                # As tabelas não mudam, mas passam a aceitar VP9, AV1 e M4A. Uma versão
+                # que não conhece esses formatos falharia ao listar a biblioteca; com o
+                # número novo, ela recusa o banco inteiro e o deixa intacto.
                 c.execute(f"PRAGMA user_version = {VERSAO_SCHEMA}")
                 return
             if versao != 0 or app not in (0, APPLICATION_ID):
@@ -426,7 +432,7 @@ class RepositorioTarefas:
             raise ValueError("Miniatura inválida.")
         if duracao is not None and (type(duracao) not in (int, float) or not 0 <= duracao < 1e7):
             raise ValueError("Duração inválida.")
-        if trecho is not None and (not isinstance(trecho, Trecho) or tarefa.formato_id.startswith("mp4-ate-")):
+        if trecho is not None and (not isinstance(trecho, Trecho) or politica(tarefa.formato_id) is not None):
             raise ValueError("Trecho inválido.")
         with self._conexao(escrita=True) as c:
             if operacao is not None:
@@ -541,12 +547,12 @@ class RepositorioTarefas:
                 contagens[UUID(linha["grupo_id"])][linha["estado"]] = linha["n"]
             return {g: (grupos[g], contagens[g]) for g in grupos}
 
-    def concluidas_com_url(self, urls: list[str]) -> dict[str, list[str]]:
-        """Formatos já baixados para cada endereço: tarefa concluída e arquivo
-        ainda no disco (o usuário pode ter apagado o arquivo fora do app)."""
+    def concluidas_com_url(self, urls: list[str]) -> dict[str, list[tuple[str, str]]]:
+        """Formatos (pedido, produzido) já baixados para cada endereço: tarefa concluída
+        e arquivo ainda no disco (o usuário pode ter apagado o arquivo fora do app)."""
         if not urls:
             return {}
-        resultado: dict[str, list[str]] = {}
+        resultado: dict[str, list[tuple[str, str]]] = {}
         with self._conexao() as c:
             for inicio in range(0, len(urls), 500):
                 parte = urls[inicio:inicio + 500]
@@ -556,7 +562,8 @@ class RepositorioTarefas:
                 ):
                     registro = _registro(linha)
                     if arquivo_publicado(registro) is not None:
-                        resultado.setdefault(linha["url"], []).append(linha["formato_efetivo"] or linha["formato_id"])
+                        resultado.setdefault(linha["url"], []).append(
+                            (linha["formato_id"], linha["formato_efetivo"] or linha["formato_id"]))
         return resultado
 
     def repetir(self, tarefa_id: UUID, *, instante: datetime | None = None) -> RegistroTarefa:
@@ -711,8 +718,8 @@ class RepositorioTarefas:
         if tipo is not None:
             if tipo not in _TIPOS:
                 raise ValueError("Tipo de mídia inválido.")
-            condicoes.append("substr(formato_id, 1, 3) = ?")
-            parametros.append(_TIPOS[tipo])
+            condicoes.append(f"substr(formato_id, 1, 3) IN ({','.join('?' * len(_TIPOS[tipo]))})")
+            parametros += _TIPOS[tipo]
         if prefixos:
             condicoes.append("(" + " OR ".join("substr(url, 1, ?) = ?" for _ in prefixos) + ")")
             for prefixo in prefixos:
@@ -787,7 +794,8 @@ class RepositorioTarefas:
             where += f" AND {_SQL_ESCOPO_BIBLIOTECA}"
             parametros.append(chave_do_escopo(grupo))
         if somente_audio:
-            where += " AND formato_id LIKE 'mp3-%'"
+            where += f" AND substr(formato_id, 1, 3) IN ({','.join('?' * len(EXTENSOES_AUDIO))})"
+            parametros += EXTENSOES_AUDIO
         with self._conexao() as c:
             linhas = c.execute(
                 f"SELECT * FROM tarefas WHERE {where} ORDER BY id LIMIT ?", [*parametros, limite + 1],

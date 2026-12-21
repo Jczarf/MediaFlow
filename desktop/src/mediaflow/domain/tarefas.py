@@ -8,6 +8,8 @@ from pathlib import Path
 from types import MappingProxyType
 from uuid import UUID, uuid4
 
+from mediaflow.domain.formatos import formato_valido
+
 
 class EstadoTarefa(StrEnum):
     PENDENTE = "pendente"
@@ -104,10 +106,7 @@ class TarefaDownload:
         if not isinstance(self.url, str) or not self.url.strip():
             raise ValueError("URL obrigatória.")
 
-        if not isinstance(self.formato_id, str) or not re.fullmatch(
-            r"(?:mp4-[1-9][0-9]{0,4}|mp4-ate-[1-9][0-9]{0,4}|mp3-320)",
-            self.formato_id,
-        ):
+        if not formato_valido(self.formato_id):
             raise ValueError("Formato inválido.")
 
         if not isinstance(self.estado, EstadoTarefa):

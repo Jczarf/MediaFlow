@@ -16,8 +16,10 @@ from mediaflow.services.motor.download import executar_download
 @pytest.mark.parametrize("origem_tipo, formato", [
     ("separado", "mp4-240"),
     ("separado", "mp3-320"),
+    ("separado", "m4a-original"),
     ("combinado", "mp4-240"),
     ("combinado", "mp3-320"),
+    ("combinado", "m4a-original"),
     ("opus", "mp3-320"),
 ])
 @pytest.mark.parametrize("com_telemetria", [False, True])
@@ -82,7 +84,7 @@ def test_download_midia_sintetica(origem, origem_tipo, formato, tmp_path, com_te
 @pytest.mark.parametrize("formato", ["mp4-240", "mp3-320"])
 def test_download_sintetico_por_origem(origem, origem_id, url, extrator, formato, tmp_path, monkeypatch):
     from dataclasses import replace
-    from mediaflow.services.motor.origens import ORIGENS
+    from mediaflow.services.motor.origens import ORIGENS, identificar
 
     fonte = ORIGENS[origem_id]
     monkeypatch.setitem(ORIGENS, origem_id, replace(fonte, hosts_midia=fonte.hosts_midia + ("127.0.0.1",)))
@@ -91,7 +93,7 @@ def test_download_sintetico_por_origem(origem, origem_id, url, extrator, formato
         def extract_info(self, url, download=True, **kwargs):
             assert self.params["allowed_extractors"] == list(fonte.extratores)
             return self.process_ie_result({
-                "_type": "video", "id": "teste", "title": "Teste sintetico",
+                "_type": "video", "id": identificar(url).id_externo, "title": "Teste sintetico",
                 "duration": 1, "extractor": origem_id, "extractor_key": extrator,
                 "webpage_url": url, "original_url": url,
                 "formats": [dict(f) for f in origem["combinado"]],
@@ -141,13 +143,13 @@ raise SystemExit(worker.main())
             return [sys.executable, "-c", script, json.dumps(origem["separado"]), *base[3:]]
 
     repo = RepositorioTarefas(tmp_path / "tarefas.sqlite3")
-    for formato in ("mp4-240", "mp3-320"):
+    for formato in ("mp4-240", "mp3-320", "m4a-original"):
         repo.criar(TarefaDownload.criar("https://youtu.be/jNQXAC9IVRw", formato))
     with SupervisorLocal(repo, tmp_path / "downloads") as supervisor:
         supervisor.executar_ate_ocioso(timeout=20)
 
     registros = repo.listar()
-    assert [r.tarefa.estado for r in registros] == [EstadoTarefa.CONCLUIDO] * 2
+    assert [r.tarefa.estado for r in registros] == [EstadoTarefa.CONCLUIDO] * 3
     for r in registros:
         arquivo = r.tarefa.arquivo
         assert arquivo.is_file()
@@ -158,7 +160,7 @@ raise SystemExit(worker.main())
     assert not list((tmp_path / "downloads" / ".mediaflow-work").iterdir())
 
 
-@pytest.mark.parametrize("formato", ["mp4-240", "mp3-320"])
+@pytest.mark.parametrize("formato", ["mp4-240", "mp3-320", "m4a-original"])
 def test_espaco_insuficiente_antes_da_transferencia(origem, formato, tmp_path):
     from collections import namedtuple
     from mediaflow.services.motor import download
@@ -177,9 +179,10 @@ def test_espaco_insuficiente_antes_da_transferencia(origem, formato, tmp_path):
             }, download=download)
 
     Uso = namedtuple("Uso", "total used free")
-    estimado = download.resolver_plano(origem["separado"], formato).opcao.tamanho_estimado_bytes
+    # Mesma duração da extração: o MP3 conta a própria estimativa.
+    plano = download.resolver_plano(origem["separado"], formato, 1)
     # Um byte abaixo do necessário: a regra é exata, não aproximada.
-    livre = download.espaco_necessario(estimado) - 1
+    livre = download.espaco_necessario(plano.opcao.tamanho_estimado_bytes, plano.tamanho_origem) - 1
     with patch("mediaflow.services.motor.download.YoutubeDL", MotorLocal), \
          patch("mediaflow.services.motor.download.shutil.disk_usage", return_value=Uso(10**12, 0, livre)):
         with pytest.raises(Exception) as erro:

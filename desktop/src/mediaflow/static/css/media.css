@@ -92,6 +92,12 @@
 .formato-qualidade .selo-qualidade { min-width: 34px; text-align: center; }
 table:has(.selo-qualidade) .formato-qualidade:not(:has(.selo-qualidade)) { padding-inline-start: 42px; }
 
+.formato-codec { color: var(--cor-texto-secundario); font-size: var(--fonte-tamanho-sm); font-weight: var(--fonte-peso-medio); }
+.formatos-compatibilidade {
+    margin: var(--espacamento-sm) 0 0; padding: var(--espacamento-xs) var(--espacamento-sm);
+    border-radius: var(--radius-md); background: var(--cor-aviso-fundo); font-size: var(--fonte-tamanho-sm);
+}
+
 /* A ação permanece depois da seleção de formato e do recorte. */
 .opcoes-rodape {
     display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacamento-sm) var(--espacamento-lg);
@@ -110,6 +116,9 @@ table:has(.selo-qualidade) .formato-qualidade:not(:has(.selo-qualidade)) { paddi
     .opcoes-aviso { text-align: start; }
     #adicionar-fila { min-width: 0; width: 100%; }
     .formatos-tabela th:nth-child(3), .formatos-tabela td:nth-child(3) { display: none; }
+    .formato-qualidade { flex-wrap: wrap; row-gap: 0; }
+    table:has(.selo-qualidade) .formato-qualidade:not(:has(.selo-qualidade)) { padding-inline-start: 0; }
+    .formatos-tabela :is(th, td):not(:first-child) { padding-inline: var(--espacamento-xs); }
 }
 
 /* Trecho: "O que baixar" (mídia inteira ou trecho) com início e fim mascarados. */

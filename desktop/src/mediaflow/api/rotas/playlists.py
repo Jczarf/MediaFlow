@@ -9,6 +9,7 @@ from mediaflow.api.representacao import miniatura_permitida, publicar, publicar_
 from mediaflow.api.idempotencia import operacao_do_pedido, recibo_anterior
 from mediaflow.api.dependencias import obter_runtime, protecao_docs, termos_vigentes
 from mediaflow.api.rotas.downloads import _exigir_espaco
+from mediaflow.domain.formatos import ja_atendido
 from mediaflow.domain.tarefas import TarefaDownload
 from mediaflow.exceptions import URLInvalidaError
 from mediaflow.repositories.tarefas import ConflitoTarefa, ItemGrupo, RegistroGrupo, TarefaNaoEncontrada
@@ -23,23 +24,12 @@ def _url_video(video_id: str) -> str:
     return f"https://www.youtube.com/watch?v={video_id}"
 
 
-def _atende(formato_pedido: str, formatos_existentes: list[str]) -> bool:
-    """Um download existente equivale ao pedido se tem o mesmo tipo e cabe na política."""
-    for existente in formatos_existentes:
-        if formato_pedido == "mp3-320" and existente == "mp3-320":
-            return True
-        if formato_pedido.startswith("mp4-ate-") and existente.startswith("mp4-") and not existente.startswith("mp4-ate-"):
-            if int(existente.removeprefix("mp4-")) <= int(formato_pedido.removeprefix("mp4-ate-")):
-                return True
-    return False
-
-
 @router.post("/api/playlists/existentes", dependencies=[protecao_docs])
 def verificar_existentes(dados: VerificarExistentes, request: Request):
     """Vídeos da seleção que já estão na biblioteca num formato equivalente."""
     repositorio = obter_runtime(request).repositorio
     existentes = repositorio.concluidas_com_url([_url_video(i) for i in dados.ids])
-    return {"ids": sorted({i for i in dados.ids if _atende(dados.formato_id, existentes.get(_url_video(i), []))})}
+    return {"ids": sorted({i for i in dados.ids if ja_atendido(dados.formato_id, existentes.get(_url_video(i), []))})}
 
 
 def _publicar_recibo(runtime, recibo):
@@ -70,7 +60,7 @@ def criar_playlist(dados: CriarPlaylist, request: Request):
     ignorados = 0
     if dados.ignorar_existentes:
         existentes = runtime.repositorio.concluidas_com_url([_url_video(i.id) for i in itens])
-        mantidos = [i for i in itens if not _atende(dados.formato_id, existentes.get(_url_video(i.id), []))]
+        mantidos = [i for i in itens if not ja_atendido(dados.formato_id, existentes.get(_url_video(i.id), []))]
         ignorados = len(itens) - len(mantidos)
         itens = mantidos
     if not itens and operacao is None:

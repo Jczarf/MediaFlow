@@ -23,6 +23,7 @@ from mediaflow.services.infraestrutura.privado import (
     caminho_redirecionado, criar_diretorio, publicar_permissoes,
 )
 from mediaflow.domain.eventos import EventoExecucao, ProgressoTransferencia
+from mediaflow.domain.formatos import cabe_na_politica
 from mediaflow.domain.tarefas import EstadoTarefa as E, estado_terminal, trecho_do_registro
 from mediaflow.exceptions import MediaFlowError, URLInvalidaError
 from mediaflow.services.motor.falhas import (
@@ -109,16 +110,6 @@ class _Execucao:
     interrompida: bool = False
     # MediaFlow fechando: a tarefa não foi cancelada por ninguém, só interrompida.
     encerrando: bool = False
-
-
-def formato_efetivo_valido(pedido: str, efetivo: object) -> bool:
-    """O plano produzido precisa ser o pedido ou caber na política "mp4-ate-N"."""
-    if efetivo == pedido:
-        return True
-    if not isinstance(efetivo, str) or not pedido.startswith("mp4-ate-"):
-        return False
-    m = re.fullmatch(r"mp4-([1-9][0-9]{0,4})", efetivo)
-    return m is not None and int(m.group(1)) <= int(pedido.removeprefix("mp4-ate-"))
 
 
 def nome_da_origem(url: str) -> str:
@@ -454,7 +445,7 @@ class SupervisorDownloads:
         elif tipo == "resultado":
             if dados["formato_id"] != a.registro.tarefa.formato_id or (
                 type(dados["tamanho_bytes"]) is not int or dados["tamanho_bytes"] <= 0
-            ) or not formato_efetivo_valido(a.registro.tarefa.formato_id, dados.get("formato_efetivo")):
+            ) or not cabe_na_politica(a.registro.tarefa.formato_id, dados.get("formato_efetivo")):
                 raise ValueError("Resultado inválido.")
             a.resultado = dados
         elif tipo == "erro":

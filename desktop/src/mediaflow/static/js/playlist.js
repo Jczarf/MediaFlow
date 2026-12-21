@@ -5,11 +5,20 @@ import { formatarContagem, formatarRelogio } from "./formatacao.js";
 // Itens desenhados por vez: listas longas crescem sob demanda.
 const LOTE = 100;
 const QUALIDADES = {
+    "mp4-max-2160": "MP4, maior qualidade até 2160p (pode vir em VP9 ou AV1)",
+    "mp4-max-1440": "MP4, maior qualidade até 1440p (pode vir em VP9 ou AV1)",
+    "mp4-max-1080": "MP4, maior qualidade até 1080p (pode vir em VP9)",
     "mp4-ate-1080": "MP4, melhor qualidade até 1080p",
     "mp4-ate-720": "MP4, melhor qualidade até 720p",
     "mp4-ate-480": "MP4, melhor qualidade até 480p",
     "mp4-ate-360": "MP4, melhor qualidade até 360p",
     "mp3-320": "MP3, 320 kbps",
+    "m4a-original": "M4A, áudio original sem conversão",
+};
+const NOTAS = {
+    ate: "Cada vídeo sai em H.264, na maior qualidade até o limite escolhido; um vídeo sem essa qualidade não é ampliado.",
+    max: "Cada vídeo sai na maior qualidade até o limite, sem ampliar. Se o H.264 não chegar lá, vem em VP9 ou AV1, que alguns aparelhos, TVs, players e editores não abrem.",
+    audio: "O MP3 é convertido a 320 kbps. O M4A guarda a faixa AAC da origem, sem conversão; um vídeo sem ela falha e não vira outro formato.",
 };
 
 function plural(n, singular, plural) {
@@ -48,6 +57,8 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
     const adicionar = $("playlist-adicionar");
     const aviso = $("playlist-aviso");
     const qualidade = $("playlist-qualidade");
+    const formatoAudio = $("playlist-formato-audio");
+    const nota = $("playlist-nota");
     const abaVideo = $("playlist-video");
     const abaAudio = $("playlist-audio");
     let dados = null;
@@ -62,7 +73,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
     }
 
     function formatoEscolhido() {
-        return audio ? "mp3-320" : qualidade.value;
+        return audio ? formatoAudio.value : qualidade.value;
     }
 
     function disponiveisPrincipais() {
@@ -133,6 +144,12 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         abaVideo.setAttribute("aria-selected", String(!audio));
         abaAudio.setAttribute("aria-selected", String(audio));
         qualidade.parentElement.hidden = audio;
+        formatoAudio.parentElement.hidden = !audio;
+        explicar();
+    }
+
+    function explicar() {
+        nota.textContent = NOTAS[audio ? "audio" : qualidade.value.startsWith("mp4-max-") ? "max" : "ate"];
     }
 
     function apresentar(novos) {
@@ -279,6 +296,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         atualizarSelecao();
     });
     mais.addEventListener("click", desenharMais);
+    qualidade.addEventListener("change", explicar);
     abaVideo.addEventListener("click", () => escolherTipo(false));
     abaAudio.addEventListener("click", () => escolherTipo(true));
     adicionar.addEventListener("click", enviar);
