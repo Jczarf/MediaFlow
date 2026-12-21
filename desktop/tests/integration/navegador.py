@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from contextlib import ExitStack, contextmanager
+from http.client import HTTPException
 from pathlib import Path
 from threading import Thread
 from urllib.request import urlopen
@@ -15,6 +16,9 @@ from urllib.request import urlopen
 import pytest
 import uvicorn
 from websockets.sync.client import connect
+
+# Vale só para abrir o Chromium, que pode demorar mais na primeira vez, com o disco frio.
+PRAZO_ABERTURA = 60
 
 # Registra violações da Content-Security-Policy em cada documento carregado.
 VIGIAR_CSP = """
@@ -41,6 +45,39 @@ def esperar(condicao, timeout=15, descricao="Condição não alcançada no naveg
             return resultado
         time.sleep(.1)
     pytest.fail(descricao)
+
+
+def porta_devtools(perfil):
+    """Porta que o Chromium publicou no perfil, ou None enquanto não houver uma completa."""
+    try:
+        porta, caminho = (perfil / "DevToolsActivePort").read_text().split("\n")[:2]
+    except (OSError, ValueError):
+        return None
+    return int(porta) if porta.isdecimal() and caminho.startswith("/devtools/browser/") else None
+
+
+def aguardar_pagina(processo, perfil, prazo=PRAZO_ABERTURA):
+    """Espera o WebSocket da página inicial; falha logo se o Chromium encerrar antes."""
+    inicio = time.monotonic()
+    etapa = "porta do DevTools não publicada"
+    while True:
+        codigo = processo.poll()
+        decorrido = time.monotonic() - inicio
+        if codigo is not None:
+            pytest.fail(f"O Chromium encerrou com código {codigo} após {decorrido:.1f} s: {etapa}.")
+        if decorrido >= prazo:
+            pytest.fail(f"O Chromium continua ativo, mas não abriu em {prazo} s: {etapa}.")
+        porta = porta_devtools(perfil)
+        if porta:
+            try:
+                with urlopen(f"http://127.0.0.1:{porta}/json/list", timeout=min(1, prazo - decorrido)) as r:
+                    for alvo in json.load(r):
+                        if alvo["type"] == "page":
+                            return alvo["webSocketDebuggerUrl"]
+                etapa = f"DevTools na porta {porta} sem página"
+            except (OSError, HTTPException, ValueError) as erro:
+                etapa = f"DevTools na porta {porta} sem resposta válida ({erro!r})"
+        time.sleep(.1)
 
 
 class Pagina:
@@ -84,30 +121,24 @@ def servidor_e_navegador(app, tmp_path, largura=1536, altura=1024, *, encerramen
     if encerramento_real:
         app.state.encerrar = lambda: setattr(servidor, "should_exit", True)
     thread = Thread(target=servidor.run, kwargs={"sockets": [sock]}, daemon=True)
-    with socket.socket() as reserva:
-        reserva.bind(("127.0.0.1", 0))
-        porta_devtools = reserva.getsockname()[1]
+    perfil = tmp_path / "perfil"
+    # O Chromium não apaga o arquivo de uma execução anterior no mesmo perfil.
+    (perfil / "DevToolsActivePort").unlink(missing_ok=True)
     registro = tmp_path / "chromium.log"
     saida = registro.open("wb")
     processo = subprocess.Popen([
         caminho, "--headless=new", "--disable-dev-shm-usage", "--no-first-run",
-        f"--user-data-dir={tmp_path / 'perfil'}",
-        f"--remote-debugging-port={porta_devtools}", "--remote-debugging-address=127.0.0.1",
+        f"--user-data-dir={perfil}",
+        # Porta 0: o próprio Chromium reserva a porta e a publica no perfil.
+        "--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1",
         f"--window-size={largura},{altura}", "about:blank",
     ], stdout=subprocess.DEVNULL, stderr=saida, start_new_session=True)
-
-    def alvo():
-        try:
-            with urlopen(f"http://127.0.0.1:{porta_devtools}/json/list", timeout=1) as r:
-                return next((x["webSocketDebuggerUrl"] for x in json.load(r) if x["type"] == "page"), None)
-        except OSError:
-            return None
 
     thread.start()
     recursos = ExitStack()
     try:
         esperar(lambda: servidor.started)
-        conexao = recursos.enter_context(connect(esperar(alvo), open_timeout=10, max_size=10_000_000))
+        conexao = recursos.enter_context(connect(aguardar_pagina(processo, perfil), open_timeout=10, max_size=10_000_000))
         pagina = Pagina(conexao)
         pagina.cdp("Page.enable")
         pagina.cdp("Runtime.enable")
