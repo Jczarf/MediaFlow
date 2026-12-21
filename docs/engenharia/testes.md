@@ -17,8 +17,8 @@ compatibilidade prevista de ambientes ensaiados.
 ## Computador 1.2.0
 
 Ensaios locais de 20 e 21 de dezembro de 2026. As suítes e os pacotes usaram
-mídias e dados sintéticos; as origens reais foram consultadas à parte. A versão
-ainda não foi publicada.
+mídias e dados sintéticos; as origens reais foram consultadas à parte. Os
+pacotes da tabela são de um candidato anterior às correções descritas abaixo.
 
 | Verificação | Resultado e alcance |
 | --- | --- |
@@ -42,12 +42,21 @@ Com 20.000 itens, a página da biblioteca levou 40 ms, a busca por título
 154 ms, a exportação do backup 1,4 s e a restauração numa lista vazia 3,1 s
 (medianas). MP4 1080p, MP3 e biblioteca ficaram equivalentes à 1.1.0.
 
-**Correções posteriores ao candidato.** Os ensaios mostraram dois defeitos dos
-recursos novos, corrigidos na árvore com testes focais. A cópia feita antes da
-restauração era sincronizada por um descritor só de leitura, o que o Windows
-recusa. A resolução dos links de compartilhamento podia escolher um endereço
-IPv6 em rede sem essa rota. Os pacotes candidatos não contêm as correções:
-gere-os de novo antes de publicar.
+**Correções.** Os ensaios mostraram dois defeitos dos recursos novos. A cópia
+feita antes da restauração era sincronizada por um descritor só de leitura, o
+que o Windows recusa. A resolução dos links de compartilhamento podia escolher
+um endereço IPv6 em rede sem essa rota. Os pacotes publicados contêm as duas
+correções.
+
+**Pacotes publicados.** O workflow definitivo `50821716514` passou nos 9 jobs, no
+commit `1c1fea7b8fc6a4dc77ea363fb5e4a62cf5347ae0`, com instalação, remoção e
+atualização da 1.1.0 no Fedora 45, no Ubuntu 22.04 e no Debian 12. No Windows 11,
+o EXE definitivo passou na atualização da 1.1.0 com os dados preservados, na
+restauração do backup, em lista vazia e no banco atualizado, e no encerramento.
+O AppImage definitivo passou com FUSE e em janela real no Fedora 45. Os 13
+arquivos da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.2.0)
+tiveram seus hashes conferidos no GitHub antes da publicação, em 21 de dezembro
+de 2026.
 
 **Limites.** Não foram ensaiados o Firefox, o Windows 10, a transferência entre
 unidades no Windows nem os links `fb.watch`, `instagram.com/share` e
