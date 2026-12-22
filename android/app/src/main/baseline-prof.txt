@@ -1,0 +1,4 @@
+# Código do app que o Android compila já na instalação, em vez de interpretar nas primeiras aberturas.
+# As bibliotecas (Compose, Coil, Media3) trazem os próprios perfis.
+Lcom/mediaflow/android/**;
+HSPLcom/mediaflow/android/**->**(**)**

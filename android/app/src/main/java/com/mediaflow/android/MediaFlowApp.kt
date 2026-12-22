@@ -7,6 +7,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.mediaflow.android.biblioteca.Biblioteca
+import com.mediaflow.android.biblioteca.Capa
 import com.mediaflow.android.motor.clienteHttp
 import com.mediaflow.android.sistema.Sessoes
 import com.mediaflow.android.sistema.criarCanalDownloads
@@ -24,7 +25,11 @@ class MediaFlowApp : Application(), SingletonImageLoader.Factory {
     // Miniaturas pelo mesmo cliente dos links diretos: só IPs públicos.
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { clienteHttp })) }
+            .components {
+                add(OkHttpNetworkFetcherFactory(callFactory = { clienteHttp }))
+                add(Capa.Chave)
+                add(Capa.Leitor.Fabrica)
+            }
             // A capa aparece aos poucos no lugar dela; as que já estão na memória, na hora.
             .crossfade(220)
             .build()

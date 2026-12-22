@@ -9,6 +9,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -249,22 +253,27 @@ internal fun Aplicativo(
     // As duas abas são páginas lado a lado, presas ao dedo. [tela] manda; arrastar também a escolhe.
     val paginas = rememberPagerState(Destinos.indexOf(tela).coerceAtLeast(0)) { Destinos.size }
     var arrastou by remember { mutableStateOf(false) }
+    // A página anda porque [tela] mudou. Qualquer outro movimento (dedo, foco do teclado, leitor de tela) é escolha da pessoa.
+    var levando by remember { mutableStateOf(false) }
     LaunchedEffect(paginas) { paginas.interactionSource.interactions.collect { if (it is DragInteraction.Start) arrastou = true } }
     LaunchedEffect(tela) {
         val pagina = Destinos.indexOf(tela).coerceAtLeast(0)
         if (paginas.currentPage != pagina || paginas.currentPageOffsetFraction != 0f) {
             arrastou = false
-            paginas.animateScrollToPage(pagina, animationSpec = Movimento.pagina())
-            // A mola para a menos de um pixel do lugar, e a página vizinha apareceria como um risco na borda.
-            if (paginas.currentPageOffsetFraction != 0f) paginas.scrollToPage(pagina)
+            levando = true
+            try {
+                paginas.animateScrollToPage(pagina, animationSpec = Movimento.pagina())
+                // A mola para a menos de um pixel do lugar, e a página vizinha apareceria como um risco na borda.
+                if (paginas.currentPageOffsetFraction != 0f) paginas.scrollToPage(pagina)
+            } finally { levando = false }
         }
     }
     val foco = LocalFocusManager.current
     // Outra tela por cima encerra a digitação: o teclado não fica sobre ela nem esconde a doca na volta.
     LaunchedEffect(playerVisivel, configuracoes) { if (playerVisivel || configuracoes) foco.clearFocus() }
     LaunchedEffect(paginas) {
-        snapshotFlow { paginas.isScrollInProgress to paginas.currentPage }.collectLatest { (andando, pagina) ->
-            if (andando) { if (arrastou) foco.clearFocus() } else if (arrastou) {
+        snapshotFlow { Triple(paginas.isScrollInProgress, paginas.currentPage, levando) }.collectLatest { (andando, pagina, levada) ->
+            if (andando) { if (arrastou) foco.clearFocus() } else if (arrastou || (!levada && Destinos[pagina] != tela)) {
                 // Entre soltar e deslizar há um instante parado: só vale a página em que ela assentar.
                 delay(48)
                 arrastou = false
@@ -340,6 +349,8 @@ internal fun Aplicativo(
         if (!inicializada || sessao == 0) return@LaunchedEffect
         biblioteca.aguardarRecuperacao()
         biblioteca.despertarFila()
+        // Os últimos baixados já aparecem na primeira tela: as capas não esperam a visita à biblioteca.
+        biblioteca.prepararCapas()
         if (sessoes.configuracaoApresentada == sessao) return@LaunchedEffect
         sessoes.configuracaoApresentada = sessao
         when {
@@ -642,7 +653,7 @@ internal fun Aplicativo(
             vistoBiblioteca = System.currentTimeMillis()
             biblioteca.marcarVisitaBiblioteca(vistoBiblioteca)
         }
-        if (tela == Tela.Biblioteca) biblioteca.gerarMiniaturasFaltantes()
+        if (tela == Tela.Biblioteca) biblioteca.prepararCapas()
         telaAnterior = tela
     }
     val novosNaBiblioteca = if (tela == Tela.Biblioteca) 0
@@ -708,7 +719,7 @@ internal fun Aplicativo(
         Modifier.fillMaxSize().graphicsLayer {
             // Debaixo de Configurações, a tela recua um pouco e escurece: continua lá.
             translationX = -passagemConfig.fracao * size.width * .22f
-        }.foraDaLeitura(coberta = configuracoes || playerVisivel)
+        }.semFoco(configuracoes || playerVisivel).foraDaLeitura(coberta = configuracoes || playerVisivel)
             .drawWithContent { drawContent(); if (passagemConfig.fracao > 0f) drawRect(Color.Black, alpha = passagemConfig.fracao * .28f) }
             .background(cores.background),
     ) {
@@ -805,12 +816,14 @@ internal fun Aplicativo(
                 // A outra aba fica pronta assim que a abertura termina: trocar não espera a tela ser montada.
                 var vizinhaPronta by remember { mutableStateOf(false) }
                 LaunchedEffect(inicializada) { if (inicializada) { delay(700); vizinhaPronta = true } }
+                // O teclado físico entra sempre na página à vista; a outra está montada, mas escondida.
+                val focoDaPagina = remember { Destinos.map { FocusRequester() } }
                 HorizontalPager(
-                    paginas, Modifier.fillMaxSize(), beyondViewportPageCount = if (vizinhaPronta) 1 else 0, key = { Destinos[it].name },
+                    paginas, Modifier.fillMaxSize().focusProperties { onEnter = { focoDaPagina[Destinos.indexOf(telaAVista)].requestFocus() } }.focusGroup(), beyondViewportPageCount = if (vizinhaPronta) 1 else 0, key = { Destinos[it].name },
                     flingBehavior = PagerDefaults.flingBehavior(paginas, snapAnimationSpec = Movimento.pagina()),
                 ) { pagina ->
                     val alvo = Destinos[pagina]
-                    CompositionLocalProvider(LocalFolga provides folga, LocalLugaresFirmes provides vizinhaPronta, LocalLargura provides if (!largo) LarguraMaxima else if (alvo == Tela.Biblioteca) 1080.dp else 760.dp) { Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) { when (alvo) {
+                    CompositionLocalProvider(LocalFolga provides folga, LocalLugaresFirmes provides vizinhaPronta, LocalLargura provides if (!largo) LarguraMaxima else if (alvo == Tela.Biblioteca) 1080.dp else 760.dp) { Box(Modifier.fillMaxSize().focusRequester(focoDaPagina[pagina]).semFoco(alvo != telaAVista).imePadding(), contentAlignment = Alignment.TopCenter) { when (alvo) {
                         Tela.Consultar, Tela.Downloads -> playlist?.takeUnless { playlistRecolhida }?.let { atual ->
                             Box(acimaDaDoca) { PlaylistTela(
                                 atual, biblioteca::existentes,
@@ -1115,6 +1128,7 @@ private fun DetalhesMidia(item: Midia, imagem: Any?, local: String, indisponivel
             CapaDaMidia(imagem, 0, item.audio, Modifier.width(104.dp).aspectRatio(16f / 9))
             Text(item.titulo, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         }
+        if (item.autor.isNotBlank()) Propriedade("Autor", item.autor)
         item.origemConhecida?.let { Propriedade("Origem", it.nome) } ?: run {
             if (item.origem.startsWith("https://")) Propriedade("Origem", "Link direto")
         }

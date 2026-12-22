@@ -53,8 +53,10 @@ android {
 
     buildTypes {
         release {
-            // O Chaquopy chama classes Kotlin por reflexão; sem R8 por enquanto.
-            isMinifyEnabled = false
+            // Tira o que não é usado e otimiza o resto; o que o Python chama por reflexão está nas regras.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "regras-r8.pro")
             signingConfig = signingConfigs.findByName("distribuicao")
         }
     }
@@ -99,7 +101,7 @@ chaquopy {
         providers.environmentVariable("MEDIAFLOW_BUILD_PYTHON").orNull?.let { buildPython(it) }
         pip {
             options("--only-binary=:all:")
-            install("yt-dlp==2026.11.23")
+            install("yt-dlp==2026.12.12")
             install("yt-dlp-ejs==0.8.0")
         }
         extractPackages("yt_dlp_ejs")
@@ -113,22 +115,22 @@ kotlin {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.10.00"))
-    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation(platform("androidx.compose:compose-bom:2026.06.01"))
+    implementation("androidx.activity:activity-compose:1.12.4")
     // Tela de abertura do sistema (Android 12+) com o mesmo visual no Android 8 a 11.
     implementation("androidx.core:core-splashscreen:1.2.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
-    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
+    implementation("io.coil-kt.coil3:coil-compose:3.4.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.4.0")
     // Mesma versão que o Coil já traz; usada direto nos links HTTPS (Rede.kt).
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // Player de áudio local com sessão de mídia do Android. Só o ExoPlayer e a
     // sessão: sem módulos de streaming (HLS, DASH), interface de vídeo ou DRM.
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
-    implementation("androidx.media3:media3-session:1.11.1")
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-session:1.11.2")
     // CVE-2026-102554: substitui a versão transitiva do Media3.
     implementation("com.google.guava:guava:33.7.2-android")
 

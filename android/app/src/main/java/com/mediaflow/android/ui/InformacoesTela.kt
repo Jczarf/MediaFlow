@@ -79,8 +79,8 @@ internal fun DiagnosticoTela(biblioteca: Biblioteca, situacao: Motor.Situacao?, 
         Secao("Registro")
         Bloco(margem) {
             LinhaDeBloco("Só neste aparelho", "O registro guarda falhas e tempos de processamento. Os tempos não incluem links nem nomes dos arquivos.", Simbolo.Escudo)
-            if (semRegistro) Celula(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text("Nenhuma falha registrada até agora.", style = MaterialTheme.typography.bodyMedium)
+            if (semRegistro) Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                LinhaDeBloco("Nada para compartilhar", "Nenhuma falha registrada até agora.", Simbolo.Visto)
             } else LinhaDeAcao("Compartilhar diagnóstico", Simbolo.Compartilhar) {
                 val uri = biblioteca.registroDiagnostico()
                 if (uri == null) semRegistro = true else {

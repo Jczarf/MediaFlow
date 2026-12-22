@@ -1,5 +1,11 @@
 package com.mediaflow.android.ui
 
+import coil3.request.ImageRequest
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -31,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -47,6 +54,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,7 +63,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.DeviceFontFamilyName
+import com.mediaflow.android.R
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -164,31 +172,38 @@ internal val Escuro = darkColorScheme(
 
 
 /**
- * Condensada do próprio Android: nomes de publicações são longos, e ela põe
- * mais texto por linha num corpo maior. Sem ela no aparelho, vale a padrão.
+ * A Roboto vem no app: a fonte que a pessoa ou o fabricante põe no aparelho não
+ * muda o desenho das telas. Um arquivo por peso, e não o variável, que em
+ * alguns Androids sai todo em negrito.
  */
-private val Condensada = FontFamily(
-    Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Bold),
-    Font(DeviceFontFamilyName("sans-serif-condensed"), FontWeight.Medium),
+private val Texto = FontFamily(
+    Font(R.font.roboto_normal, FontWeight.Normal), Font(R.font.roboto_media, FontWeight.Medium),
+    Font(R.font.roboto_seminegrito, FontWeight.SemiBold), Font(R.font.roboto_negrito, FontWeight.Bold),
 )
+
+/** Nomes de publicações são longos: a condensada põe mais texto por linha num corpo maior. */
+private val Condensada = FontFamily(Font(R.font.roboto_condensada_media, FontWeight.Medium), Font(R.font.roboto_condensada_negrito, FontWeight.Bold))
 
 /**
  * Escala: títulos (30, 26, 21 e 18 sp) em condensada, texto corrido e
- * controles na fonte padrão. Tudo em sp: a escala de fonte do usuário é
- * respeitada.
+ * controles na largura normal. O tamanho é o mesmo em todo aparelho
+ * ([comTamanhoPadrao]).
  */
 internal val Tipografia = Typography(
     headlineLarge = TextStyle(fontFamily = Condensada, fontSize = 30.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
     headlineSmall = TextStyle(fontFamily = Condensada, fontSize = 26.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
     titleLarge = TextStyle(fontFamily = Condensada, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
     titleMedium = TextStyle(fontFamily = Condensada, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold),
-    titleSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 13.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-)
+    titleSmall = TextStyle(fontFamily = Texto, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = TextStyle(fontFamily = Texto, fontSize = 16.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontFamily = Texto, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = Texto, fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = Texto, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = TextStyle(fontFamily = Texto, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+).let { t ->
+    // Os estilos que só os componentes do Material usam também ficam na fonte do app.
+    t.copy(displayLarge = t.displayLarge.copy(fontFamily = Condensada), displayMedium = t.displayMedium.copy(fontFamily = Condensada), displaySmall = t.displaySmall.copy(fontFamily = Condensada), headlineMedium = t.headlineMedium.copy(fontFamily = Condensada), labelSmall = t.labelSmall.copy(fontFamily = Texto))
+}
 
 internal val FormaCampo = RoundedCornerShape(10.dp)
 private val RaioCapa = 10.dp
@@ -573,6 +588,36 @@ private object OcupaOLugar : LayoutModifier {
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) = 0
 }
 
+/** Capas mais altas que largas, já vistas: na volta à lista, elas aparecem direto na moldura certa. */
+private val capasEmPe = android.util.LruCache<String, Boolean>(512)
+
+/**
+ * Preenche o lugar, cortando o que sobra. Um vídeo em pé num quadro deitado
+ * perderia quase tudo: ele aparece inteiro, sobre ele mesmo desfocado.
+ */
+@Composable
+private fun BoxScope.ImagemDaCapa(imagem: Any) {
+    val chave = imagem.toString()
+    var emPe by remember(chave) { mutableStateOf(capasEmPe.get(chave) == true) }
+    var deitado by remember { mutableStateOf(false) }
+    val emoldurada = emPe && deitado
+    val lugar = Modifier.matchParentSize().then(OcupaOLugar)
+    if (emoldurada) {
+        val contexto = LocalContext.current
+        // Lida com 16 pontos de largura e esticada: já sai desfocada, em qualquer Android e sem custo.
+        val fundo = remember(chave) { ImageRequest.Builder(contexto).data(imagem).size(16).memoryCacheKey("fundo:$chave").build() }
+        AsyncImage(
+            fundo, contentDescription = null, modifier = lugar, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High,
+            colorFilter = ColorFilter.tint(Color.Black.copy(alpha = .34f), BlendMode.SrcAtop),
+        )
+    }
+    AsyncImage(
+        imagem, contentDescription = null, modifier = lugar.onSizeChanged { deitado = it.width > it.height * 1.3f },
+        contentScale = if (emoldurada) ContentScale.Fit else ContentScale.Crop,
+        onSuccess = { val medida = it.painter.intrinsicSize; emPe = medida.width < medida.height * .8f; capasEmPe.put(chave, emPe) },
+    )
+}
+
 /** Capa de uma mídia. Enquanto a imagem não chega, ou se não existe, o símbolo do tipo marca o lugar. */
 @Composable
 internal fun Miniatura(
@@ -592,7 +637,7 @@ internal fun Miniatura(
         contentAlignment = Alignment.Center,
     ) {
         Icon(if (audio) Simbolo.Nota else Simbolo.Filme, null, Modifier.align(simbolo), tint = cores.onSurfaceVariant)
-        if (imagem != null) AsyncImage(imagem, contentDescription = null, modifier = Modifier.matchParentSize().then(OcupaOLugar), contentScale = ContentScale.Crop)
+        if (imagem != null) ImagemDaCapa(imagem)
         if (duracao > 0) {
             Text(
                 duracao(duracao), Modifier.align(Alignment.BottomEnd).padding(5.dp)
@@ -647,28 +692,9 @@ internal fun Modifier.foraDaLeitura(coberta: Boolean): Modifier {
     return if (coberta) clearAndSetSemantics { } else this
 }
 
-@Composable
-internal fun MensagemVazia(
-    titulo: String,
-    descricao: String,
-    icone: ImageVector,
-    acao: String? = null,
-    aoClicar: () -> Unit = {},
-) {
-    val cores = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(icone, null, Modifier.size(30.dp), tint = cores.onSurfaceVariant)
-        Spacer(Modifier.height(4.dp))
-        Text(titulo, style = MaterialTheme.typography.titleLarge)
-        Text(descricao, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
-        if (acao != null) {
-            Button(
-                onClick = aoClicar, modifier = Modifier.padding(top = 10.dp).heightIn(min = AlvoMinimo), shape = FormaBotao,
-                colors = ButtonDefaults.buttonColors(containerColor = cores.onSurface, contentColor = cores.surface),
-            ) { Text(acao) }
-        }
-    }
-}
+/** Montada, mas fora de vista ou coberta: o teclado físico não entra nela. */
+internal fun Modifier.semFoco(oculta: Boolean): Modifier =
+    focusProperties { onEnter = { if (oculta) cancelFocusChange() } }.focusGroup()
 
 /** Item do menu ⋮: rótulo, ícone opcional e, para apagar algo, a cor de erro. */
 internal class ItemMenu(val rotulo: String, val icone: ImageVector? = null, val destrutivo: Boolean = false, val acao: () -> Unit)

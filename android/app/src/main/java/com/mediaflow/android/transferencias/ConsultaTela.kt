@@ -99,6 +99,7 @@ import com.mediaflow.android.ui.OpcaoDoSeletor
 import com.mediaflow.android.ui.Seletor
 import com.mediaflow.android.ui.CapaDaMidia
 import com.mediaflow.android.ui.FormaBloco
+import com.mediaflow.android.ui.LinhaDeAcao
 import com.mediaflow.android.ui.FormaCampo
 import com.mediaflow.android.ui.FormaPainel
 import com.mediaflow.android.ui.IconeOrigem
@@ -258,7 +259,7 @@ internal fun ConsultaTela(
                         Fase.Inicio -> Inicio(anterior, aoRetomar, playlistAnterior, aoRetomarPlaylist, primeiroUso = entradas.semTarefas)
                         Fase.LinkPronto -> Spacer(Modifier.fillMaxWidth())
                         Fase.Consultando -> Consultando(painel, Modifier.parteDoTopo(topoDaPagina, "espera"))
-                        is Fase.Falha -> Falha(atual.mensagem, atual.divergente) { nova -> aoMudarOrigem(nova); iniciar() }
+                        is Fase.Falha -> Falha(atual.mensagem, atual.divergente, iniciar.takeIf { reconhecer(endereco.text) != null }) { nova -> aoMudarOrigem(nova); iniciar() }
                         Fase.VideoOuPlaylist -> VideoOuPlaylist(aoEscolher)
                         is Fase.Encontrada -> {
                             // Ao sair, a escolha já foi descartada; a última segue visível até a transição acabar.
@@ -564,30 +565,24 @@ private fun LinhaParaRetomar(acao: String, titulo: String, aoClicar: () -> Unit,
     }
 }
 
+/** O motivo e, no mesmo bloco, o que fazer com ele. Link que o app não reconhece não ganha outra tentativa. */
 @Composable
-private fun Falha(mensagem: String, divergente: Origem?, aoConsultarEm: (Origem) -> Unit) {
+private fun Falha(mensagem: String, divergente: Origem?, aoTentar: (() -> Unit)?, aoConsultarEm: (Origem) -> Unit) {
     val cores = MaterialTheme.colorScheme
     val texto = if (divergente != null) cores.onSecondaryContainer else cores.onErrorContainer
-    Surface(
-        Modifier.fillMaxWidth().padding(start = Margem, end = Margem, top = 16.dp), shape = FormaBloco,
-        color = if (divergente != null) cores.secondaryContainer else cores.errorContainer,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Icon(if (divergente != null) Simbolo.Info else Simbolo.Aviso, null, Modifier.size(26.dp), tint = texto)
-                Text(
-                    mensagem, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.titleSmall, color = texto,
-                )
-            }
-            if (divergente != null) {
-                FilledTonalButton(onClick = { aoConsultarEm(divergente) }, modifier = Modifier.heightIn(min = AlvoMinimo)) {
-                    IconeOrigem(divergente, tamanho = 18.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Consultar no ${divergente.nome}")
-                }
-            }
+    Bloco(Modifier.padding(start = Margem, end = Margem, top = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth().background(if (divergente != null) cores.secondaryContainer else cores.errorContainer).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(if (divergente != null) Simbolo.Info else Simbolo.Aviso, null, Modifier.size(26.dp), tint = texto)
+            Text(
+                mensagem, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleSmall, color = texto,
+            )
         }
+        if (divergente != null) LinhaDeAcao("Consultar no ${divergente.nome}", Simbolo.Buscar) { aoConsultarEm(divergente) }
+        else if (aoTentar != null) LinhaDeAcao("Tentar de novo", Simbolo.Atualizar, aoClicar = aoTentar)
     }
 }
 

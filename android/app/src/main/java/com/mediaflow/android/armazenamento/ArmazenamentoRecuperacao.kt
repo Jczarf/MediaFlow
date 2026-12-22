@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import java.io.IOException
 import java.io.File
 import java.io.InputStream
@@ -154,14 +155,29 @@ internal class ArmazenamentoRecuperacao(private val app: Context) {
             if (uri.scheme == "file" && localDoProjeto(local.documento)) {
                 val f = File(requireNotNull(uri.path)); require(f.canonicalFile.parentFile == diretorioDoProjeto().canonicalFile)
                 extrator.setDataSource(f.path)
-                examinarTrilhas(extrator)
+                examinarTrilhas(extrator).comEtiquetas { it.setDataSource(f.path) }
             } else {
                 resolver.openFileDescriptor(uri, "r")?.use { fd ->
                     extrator.setDataSource(fd.fileDescriptor)
-                    examinarTrilhas(extrator)
+                    examinarTrilhas(extrator).comEtiquetas { it.setDataSource(fd.fileDescriptor) }
                 } ?: throw IOException("Documento indisponível para leitura.")
             }
         } finally { extrator.release() }
+    }
+
+    /** O nome e o artista gravados numa música valem mais que o nome do arquivo. Num vídeo, eles raramente dizem algo. */
+    private fun MetadadosImportacao.comEtiquetas(abrir: (MediaMetadataRetriever) -> Unit): MetadadosImportacao {
+        if (!audio) return this
+        val leitor = MediaMetadataRetriever()
+        return try {
+            abrir(leitor)
+            fun ler(chave: Int) = leitor.extractMetadata(chave)?.trim().orEmpty()
+            copy(titulo = ler(MediaMetadataRetriever.METADATA_KEY_TITLE), autor = ler(MediaMetadataRetriever.METADATA_KEY_ARTIST))
+        } catch (_: RuntimeException) {
+            this
+        } finally {
+            runCatching { leitor.release() }
+        }
     }
 
     private fun examinarTrilhas(extrator: MediaExtractor): MetadadosImportacao {

@@ -220,6 +220,7 @@ internal fun itemMusical(midia: Midia, uri: android.net.Uri?, acompanhar: Boolea
         .setTitle(midia.titulo)
         .setDisplayTitle(midia.titulo)
         .apply { midia.origemConhecida?.let { setSubtitle(it.nome) } }
+        .apply { if (midia.autor.isNotBlank()) setArtist(midia.autor) }
         // Só o endereço: a sessão abre a imagem no próprio app e a entrega pronta à notificação.
         .apply { if (capa != null) setArtworkUri(android.net.Uri.fromFile(capa)) }
         .setIsPlayable(true)

@@ -393,8 +393,10 @@ private fun ConteudoDoPlayer(
             Text(titulo, Modifier.fillMaxWidth().graphicsLayer { translationX = troca.desvio * .6f; alpha = troca.nitidez }, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         Text(
-            listOfNotNull(atual?.origem?.ifBlank { null }, "faixa ${estado.indice + 1} de ${estado.fila.size}").joinToString(", ")
-                .replaceFirstChar(Char::uppercaseChar),
+            "faixa ${estado.indice + 1} de ${estado.fila.size}".let { lugar ->
+                // O nome de quem canta fica como a pessoa o escreve: "deadmau5" não vira "Deadmau5".
+                (atual?.autor?.ifBlank { null } ?: atual?.origem?.ifBlank { null })?.let { "$it, $lugar" } ?: lugar.replaceFirstChar(Char::uppercaseChar)
+            },
             Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant,
         )
         estado.erro?.let {
@@ -635,7 +637,7 @@ private fun ConteudoDoPlayer(
                             Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(faixa.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    listOfNotNull(if (tocando) "Tocando agora".takeIf { estado.tocando } ?: "Pausado" else null, faixa.origem.ifBlank { null }).joinToString(" · ").ifEmpty { "Arquivo local" },
+                                    listOfNotNull(if (tocando) "Tocando agora".takeIf { estado.tocando } ?: "Pausado" else null, faixa.autor.ifBlank { faixa.origem }.ifBlank { null }).joinToString(" · ").ifEmpty { "Arquivo local" },
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
                                 )
                             }

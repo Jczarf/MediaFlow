@@ -266,7 +266,7 @@ internal fun Modifier.saltarAoEscolher(escolhido: Boolean): Modifier {
 }
 
 /** Os três gestos da logo, na ordem em que a mão os faria: a perna e o arco, o segundo arco e a seta. */
-private class TracoMedido {
+internal class TracoMedido {
     private val partes = Simbolo.TracoDaMarca.split("M").filter { it.isNotBlank() }
         .map { parte -> PathMeasure().apply { setPath(PathParser().parsePathString("M$parte").toPath(), false) } }
     private val total = partes.sumOf { it.length.toDouble() }.toFloat()
@@ -286,7 +286,7 @@ private class TracoMedido {
     }
 }
 
-private const val EspessuraDaMarca = 2.98f
+internal const val EspessuraDaMarca = 2.98f
 
 /** A marca em traço grande, saindo pela direita e por baixo, um tom abaixo do fundo; ela se desenha quando a tela abre. */
 internal fun Modifier.marcaAoFundo(): Modifier = composed {

@@ -277,6 +277,9 @@ internal class Atualizador(
     /** Endereços montados a partir do repositório oficial, nunca copiados da resposta. */
     fun pagina(novidade: Novidade) = "$repositorio/releases/tag/android-v${novidade.versao}"
 
+    /** Todas as versões, para quando não há uma nova a mostrar. */
+    fun versoes(): String? = repositorio?.let { "$it/releases" }
+
     fun arquivo(novidade: Novidade): String? = novidade.apk?.let {
         "$repositorio/releases/download/android-v${novidade.versao}/MediaFlow-${novidade.versao}-android.apk"
     }

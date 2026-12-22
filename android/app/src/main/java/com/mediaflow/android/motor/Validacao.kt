@@ -84,68 +84,47 @@ internal fun validarMidia(
  * Lê a duração em segundos e grava uma miniatura de vídeo em [imagem].
  * Falhas aqui não invalidam a mídia: sem miniatura, a interface usa o ícone.
  */
-internal fun lerMetadados(arquivo: File, imagem: File, audio: Boolean): Long {
-    val leitor = MediaMetadataRetriever()
-    try {
-        leitor.setDataSource(arquivo.path)
-        val duracao = leitor.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
-        if (!audio) {
-            runCatching {
-                val quadro = quadroRepresentativo(leitor, duracao)
-                quadro?.let {
-                    imagem.outputStream().use { saida -> it.compress(Bitmap.CompressFormat.JPEG, 84, saida) }
-                    it.recycle()
-                }
-            }.onFailure { imagem.delete() }
-        }
-        return (duracao + 500) / 1_000
-    } catch (_: RuntimeException) {
-        return 0
-    } finally {
-        runCatching { leitor.release() }
-    }
-}
+internal fun lerDuracao(arquivo: File): Long = (duracaoMs(arquivo) + 500) / 1_000
 
 private const val LarguraAmostra = 32
 private const val AlturaAmostra = 18
 
 /**
- * Quadro para servir de capa. Muitos vídeos abrem em preto ou só com um
- * letreiro: quando o do começo não tem conteúdo, tenta mais adiante e, se
- * nenhum servir, fica com o que tem mais.
+ * Quadro para servir de capa. Muitos vídeos abrem em preto, num letreiro ou
+ * num céu vazio: cinco pontos do vídeo são comparados numa versão pequena, e
+ * só o que mais mostra é lido no tamanho pedido ([maiorLado]).
  */
-internal fun quadroRepresentativo(leitor: MediaMetadataRetriever, duracaoMs: Long): Bitmap? {
-    var melhor: Bitmap? = null
-    var maior = -1f
-    for (instante in listOf((duracaoMs * 100).coerceAtMost(5_000_000), duracaoMs * 250, duracaoMs * 450, duracaoMs * 650).distinct()) {
-        val quadro = (if (Build.VERSION.SDK_INT >= 27) {
-            leitor.getScaledFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 448, 252)
-        } else {
-            leitor.getFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-        }) ?: continue
+internal fun quadroRepresentativo(leitor: MediaMetadataRetriever, duracaoMs: Long, maiorLado: Int): Bitmap? {
+    fun ler(instante: Long, lado: Int): Bitmap? = if (Build.VERSION.SDK_INT >= 27) {
+        leitor.getScaledFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, lado, lado)
+    } else leitor.getFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+    val instantes = listOf(80L, 220L, 380L, 540L, 700L).map { duracaoMs * it }.distinct()
+    val melhor = instantes.maxByOrNull { instante ->
+        val quadro = ler(instante, 160) ?: return@maxByOrNull -1f
         val amostra = Bitmap.createScaledBitmap(quadro, LarguraAmostra, AlturaAmostra, true)
         val pontos = IntArray(LarguraAmostra * AlturaAmostra)
         amostra.getPixels(pontos, 0, LarguraAmostra, 0, 0, LarguraAmostra, AlturaAmostra)
-        if (amostra !== quadro) amostra.recycle()
-        val conteudo = conteudoDoQuadro(pontos)
-        if (conteudo > maior) {
-            melhor?.recycle()
-            melhor = quadro
-            maior = conteudo
-        } else quadro.recycle()
-        if (conteudo >= ConteudoSuficiente) break
-    }
-    return melhor
+        notaDoQuadro(pontos)
+    } ?: return null
+    val largura = leitor.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: maiorLado
+    val altura = leitor.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: maiorLado
+    // Um vídeo pequeno não ganha nada em ser ampliado.
+    return ler(melhor, minOf(maiorLado, maxOf(largura, altura)))
 }
 
-/** Acima disto o quadro já conta alguma coisa; preto, branco e letreiros pequenos ficam abaixo. */
-internal const val ConteudoSuficiente = .5f
+/** O que um quadro conta: quanto dele não é preto nem branco e quanto a luz varia de um ponto a outro. */
+internal fun notaDoQuadro(pontos: IntArray): Float {
+    if (pontos.isEmpty()) return 0f
+    val luzes = pontos.map(::luz)
+    val media = luzes.average().toFloat()
+    val desvio = kotlin.math.sqrt(luzes.sumOf { ((it - media) * (it - media)).toDouble() } / luzes.size).toFloat()
+    return conteudoDoQuadro(pontos) * .5f + (desvio / 64f).coerceAtMost(1f) * .5f
+}
+
+private fun luz(ponto: Int) = .299f * (ponto shr 16 and 0xff) + .587f * (ponto shr 8 and 0xff) + .114f * (ponto and 0xff)
 
 /** De 0 a 1: a parte do quadro que não é quase preta nem quase branca. */
-internal fun conteudoDoQuadro(pontos: IntArray): Float = if (pontos.isEmpty()) 0f else pontos.count {
-    val luz = (.299f * (it shr 16 and 0xff) + .587f * (it shr 8 and 0xff) + .114f * (it and 0xff))
-    luz in 24f..238f
-}.toFloat() / pontos.size
+internal fun conteudoDoQuadro(pontos: IntArray): Float = if (pontos.isEmpty()) 0f else pontos.count { luz(it) in 24f..238f }.toFloat() / pontos.size
 
 /** Duração real em milissegundos, lida do arquivo; 0 se não for possível ler. */
 internal fun duracaoMs(arquivo: File): Long {

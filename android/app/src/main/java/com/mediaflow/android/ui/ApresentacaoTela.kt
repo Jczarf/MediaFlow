@@ -1,5 +1,7 @@
 package com.mediaflow.android.ui
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -222,7 +224,7 @@ internal fun ApresentacaoMediaFlow(
     Box(Modifier.fillMaxSize()) {
         if (etapa == AcessoInicial.Pronto) {
             estados.SaveableStateProvider("aplicativo") {
-                Box(Modifier.fillMaxSize().foraDaLeitura(coberta = tela != null)) {
+                Box(Modifier.fillMaxSize().semFoco(tela != null).foraDaLeitura(coberta = tela != null)) {
                     conteudo({ erro = null; sobreManual = true }, ::abrirAtualizacao)
                 }
             }
@@ -268,7 +270,7 @@ internal fun ApresentacaoMediaFlow(
                             }
                         }
                     },
-                    abrirPagina = { atualizacao.novidade?.let { erro = null; abrirOficial(atualizador.pagina(it)) } },
+                    abrirPagina = { (atualizacao.novidade?.let(atualizador::pagina) ?: atualizador.versoes())?.let { erro = null; abrirOficial(it) } },
                     adiar = {
                         val adia = situacao == SituacaoAtualizacao.Nova && atualizacao.novidade != null && !atualizacao.ignorada
                         fecharAtualizacao(if (adia) atualizador::adiar else null)
@@ -342,15 +344,12 @@ internal fun TelaApresentacao(
                         }
                     }
                     // Quanto já foi lido: uma linha fina sob o relógio, que enche ao rolar.
-                    if (progresso) {
-                        val fracao = if (rolagem.maxValue > 0) rolagem.value.toFloat() / rolagem.maxValue else 1f
-                        val suave = progressoSuave(fracao, intervaloMs = 120)
-                        LinearProgressIndicator(
-                            progress = { suave.value }, modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().height(3.dp),
-                            color = if (rolagem.value > 0) cores.primary else Color.Transparent,
-                            trackColor = Color.Transparent, drawStopIndicator = {}, gapSize = 0.dp,
-                        )
-                    }
+                    if (progresso) Box(
+                        // A rolagem é lida só no desenho: a tela não é remontada a cada ponto que anda.
+                        Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().height(3.dp).drawBehind {
+                            if (rolagem.value > 0) drawRect(cores.primary, size = Size(size.width * rolagem.value / rolagem.maxValue.coerceAtLeast(1), size.height))
+                        },
+                    )
                 }
                 if (rodape != null && !compacto) {
                     Surface(color = cores.doca, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
@@ -628,7 +627,10 @@ private fun ExportarArquivosExistentes(biblioteca: Biblioteca, sessoes: Sessoes,
         )
         mensagem?.let { AvisoAcao(it, grave = false) }
         if (disponiveis.isEmpty()) {
-            MensagemVazia("Nenhum arquivo acessível", "Não há registros acessíveis nesta instalação. Se você reinstalou o MediaFlow, use Importar e exportar nas configurações ou abra os arquivos compartilhados pelo gerenciador de arquivos.", Simbolo.Pasta)
+            Vazio(
+                Falta.Arquivo, "Nenhum arquivo acessível",
+                "Não há registros acessíveis nesta instalação. Se você reinstalou o MediaFlow, use Importar e exportar nas configurações ou abra os arquivos compartilhados pelo gerenciador de arquivos.",
+            )
         }
         val mostrados = disponiveis.take(pagina * 20)
         Bloco {

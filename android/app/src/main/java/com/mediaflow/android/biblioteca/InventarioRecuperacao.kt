@@ -6,6 +6,7 @@ import java.net.URI
 import java.net.URLDecoder
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
+import com.mediaflow.android.motor.nomeLegivel
 import com.mediaflow.android.armazenamento.Copia
 import com.mediaflow.android.armazenamento.Local
 
@@ -20,7 +21,7 @@ internal data class InventarioRecuperacao(
     val pastas: Map<Local, List<String>> = emptyMap(),
 )
 
-internal data class MetadadosImportacao(val audio: Boolean, val duracao: Long = 0, val qualidade: String = "")
+internal data class MetadadosImportacao(val audio: Boolean, val duracao: Long = 0, val qualidade: String = "", val titulo: String = "", val autor: String = "")
 
 internal data class BuscaRecuperacao(val inventario: InventarioRecuperacao, val candidatos: List<CandidatoRecuperacao>) {
     fun resumoBusca(): String {
@@ -188,9 +189,9 @@ internal fun descobrirMidias(
             if (copia !in registros) {
                 if (registros.size >= LimiteItensManifesto) throw LimiteRecuperacao()
                 val id = java.util.UUID.nameUUIDFromBytes("mediaflow:descoberta:${copia.bytes}:${copia.sha256}".toByteArray(Charsets.UTF_8)).toString()
-                registros[copia] = Midia(id, local.nome.substringBeforeLast('.').ifBlank { local.nome }, "", Estado.Disponivel,
+                registros[copia] = Midia(id, info.titulo.ifBlank { nomeLegivel(local.nome) }.take(240), "", Estado.Disponivel,
                     formato = formato, tamanho = total, audio = audio, sha256 = copia.sha256,
-                    duracao = info.duracao, qualidade = info.qualidade)
+                    duracao = info.duracao, qualidade = info.qualidade, autor = info.autor.take(120))
             }
             conferidos += ArquivoConferido(local, copia)
             pastas[local] = entrada.pasta

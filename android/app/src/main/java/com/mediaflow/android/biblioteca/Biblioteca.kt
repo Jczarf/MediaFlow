@@ -92,11 +92,12 @@ import com.mediaflow.android.motor.duracaoMs
 import com.mediaflow.android.motor.enderecoHttps
 import com.mediaflow.android.motor.extensao
 import com.mediaflow.android.motor.falhaDeRede
-import com.mediaflow.android.motor.lerMetadados
+import com.mediaflow.android.motor.Etiquetas
+import com.mediaflow.android.motor.etiquetarMp3
+import com.mediaflow.android.motor.lerDuracao
 import com.mediaflow.android.motor.lerTrilhas
 import com.mediaflow.android.motor.pedidoHttps
 import com.mediaflow.android.motor.planoVp9
-import com.mediaflow.android.motor.quadroRepresentativo
 import com.mediaflow.android.motor.validarMidia
 import com.mediaflow.android.sistema.ApresentacaoLocal
 import com.mediaflow.android.sistema.Atualizador
@@ -152,6 +153,7 @@ internal class Biblioteca(
 ) {
     private val pastaInterna = File(raiz, "midia").apply { mkdirs() }
     private val miniaturas = File(raiz, "miniaturas").apply { mkdirs() }
+    private val capas = Capas(app, miniaturas) { uriReproducao(it) }
     private val trabalhos = File(raiz, "trabalhos").apply { mkdirs() }
     private val pendentes = File(raiz, "pendentes").apply { mkdirs() }
     private val diarioMigracao = DiarioMigracao(File(raiz, "migracao.json"))
@@ -637,60 +639,19 @@ internal class Biblioteca(
     private val geradas = MutableStateFlow(0)
     /** Muda quando uma miniatura nova é gerada, para a interface buscar a imagem de novo. */
     val miniaturasGeradas = geradas.asStateFlow()
-    private val semMiniatura = java.util.Collections.synchronizedSet(HashSet<String>())
 
-    /**
-     * Copia a capa da publicação, já baixada para a tela, do cache de imagens
-     * para junto da mídia: ela passa a existir sem internet, também no áudio.
-     * Não acessa a rede; sem a imagem no cache, devolve falso.
-     */
-    private fun guardarCapaDaOrigem(midia: Midia): Boolean {
-        if (midia.miniatura.isBlank()) return false
-        val destino = miniatura(midia)
-        val temporario = File(destino.path + ".tmp")
-        return try {
-            val copiada = coil3.SingletonImageLoader.get(app).diskCache?.openSnapshot(midia.miniatura)?.use { capa ->
-                capa.data.toFile().copyTo(temporario, overwrite = true)
-                val medidas = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                android.graphics.BitmapFactory.decodeFile(temporario.path, medidas)
-                medidas.outWidth > 0 && medidas.outHeight > 0
-            } ?: false
-            copiada && temporario.renameTo(destino)
-        } catch (_: java.io.IOException) {
-            false
-        } finally {
-            temporario.delete()
-        }
-    }
-
-    /**
-     * Vídeos sem imagem nenhuma (nem a extraída no download, nem o endereço da
-     * origem) ganham um quadro do próprio arquivo, uma vez. Falhas não são
-     * repetidas nesta sessão do app.
-     */
-    fun gerarMiniaturasFaltantes() {
+    /** Dá uma capa a quem ainda não tem e melhora as provisórias, em segundo plano. */
+    fun prepararCapas() {
         escopo.launch {
-            val faltando = dados.value.filter { !it.audio && acessivel(it) && imagem(it) == null && it.id !in semMiniatura }
-            faltando.forEach { midia ->
-                semMiniatura += midia.id
-                val destino = miniatura(midia)
-                val leitor = android.media.MediaMetadataRetriever()
-                try {
-                    leitor.setDataSource(app, uriReproducao(midia))
-                    val duracao = leitor.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
-                    val quadro = quadroRepresentativo(leitor, duracao)
-                    if (quadro != null) {
-                        val temporario = File(destino.path + ".tmp")
-                        temporario.outputStream().use { quadro.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, it) }
-                        quadro.recycle()
-                        if (temporario.renameTo(destino)) geradas.value++ else temporario.delete()
-                    }
-                } catch (_: Exception) {
-                    // Arquivo ilegível agora: fica o ícone de vídeo.
-                } finally {
-                    runCatching { leitor.release() }
-                }
+            var ultima = 0L
+            var falta = false
+            capas.revisar(dados.value.filter(::acessivel)) {
+                // Numa biblioteca grande, avisar a cada capa refaria a lista sem parar.
+                val agora = SystemClock.uptimeMillis()
+                falta = agora - ultima < 700
+                if (!falta) { ultima = agora; geradas.value++ }
             }
+            if (falta) geradas.value++
         }
     }
 
@@ -766,7 +727,7 @@ internal class Biblioteca(
             audio = opcao.audio, miniatura = consulta.miniatura, duracao = pedido?.duracao ?: consulta.duracao,
             plataforma = consulta.idOrigem, semAudio = opcao.semAudio,
             origemResolvida = resolverOrigemCurta(consulta.origem, consulta.idOrigem, consulta.origemResolvida),
-            trechoInicio = pedido?.inicio ?: -1, trechoFim = pedido?.fim ?: -1,
+            trechoInicio = pedido?.inicio ?: -1, trechoFim = pedido?.fim ?: -1, autor = consulta.autor,
         )
         confirmar { lista ->
             val conflitos = lista.filter { mesmaOrigem(it, nova) && (mesmaVariante(it, nova) || variantePossivelNaFila(it, nova)) }
@@ -828,7 +789,7 @@ internal class Biblioteca(
                     formato = if (audio) politica else "mp4", opcao = politica,
                     qualidade = if (politica == "mp3") "320 kbps" else "", audio = audio, miniatura = item.miniatura,
                     duracao = item.duracao, plataforma = Origem.YouTube.id, grupo = grupo,
-                    grupoTitulo = playlist.titulo.take(240), posicao = item.posicao,
+                    grupoTitulo = playlist.titulo.take(240), posicao = item.posicao, autor = item.autor,
                 )
             }
             criadas = novas.size
@@ -969,7 +930,7 @@ internal class Biblioteca(
     private fun apagarArquivosDe(midia: Midia): Boolean {
         if (midia.pendente.isNotBlank()) File(pendentes, midia.pendente).delete()
         apagarInteiro(midia.id)
-        miniatura(midia).delete()
+        capas.esquecer(midia.id)
         liberarDocumento(midia)
         if (midia.vinculoRecuperado) return true
         if (midia.externa) {
@@ -999,8 +960,8 @@ internal class Biblioteca(
     }
 
     fun arquivo(midia: Midia): File = File(pastaInterna, midia.arquivo)
-    fun miniatura(midia: Midia): File = File(miniaturas, "${midia.id}.jpg")
-    fun imagem(midia: Midia): Any? = miniatura(midia).takeIf { it.isFile } ?: midia.miniatura.ifBlank { null }
+    fun miniatura(midia: Midia): File = capas.arquivo(midia.id)
+    fun imagem(midia: Midia): Any? = capas.imagem(midia.id) ?: midia.miniatura.ifBlank { null }
     /**
      * Endereço para entregar a outro app (abrir, compartilhar), sempre `content://`:
      * pelo FileProvider na pasta padrão, ou o próprio documento da pasta escolhida.
@@ -1332,7 +1293,7 @@ internal class Biblioteca(
                 ultimaBusca = null
             }
             revalidar()
-            gerarMiniaturasFaltantes()
+            prepararCapas()
             escolhidos.size
         } finally { sessao.unlock() }
     }
@@ -1612,9 +1573,17 @@ internal class Biblioteca(
                     recortarTrecho(midia.copy(semAudio = semAudio, opcaoEfetiva = opcaoEfetiva), trecho, fonte, formato, trabalho, esperado)
                 }
             }
-            val imagem = File(trabalho, "miniatura.jpg")
             val duracao = medicao.medir(EtapaMedida.Metadados) {
-                lerMetadados(final, imagem, somenteAudio)
+                capas.criar(midia.copy(audio = somenteAudio), final)
+                // O MP3 convertido aqui sai com nome, artista e capa para qualquer player. Um arquivo original não é alterado.
+                if (formato == "mp3" && midia.opcao == "mp3" && guardada == null) {
+                    try {
+                        etiquetarMp3(final, Etiquetas(midia.titulo, midia.autor, midia.grupoTitulo, midia.posicao, capas.paraEtiqueta(midia.id)))
+                    } catch (erro: IOException) {
+                        diagnostico.registrar("etiquetas", erro)
+                    }
+                }
+                lerDuracao(final)
             }.takeIf { it > 0 } ?: trecho?.duracao ?: midia.duracao
             currentCoroutineContext().ensureActive()
             val pronta = midia.copy(
@@ -1624,10 +1593,7 @@ internal class Biblioteca(
             )
             return withContext(NonCancellable) {
                 medicao.medir(EtapaMedida.Publicacao) {
-                    publicar(pronta, final).also {
-                        // A capa que a pessoa viu ao consultar continua a mesma; o quadro do vídeo só vale sem ela.
-                        if (!guardarCapaDaOrigem(midia) && imagem.isFile) imagem.renameTo(miniatura(midia))
-                    }
+                    publicar(pronta, final)
                 }
             }
         } finally {

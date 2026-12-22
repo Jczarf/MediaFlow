@@ -606,11 +606,55 @@ def consultar(url, origem, qjs, cache, observador=None):
     return _metadados(info, origem)
 
 
+# "12 mil visualizações · 340 reações | Legenda | Página", como o Facebook monta o título.
+_CONTAGEM = re.compile(
+    r"^[\d.,]+\s*(?:[KMB]|mil|mi|bi)?\s*(?:views?|reactions?|shares?|comments?|visualiza\w+|rea\w+|compartilha\w+|coment\w+)\b", re.I)
+_MARCACOES = re.compile(r"(?:[\s.…,;:|·•-]*[#@][^\s#@]+)+[\s.…]*$")
+_TITULO_LEGENDA = 110
+
+
+def _autor(info):
+    """Canal ou perfil, sem o complemento dos canais automáticos de música do YouTube."""
+    autor = info.get("channel") or info.get("uploader") or info.get("uploader_id") or ""
+    return re.sub(r"\s+-\s+(?:Topic|Tema)$", "", autor.strip())[:120] if isinstance(autor, str) else ""
+
+
+def _legenda(texto):
+    """A primeira linha de uma legenda, sem links, menções e hashtags no fim, cortada entre palavras."""
+    for linha in texto.splitlines():
+        linha = re.sub(r"https?://\S+", "", linha)
+        linha = re.sub(r"\s+", " ", _MARCACOES.sub("", " " + linha)).strip()
+        if not re.search(r"\w", linha):
+            continue
+        if len(linha) <= _TITULO_LEGENDA:
+            return linha
+        corte = linha[:_TITULO_LEGENDA].rsplit(" ", 1)[0] if " " in linha[:_TITULO_LEGENDA] else linha[:_TITULO_LEGENDA]
+        return corte.rstrip(" ,;:.-–—") + "…"
+    return ""
+
+
+def _titulo(info, origem):
+    """O nome que uma pessoa daria. Fora do YouTube não existe título: os
+    extratores devolvem a legenda cortada, com hashtags, ou "Video by fulano"."""
+    titulo = info["title"].strip()
+    if origem == "youtube":
+        return titulo[:240]
+    descricao = info.get("description")
+    limpo = _legenda(descricao) if isinstance(descricao, str) else ""
+    if not limpo:
+        partes = [p for p in re.split(r"\s+\|\s+", titulo) if not _CONTAGEM.match(p.strip())]
+        limpo = _legenda(partes[0]) if partes else ""
+    if limpo and not re.fullmatch(r"(?:TikTok|Instagram|Facebook|Twitter|X)?\s*(?:video|reel|post)\b.{0,60}", limpo, re.I):
+        return limpo
+    autor = _autor(info)
+    return f"Vídeo de {autor}" if autor else (limpo or titulo[:240] or f"Vídeo do {_origem(origem)['nome']}")
+
+
 def _metadados(info, origem):
     return json.dumps({
-        "titulo": info["title"][:240],
+        "titulo": _titulo(info, origem),
         "origem_resolvida": _destino_tiktok(info) if origem == "tiktok" else "",
-        "autor": info.get("channel") or info.get("uploader"),
+        "autor": _autor(info),
         "publicacao": info.get("upload_date"),
         "visualizacoes": info.get("view_count"),
         "duracao": round(info.get("duration") or 0),
@@ -653,7 +697,7 @@ def consultar_playlist(url, qjs, cache, observador=None):
         )
         miniaturas = [_imagem("youtube", m.get("url")) for m in entrada.get("thumbnails") or () if isinstance(m, dict)]
         itens.append({
-            "posicao": posicao, "id": video, "titulo": titulo[:240] or "Vídeo indisponível",
+            "posicao": posicao, "id": video, "titulo": titulo[:240] or "Vídeo indisponível", "autor": _autor(entrada),
             "duracao": round(entrada.get("duration") or 0), "disponivel": disponivel,
             "miniatura": next((m for m in reversed(miniaturas) if m), None) if disponivel else None,
         })

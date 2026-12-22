@@ -133,6 +133,7 @@ internal data class ItemPlaylist(
     val duracao: Long,
     val miniatura: String,
     val disponivel: Boolean,
+    val autor: String = "",
 ) : Serializable {
     val url get() = "https://www.youtube.com/watch?v=$id"
 }
@@ -307,7 +308,7 @@ internal class Motor(private val contexto: Context) {
                     posicao = item.getInt("posicao"), id = item.getString("id"), titulo = item.getString("titulo"),
                     duracao = item.optLong("duracao"),
                     miniatura = item.texto("miniatura").takeIf { it.startsWith("https://") }.orEmpty(),
-                    disponivel = item.optBoolean("disponivel"),
+                    disponivel = item.optBoolean("disponivel"), autor = item.texto("autor"),
                 )
             },
         )
@@ -460,9 +461,7 @@ internal class Motor(private val contexto: Context) {
         if (midia.formato == "m4a" && (total != 1 || produzido.opcao != "m4a" || produzido.semAudio)) {
             throw ErroMidia("A origem não forneceu a faixa M4A solicitada.")
         }
-        // No TikTok, a faixa AAC vem dentro do vídeo e precisa ser copiada para o M4A.
-        val audioDoVideo = midia.formato == "m4a" && dados.optBoolean("audio_do_video")
-        if (total == 1 && !audioDoVideo && (midia.formato == "mp4" || midia.formato == "m4a")) {
+        if (total == 1 && midia.formato == "mp4") {
             val ilegiveis = trilhasIlegiveis(trilhas[0])
             if (ilegiveis == null) {
                 if (!trilhas[0].renameTo(saida)) throw IOException("Falha ao mover a trilha")
@@ -478,13 +477,18 @@ internal class Motor(private val contexto: Context) {
 
         val argumentos = when (midia.formato) {
             "mp3" -> listOf("-i", trilhas[0].path, "-map", "0:a:0", "-c:a", "libmp3lame", "-b:a", "320k", "-f", "mp3")
-            "m4a" -> listOf("-i", trilhas[0].path, "-map", "0:a:0", "-c", "copy", "-movflags", "+faststart", "-f", "mp4")
-            "mp4" -> listOf("-i", trilhas[0].path, "-i", trilhas[1].path, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", "-f", "mp4")
+            // O som é copiado como veio; o contêiner refeito ganha nome e artista e abre mais rápido em qualquer player.
+            "m4a" -> listOf("-i", trilhas[0].path, "-map", "0:a:0", "-c", "copy") + etiquetas(midia) + listOf("-movflags", "+faststart", "-f", "mp4")
+            "mp4" -> listOf("-i", trilhas[0].path, "-i", trilhas[1].path, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy") + etiquetas(midia) +
+                listOf("-movflags", "+faststart", "-f", "mp4")
             else -> throw ErroMidia("Formato de saída indisponível.")
         }
         medicao.medir(EtapaMedida.Ffmpeg) { executarFfmpeg(argumentos, pasta, saida, diagnostico) }
         return produzido
     }
+
+    private fun etiquetas(midia: Midia): List<String> = listOf("title" to midia.titulo, "artist" to midia.autor, "album" to midia.grupoTitulo)
+        .filter { it.second.isNotBlank() }.flatMap { (nome, valor) -> listOf("-metadata", "$nome=${valor.filterNot(Char::isISOControl)}") }
 
     /**
      * Recorta [fonte] (MP4 ou MP3 já baixado e validado) em [saida], sem
@@ -612,7 +616,7 @@ internal fun falhaDeRede(erro: IOException, host: String, diagnostico: Diagnosti
 }
 
 internal fun consultarArquivo(uri: URI, diagnostico: Diagnostico?, cliente: Call.Factory = clienteConsulta, observador: ObservadorTransferencia? = null): Consulta {
-    val titulo = uri.path.orEmpty().substringAfterLast('/').ifBlank { uri.host }
+    val arquivo = uri.path.orEmpty().substringAfterLast('/').ifBlank { uri.host }
     // GET com Range também funciona com URLs assinadas para GET. Não lemos o corpo.
     val pedido = pedidoHttps(uri, faixa = "bytes=0-0")
     val chamada = cliente.newCall(pedido)
@@ -631,13 +635,13 @@ internal fun consultarArquivo(uri: URI, diagnostico: Diagnostico?, cliente: Call
             throw ErroMidia("O endereço não disponibilizou o arquivo.")
         }
         val tipo = it.header("Content-Type")
-        val extensao = extensao(tipo, titulo)
+        val extensao = extensao(tipo, arquivo)
         val total = if (it.code == 206) {
             it.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
         } else it.header("Content-Length")?.toLongOrNull()
         Opcao("original", extensao, audio(tipo, extensao), tamanho = total ?: -1L)
     }
-    return Consulta(uri.toASCIIString(), titulo.take(240), "Link direto", opcoes = listOf(opcao))
+    return Consulta(uri.toASCIIString(), nomeLegivel(arquivo).take(240), "Link direto", opcoes = listOf(opcao))
 }
 
 internal fun extensao(tipo: String?, nome: String): String {

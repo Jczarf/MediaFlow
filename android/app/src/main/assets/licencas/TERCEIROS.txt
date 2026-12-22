@@ -17,7 +17,7 @@ Python e extrator (via Chaquopy)
   OpenSSL 3.5.9 (libssl e libcrypto) .... Apache 2.0             -> Apache-2.0.txt
   SQLite (libsqlite3 do Python) ......... domínio público
   Certificados CA (cacert.pem) .......... MPL 2.0                -> MPL-2.0.txt
-  yt-dlp 2026.11.23 ..................... Unlicense              -> yt-dlp-Unlicense.txt
+  yt-dlp 2026.12.12 ..................... Unlicense              -> yt-dlp-Unlicense.txt
   yt-dlp-ejs 0.8.0 ...................... Unlicense, MIT e ISC   -> yt-dlp-ejs.txt
     (avisos de meriyah, ISC, e astring, MIT, embutidos em yt_dlp_ejs/yt/solver/lib.min.js)
 
@@ -27,15 +27,18 @@ Bibliotecas Android e Kotlin
     SplashScreen, AppCompat Resources,
     VectorDrawable, Lifecycle, SavedState,
     Collection, Annotation, Media) ...... Apache 2.0             -> Apache-2.0.txt
-  AndroidX Media3 1.11.1 (ExoPlayer,
+  AndroidX Media3 1.11.2 (ExoPlayer,
     Session, Common, Datasource, Decoder,
     Extractor, Container, Database) ..... Apache 2.0             -> Apache-2.0.txt
   Jetpack Compose e Material 3 .......... Apache 2.0             -> Apache-2.0.txt
-  Coil 3.3.0 ............................ Apache 2.0             -> Apache-2.0.txt
+  Coil 3.4.0 ............................ Apache 2.0             -> Apache-2.0.txt
   OkHttp 4.12.0 e Okio 3.15.0 ........... Apache 2.0             -> Apache-2.0.txt
   Guava 33.7.2-android (com failureaccess,
     via Media3), Accompanist
     DrawablePainter, JSpecify ........... Apache 2.0             -> Apache-2.0.txt
+
+Fonte
+  Roboto 3.015 (seis pesos) ............. SIL OFL 1.1            -> Roboto-OFL-1.1.txt
 
 Símbolos das plataformas
   Simple Icons 16.39.0 ................... CC0 1.0

@@ -288,6 +288,8 @@ internal fun nomeDocumento(titulo: String, formato: String, sufixo: String = "")
         .replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_")
         .replace(Regex("""\s+"""), " ")
         .trim().trimStart('.').take(120 - if (sufixo.isEmpty()) 0 else sufixo.length + 1).trim()
+        // "título....mp3": os pontos do fim se confundem com a extensão.
+        .trimEnd('.', '…', ' ')
         .ifBlank { "Mídia" }
     return if (sufixo.isEmpty()) "$base.$formato" else "$base $sufixo.$formato"
 }

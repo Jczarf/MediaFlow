@@ -1,5 +1,6 @@
 package com.mediaflow.android.biblioteca
 
+import com.mediaflow.android.motor.Origem
 import java.text.Normalizer
 import java.util.UUID
 import org.json.JSONArray
@@ -47,7 +48,7 @@ internal data class OrganizacaoBiblioteca(
     fun mover(midias: List<Midia>, ids: Collection<String>, destino: String): OrganizacaoBiblioteca {
         val pedidos = exigirMidias(midias, ids)
         val c = if (destino.isBlank()) null else grupos(midias).firstOrNull { it.id == destino }
-            ?: throw ErroMidia("O agrupamento não está mais disponível.")
+            ?: throw ErroMidia("A coleção não está mais disponível.")
         return copy(
             colecoes = if (c == null) colecoes else colecoes + (c.id to c),
             vinculos = vinculos + pedidos.associateWith { destino },
@@ -55,12 +56,12 @@ internal data class OrganizacaoBiblioteca(
     }
 
     fun renomear(midias: List<Midia>, id: String, nome: String): OrganizacaoBiblioteca {
-        val c = grupos(midias).firstOrNull { it.id == id } ?: throw ErroMidia("Agrupamento indisponível.")
+        val c = grupos(midias).firstOrNull { it.id == id } ?: throw ErroMidia("Coleção indisponível.")
         return copy(colecoes = colecoes + (id to c.copy(nome = nomeColecao(nome))))
     }
 
     fun desagrupar(midias: List<Midia>, id: String): OrganizacaoBiblioteca {
-        if (grupos(midias).none { it.id == id }) throw ErroMidia("Agrupamento indisponível.")
+        if (grupos(midias).none { it.id == id }) throw ErroMidia("Coleção indisponível.")
         val ids = midias.filter { grupo(it) == id }.map { it.id }
         return copy(colecoes = colecoes - id, vinculos = vinculos + ids.associateWith { "" }).limpar(midias)
     }
@@ -71,7 +72,7 @@ internal data class OrganizacaoBiblioteca(
 }
 
 internal enum class ModoImportacao(val rotulo: String) {
-    Avulsas("Mídias avulsas"), Pastas("Agrupar por subpastas"),
+    Avulsas("Mídias avulsas"), Pastas("Uma coleção por subpasta"),
     Existente("Coleção existente"), Nova("Nova coleção"),
 }
 
@@ -141,7 +142,29 @@ internal fun rotuloReproducao(itens: List<Midia>, faixas: List<Midia>, filtrando
 
 /** Origem "local": vínculo recuperado sem plataforma conhecida; vazio aceita todas. */
 internal fun correspondeOrigem(midia: Midia, origem: String): Boolean =
-    origem.isEmpty() || if (origem == "local") midia.vinculoRecuperado && midia.origemConhecida == null else midia.plataforma == origem
+    when (origem) {
+        "" -> true
+        OrigemLocal -> midia.vinculoRecuperado && midia.origemConhecida == null
+        OrigemDireta -> !midia.vinculoRecuperado && midia.origemConhecida == null
+        else -> midia.plataforma == origem
+    }
+
+/** O que não veio de uma plataforma: trazido do aparelho ou baixado pelo endereço do próprio arquivo. */
+internal const val OrigemLocal = "local"
+internal const val OrigemDireta = "direto"
+/** As opções do filtro, na ordem em que aparecem. */
+internal val OrigensDoFiltro = Origem.entries.map { it.id } + OrigemDireta + OrigemLocal
+
+internal fun nomeDaOrigem(id: String) = when (id) {
+    "" -> "Todas as origens"
+    OrigemLocal -> "Arquivos locais"
+    OrigemDireta -> "Link direto"
+    else -> Origem.porId(id)?.nome.orEmpty()
+}
+
+/** Quantas mídias há de cada origem do filtro; as que não têm nenhuma ficam de fora. */
+internal fun contarOrigens(midias: List<Midia>): Map<String, Int> =
+    OrigensDoFiltro.associateWith { id -> midias.count { correspondeOrigem(it, id) } }.filterValues { it > 0 }
 
 internal data class BuscaBiblioteca(
     /** Somente pelo próprio título: base das linhas, da contagem e da reprodução global. */
@@ -185,7 +208,7 @@ internal fun buscarBiblioteca(
 ): BuscaBiblioteca {
     val termo = palavras(busca)
     val filtrados = ordenados.filter { (audio == null || it.audio == audio) && correspondeOrigem(it, origem) }
-    val midias = if (termo.isEmpty()) filtrados else filtrados.filter { corresponde(it.titulo, termo) }
+    val midias = if (termo.isEmpty()) filtrados else filtrados.filter { corresponde("${it.titulo} ${it.autor}", termo) }
     if (dentroDeGrupo) return BuscaBiblioteca(midias, emptyList(), emptyMap(), false)
     val porGrupo = filtrados.filter { organizacao.grupo(it).isNotBlank() }.groupBy(organizacao::grupo)
     if (termo.isEmpty()) {
@@ -195,17 +218,17 @@ internal fun buscarBiblioteca(
     val cartoes = porGrupo.values.mapNotNull { membros ->
         val c = organizacao.colecao(membros.first()) ?: return@mapNotNull null
         val resumo = if (corresponde(c.nome, termo)) membros
-            else membros.filter { corresponde(it.titulo, termo) }
+            else membros.filter { corresponde("${it.titulo} ${it.autor}", termo) }
         if (resumo.isEmpty()) null else c to resumo
     }
     return BuscaBiblioteca(midias, cartoes.map { it.first }, cartoes.associate { (c, m) -> c.id to m }, false)
 }
 
-/** Com busca e cartões, mídias e agrupamentos são contados à parte: um cartão sozinho não vira "0 resultados". */
-internal fun contagemResultados(midias: Int, agrupamentos: Int, buscando: Boolean): String {
-    if (!buscando || agrupamentos == 0) return if (midias == 1) "1 resultado" else "$midias resultados"
+/** Com busca e cartões, mídias e coleções são contadas à parte: um cartão sozinho não vira "0 resultados". */
+internal fun contagemResultados(midias: Int, colecoes: Int, buscando: Boolean): String {
+    if (!buscando || colecoes == 0) return if (midias == 1) "1 resultado" else "$midias resultados"
     val m = when (midias) { 0 -> "Nenhuma mídia"; 1 -> "1 mídia"; else -> "$midias mídias" }
-    return "$m · ${if (agrupamentos == 1) "1 agrupamento" else "$agrupamentos agrupamentos"}"
+    return "$m · ${if (colecoes == 1) "1 coleção" else "$colecoes coleções"}"
 }
 
 internal const val ItensNaPrevia = 4

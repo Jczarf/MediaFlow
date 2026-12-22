@@ -16,7 +16,7 @@ import com.mediaflow.android.ServicoMusica
 import com.mediaflow.android.biblioteca.Midia
 import com.mediaflow.android.itemMusical
 
-internal data class Faixa(val id: String, val titulo: String, val origem: String)
+internal data class Faixa(val id: String, val titulo: String, val origem: String, val autor: String = "")
 
 /** O que a interface mostra da sessão de música. Vem sempre do player do serviço. */
 internal data class EstadoMusica(
@@ -135,7 +135,7 @@ internal class Reprodutor(private val contexto: Context) {
     private fun atualizar(player: Player) {
         val fila = List(player.mediaItemCount) { i ->
             val item = player.getMediaItemAt(i)
-            Faixa(item.mediaId, item.mediaMetadata.title?.toString().orEmpty(), item.mediaMetadata.subtitle?.toString().orEmpty())
+            Faixa(item.mediaId, item.mediaMetadata.title?.toString().orEmpty(), item.mediaMetadata.subtitle?.toString().orEmpty(), item.mediaMetadata.artist?.toString().orEmpty())
         }
         estadoInterno.value = EstadoMusica(
             ativa = fila.isNotEmpty(),

@@ -132,6 +132,8 @@ internal fun TelaAtualizacao(
         }),
     ) {
         if (!oferecendo && situacao !is SituacaoAtualizacao.Erro && situacao != SituacaoAtualizacao.Verificando) Bloco {
+            estado.verificadoEm?.let { LinhaDeBloco("Última verificação", haQuanto(it.toEpochMilli(), System.currentTimeMillis()).replaceFirstChar(Char::uppercase), Simbolo.Visto) }
+            LinhaDeBloco("O que mudou em cada versão", "Notas completas no GitHub", Simbolo.Documento, externa = true, aoClicar = abrirPagina)
             LinhaDeAcao("Verificar de novo", Simbolo.Atualizar, aoClicar = tentar)
         }
         if (oferecendo && novidade != null) {

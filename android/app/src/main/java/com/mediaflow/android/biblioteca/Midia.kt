@@ -80,6 +80,8 @@ internal data class Midia(
     val origemResolvida: String = "",
     /** Vínculo a arquivo encontrado fora do app; não autoriza apagar nem mover o original. */
     val vinculoRecuperado: Boolean = false,
+    /** Canal, perfil ou artista, quando a origem ou o arquivo informam. */
+    val autor: String = "",
 ) {
     val trecho: Trecho? get() = Trecho.deRegistro(trechoInicio, trechoFim)
     val local get() = Local(arquivo, documento)

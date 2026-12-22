@@ -157,6 +157,7 @@ private fun codificarMidia(it: Midia): JSONObject = JSONObject()
     .put("documento", it.documento).put("sha256", it.sha256).put("pendente", it.pendente)
     .put("trecho_inicio", it.trechoInicio).put("trecho_fim", it.trechoFim).put("fonte", it.fonte)
     .put("origem_resolvida", it.origemResolvida).put("vinculo_recuperado", it.vinculoRecuperado)
+    .put("autor", it.autor)
 
 /**
  * Só o identificador é obrigatório. Os demais campos têm valores padrão, e um
@@ -172,7 +173,7 @@ private fun decodificarMidia(item: JSONObject): Midia? {
     }
     return Midia(
         id = id,
-        titulo = item.optString("titulo").ifBlank { "Mídia" },
+        titulo = item.optString("titulo").trim().ifBlank { "Mídia" },
         origem = item.optString("origem"),
         estado = estado,
         arquivo = item.optString("arquivo").takeIf(::nomeSimples).orEmpty(),
@@ -203,6 +204,7 @@ private fun decodificarMidia(item: JSONObject): Midia? {
         trechoFim = trechoLido(item)?.fim ?: -1,
         fonte = item.optString("fonte").takeIf(::nomeSimples).orEmpty(),
         vinculoRecuperado = item.optBoolean("vinculo_recuperado", false),
+        autor = item.optString("autor").take(120),
         origemResolvida = resolverOrigemCurta(item.optString("origem"),
             item.optString("plataforma").ifBlank { origemDoEndereco(item.optString("origem")) }, item.optString("origem_resolvida")),
     )
