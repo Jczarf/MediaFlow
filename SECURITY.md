@@ -18,14 +18,6 @@ não há prazo garantido de resposta.
 Só a versão publicada mais recente de cada plataforma recebe correções.
 Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenharia/testes.md) fica no registro de homologação.
 
-> [!NOTE]
-> As versões 0.8.1 e 0.8.2 do computador e 0.8.1 do Android podiam repetir a verificação
-> de versão nova seis horas depois de uma falha. No computador 1.0.1,
-> o intervalo era de 24 horas, inclusive após falhas. A partir da 1.1.0, há até
-> uma tentativa automática por execução do servidor local no computador ou por
-> sessão de abertura no Android. Veja as
-> [regras de atualização](docs/engenharia/distribuicao.md#atualizações).
-
 ---
 
 ## O que o MediaFlow protege

@@ -458,9 +458,6 @@ comprova que o app roda em ARM64.
 | Instalador Windows (releases publicadas) | Nenhuma (Authenticode); o SmartScreen pode avisar |
 | AppImage, RPM, DEB (releases publicadas) | Nenhuma; confira o SHA-256 |
 
-Na 1.0.0, o GitHub publicou os hashes dos pacotes desktop. Os ensaios com
-chaves descartáveis foram feitos à parte.
-
 Impressão SHA-256 do certificado do APK (`apksigner verify --print-certs`):
 
 ```text

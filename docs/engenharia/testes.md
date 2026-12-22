@@ -213,7 +213,7 @@ também foi aprovada. Os resultados históricos mantêm seu alcance original.
 
 ---
 
-## Código em desenvolvimento
+## Reorganização do código
 
 A reorganização que moveu o aplicativo do computador para `desktop/` entrou no commit `1abe7e8` do repositório original. A rodada abaixo foi registrada em 8 de dezembro de 2026, antes da geração dos novos artefatos da 1.0.1.
 
@@ -297,7 +297,7 @@ Os seis artefatos e seus checksums foram conferidos de novo no rascunho da
 release, byte a byte, antes da publicação. O atualizador da 0.8.2 reconheceu os
 instaladores pela API pública. Em 8 de dezembro de 2026, o EXE publicado também
 foi instalado e executado no Windows 10 LTSC 2021, como etapa da validação do
-[código em desenvolvimento](#código-em-desenvolvimento).
+[reorganização do código](#reorganização-do-código).
 
 ---
 
@@ -434,7 +434,7 @@ TikTok tem os mesmos quadros AAC do vídeo e que o MP3 dura o vídeo inteiro.
 
 ## Ambientes e desempenho
 
-Os ensaios abaixo registram ambientes e medições de versões anteriores. Para a 1.0.1, ainda não há medições de desempenho registradas nesta página.
+Medições das versões 0.6.0 a 0.8.2. As mais recentes estão na seção de cada versão.
 
 <details>
 <summary><strong>Ver ambientes, tempos e consumo de versões anteriores</strong></summary>

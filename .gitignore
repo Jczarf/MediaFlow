@@ -24,6 +24,5 @@ preferencia-sobre.json
 sessao.token
 *.jks
 *.keystore
-.claude/
 *.p12
 assinatura*.properties

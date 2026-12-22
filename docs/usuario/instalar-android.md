@@ -27,7 +27,7 @@ Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 
 <img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o APK do MediaFlow">
 
-<sub>O APK na pasta Download, na versão 1.0.0.</sub>
+<sub>O APK na pasta Download.</sub>
 
 ---
 
@@ -44,7 +44,7 @@ apps. O nome muda conforme o caminho: o navegador, **Arquivos** ou
 O Android já abre a tela certa. Se não abrir, veja o
 [guia por marca](#guia-por-marca).
 
-<img src="../assets/capturas/android/instalar/02-bloqueio.webp" width="260" alt="Aviso: o Gerenciador de downloads não tem permissão para instalar apps desconhecidos, com o botão Configurações">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/android/instalar/03-fonte.webp" width="260" alt="Tela de instalação de apps desconhecidos, com a confirmação de instalação">
+<img src="../assets/capturas/android/instalar/02-bloqueio.webp" width="260" alt="Aviso: o Gerenciador de downloads não tem permissão para instalar apps desconhecidos, com o botão Configurações">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/android/instalar/03-fonte.webp" width="260" alt="Tela Instalar apps desconhecidos, com Permitir desta fonte ligado">
 
 <sub>O aviso de bloqueio e a permissão para a fonte.</sub>
 

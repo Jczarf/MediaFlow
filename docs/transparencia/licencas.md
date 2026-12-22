@@ -35,8 +35,7 @@ Java, Kotlin e Python definidas no build.
 | Kotlin, kotlinx.coroutines, AndroidX, Compose, Media3 1.11.2 (ExoPlayer e Session), Coil 3.4.0, OkHttp 4.12.0, Okio 3.15.0, Guava 33.7.2-android (trazida pelo Media3), Accompanist, JSpecify | Bibliotecas | Apache 2.0 |
 | Roboto 3.015 (seis pesos) | Fonte da interface | SIL OFL 1.1 |
 
-No [APK homologado da 1.0.0](../engenharia/testes.md#android-100),
-a inspeção registrou estes itens:
+Conferido no APK da 1.4.0:
 
 - O FFmpeg foi configurado com `--disable-everything` e só os
   componentes necessários. Os binários das duas ABIs declaram
@@ -52,9 +51,8 @@ a inspeção registrou estes itens:
   `okhttp3/internal/publicsuffix/NOTICE` e as licenças e metadados de
   yt-dlp e yt-dlp-ejs no pacote Python incorporado.
 
-No pacote Android 1.1.0, o
-[verificador do pacote](../../packaging/android/conferir-pacote.py) conferiu os
-avisos, as fontes, as receitas e os quatro binários do motor.
+O [verificador do pacote](../../packaging/android/conferir-pacote.py) compara os
+avisos, as fontes, as receitas e os quatro binários do motor a cada versão.
 
 ### Computador (Linux e Windows)
 
