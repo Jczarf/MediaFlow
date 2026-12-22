@@ -47,6 +47,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.mediaflow.android.biblioteca.Biblioteca
 import com.mediaflow.android.biblioteca.Midia
+import com.mediaflow.android.biblioteca.contaComoOuvida
 import com.mediaflow.android.reproducao.AparelhoDoVideo
 import com.mediaflow.android.reproducao.EstadoVideo
 import com.mediaflow.android.reproducao.VideoTela
@@ -83,6 +84,7 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
     private var atual: String? = null
     private var ponto = 0L
     private var tocarAoAbrir = true
+    private var contado = false
     private var emJanela by mutableStateOf(false)
     private var retomado by mutableStateOf<Long?>(null)
 
@@ -123,7 +125,13 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
         }
         lifecycleScope.launch {
             // Um desligamento no meio do filme perde no máximo estes segundos.
-            while (true) { delay(5_000); if (player?.isPlaying == true) lembrar() }
+            var voltas = 0
+            while (true) {
+                delay(2_000)
+                val p = player?.takeIf { it.isPlaying } ?: continue
+                if (++voltas % 3 == 0) lembrar()
+                if (!contado && contaComoOuvida(p.currentPosition, p.duration)) { contado = true; atual?.let(biblioteca.gostos::tocou) }
+            }
         }
     }
 
@@ -173,6 +181,7 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
             val id = mediaItem?.mediaId ?: return
             if (id == atual) return
             atual = id
+            contado = false
             retomar(id)
             // Voltar a um vídeo visto pela metade também continua de onde parou.
             if (ponto > 0) player?.seekTo(ponto)

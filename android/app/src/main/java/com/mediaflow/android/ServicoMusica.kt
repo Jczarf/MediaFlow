@@ -21,6 +21,17 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import android.os.SystemClock
+import com.mediaflow.android.reproducao.FilaGuardada
+import com.mediaflow.android.reproducao.GuardaDaFila
+import com.mediaflow.android.reproducao.Volumes
+import com.mediaflow.android.reproducao.ganhoPara
+import com.mediaflow.android.reproducao.medirVolume
+import java.io.File
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +39,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import com.mediaflow.android.biblioteca.Estado
 import com.mediaflow.android.biblioteca.Midia
+import com.mediaflow.android.biblioteca.contaComoOuvida
 
 /**
  * Reprodução de áudios da biblioteca, com sessão de mídia do Android (controles
@@ -64,6 +76,15 @@ class ServicoMusica : MediaSessionService() {
      * `null` quando a fila é uma seleção ou veio de outro controle.
      */
     private var conhecidos: Set<String>? = null
+    private val guarda by lazy { GuardaDaFila(File(filesDir, "fila-musica.json")) }
+    private val volumes by lazy { Volumes(File(filesDir, "volumes.json")) }
+    private val gravacoes = Channel<FilaGuardada?>(Channel.CONFLATED)
+    private var ajusteDeVolume: Job? = null
+    private var sono: Job? = null
+    /** Volume que deixa a faixa igual às outras e, por cima, o que o timer vai baixando. */
+    private var ganho = 1f
+    private var descida = 1f
+    private val comandoSono = SessionCommand(AcaoSono, Bundle.EMPTY)
 
     // O provedor de notificação do Media3 é API instável; a versão está fixada no build.
     @OptIn(UnstableApi::class)
@@ -94,13 +115,136 @@ class ServicoMusica : MediaSessionService() {
             this, 1, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        restaurar(player)
+        player.addListener(acompanhante)
         sessao = MediaSession.Builder(this, player).setSessionActivity(abrir).setCallback(Sessao()).build()
+        escopo.launch(Dispatchers.IO) { for (fila in gravacoes) guarda.guardar(fila) }
+        escopo.launch {
+            var voltas = 0
+            while (true) { delay(2_000); if (player.isPlaying) { contar(player); if (++voltas % 5 == 0) guardar() } }
+        }
+        escopo.launch { biblioteca.volumeParelho.collect { ajustarVolume() } }
         // Ícone pequeno da notificação de mídia: a marca do MediaFlow, não o "play" padrão do Media3.
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.icone_notificacao) },
         )
         // Downloads concluídos e exclusões chegam à fila de reprodução sem precisar tocar de novo.
         escopo.launch { biblioteca.midias.collect(::sincronizar) }
+    }
+
+    // --- A música continua de onde parou ---
+
+    /** A fila volta em pausa e sem preparar nada: nenhuma notificação aparece só por abrir o app. */
+    private fun restaurar(player: ExoPlayer) {
+        val fila = guarda.ler() ?: return
+        val itens = HashMap<String, MediaItem>()
+        fila.ids.toSet().forEach { id -> resolver(id)?.let { itens[id] = it } }
+        val valida = fila.semAusentes { it in itens } ?: return
+        player.setMediaItems(valida.ids.map { itens.getValue(it) }, valida.indice, valida.ms)
+        player.shuffleModeEnabled = valida.aleatorio
+        player.repeatMode = valida.repeticao
+        player.setPlaybackSpeed(valida.velocidade)
+        if (valida.acompanha) conhecidos = audiosProntos()
+    }
+
+    private fun audiosProntos() = biblioteca.midias.value.filter { it.audio && it.estado == Estado.Disponivel }.mapTo(HashSet()) { it.id }
+
+    private fun filaAtual(): FilaGuardada? {
+        val player = sessao?.player ?: return null
+        if (player.mediaItemCount == 0) return null
+        return FilaGuardada(
+            List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }, player.currentMediaItemIndex, player.currentPosition.coerceAtLeast(0),
+            conhecidos != null, player.shuffleModeEnabled, player.repeatMode, player.playbackParameters.speed,
+        )
+    }
+
+    private fun guardar() {
+        gravacoes.trySend(filaAtual())
+        val player = sessao?.player ?: return
+        // Um programa ou mixagem de horas lembra o próprio ponto, como um vídeo; uma música, não.
+        val id = player.currentMediaItem?.mediaId ?: return
+        if (player.duration >= AudioLongoMs) biblioteca.posicoes.guardar(id, player.currentPosition, player.duration)
+    }
+
+    /** A execução em curso já entrou na conta das mais tocadas. */
+    private var contada = false
+
+    private fun contar(player: Player) {
+        if (contada || !contaComoOuvida(player.currentPosition, player.duration)) return
+        contada = true
+        player.currentMediaItem?.mediaId?.let(biblioteca.gostos::tocou)
+    }
+
+    private val acompanhante = object : Player.Listener {
+        override fun onMediaItemTransition(item: MediaItem?, motivo: Int) { contada = false }
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
+                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                )
+            ) guardar()
+            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) ajustarVolume()
+        }
+
+        override fun onPlayWhenReadyChanged(tocar: Boolean, motivo: Int) {
+            // "No fim desta faixa" aconteceu.
+            if (!tocar && motivo == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) programarSono(0)
+        }
+    }
+
+    // --- Volume igual entre as faixas ---
+
+    private fun aplicarVolume() { sessao?.player?.volume = ganho * descida }
+
+    private fun ajustarVolume() {
+        val player = sessao?.player ?: return
+        ajusteDeVolume?.cancel()
+        if (!biblioteca.volumeParelho.value) { ganho = 1f; aplicarVolume(); return }
+        val id = player.currentMediaItem?.mediaId ?: return
+        volumes.de(id)?.let { ganho = ganhoPara(it); aplicarVolume() }
+        if (!player.isPlaying) return
+        ajusteDeVolume = escopo.launch {
+            if (volumes.de(id) == null) {
+                val alvo = ganhoPara(medir(id))
+                // Descoberto no meio da faixa: o volume desliza, sem degrau.
+                val inicio = ganho
+                repeat(20) { i -> ganho = inicio + (alvo - inicio) * (i + 1) / 20; aplicarVolume(); delay(30) }
+            }
+            // A próxima já entra no volume certo.
+            val seguinte = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).mediaId }
+            if (seguinte != null && volumes.de(seguinte) == null) medir(seguinte)
+        }
+    }
+
+    private suspend fun medir(id: String): Double? {
+        val midia = biblioteca.midias.value.firstOrNull { it.id == id } ?: return null
+        return withContext(Dispatchers.Default) {
+            medirVolume(this@ServicoMusica, biblioteca.uriReproducao(midia))?.also { volumes.guardar(id, it, audiosProntos()) }
+        }
+    }
+
+    // --- Timer para dormir ---
+
+    /** [minutos]: zero cancela; negativo para no fim da faixa. */
+    @OptIn(UnstableApi::class)
+    private fun programarSono(minutos: Int) {
+        val player = sessao?.player as? ExoPlayer ?: return
+        sono?.cancel()
+        descida = 1f
+        aplicarVolume()
+        player.pauseAtEndOfMediaItems = minutos < 0
+        val ate = when { minutos == 0 -> 0L; minutos < 0 -> SonoNoFimDaFaixa; else -> SystemClock.elapsedRealtime() + minutos * 60_000L }
+        sessao?.setSessionExtras(Bundle().apply { putLong(ExtraSono, ate) })
+        if (minutos <= 0) return
+        sono = escopo.launch {
+            delay(minutos * 60_000L - DescidaMs)
+            // Some aos poucos: um corte seco acorda.
+            val passos = 100
+            repeat(passos) { i -> descida = 1f - (i + 1f) / passos; aplicarVolume(); delay(DescidaMs / passos) }
+            player.pause()
+            programarSono(0)
+        }
     }
 
     private fun sincronizar(midias: List<Midia>) {
@@ -136,6 +280,8 @@ class ServicoMusica : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        // A última posição, sem esperar a gravação de fundo, que sai junto com o serviço.
+        guarda.guardar(filaAtual())
         escopo.cancel()
         sessao?.run {
             player.release()
@@ -156,7 +302,7 @@ class ServicoMusica : MediaSessionService() {
             if (session.isMediaNotificationController(controller) || controller.packageName == packageName) {
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                     .setAvailableSessionCommands(
-                        MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(comandoEncerrar).build(),
+                        MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(comandoEncerrar).add(comandoSono).build(),
                     )
                     .apply { if (session.isMediaNotificationController(controller)) setMediaButtonPreferences(listOf(botaoEncerrar)) }
                     .build()
@@ -167,10 +313,15 @@ class ServicoMusica : MediaSessionService() {
         override fun onCustomCommand(
             session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle,
         ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction == AcaoSono) {
+                programarSono(args.getInt(ExtraMinutos))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
             if (customCommand.customAction != AcaoEncerrar) {
                 return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
             // Uma parada explícita esvazia a fila, remove a notificação e permite encerrar o serviço.
+            programarSono(0)
             session.player.stop()
             session.player.clearMediaItems()
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -186,14 +337,23 @@ class ServicoMusica : MediaSessionService() {
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>,
             startIndex: Int, startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            conhecidos = if (controller.packageName == packageName && pedeAcompanhar(mediaItems)) {
-                biblioteca.midias.value.filter { it.audio && it.estado == Estado.Disponivel }.mapTo(HashSet()) { it.id }
-            } else null
+            conhecidos = if (controller.packageName == packageName && pedeAcompanhar(mediaItems)) audiosProntos() else null
             // Faixas que não resolvem (removidas, sem acesso) saem; o início continua na faixa pedida.
             val resolvidos = mediaItems.mapIndexedNotNull { i, item -> resolver(item.mediaId)?.let { i to it } }
             val inicio = if (startIndex == C.INDEX_UNSET) C.INDEX_UNSET
                 else resolvidos.indexOfFirst { it.first >= startIndex }.takeIf { it >= 0 } ?: 0
-            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(resolvidos.map { it.second }, inicio, startPositionMs))
+            // Um áudio de horas recomeça de onde parou, se ninguém pediu outro ponto.
+            val lembrado = resolvidos.getOrNull(inicio)?.second?.takeIf { startPositionMs <= 0 }?.let { biblioteca.posicoes.de(it.mediaId) }?.takeIf { it.duracao >= AudioLongoMs }
+            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(resolvidos.map { it.second }, inicio, lembrado?.ms ?: startPositionMs))
+        }
+
+        /** "Tocar" no fone ou no carro com o app fechado: a fila volta e segue do ponto em que estava. */
+        @OptIn(UnstableApi::class)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val fila = guarda.ler()?.semAusentes { resolver(it) != null } ?: return Futures.immediateFailedFuture(UnsupportedOperationException("Nada a retomar"))
+            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(fila.ids.mapNotNull(::resolver), fila.indice, fila.ms))
         }
     }
 
@@ -207,6 +367,16 @@ class ServicoMusica : MediaSessionService() {
 /** Ação própria da sessão para encerrar a reprodução. */
 private const val AcaoEncerrar = "com.mediaflow.android.ENCERRAR"
 
+/** Timer para dormir: o pedido leva os minutos, e a sessão diz a todos quando ele acaba. */
+internal const val AcaoSono = "com.mediaflow.android.SONO"
+internal const val ExtraMinutos = "minutos"
+internal const val ExtraSono = "sono"
+internal const val SonoNoFimDaFaixa = -1L
+private const val DescidaMs = 10_000L
+
+/** Daqui para cima é programa, aula ou mixagem: vale lembrar onde parou. */
+private const val AudioLongoMs = 15 * 60_000L
+
 /** Pedido da tela: a fila acompanha a biblioteca (downloads novos entram no fim). */
 private const val ExtraAcompanhar = "com.mediaflow.android.ACOMPANHAR"
 
@@ -215,6 +385,7 @@ private const val ExtraAcompanhar = "com.mediaflow.android.ACOMPANHAR"
  * [acompanhar] viaja nos metadados do pedido, junto com a própria fila, para não haver corrida entre
  * a troca da fila e a escolha de acompanhar a biblioteca.
  */
+@OptIn(UnstableApi::class)
 internal fun itemMusical(midia: Midia, uri: android.net.Uri?, acompanhar: Boolean = false, capa: java.io.File? = null): MediaItem {
     val metadados = MediaMetadata.Builder()
         .setTitle(midia.titulo)
@@ -223,6 +394,8 @@ internal fun itemMusical(midia: Midia, uri: android.net.Uri?, acompanhar: Boolea
         .apply { if (midia.autor.isNotBlank()) setArtist(midia.autor) }
         // Só o endereço: a sessão abre a imagem no próprio app e a entrega pronta à notificação.
         .apply { if (capa != null) setArtworkUri(android.net.Uri.fromFile(capa)) }
+        // Antes de abrir o arquivo, é daqui que a tela sabe o tamanho da faixa.
+        .apply { if (midia.duracao > 0) setDurationMs(midia.duracao * 1_000) }
         .setIsPlayable(true)
         .setIsBrowsable(false)
         .build()

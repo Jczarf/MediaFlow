@@ -128,6 +128,8 @@ internal fun BibliotecaTela(
     novosDesde: Long = Long.MAX_VALUE,
     /** Onde cada vídeo parou. */
     pontos: Map<String, Ponto> = emptyMap(),
+    gostos: Map<String, Gosto> = emptyMap(),
+    aoFavoritar: (Collection<String>, Boolean) -> Unit = { _, _ -> },
     organizacao: OrganizacaoBiblioteca = OrganizacaoBiblioteca(),
     aoCriarColecao: (List<String>, String) -> Boolean = { _, _ -> false },
     aoMoverColecao: (List<String>, String) -> Boolean = { _, _ -> false },
@@ -160,7 +162,12 @@ internal fun BibliotecaTela(
     val escopo = rememberCoroutineScope()
     val gruposTodos = remember(salvos, organizacao) { organizacao.grupos(salvos).associateBy { it.id } }
     val membros = remember(salvos, organizacao) { salvos.filter { organizacao.grupo(it).isNotBlank() }.groupBy(organizacao::grupo) }
-    val grupoAtual = gruposTodos[grupoAberto]
+    // Listas que a Biblioteca monta sozinha: abrem como coleções, sem se misturar a elas.
+    val listasProprias = remember(salvos, gostos) { listOf(favoritas(salvos, gostos), maisTocadas(salvos, gostos)).filter { it.midias.isNotEmpty() } }
+    val porArtista = remember(salvos) { artistas(salvos) }
+    val porContinuar = remember(salvos, pontos) { paraContinuar(salvos, pontos) }
+    val listaAberta = if (ehListaPropria(grupoAberto)) (listasProprias + porArtista).firstOrNull { it.id == grupoAberto } else null
+    val grupoAtual = listaAberta?.colecao ?: gruposTodos[grupoAberto]
     val naRaiz = grupoAtual == null
     // Cada visão mantém a própria busca, filtros e posição da lista.
     var busca by (if (naRaiz) buscaRaiz else buscaGrupo)
@@ -168,7 +175,7 @@ internal fun BibliotecaTela(
     var ordem by (if (naRaiz) ordemRaiz else ordemGrupo)
     var origemFiltro by (if (naRaiz) origemRaiz else origemGrupo)
     val lista = if (naRaiz) listaRaiz else listaGrupo
-    val salvosContexto = if (grupoAtual == null) salvos else membros[grupoAtual.id].orEmpty()
+    val salvosContexto = listaAberta?.midias ?: if (grupoAtual == null) salvos else membros[grupoAtual.id].orEmpty()
     // A coleção se abre a partir do próprio cartão e volta para ele.
     val abertura = remember { AberturaDaColecao() }
     fun trocarGrupo(id: String?) {
@@ -198,7 +205,9 @@ internal fun BibliotecaTela(
     }
     // Linhas e reprodução global seguem só o título; agrupamentos correspondentes vêm à parte, em cartões.
     val resultado = remember(salvosContexto, busca, filtro, ordem, origemFiltro, organizacao, grupoAtual != null) {
-        buscarBiblioteca(ordenar(salvosContexto.asReversed()), organizacao, busca, filtro.audio, origemFiltro, grupoAtual != null)
+        // "Mais tocadas" já vem na ordem que lhe dá nome.
+        val ordenadas = if (grupoAtual?.id == ListaMaisTocadas && ordem == Ordem.Recentes) salvosContexto else ordenar(salvosContexto.asReversed())
+        buscarBiblioteca(ordenadas, organizacao, busca, filtro.audio, origemFiltro, grupoAtual != null)
     }
     val encontrados = resultado.midias
     val gruposApresentados = resultado.grupos
@@ -265,11 +274,17 @@ internal fun BibliotecaTela(
     // Mesmas chaves e condições da LazyColumn para os saltos de seção e de letra.
     val mostrarContagem = filtrando && !semResultados && (temGrupos || origemFiltro.isNotEmpty() ||
         (videos.isNotEmpty() && todosAudios.isNotEmpty()))
-    val chavesOrdem = remember(linhasDeGrupo, mostrarContagem, semResultados, linhasDeVideo, linhasDeAudio, videosExpansiveis, audiosExpansiveis) {
+    val comPrateleiras = naRaiz && previa
+    val chavesOrdem = remember(comPrateleiras, listasProprias.isEmpty(), porArtista.isEmpty(), porContinuar.isEmpty(), linhasDeGrupo, mostrarContagem, semResultados, linhasDeVideo, linhasDeAudio, videosExpansiveis, audiosExpansiveis) {
         buildList {
             add("cabecalho")
             if (mostrarContagem) add("contagem")
             if (semResultados) add("vazio")
+            if (comPrateleiras) {
+                if (porContinuar.isNotEmpty()) add("continuar")
+                if (listasProprias.isNotEmpty()) add("listas")
+                if (porArtista.isNotEmpty()) add("artistas")
+            }
             if (gruposApresentados.isNotEmpty()) {
                 add("agrupamentos")
                 linhasDeGrupo.forEach { add("colecao-${it.first().id}") }
@@ -325,7 +340,7 @@ internal fun BibliotecaTela(
         }
         return ItemVisivel(
             midia, imagemDaLinha(midia, imagem), acessivel, atual, atual && reproduzindo,
-            selecionando, midia.id in marcadosSet, novo = midia.concluido > novosDesde, termo, pontos[midia.id]?.fracao ?: 0f,
+            selecionando, midia.id in marcadosSet, novo = midia.concluido > novosDesde, termo, pontos[midia.id]?.fracao ?: 0f, gostos[midia.id]?.favorita == true,
             aoTocar = tocarEste,
             aoSelecionar = { alternarSelecao(midia) },
             aoSegurar = {
@@ -340,6 +355,9 @@ internal fun BibliotecaTela(
                 ItemMenu("Abrir em outro app", Simbolo.AbrirFora) { aoAbrirFora(midia) }.takeIf { acessivel },
                 ItemMenu("Tocar a seguir", Simbolo.TocarASeguir) { aoTocarASeguir(listOf(midia)) }.takeIf { midia.audio && acessivel && filaAtiva && !atual },
                 ItemMenu("Adicionar à fila de reprodução", Simbolo.AdicionarFila) { aoAdicionarAFila(listOf(midia)) }.takeIf { midia.audio && acessivel && filaAtiva && !atual },
+                (gostos[midia.id]?.favorita == true).let { sim ->
+                    ItemMenu(if (sim) "Tirar das favoritas" else "Marcar como favorita", if (sim) Simbolo.CoracaoCheio else Simbolo.Coracao) { tato.marcar(); aoFavoritar(listOf(midia.id), !sim) }
+                },
                 ItemMenu("Selecionar", Simbolo.Selecionar) { tato.segurar(); selecionados = marcados + midia.id },
                 ItemMenu("Adicionar à coleção", Simbolo.Agrupar) { pedidoAgrupar = listOf(midia.id) },
                 ItemMenu("Tirar da coleção", Simbolo.Separar) {
@@ -481,7 +499,9 @@ internal fun BibliotecaTela(
                             }
                             // O menu abre sobre a lista, com as cores do tema da pessoa.
                             MaterialTheme(colorScheme = tema, typography = MaterialTheme.typography) {
-                                MenuAcoes("Ações da coleção", listOf(
+                                MenuAcoes(if (listaAberta != null) "Ações da lista" else "Ações da coleção", if (listaAberta != null) listOf(
+                                    ItemMenu("Selecionar tudo", Simbolo.Selecionar) { selecionados = elegiveis.map { it.id } },
+                                ) else listOf(
                                     ItemMenu("Renomear", Simbolo.Renomear) { renomeando = true },
                                     ItemMenu("Adicionar arquivos", Simbolo.Agrupar) { adicionando = true },
                                     ItemMenu("Selecionar tudo", Simbolo.Selecionar) { selecionados = elegiveis.map { it.id } },
@@ -498,18 +518,11 @@ internal fun BibliotecaTela(
                             Spacer(Modifier.width(8.dp))
                             Text(rotulo, style = MaterialTheme.typography.labelLarge)
                         }
-                        if (encontrados.isNotEmpty() && !selecionando) {
-                            val detalhe = when {
-                                // Só vídeos: a grade já diz o que há e como abrir.
-                                encontrados.none { it.audio } -> null
-                                audios.isEmpty() -> "Não há áudios acessíveis neste resultado."
-                                encontrados.any { !it.audio } -> "A reprodução contínua inclui apenas os áudios disponíveis."
-                                else -> null
-                            }
-                            detalhe?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        }
+                        if (!selecionando && audios.isEmpty() && encontrados.any { it.audio }) Text(
+                            "Os áudios daqui estão sem acesso agora.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    if (salvos.isNotEmpty()) MaterialTheme(colorScheme = tema, typography = MaterialTheme.typography) { CampoDeBusca(busca, if (grupoAtual == null) "Buscar na biblioteca" else "Buscar nesta coleção") { selecionados = emptyList(); busca = it } }
+                    if (salvos.isNotEmpty()) MaterialTheme(colorScheme = tema, typography = MaterialTheme.typography) { CampoDeBusca(busca, if (grupoAtual == null) "Buscar na biblioteca" else if (listaAberta != null) "Buscar nesta lista" else "Buscar nesta coleção") { selecionados = emptyList(); busca = it } }
                     if (grupoAtual == null && salvos.isNotEmpty()) {
                         Row(Modifier.fillMaxWidth().heightIn(min = AlvoMinimo), verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -554,7 +567,7 @@ internal fun BibliotecaTela(
                 item("vazio") {
                     // Outro motivo é outro aviso: a prateleira volta a entrar.
                     val motivo = remember(salvos, salvosContexto, organizacao, busca, filtro, origemFiltro) {
-                        explicarVazio(salvos, salvosContexto, organizacao, busca, filtro.audio, origemFiltro, grupoAtual != null, aoImportar != null)
+                        explicarVazio(salvos, salvosContexto, organizacao, busca, filtro.audio, origemFiltro, grupoAtual != null, aoImportar != null, editavel = listaAberta == null)
                     }
                     Box(Modifier.padding(start = Margem, end = Margem, top = 16.dp).surgir()) {
                         key(motivo.falta) {
@@ -582,6 +595,13 @@ internal fun BibliotecaTela(
                         }
                     }
                 }
+            }
+            if (comPrateleiras) {
+                if (porContinuar.isNotEmpty()) item("continuar") {
+                    PrateleiraContinuar(porContinuar, pontos, imagem, lugarNaLista()) { midia -> if (midia.audio) aoTocarAudios(listOf(midia), 0, false) else aoAbrir(midia, listOf(midia), false) }
+                }
+                if (listasProprias.isNotEmpty()) item("listas") { AtalhosDaBiblioteca(listasProprias, lugarNaLista(), abertura::medir, ::abrirGrupo) }
+                if (porArtista.isNotEmpty()) item("artistas") { PrateleiraDeArtistas(porArtista, imagem, lugarNaLista(), abertura::medir, ::abrirGrupo) }
             }
             if (gruposApresentados.isNotEmpty()) {
                 item("agrupamentos") {
@@ -683,6 +703,11 @@ internal fun BibliotecaTela(
                     selecionados = alternarSelecaoSecao(marcados, elegiveis)
                 }) else null,
                 aoAgrupar = { pedidoAgrupar = marcadasMidias.map { it.id } },
+                todasFavoritas = marcadasMidias.isNotEmpty() && marcadasMidias.all { gostos[it.id]?.favorita == true },
+                aoFavoritar = {
+                    aoFavoritar(marcadasMidias.map { it.id }, !marcadasMidias.all { gostos[it.id]?.favorita == true })
+                    selecionados = emptyList()
+                },
                 aoRetirar = if (marcadasMidias.any { organizacao.grupo(it).isNotBlank() }) ({
                     if (aoMoverColecao(marcadasMidias.map { it.id }, "")) selecionados = emptyList()
                 }) else null,

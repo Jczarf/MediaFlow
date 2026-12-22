@@ -67,7 +67,7 @@ internal fun BarraSelecao(
     marcados: Int, todosSelecionados: Boolean, audios: Int, compartilhaveis: Int, filaAtiva: Boolean,
     aoTocarASeguir: () -> Unit, aoAdicionarAFila: () -> Unit,
     aoFechar: () -> Unit, aoAlternarTodos: (() -> Unit)?, aoTocar: () -> Unit, aoCompartilhar: () -> Unit, aoExcluir: () -> Unit,
-    aoAgrupar: () -> Unit, aoRetirar: (() -> Unit)?,
+    aoAgrupar: () -> Unit, aoRetirar: (() -> Unit)?, todasFavoritas: Boolean, aoFavoritar: () -> Unit,
     rotuloExcluir: String,
     modifier: Modifier = Modifier,
 ) {
@@ -99,6 +99,7 @@ internal fun BarraSelecao(
             CompositionLocalProvider(LocalContentColor provides cores.onSurface) {
                 MenuAcoes("Mais ações da seleção", listOfNotNull(
                     aoAlternarTodos?.let { ItemMenu(if (todosSelecionados) "Desmarcar tudo" else "Selecionar tudo", Simbolo.Selecionar, acao = it) },
+                    ItemMenu(if (todasFavoritas) "Tirar das favoritas" else "Marcar como favoritas", if (todasFavoritas) Simbolo.CoracaoCheio else Simbolo.Coracao, acao = aoFavoritar),
                     ItemMenu("Adicionar à coleção", Simbolo.Agrupar, acao = aoAgrupar),
                     aoRetirar?.let { ItemMenu("Tirar da coleção", Simbolo.Separar, acao = it) },
                     ItemMenu("Tocar a seguir", Simbolo.TocarASeguir, acao = aoTocarASeguir).takeIf { filaAtiva && audios > 0 },

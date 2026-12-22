@@ -121,6 +121,7 @@ internal class ItemVisivel(
     val selecionando: Boolean, val selecionado: Boolean, val novo: Boolean, val termoBusca: String,
     /** Quanto do vídeo já foi visto, de 0 a 1. */
     val visto: Float,
+    val favorita: Boolean,
     val aoTocar: () -> Unit, val aoSelecionar: () -> Unit, val aoSegurar: () -> Unit, val menu: List<ItemMenu>,
 )
 
@@ -159,13 +160,14 @@ private fun DetalhesDoItem(item: ItemVisivel, naGrade: Boolean) {
     val local = origem == null && midia.vinculoRecuperado
     Row(
         // O símbolo da origem não tem texto: o nome vai na leitura de tela.
-        Modifier.clearAndSetSemantics { contentDescription = listOfNotNull(origem?.nome ?: "Arquivo local".takeIf { local }, detalhes).joinToString(", ") },
+        Modifier.clearAndSetSemantics { contentDescription = listOfNotNull("Favorita".takeIf { item.favorita }, origem?.nome ?: "Arquivo local".takeIf { local }, detalhes).joinToString(", ") },
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         // Preso à primeira linha, mesmo quando os detalhes quebram com a fonte ampliada.
         val alinhado = Modifier.padding(top = with(LocalDensity.current) { ((MaterialTheme.typography.bodySmall.lineHeight.toDp() - 13.dp) / 2).coerceAtLeast(0.dp) })
         if (origem != null) IconeOrigem(origem, alinhado, tamanho = 13.dp)
         else if (local) Icon(Simbolo.Pasta, null, alinhado.size(13.dp), tint = cores.onSurfaceVariant)
+        if (item.favorita) Icon(Simbolo.CoracaoCheio, null, alinhado.size(13.dp), tint = cores.primary)
         Text(
             detalhes, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
             color = cores.onSurfaceVariant, maxLines = if (naGrade) 1 else 2, overflow = TextOverflow.Ellipsis,

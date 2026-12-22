@@ -18,6 +18,8 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.Orientation
+import com.mediaflow.android.Pedido
+import com.mediaflow.android.motor.linkCompartilhado
 import android.content.ClipboardManager
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -120,7 +122,8 @@ internal fun Aplicativo(
     estadoRecuperacao: RecuperacaoEstado, reprodutor: Reprodutor,
     abrirSobre: () -> Unit, abrirAtualizacao: () -> Unit, tocarPedido: String?, tocarConsumido: () -> Unit,
     /** Link recebido pelo menu Compartilhar; vazio quando o texto não tinha nenhum. */
-    linkPedido: String?, linkConsumido: () -> Unit, destinoConsumido: () -> Unit,
+    linkPedido: String?, linkConsumido: () -> Unit,
+    pedidoRapido: Pedido?, rapidoConsumido: () -> Unit, destinoConsumido: () -> Unit,
 ) {
     val contexto = LocalContext.current
     val cores = MaterialTheme.colorScheme
@@ -129,6 +132,7 @@ internal fun Aplicativo(
     val indisponibilidade by biblioteca.indisponibilidade.collectAsStateWithLifecycle()
     val pasta by biblioteca.pasta.collectAsStateWithLifecycle()
     val pontos by biblioteca.posicoes.pontos.collectAsStateWithLifecycle()
+    val gostos by biblioteca.gostos.todos.collectAsStateWithLifecycle()
     val falhaGravacao by biblioteca.falhaGravacao.collectAsStateWithLifecycle()
     val atualizacao by biblioteca.atualizador.estado.collectAsStateWithLifecycle()
     val escopo = rememberCoroutineScope()
@@ -522,6 +526,33 @@ internal fun Aplicativo(
         if (jaNaTela) playlistRecolhida = false else consultar()
     }
 
+    /** O link copiado entra no campo e já é consultado; baixar continua dependendo da pessoa. */
+    fun colar() {
+        val clip = contexto.getSystemService(ClipboardManager::class.java).primaryClip
+        val texto = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()
+        if (texto.isNullOrBlank()) { avisar("A área de transferência não contém um link."); return }
+        val link = linkCompartilhado(texto.take(4_096))
+        editar(TextFieldValue(link ?: texto.take(4_096)))
+        if (link != null) consultar()
+    }
+
+    val janelaEmFoco = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(pedidoRapido, inicializada, aberta, janelaEmFoco, musica.ligada) {
+        // O Android só entrega o que foi copiado a quem está em foco.
+        val pedido = pedidoRapido?.takeIf { inicializada && aberta && janelaEmFoco } ?: return@LaunchedEffect
+        // Numa abertura a frio, a fila guardada chega com a conexão ao serviço.
+        if (pedido == Pedido.Musica && !musica.ligada) return@LaunchedEffect
+        rapidoConsumido()
+        liberarATela()
+        when (pedido) {
+            Pedido.Colar -> { tela = Tela.Consultar; colar() }
+            Pedido.Musica -> if (musica.ativa) { if (!musica.tocando) reprodutor.alternar(); playerAberto = true } else {
+                tela = Tela.Biblioteca
+                avisar("Nenhuma música para continuar. Toque uma faixa da Biblioteca.")
+            }
+        }
+    }
+
     fun abrirAcao(nova: Acao, item: Midia? = null) {
         alvo = item?.id
         alvos = listOfNotNull(item?.id)
@@ -849,13 +880,7 @@ internal fun Aplicativo(
                         ) }
                         } ?: ConsultaTela(
                             origem, { nova -> mudarOrigem(nova) }, divergente, escolha, { modo -> consultar(modo) },
-                            endereco, ::editar, {
-                                val clipboard = contexto.getSystemService(ClipboardManager::class.java)
-                                val clip = clipboard.primaryClip
-                                val texto = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()
-                                if (texto.isNullOrBlank()) avisar("A área de transferência não contém um link.")
-                                else editar(TextFieldValue(texto.take(4_096)))
-                            }, { consultar() }, { descartarResultado(); erroConsulta = null; anunciar("Consulta cancelada.") }, consultaJob != null, erroConsulta, consulta, opcao,
+                            endereco, ::editar, ::colar, { consultar() }, { descartarResultado(); erroConsulta = null; anunciar("Consulta cancelada.") }, consultaJob != null, erroConsulta, consulta, opcao,
                             { opcao = it }, trecho, { trecho = it },
                             pasta.bloqueio.takeIf { inicializada }, { resolverArmazenamento(pasta.bloqueio) },
                             preferencia = preferenciaVideo,
@@ -935,7 +960,7 @@ internal fun Aplicativo(
                             filaAtiva = musica.ativa,
                             aoTocarASeguir = { lista -> if (lista.isNotEmpty()) { reprodutor.tocarASeguir(lista); avisarFila(lista.size, true) } },
                             aoAdicionarAFila = { lista -> if (lista.isNotEmpty()) { reprodutor.adicionarAFila(lista); avisarFila(lista.size, false) } },
-                            novosDesde = novosDesde, pontos = pontos,
+                            novosDesde = novosDesde, pontos = pontos, gostos = gostos, aoFavoritar = biblioteca.gostos::favoritar,
                             organizacao = organizacao,
                             aoCriarColecao = { ids, nome -> alterarOrganizacao { biblioteca.criarColecao(ids, nome) } },
                             aoMoverColecao = { ids, destino -> alterarOrganizacao { biblioteca.moverColecao(ids, destino) } },
@@ -989,6 +1014,7 @@ internal fun Aplicativo(
     if (playerVisivel || !ligacaoDoPlayer.passagem.fechada) {
         PlayerExpandido(
             reprodutor, ultimaNoPlayer, capaDaFaixa(ultimaNoPlayer.atual?.id), { capaDaFaixa(it) }, ligacaoDoPlayer, navegacaoAtiva = playerVisivel,
+            favorita = gostos[ultimaNoPlayer.atual?.id]?.favorita == true, aoFavoritar = { sim -> ultimaNoPlayer.atual?.let { biblioteca.gostos.favoritar(listOf(it.id), sim) } },
         ) { playerAberto = false }
     }
 

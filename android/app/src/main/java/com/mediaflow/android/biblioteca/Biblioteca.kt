@@ -167,6 +167,8 @@ internal class Biblioteca(
     private val capas = Capas(app, miniaturas) { uriReproducao(it) }
     /** Onde cada vídeo ou música longa parou. */
     val posicoes = Posicoes(File(raiz, "posicoes.json"))
+    /** Favoritas e quantas vezes cada mídia tocou. */
+    val gostos = Gostos(File(raiz, "gostos.json"))
     private val trabalhos = File(raiz, "trabalhos").apply { mkdirs() }
     private val pendentes = File(raiz, "pendentes").apply { mkdirs() }
     private val diarioMigracao = DiarioMigracao(File(raiz, "migracao.json"))
@@ -690,6 +692,15 @@ internal class Biblioteca(
         preferencias.edit { putString("qualidade_video", valor.name) }
     }
 
+    private val parelho = MutableStateFlow(preferencias.getBoolean("volume_parelho", true))
+    /** As músicas mais altas descem até o volume das outras. */
+    val volumeParelho = parelho.asStateFlow()
+
+    fun escolherVolumeParelho(sim: Boolean) {
+        parelho.value = sim
+        preferencias.edit { putBoolean("volume_parelho", sim) }
+    }
+
     // Inicializa o interpretador uma única vez, sem consultar o endereço na rede.
     private val aquecimento = escopo.launch(start = CoroutineStart.LAZY) {
         try {
@@ -953,6 +964,7 @@ internal class Biblioteca(
         apagarInteiro(midia.id)
         capas.esquecer(midia.id)
         posicoes.esquecer(listOf(midia.id))
+        gostos.esquecer(listOf(midia.id))
         liberarDocumento(midia)
         if (midia.vinculoRecuperado) return true
         if (midia.externa) {

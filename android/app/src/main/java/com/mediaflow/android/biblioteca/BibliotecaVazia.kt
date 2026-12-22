@@ -17,6 +17,8 @@ private fun quantos(n: Int, um: String, varios: String) = if (n == 1) "1 $um" el
 internal fun explicarVazio(
     salvos: List<Midia>, contexto: List<Midia>, organizacao: OrganizacaoBiblioteca,
     busca: String, audio: Boolean?, origem: String, emColecao: Boolean, podeImportar: Boolean = true,
+    /** Favoritas e artistas abrem como coleções, mas ninguém adiciona nada a elas por aqui. */
+    editavel: Boolean = true,
 ): MotivoDoVazio {
     if (salvos.isEmpty()) return MotivoDoVazio(
         Falta.Midia, "A biblioteca está vazia", "O que você baixar ou importar aparece aqui, com capa, nome e artista.",
@@ -26,7 +28,7 @@ internal fun explicarVazio(
     val deOnde = when (origem) { "" -> ""; OrigemLocal -> " importado do aparelho"; OrigemDireta -> " de link direto"; else -> Origem.porId(origem)?.let { " do ${it.nome}" }.orEmpty() }
     val falta = when (audio) { null -> Falta.Midia; true -> Falta.Musica; false -> Falta.Video }
     val filtrando = audio != null || origem.isNotEmpty()
-    val lugar = if (emColecao) "nesta coleção" else "na biblioteca"
+    val lugar = if (!emColecao) "na biblioteca" else if (editavel) "nesta coleção" else "nesta lista"
     if (busca.isNotBlank()) {
         val termo = busca.trim().let { if (it.length > 32) it.take(30).trimEnd() + "…" else it }
         val semFiltros = if (!filtrando) 0 else buscarBiblioteca(contexto, organizacao, busca, null, "", emColecao).let { it.midias.size + it.grupos.size }
@@ -38,7 +40,7 @@ internal fun explicarVazio(
                 listOf(Saida.TirarFiltros to if (semFiltros == 1) "Ver o resultado" else "Ver os $semFiltros resultados", Saida.LimparBusca to "Limpar a busca"),
             )
             emTudo > 0 -> MotivoDoVazio(
-                Falta.Resultado, "Nada com “$termo” nesta coleção", "No resto da biblioteca há ${quantos(emTudo, "resultado", "resultados")} para essa busca.",
+                Falta.Resultado, "Nada com “$termo” $lugar", "No resto da biblioteca há ${quantos(emTudo, "resultado", "resultados")} para essa busca.",
                 listOf(Saida.BuscarEmTudo to "Ver na biblioteca toda", Saida.LimparBusca to "Limpar a busca"),
             )
             else -> MotivoDoVazio(
@@ -66,7 +68,7 @@ internal fun explicarVazio(
         falta, "Nenhum ${tipo ?: "arquivo"}$deOnde $lugar", texto,
         listOfNotNull(
             (Saida.TirarFiltros to ver).takeIf { filtrando && n > 0 },
-            (Saida.AdicionarArquivos to "Adicionar arquivos à coleção").takeIf { emColecao && salvos.any { serve(it) && it !in contexto } },
+            (Saida.AdicionarArquivos to "Adicionar arquivos à coleção").takeIf { emColecao && editavel && salvos.any { serve(it) && it !in contexto } },
             (Saida.Baixar to "Baixar por um link").takeIf { !emColecao },
         ),
     )

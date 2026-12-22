@@ -238,6 +238,14 @@ internal fun ConfiguracoesTela(
             LinhaDeBloco("Configurações do app no Android", "Permissões, notificações e armazenamento", icone = Simbolo.Ajustes) { abrirConfiguracoesDoApp() }
         }
 
+        val parelho by biblioteca.volumeParelho.collectAsStateWithLifecycle()
+        Secao("Música")
+        Bloco(Modifier.padding(horizontal = Margem)) {
+            LinhaDeChave(
+                "Volume igual entre as músicas", "As mais altas descem até as outras. O arquivo não muda.", Simbolo.Volume, parelho, biblioteca::escolherVolumeParelho,
+            )
+        }
+
         val atualizacao by biblioteca.atualizador.estado.collectAsStateWithLifecycle()
         Secao("Atualizações")
         Bloco(Modifier.padding(horizontal = Margem)) {
@@ -246,27 +254,13 @@ internal fun ConfiguracoesTela(
                 atualizacao.novidade?.let { "MediaFlow ${it.versao} disponível" } ?: "Você usa a ${BuildConfig.VERSION_NAME}",
                 icone = Simbolo.Atualizar, aoClicar = abrirAtualizacao,
             )
-            Row(
-                Modifier.fillMaxWidth().background(cores.surfaceVariant).toggleable(
-                    value = atualizacao.ativada, role = Role.Switch,
-                    onValueChange = { ativada ->
-                        escopo.launch {
-                            val gravou = withContext(Dispatchers.IO) { biblioteca.atualizador.ativar(ativada) }
-                            if (!gravou) aviso = "Não foi possível salvar a preferência neste dispositivo. Ela vale até o MediaFlow ser encerrado."
-                        }
-                    },
-                ).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                IconeDeBloco(Simbolo.Sino)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Avisar quando houver uma versão nova", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "Consulta o GitHub até uma vez por sessão, sem conta nem identificador. Nada é instalado sozinho.",
-                        style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
-                    )
+            LinhaDeChave(
+                "Avisar quando houver uma versão nova", "Consulta o GitHub até uma vez por sessão, sem conta nem identificador. Nada é instalado sozinho.", Simbolo.Sino, atualizacao.ativada,
+            ) { ativada ->
+                escopo.launch {
+                    val gravou = withContext(Dispatchers.IO) { biblioteca.atualizador.ativar(ativada) }
+                    if (!gravou) aviso = "Não foi possível salvar a preferência neste dispositivo. Ela vale até o MediaFlow ser encerrado."
                 }
-                Switch(checked = atualizacao.ativada, onCheckedChange = null)
             }
         }
 

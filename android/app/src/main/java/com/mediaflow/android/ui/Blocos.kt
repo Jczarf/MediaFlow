@@ -11,10 +11,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -102,6 +104,24 @@ internal fun LinhaDeAcao(rotulo: String, icone: ImageVector, habilitada: Boolean
     ) {
         IconeDeBloco(icone, cor)
         Text(rotulo, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = cor)
+    }
+}
+
+/** Uma preferência de ligar e desligar; a linha inteira responde. */
+@Composable
+internal fun LinhaDeChave(titulo: String, valor: String, icone: ImageVector, ligada: Boolean, aoMudar: (Boolean) -> Unit) {
+    val cores = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(cores.surfaceVariant).toggleable(ligada, role = Role.Switch, onValueChange = aoMudar)
+            .heightIn(min = 68.dp).padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        IconeDeBloco(icone)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall)
+            Text(valor, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
+        }
+        Switch(checked = ligada, onCheckedChange = null)
     }
 }
 

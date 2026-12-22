@@ -14,8 +14,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import com.mediaflow.android.biblioteca.Aparencia
 import com.mediaflow.android.biblioteca.RecuperacaoEstado
 import com.mediaflow.android.reproducao.SessaoReproducao
@@ -40,6 +43,9 @@ class MainActivity : ComponentActivity() {
     /** Link vindo do menu Compartilhar ([ReceberLink]); vazio quando o texto não tinha nenhum. */
     private val linkPedido = MutableStateFlow<String?>(null)
 
+    /** Atalho do ícone ou bloco dos ajustes rápidos ([Atalhos]). */
+    private val pedidoRapido = MutableStateFlow<Pedido?>(null)
+
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.comTamanhoPadrao())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,9 +59,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         manterEmPe()
         pedirTaxaMaxima()
+        lifecycleScope.launch(Dispatchers.IO) { publicarAtalhos(applicationContext) }
         // Reabrir pelos recentes ou recriar a tela não repete uma consulta já entregue.
         val repetido = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (repetido) intent.removeExtra("link")
+        if (repetido) { intent.removeExtra("link"); intent.removeExtra(ExtraPedido) }
         receberDestino(intent)
         setContent {
             val aparencia by biblioteca.aparencia.collectAsStateWithLifecycle()
@@ -70,9 +77,10 @@ class MainActivity : ComponentActivity() {
                 val emFoco by janelaEmFoco.collectAsStateWithLifecycle()
                 val tocarPedido by reproduzirPedido.collectAsStateWithLifecycle()
                 val link by linkPedido.collectAsStateWithLifecycle()
-                val chamado = pedido != null || tocarPedido != null || link != null
+                val rapido by pedidoRapido.collectAsStateWithLifecycle()
+                val chamado = pedido != null || tocarPedido != null || link != null || rapido != null
                 ApresentacaoMediaFlow(biblioteca, app.sessoes, aberta, sessaoAtualizacao, emFoco, chamado, sair = ::finish) { abrirSobre, abrirAtualizacao ->
-                    Aplicativo(biblioteca, app.sessoes, aparencia, pedido, estadoRecuperacao, reprodutor, abrirSobre, abrirAtualizacao, tocarPedido, { reproduzirPedido.value = null }, link, { linkPedido.value = null }) { destino.value = null }
+                    Aplicativo(biblioteca, app.sessoes, aparencia, pedido, estadoRecuperacao, reprodutor, abrirSobre, abrirAtualizacao, tocarPedido, { reproduzirPedido.value = null }, link, { linkPedido.value = null }, rapido, { pedidoRapido.value = null }) { destino.value = null }
                 }
             } }
         }
@@ -118,6 +126,10 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra("reproduzir")?.let {
             reproduzirPedido.value = it
             intent.removeExtra("reproduzir")
+        }
+        intent?.getStringExtra(ExtraPedido)?.let { nome ->
+            pedidoRapido.value = Pedido.entries.firstOrNull { it.name == nome }
+            intent.removeExtra(ExtraPedido)
         }
         intent?.getStringExtra("link")?.let {
             linkPedido.value = it

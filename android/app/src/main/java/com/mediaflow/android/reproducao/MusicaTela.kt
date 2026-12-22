@@ -65,6 +65,7 @@ import com.mediaflow.android.ui.tomDaCapa
 import com.mediaflow.android.ui.duracao
 import com.mediaflow.android.ui.lembrarTato
 import com.mediaflow.android.ui.pressionavel
+import com.mediaflow.android.ui.saltarAoEscolher
 
 /**
  * Player em tela cheia, que nasce do miniplayer e volta para ele; fechar não
@@ -72,22 +73,26 @@ import com.mediaflow.android.ui.pressionavel
  */
 @Composable
 internal fun PlayerExpandido(
-    reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?, capaDaFaixa: @Composable (String) -> Any?, ligacao: LigacaoDoPlayer, navegacaoAtiva: Boolean, aoRecolher: () -> Unit,
+    reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?, capaDaFaixa: @Composable (String) -> Any?, ligacao: LigacaoDoPlayer, navegacaoAtiva: Boolean,
+    favorita: Boolean, aoFavoritar: (Boolean) -> Unit, aoRecolher: () -> Unit,
 ) {
     val alvo = tomDaCapa(capa)
     if (navegacaoAtiva) CorDoRelogio(claro = true, navegacao = true)
-    TemaDaCapa(alvo) { ConteudoDoPlayer(reprodutor, estado, capa, capaDaFaixa, alvo, ligacao, navegacaoAtiva, aoRecolher) }
+    TemaDaCapa(alvo) { ConteudoDoPlayer(reprodutor, estado, capa, capaDaFaixa, alvo, ligacao, navegacaoAtiva, favorita, aoFavoritar, aoRecolher) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ConteudoDoPlayer(
-    reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?, capaDaFaixa: @Composable (String) -> Any?, alvo: Color, ligacao: LigacaoDoPlayer, navegacaoAtiva: Boolean, aoRecolher: () -> Unit,
+    reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?, capaDaFaixa: @Composable (String) -> Any?, alvo: Color, ligacao: LigacaoDoPlayer, navegacaoAtiva: Boolean,
+    favorita: Boolean, aoFavoritar: (Boolean) -> Unit, aoRecolher: () -> Unit,
 ) {
     val cores = MaterialTheme.colorScheme
     val atual = estado.atual
     var arrastando by remember { mutableStateOf<Float?>(null) }
     var filaAberta by remember { mutableStateOf(false) }
+    var velocidadeAberta by remember { mutableStateOf(false) }
+    var sonoAberto by remember { mutableStateOf(false) }
     var posicao by rememberPosicao(reprodutor, estado)
     val densidade = LocalDensity.current
     val janela = LocalWindowInfo.current.containerSize
@@ -98,18 +103,28 @@ private fun ConteudoDoPlayer(
     val escopo = rememberCoroutineScope()
     val troca = rememberTrocaDeFaixa(reprodutor, estado)
     val informacoes: @Composable ColumnScope.() -> Unit = {
-        TrocaVertical(atual?.titulo ?: "Nenhuma faixa", Modifier.fillMaxWidth()) { titulo ->
-            Text(titulo, Modifier.fillMaxWidth().graphicsLayer { translationX = troca.desvio * .6f; alpha = troca.nitidez }, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        }
-        Text(
-            "faixa ${estado.indice + 1} de ${estado.fila.size}".let { lugar ->
-                // O nome de quem canta fica como a pessoa o escreve: "deadmau5" não vira "Deadmau5".
-                (atual?.autor?.ifBlank { null } ?: atual?.origem?.ifBlank { null })?.let { "$it, $lugar" } ?: lugar.replaceFirstChar(Char::uppercaseChar)
-            },
-            Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant,
-        )
-        estado.erro?.let {
-            Text(it, Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = cores.error)
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TrocaVertical(atual?.titulo ?: "Nenhuma faixa", Modifier.fillMaxWidth()) { titulo ->
+                    Text(titulo, Modifier.fillMaxWidth().graphicsLayer { translationX = troca.desvio * .6f; alpha = troca.nitidez }, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+                Text(
+                    "faixa ${estado.indice + 1} de ${estado.fila.size}".let { lugar ->
+                        // O nome de quem canta fica como a pessoa o escreve: "deadmau5" não vira "Deadmau5".
+                        (atual?.autor?.ifBlank { null } ?: atual?.origem?.ifBlank { null })?.let { "$it, $lugar" } ?: lugar.replaceFirstChar(Char::uppercaseChar)
+                    },
+                    Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant,
+                )
+                estado.erro?.let {
+                    Text(it, Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = cores.error)
+                }
+            }
+            if (atual != null) {
+                val tato = lembrarTato()
+                IconToggleButton(favorita, { tato.marcar(); aoFavoritar(it) }, Modifier.offset(x = 12.dp, y = (-6).dp)) {
+                    Icon(if (favorita) Simbolo.CoracaoCheio else Simbolo.Coracao, "Favorita", Modifier.size(26.dp).saltarAoEscolher(favorita), tint = cores.onSurface)
+                }
+            }
         }
     }
     val controles: @Composable ColumnScope.() -> Unit = {
@@ -167,14 +182,16 @@ private fun ConteudoDoPlayer(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(FormaCampo).clickable(role = androidx.compose.ui.semantics.Role.Button) { filaAberta = true }.heightIn(min = 52.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Simbolo.Fila, null, Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Text("Fila de reprodução (${estado.fila.size})", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            Icon(Simbolo.Recolher, null, tint = cores.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).clip(FormaCampo).clickable(role = androidx.compose.ui.semantics.Role.Button) { filaAberta = true }.heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Simbolo.Fila, null, Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Fila de reprodução (${estado.fila.size})", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OpcoesDaMusica(estado, { velocidadeAberta = true }, { sonoAberto = true })
         }
     }
 
@@ -280,6 +297,8 @@ private fun ConteudoDoPlayer(
         } }
     }
 
+    if (velocidadeAberta) FolhaDeVelocidade(estado.velocidade, reprodutor::escolherVelocidade) { velocidadeAberta = false }
+    if (sonoAberto) FolhaDeSono(estado.sono, reprodutor::programarSono) { sonoAberto = false }
     if (filaAberta) {
         ModalBottomSheet(
             onDismissRequest = { filaAberta = false },

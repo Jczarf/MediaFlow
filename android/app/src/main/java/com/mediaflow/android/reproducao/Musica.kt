@@ -3,6 +3,12 @@ package com.mediaflow.android.reproducao
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
+import androidx.media3.session.SessionCommand
+import com.mediaflow.android.AcaoSono
+import com.mediaflow.android.ExtraMinutos
+import com.mediaflow.android.ExtraSono
+import com.mediaflow.android.SonoNoFimDaFaixa
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
@@ -31,6 +37,9 @@ internal data class EstadoMusica(
     val erro: String? = null,
     /** Falso enquanto a tela só lembra o que viu por último, sem conexão com o serviço. */
     val ligada: Boolean = false,
+    val velocidade: Float = 1f,
+    /** Timer para dormir: quando para ([SystemClock.elapsedRealtime]), [SonoNoFimDaFaixa] ou zero. */
+    val sono: Long = 0,
     /** Muda quando a posição salta (barra, faixa anterior, fone, notificação), mesmo com a música parada. */
     val saltos: Int = 0,
 ) {
@@ -76,6 +85,8 @@ internal class Reprodutor(private val contexto: Context) {
                 override fun onDisconnected(controller: MediaController) {
                     if (controle === controller) desconectar()
                 }
+
+                override fun onExtrasChanged(controller: MediaController, extras: Bundle) { if (controle === controller) atualizar(controller) }
             })
             .buildAsync()
         futuro = pedido
@@ -143,12 +154,15 @@ internal class Reprodutor(private val contexto: Context) {
             carregando = player.playbackState == Player.STATE_BUFFERING,
             fila = fila,
             indice = player.currentMediaItemIndex.coerceAtLeast(0),
-            duracao = player.duration.takeIf { it > 0 } ?: 0,
+            // Uma fila que acabou de voltar ainda não abriu o arquivo: o tamanho vem da biblioteca.
+            duracao = player.duration.takeIf { it > 0 } ?: player.mediaMetadata.durationMs ?: 0,
             aleatorio = player.shuffleModeEnabled,
             repeticao = player.repeatMode,
             erro = player.playerError?.let { "Não foi possível tocar esta faixa. O arquivo pode ter sido removido ou a pasta ficou sem acesso." },
             ligada = true,
             saltos = saltos,
+            velocidade = player.playbackParameters.speed,
+            sono = (player as? MediaController)?.sessionExtras?.getLong(ExtraSono) ?: 0,
         )
     }
 
@@ -198,6 +212,11 @@ internal class Reprodutor(private val contexto: Context) {
 
     /** Leva a faixa da posição [de] para [para] (arrastar na folha da fila). */
     fun mover(de: Int, para: Int) = comando { if (de != para) it.moveMediaItem(de, para) }
+
+    fun escolherVelocidade(valor: Float) = comando { it.setPlaybackSpeed(valor) }
+
+    /** Zero cancela; negativo para no fim da faixa. */
+    fun programarSono(minutos: Int) = comando { it.sendCustomCommand(SessionCommand(AcaoSono, Bundle.EMPTY), Bundle().apply { putInt(ExtraMinutos, minutos) }) }
 
     fun proxima() = comando { it.seekToNextMediaItem() }
     fun anterior() = comando { it.seekToPrevious() }

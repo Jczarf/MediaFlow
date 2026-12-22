@@ -73,6 +73,25 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+        <!-- Ajustes rápidos: "Baixar link copiado". Só o sistema o chama. -->
+        <service
+            android:name=".BlocoColar"
+            android:exported="true"
+            android:icon="@drawable/bloco_colar"
+            android:label="Baixar link"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- "Tocar" no fone ou no carro com o app fechado: retoma a fila guardada (ServicoMusica.onPlaybackResumption). -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.arquivos"
