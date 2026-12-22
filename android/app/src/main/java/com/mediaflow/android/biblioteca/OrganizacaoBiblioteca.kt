@@ -132,14 +132,6 @@ internal fun decodificarOrganizacao(json: JSONObject?): OrganizacaoBiblioteca {
 internal fun audiosReproduziveis(midias: List<Midia>, indisponiveis: Map<String, String>) =
     midias.filter { it.estado == Estado.Disponivel && it.audio && it.id !in indisponiveis }.distinctBy { it.id }
 
-/** Ações de reprodução respeitam o contexto filtrado e nunca incluem vídeos ou mídias inacessíveis. */
-internal fun rotuloReproducao(itens: List<Midia>, faixas: List<Midia>, filtrando: Boolean): String? = when {
-    faixas.isEmpty() -> null
-    filtrando -> "Reproduzir resultados (áudio)"
-    itens.any { !it.audio } || faixas.size < itens.size -> "Reproduzir áudios disponíveis"
-    else -> "Reproduzir tudo"
-}
-
 /** Origem "local": vínculo recuperado sem plataforma conhecida; vazio aceita todas. */
 internal fun correspondeOrigem(midia: Midia, origem: String): Boolean =
     when (origem) {
@@ -165,6 +157,14 @@ internal fun nomeDaOrigem(id: String) = when (id) {
 /** Quantas mídias há de cada origem do filtro; as que não têm nenhuma ficam de fora. */
 internal fun contarOrigens(midias: List<Midia>): Map<String, Int> =
     OrigensDoFiltro.associateWith { id -> midias.count { correspondeOrigem(it, id) } }.filterValues { it > 0 }
+
+/** " do YouTube", " de link direto": completa a frase que fala do que foi encontrado. */
+internal fun daOrigem(id: String) = when (id) {
+    "" -> ""
+    OrigemLocal -> " entre os arquivos locais"
+    OrigemDireta -> " de link direto"
+    else -> Origem.porId(id)?.let { " do ${it.nome}" }.orEmpty()
+}
 
 internal data class BuscaBiblioteca(
     /** Somente pelo próprio título: base das linhas, da contagem e da reprodução global. */

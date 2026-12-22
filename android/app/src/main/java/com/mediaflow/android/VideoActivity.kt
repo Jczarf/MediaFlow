@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -26,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -34,6 +36,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -75,6 +78,7 @@ private val Decodificadores = MediaCodecSelector { tipo, seguro, tunel ->
 class VideoActivity : ComponentActivity(), AparelhoDoVideo {
     private val biblioteca get() = (application as MediaFlowApp).biblioteca
     private lateinit var estado: EstadoVideo
+    private val preferencias by lazy { getSharedPreferences("mediaflow", Context.MODE_PRIVATE) }
     private var player: ExoPlayer? = null
     private var sessao: MediaSession? = null
     private var superficie: SurfaceView? = null
@@ -85,6 +89,8 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
     private var ponto = 0L
     private var tocarAoAbrir = true
     private var contado = false
+    /** Quanto deste vídeo já passou de fato: retomar do meio não conta como ter visto. */
+    private var visto = 0L
     private var emJanela by mutableStateOf(false)
     private var retomado by mutableStateOf<Long?>(null)
 
@@ -110,6 +116,7 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
         } else atual?.let(::retomar)
         if (atual == null) { finish(); return }
         estado = EstadoVideo { atualizarJanela() }
+        preferencias.getString("legenda", null)?.let(estado::escolherLegenda)
         setContent {
             MaterialTheme(Escuro, shapes = Formas, typography = Tipografia) { CompositionLocalProvider(LocalTemaEscuro provides true) {
                 VideoTela(
@@ -117,6 +124,7 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
                     aoRecomecar = { retomado = null; player?.seekTo(0); player?.play() }, aoEsquecerRetomada = { retomado = null },
                     aoLigarSuperficie = { superficie = it; player?.setVideoSurfaceView(it) },
                     aoSoltarSuperficie = { player?.clearVideoSurfaceView(it); if (superficie === it) superficie = null },
+                    aoLegenda = { idioma -> estado.escolherLegenda(idioma); preferencias.edit { putString("legenda", idioma) } },
                     aoFechar = ::fechar,
                     aoAbrirFora = { midia(estado.id)?.let { player?.pause(); abrirMidiaExterna(this, biblioteca, it, ::avisar) } },
                     aoCompartilhar = { midia(estado.id)?.let { player?.pause(); compartilharMidias(this, biblioteca, listOf(it), ::avisar) } },
@@ -130,7 +138,8 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
                 delay(2_000)
                 val p = player?.takeIf { it.isPlaying } ?: continue
                 if (++voltas % 3 == 0) lembrar()
-                if (!contado && contaComoOuvida(p.currentPosition, p.duration)) { contado = true; atual?.let(biblioteca.gostos::tocou) }
+                visto += 2_000
+                if (!contado && contaComoOuvida(visto, p.duration)) { contado = true; atual?.let(biblioteca.gostos::tocou) }
             }
         }
     }
@@ -150,7 +159,9 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
         if (player != null || isFinishing) return
         val itens = fila.ifEmpty { listOfNotNull(atual) }.mapNotNull { id ->
             midia(id)?.takeIf { !it.audio && biblioteca.acessivel(it) }?.let { m ->
-                MediaItem.Builder().setMediaId(m.id).setUri(biblioteca.uriReproducao(m)).setMediaMetadata(
+                MediaItem.Builder().setMediaId(m.id).setUri(biblioteca.uriReproducao(m)).setSubtitleConfigurations(biblioteca.legendas.de(m.id).map { l ->
+                    MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(l.arquivo)).setMimeType(MimeTypes.TEXT_VTT).setLanguage(l.idioma).setId(l.idioma).build()
+                }).setMediaMetadata(
                     MediaMetadata.Builder().setTitle(m.titulo).apply { if (m.autor.isNotBlank()) setArtist(m.autor) }.build(),
                 ).build()
             }
@@ -182,6 +193,7 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
             if (id == atual) return
             atual = id
             contado = false
+            visto = 0
             retomar(id)
             // Voltar a um vídeo visto pela metade também continua de onde parou.
             if (ponto > 0) player?.seekTo(ponto)
@@ -216,7 +228,8 @@ class VideoActivity : ComponentActivity(), AparelhoDoVideo {
     private fun soltarPlayer() {
         val p = player ?: return
         lembrar()
-        ponto = p.currentPosition
+        // Visto até o fim, a volta não começa no último quadro.
+        ponto = if (p.playbackState == Player.STATE_ENDED) 0 else p.currentPosition
         // A tela pode apagar com o vídeo tocando: na volta ele espera, para nada se perder.
         tocarAoAbrir = false
         estado.desligar()

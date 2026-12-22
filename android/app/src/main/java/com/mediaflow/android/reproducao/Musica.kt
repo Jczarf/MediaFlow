@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.media3.session.SessionCommand
 import com.mediaflow.android.AcaoSono
 import com.mediaflow.android.ExtraMinutos
+import com.mediaflow.android.ExtraSessaoDeSom
 import com.mediaflow.android.ExtraSono
 import com.mediaflow.android.SonoNoFimDaFaixa
 import android.os.SystemClock
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.mediaflow.android.ServicoMusica
 import com.mediaflow.android.biblioteca.Midia
+import com.mediaflow.android.falhaDoSom
 import com.mediaflow.android.itemMusical
 
 internal data class Faixa(val id: String, val titulo: String, val origem: String, val autor: String = "")
@@ -42,6 +44,11 @@ internal data class EstadoMusica(
     val sono: Long = 0,
     /** Muda quando a posição salta (barra, faixa anterior, fone, notificação), mesmo com a música parada. */
     val saltos: Int = 0,
+    /** Há para onde ir de cada lado, contando a repetição. */
+    val temAnterior: Boolean = false,
+    val temProxima: Boolean = false,
+    /** Sessão de som do player: é nela que o equalizador do aparelho age. Zero sem ela. */
+    val som: Int = 0,
 ) {
     val atual get() = fila.getOrNull(indice)
 }
@@ -158,11 +165,17 @@ internal class Reprodutor(private val contexto: Context) {
             duracao = player.duration.takeIf { it > 0 } ?: player.mediaMetadata.durationMs ?: 0,
             aleatorio = player.shuffleModeEnabled,
             repeticao = player.repeatMode,
-            erro = player.playerError?.let { "Não foi possível tocar esta faixa. O arquivo pode ter sido removido ou a pasta ficou sem acesso." },
+            erro = player.playerError?.let {
+                if (falhaDoSom(it.errorCode)) "O aparelho não abriu a saída de som. Toque em reproduzir para tentar de novo."
+                else "Não foi possível tocar esta faixa. O arquivo pode ter sido removido ou a pasta ficou sem acesso."
+            },
             ligada = true,
             saltos = saltos,
             velocidade = player.playbackParameters.speed,
             sono = (player as? MediaController)?.sessionExtras?.getLong(ExtraSono) ?: 0,
+            temAnterior = player.hasPreviousMediaItem(),
+            temProxima = player.hasNextMediaItem(),
+            som = (player as? MediaController)?.sessionExtras?.getInt(ExtraSessaoDeSom) ?: 0,
         )
     }
 
@@ -178,7 +191,9 @@ internal class Reprodutor(private val contexto: Context) {
      * Com [acompanhar] (a biblioteca inteira, sem busca nem filtro de origem), os áudios baixados
      * depois entram no fim da fila enquanto ela durar.
      */
-    fun tocar(midias: List<Midia>, inicio: Int = 0, acompanhar: Boolean = false) = comando { c ->
+    fun tocar(midias: List<Midia>, inicio: Int = 0, acompanhar: Boolean = false, aleatorio: Boolean = false) = comando { c ->
+        // Quem pede a ordem da lista não quer o sorteio que ficou ligado de outra vez.
+        c.shuffleModeEnabled = aleatorio
         c.setMediaItems(midias.map { itemMusical(it, null, acompanhar) }, inicio.coerceIn(0, (midias.size - 1).coerceAtLeast(0)), 0)
         c.prepare()
         c.play()

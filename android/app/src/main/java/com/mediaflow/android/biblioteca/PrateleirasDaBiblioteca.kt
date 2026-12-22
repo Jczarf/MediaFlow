@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mediaflow.android.reproducao.Ponto
+import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.CabecalhoSecao
 import com.mediaflow.android.ui.FormaBloco
 import com.mediaflow.android.ui.FormaCampo
@@ -47,7 +48,7 @@ internal fun faltam(ponto: Ponto): String {
 /** O que ficou pela metade: um toque e segue do mesmo ponto. */
 @Composable
 internal fun PrateleiraContinuar(itens: List<Midia>, pontos: Map<String, Ponto>, imagem: (Midia) -> Any?, modifier: Modifier, aoAbrir: (Midia) -> Unit) = Column(modifier) {
-    CabecalhoSecao("Continuar", Modifier.padding(start = Margem, end = 8.dp, top = 8.dp))
+    CabecalhoSecao("Continuar", Modifier.padding(start = Margem, end = 8.dp, top = 20.dp))
     val unica = itens.singleOrNull()
     if (unica != null) CartaoContinuar(unica, pontos[unica.id] ?: return@Column, imagem) { aoAbrir(unica) }
     else LazyRow(contentPadding = PaddingValues(horizontal = Margem - 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -88,19 +89,19 @@ private fun CartaoContinuar(midia: Midia, ponto: Ponto, imagem: (Midia) -> Any?,
 /** Favoritas e mais tocadas, lado a lado; sozinha, uma ocupa a linha. */
 @Composable
 internal fun AtalhosDaBiblioteca(listas: List<ListaPropria>, modifier: Modifier, aoMedir: (String, androidx.compose.ui.layout.LayoutCoordinates) -> Unit, aoAbrir: (String) -> Unit) = Row(
-    modifier.fillMaxWidth().padding(horizontal = Margem).padding(top = 12.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+    modifier.fillMaxWidth().padding(horizontal = Margem).padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     listas.forEach { lista ->
         val interacao = remember { MutableInteractionSource() }
         Row(
             Modifier.weight(1f).onGloballyPositioned { aoMedir(lista.id, it) }.pressionavel(interacao, .97f).clip(FormaBloco).background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(interacao, ripple(), role = Role.Button) { aoAbrir(lista.id) }.heightIn(min = 68.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                .clickable(interacao, ripple(), role = Role.Button) { aoAbrir(lista.id) }.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             IconeDeBloco(lista.simbolo)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                 Text(lista.nome, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(quantasMidias(lista.midias.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(quantasMidias(lista.midias), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }
@@ -108,11 +109,9 @@ internal fun AtalhosDaBiblioteca(listas: List<ListaPropria>, modifier: Modifier,
 
 private val ListaPropria.simbolo: ImageVector get() = if (id == ListaFavoritas) Simbolo.CoracaoCheio else Simbolo.Onda
 
-private fun quantasMidias(n: Int) = if (n == 1) "1 mídia" else "$n mídias"
-
 @Composable
 internal fun PrateleiraDeArtistas(lista: List<ListaPropria>, imagem: (Midia) -> Any?, modifier: Modifier, aoMedir: (String, androidx.compose.ui.layout.LayoutCoordinates) -> Unit, aoAbrir: (String) -> Unit) = Column(modifier) {
-    CabecalhoSecao("Artistas", Modifier.padding(start = Margem, end = 8.dp, top = 8.dp), contagem = lista.size)
+    CabecalhoSecao("Artistas", Modifier.padding(start = Margem, end = 8.dp, top = 20.dp), contagem = lista.size)
     LazyRow(contentPadding = PaddingValues(horizontal = Margem - 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items(lista, key = { it.id }) { artista ->
             val interacao = remember { MutableInteractionSource() }
@@ -123,7 +122,7 @@ internal fun PrateleiraDeArtistas(lista: List<ListaPropria>, imagem: (Midia) -> 
             ) {
                 MosaicoDeCapas(artista.midias, imagem, Modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { aoMedir(artista.id, it) })
                 Text(artista.nome, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(quantasMidias(artista.midias.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(quantasMidias(artista.midias), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }

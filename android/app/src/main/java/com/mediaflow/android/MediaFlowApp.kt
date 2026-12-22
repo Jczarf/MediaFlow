@@ -15,6 +15,8 @@ import com.mediaflow.android.sistema.criarCanalDownloads
 class MediaFlowApp : Application(), SingletonImageLoader.Factory {
     internal val biblioteca by lazy { Biblioteca(this) }
     internal val sessoes = Sessoes()
+    /** Com a música aberta, quem desenha o widget é o serviço, que sabe se ela está tocando. */
+    @Volatile internal var redesenharWidget: (() -> Unit)? = null
 
     override fun onCreate() {
         super.onCreate()

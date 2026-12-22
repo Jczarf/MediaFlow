@@ -41,6 +41,8 @@ internal class MapaEmArquivo<T : Any>(
         val raiz = JSONObject(arquivo.readText())
         raiz.keys().asSequence().mapNotNull { id -> raiz.optJSONArray(id)?.let(abrir)?.let { id to it } }.toMap()
     } catch (_: Exception) {
+        // A próxima gravação tomaria o lugar dele: o que houver ali fica guardado ao lado.
+        if (arquivo.length() > 0) runCatching { arquivo.copyTo(File(arquivo.path + ".ilegivel"), overwrite = true) }
         emptyMap()
     }
 

@@ -77,7 +77,7 @@ ORIGENS = {
     "youtube": {
         "nome": "YouTube", "extratores": ["youtube", "youtube:tab", "youtubeytbe"],
         "hosts": {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"},
-        "midia": ("googlevideo.com",), "imagens": ("ytimg.com", "img.youtube.com"),
+        "midia": ("googlevideo.com",), "imagens": ("ytimg.com", "img.youtube.com"), "legendas": ("www.youtube.com",),
     },
     "instagram": {
         "nome": "Instagram", "extratores": ["instagram"],
@@ -749,6 +749,54 @@ def baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_es
     return _baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_esperado)
 
 
+LEGENDA_MAXIMA = 1024 * 1024
+
+
+def _idiomas_de_legenda(info):
+    """Até três idiomas publicados pelo autor: português, o do vídeo e inglês. As automáticas ficam de fora."""
+    publicadas = [i for i, faixas in (info.get("subtitles") or {}).items()
+                  if isinstance(i, str) and re.fullmatch(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", i) and isinstance(faixas, list)]
+    original = info.get("language") or ""
+
+    def grupo(idioma):
+        base = idioma.split("-")[0].lower()
+        for ordem, bases in enumerate((("pt",), (str(original).split("-")[0].lower(),), ("en",))):
+            if base in bases:
+                return ordem
+        return None
+
+    escolhidas = {}
+    # Dentro do grupo, "pt-BR" vem antes de "pt" e de "pt-PT".
+    for idioma in sorted(publicadas, key=lambda i: (i.lower() != "pt-br", len(i), i)):
+        ordem = grupo(idioma)
+        if ordem is not None:
+            escolhidas.setdefault(ordem, idioma)
+    return [escolhidas[o] for o in sorted(escolhidas)]
+
+
+def _legendas(motor, info, origem, registro):
+    """Textos em WebVTT. São um extra: nenhuma falha aqui desfaz o download."""
+    if origem != "youtube":
+        return []
+    resultado = []
+    for idioma in _idiomas_de_legenda(info):
+        faixa = next((f for f in info["subtitles"][idioma] if isinstance(f, dict) and f.get("ext") == "vtt"
+                      and str(f.get("url") or "").startswith("https://") and _host_permitido(f["url"], ORIGENS[origem]["legendas"])), None)
+        if faixa is None:
+            continue
+        try:
+            with motor.urlopen(faixa["url"]) as resposta:
+                bruto = resposta.read(LEGENDA_MAXIMA + 1)
+            texto = bruto.decode("utf-8", "replace").lstrip("\ufeff")
+            if len(bruto) <= LEGENDA_MAXIMA and texto.startswith("WEBVTT"):
+                resultado.append({"idioma": idioma, "texto": texto})
+        except Cancelado:
+            raise
+        except Exception as erro:  # noqa: BLE001 — sem legenda, o vídeo continua valendo
+            registro.linhas.append(_sanitizar(f"legenda {idioma}: {type(erro).__name__}: {erro}")[:300])
+    return resultado
+
+
 def _baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_esperado, recente=None):
     def checar_cancelamento():
         if observador.cancelado():
@@ -826,7 +874,8 @@ def _baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_e
             video = {}
             if resumo.get("altura", 0) > 1080 or "codec" in resumo:
                 video = {k: resumo[k] for k in ("codec", "largura", "pixels_altura") if k in resumo}
-            return json.dumps({"trilhas": len(partes), "opcao": resumo["id"], **video,
+            legendas = [] if resumo["id"] in ("mp3", "m4a") else _legendas(motor, info, origem, registro)
+            return json.dumps({"trilhas": len(partes), "opcao": resumo["id"], **video, **({"legendas": legendas} if legendas else {}),
                                "tempos_ms": {"extracao": extracao_ms,
                                              "transferencia": (time.monotonic_ns() - inicio_transferencia) // 1_000_000},
                                "sem_audio": bool(resumo.get("sem_audio")),

@@ -121,7 +121,7 @@ internal fun TemaDaCapa(tom: Color, conteudo: @Composable () -> Unit) {
         secondaryContainer = Color.White.copy(alpha = .26f), onSecondaryContainer = Color.White,
         background = tom, onBackground = Color.White,
         surface = tom, onSurface = Color.White,
-        surfaceVariant = Color.White.copy(alpha = .14f), onSurfaceVariant = Color.White.copy(alpha = .76f),
+        surfaceVariant = Color.White.copy(alpha = .14f), onSurfaceVariant = Color.White.copy(alpha = .84f),
         surfaceContainer = lerp(tom, Color.White, .1f),
         outline = Color.White.copy(alpha = .5f), outlineVariant = Color.White.copy(alpha = .2f),
     )

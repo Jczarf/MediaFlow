@@ -1,5 +1,6 @@
 package com.mediaflow.android.biblioteca
 
+import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.pressionavel
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -85,8 +86,7 @@ internal fun PecaColecao(
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
             ) {
                 Text(colecao.nome, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val resumo = remember(itens) { resumirBiblioteca(itens) }
-                Text("${if (colecao.automatica) "Playlist" else "Coleção"}, $resumo", style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
+                Text(quantasMidias(itens), maxLines = 1, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
             }
             if (aoTocar != null) FilledIconButton(
                 onClick = aoTocar, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
@@ -254,7 +254,7 @@ internal fun ItemEmLista(item: ItemVisivel) {
             }
         }
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
             TituloDoItem(item)
             DetalhesDoItem(item, naGrade = false)
         }

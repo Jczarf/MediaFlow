@@ -117,6 +117,7 @@ import com.mediaflow.android.sistema.MedicaoDesempenho
 import com.mediaflow.android.sistema.MensagemTermos
 import com.mediaflow.android.sistema.OperacaoMedida
 import com.mediaflow.android.sistema.medirOperacao
+import com.mediaflow.android.reproducao.Legendas
 import com.mediaflow.android.reproducao.Posicoes
 import com.mediaflow.android.transferencias.ArquivoNaoConfirmado
 import com.mediaflow.android.transferencias.ExportacaoIncompleta
@@ -167,6 +168,7 @@ internal class Biblioteca(
     private val capas = Capas(app, miniaturas) { uriReproducao(it) }
     /** Onde cada vídeo ou música longa parou. */
     val posicoes = Posicoes(File(raiz, "posicoes.json"))
+    val legendas = Legendas(File(raiz, "legendas"))
     /** Favoritas e quantas vezes cada mídia tocou. */
     val gostos = Gostos(File(raiz, "gostos.json"))
     private val trabalhos = File(raiz, "trabalhos").apply { mkdirs() }
@@ -965,6 +967,7 @@ internal class Biblioteca(
         capas.esquecer(midia.id)
         posicoes.esquecer(listOf(midia.id))
         gostos.esquecer(listOf(midia.id))
+        legendas.apagar(midia.id)
         liberarDocumento(midia)
         if (midia.vinculoRecuperado) return true
         if (midia.externa) {
@@ -1680,6 +1683,10 @@ internal class Biblioteca(
                 }
                 lerDuracao(final)
             }.takeIf { it > 0 } ?: trecho?.duracao ?: midia.duracao
+            // Num trecho, os tempos da legenda não valem mais. Sem espaço para ela, o vídeo continua valendo.
+            if (trecho == null) produzido?.legendas?.forEach { (idioma, texto) ->
+                try { legendas.guardar(midia.id, idioma, texto) } catch (erro: IOException) { diagnostico.registrar("legenda", erro) }
+            }
             currentCoroutineContext().ensureActive()
             val pronta = midia.copy(
                 estado = Estado.Disponivel, formato = formato, audio = somenteAudio,

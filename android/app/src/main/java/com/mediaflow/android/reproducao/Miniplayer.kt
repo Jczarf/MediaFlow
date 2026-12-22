@@ -22,12 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 import com.mediaflow.android.motor.encerrar
 import com.mediaflow.android.ui.IconeReproducao
@@ -86,7 +86,7 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?
                     Miniatura(capa, 0, audio = true, Modifier.size(44.dp).onGloballyPositioned { ligacao.capaMini = it.boundsInRoot() })
                     Spacer(Modifier.width(12.dp))
                 } else SideEffect { ligacao.capaMini = Rect.Zero }
-                Column(Modifier.weight(1f).clipToBounds().graphicsLayer { translationX = troca.desvio; alpha = troca.nitidez }) {
+                Column(Modifier.weight(1f).clipToBounds().graphicsLayer { translationX = troca.desvio; alpha = troca.nitidez }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     TrocaVertical(atual.titulo) { titulo ->
                         Text(titulo, Modifier.basicMarquee(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                     }
@@ -105,7 +105,7 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?
                     )
                 }
                 IconButton(onClick = reprodutor::alternar) { IconeReproducao(estado.tocando) }
-                IconButton(onClick = reprodutor::proxima, enabled = estado.indice < estado.fila.lastIndex || estado.repeticao != Player.REPEAT_MODE_OFF) {
+                IconButton(onClick = reprodutor::proxima, enabled = estado.temProxima) {
                     Icon(Simbolo.Proxima, "Próxima faixa")
                 }
                 // Encerra a música e fecha o miniplayer (a fila de música esvazia; nenhum arquivo é apagado).
@@ -116,7 +116,8 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?
             val progresso = posicaoSuave(posicao, estado.duracao)
             LinearProgressIndicator(
                 progress = { progresso.value },
-                modifier = Modifier.fillMaxWidth().height(2.dp), color = cores.primary,
+                // Enfeite: a posição se lê e se muda no player, e aqui ela só roubaria o toque dos botões no leitor de tela.
+                modifier = Modifier.fillMaxWidth().height(2.dp).clearAndSetSemantics {}, color = cores.primary,
                 trackColor = cores.outlineVariant, gapSize = 0.dp, strokeCap = StrokeCap.Butt, drawStopIndicator = {},
             )
         }

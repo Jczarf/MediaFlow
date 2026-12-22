@@ -97,7 +97,7 @@ internal fun CartaoAviso(dados: SnackbarData, imagem: (Midia) -> Any?) {
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                     if (aviso.titulo != null) Text(aviso.titulo, style = MaterialTheme.typography.titleSmall)
                     Text(
                         aviso.message, style = if (aviso.titulo != null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,

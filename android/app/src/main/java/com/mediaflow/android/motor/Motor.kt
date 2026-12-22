@@ -163,6 +163,8 @@ internal data class Produzido(
     val semAudio: Boolean,
     val codecsConfirmados: Boolean,
     val altaResolucao: VideoAltaResolucao? = null,
+    /** Idioma e texto WebVTT de cada legenda publicada com o vídeo. */
+    val legendas: List<Pair<String, String>> = emptyList(),
 )
 
 internal open class ErroMidia(mensagem: String) : IOException(mensagem)
@@ -457,6 +459,7 @@ internal class Motor(private val contexto: Context) {
             altaResolucao = altaResolucao,
             semAudio = dados.optBoolean("sem_audio"),
             codecsConfirmados = dados.optBoolean("codecs_confirmados", true),
+            legendas = dados.optJSONArray("legendas")?.let { lista -> List(lista.length()) { lista.getJSONObject(it).let { l -> l.getString("idioma") to l.getString("texto") } } }.orEmpty(),
         )
         val total = dados.getInt("trilhas")
         processando()

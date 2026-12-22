@@ -1,5 +1,6 @@
 package com.mediaflow.android.transferencias
 
+import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.formaSegmento
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -252,7 +253,7 @@ internal fun PlaylistTela(
                     Checkbox(checked = marcado, onCheckedChange = null, enabled = selecionavel)
                     // A mesma capa que o item terá em Downloads; a duração já vem escrita ao lado.
                     CapaDaMidia(item.miniatura.ifBlank { null }, 0, audio, Modifier.width(92.dp).aspectRatio(16f / 9).alpha(if (marcado) 1f else .5f))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                         Text(
                             item.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall,

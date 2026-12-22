@@ -25,7 +25,7 @@ internal fun explicarVazio(
         listOfNotNull(Saida.Baixar to "Baixar por um link", (Saida.Importar to "Importar do aparelho").takeIf { podeImportar }),
     )
     val tipo = when (audio) { null -> null; true -> "áudio"; false -> "vídeo" }
-    val deOnde = when (origem) { "" -> ""; OrigemLocal -> " importado do aparelho"; OrigemDireta -> " de link direto"; else -> Origem.porId(origem)?.let { " do ${it.nome}" }.orEmpty() }
+    val deOnde = if (origem == OrigemLocal) " importado do aparelho" else daOrigem(origem)
     val falta = when (audio) { null -> Falta.Midia; true -> Falta.Musica; false -> Falta.Video }
     val filtrando = audio != null || origem.isNotEmpty()
     val lugar = if (!emColecao) "na biblioteca" else if (editavel) "nesta coleção" else "nesta lista"

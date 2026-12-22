@@ -7,9 +7,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
@@ -59,14 +61,38 @@ internal class EstadoVideo(private val aoMudarProporcao: () -> Unit) : Player.Li
     /** Dedo segurando o vídeo: o dobro da velocidade, só enquanto ele está lá. */
     var acelerado by mutableStateOf(false)
         private set
+    /** Idiomas das legendas deste vídeo e o que está ligado; nulo é sem legenda. */
+    var idiomas by mutableStateOf<List<String>>(emptyList())
+        private set
+    var legenda by mutableStateOf<String?>(null)
+        private set
+    var falas by mutableStateOf<List<String>>(emptyList())
+        private set
     private var tocavaAntesDoArraste = false
 
     fun ligar(novo: ExoPlayer) {
         player = novo
         novo.addListener(this)
         novo.setPlaybackSpeed(velocidade)
+        aplicarLegenda()
         ler()
     }
+
+    /** A escolha vale para os próximos vídeos que tiverem o mesmo idioma. */
+    fun escolherLegenda(idioma: String?) {
+        legenda = idioma
+        aplicarLegenda()
+    }
+
+    private fun aplicarLegenda() {
+        val p = player ?: return
+        val idioma = legenda
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, idioma == null).setPreferredTextLanguage(idioma).build()
+        if (idioma == null) falas = emptyList()
+    }
+
+    override fun onCues(cueGroup: CueGroup) { falas = cueGroup.cues.mapNotNull { it.text?.toString()?.trim()?.ifEmpty { null } } }
 
     fun desligar() {
         ler()
@@ -86,6 +112,7 @@ internal class EstadoVideo(private val aoMudarProporcao: () -> Unit) : Player.Li
         esperando = p.playbackState == Player.STATE_BUFFERING
         acabou = p.playbackState == Player.STATE_ENDED
         id = p.currentMediaItem?.mediaId
+        idiomas = p.currentMediaItem?.localConfiguration?.subtitleConfigurations?.mapNotNull { it.language }.orEmpty()
         temAnterior = p.hasPreviousMediaItem()
         temProximo = p.hasNextMediaItem()
     }

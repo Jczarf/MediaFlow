@@ -1,5 +1,6 @@
 package com.mediaflow.android.transferencias
 
+import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.lugarNaLista
 import com.mediaflow.android.ui.FolhaDeConfirmacao
 import com.mediaflow.android.ui.pressionavel
@@ -325,7 +326,7 @@ private fun PecaRecente(midia: Midia, imagem: Any?, quando: String, grande: Bool
                 Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(if (grande) 14.dp else 10.dp),
                 verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                     Text(
                         midia.titulo, style = if (grande) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
                         maxLines = if (grande) 2 else 1, overflow = TextOverflow.Ellipsis,
@@ -515,7 +516,7 @@ private fun CabecalhoGrupo(
         ) {
             PilhaDeCapas(itens, imagem)
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                 Text(titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val formato = itens.map { it.formatoQualidade }.distinct().singleOrNull().orEmpty()
                 val origem = itens.first().origemConhecida
@@ -547,7 +548,7 @@ private fun CabecalhoGrupo(
 @Composable
 private fun ResumoDaMidia(midia: Midia, modifier: Modifier, anunciar: Boolean, noGrupo: Boolean, erroNoGrupo: Boolean) {
     val cores = MaterialTheme.colorScheme
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
         Text(midia.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
         // Dentro da playlist, origem e formato já valem para o conjunto.
         if (!noGrupo && (midia.formatoQualidade.isNotEmpty() || midia.origemConhecida != null)) {

@@ -113,6 +113,7 @@ internal fun BibliotecaTela(
     aoAbrirFora: (Midia) -> Unit,
     /** Toca a lista a partir do índice; com `acompanhar`, downloads novos entram no fim da fila. */
     aoTocarAudios: (List<Midia>, Int, Boolean) -> Unit,
+    aoTocarAleatorio: (List<Midia>, Boolean) -> Unit,
     aoAlternarReproducao: () -> Unit,
     aoCompartilhar: (List<Midia>) -> Unit,
     aoDetalhar: (Midia) -> Unit,
@@ -224,6 +225,11 @@ internal fun BibliotecaTela(
     val resultadosPorGrupo = if (filtrando && temGrupos) resultado.membrosPorGrupo else emptyMap()
     val semResultados = encontrados.isEmpty() && gruposApresentados.isEmpty()
     val previa = !filtrando
+    // Sem nada salvo, ou numa coleção curta, não há o que buscar nem filtrar.
+    val comBusca = if (naRaiz) salvos.isNotEmpty() else salvosContexto.size > PoucosItens || filtrando
+    val contagens = remember(salvosContexto, origemFiltro) {
+        salvosContexto.filter { correspondeOrigem(it, origemFiltro) }.let { l -> Filtro.entries.associateWith { f -> l.count { f.audio == null || it.audio == f.audio } } }
+    }
     val videosRaiz = rememberSaveable(buscaRaiz.value, filtroRaiz.value, origemRaiz.value) { mutableStateOf(false) }
     val audiosRaiz = rememberSaveable(buscaRaiz.value, filtroRaiz.value, origemRaiz.value) { mutableStateOf(false) }
     val videosGrupo = rememberSaveable(grupoAberto, buscaGrupo.value, filtroGrupo.value, origemGrupo.value) { mutableStateOf(false) }
@@ -275,11 +281,13 @@ internal fun BibliotecaTela(
     val mostrarContagem = filtrando && !semResultados && (temGrupos || origemFiltro.isNotEmpty() ||
         (videos.isNotEmpty() && todosAudios.isNotEmpty()))
     val comPrateleiras = naRaiz && previa
-    val chavesOrdem = remember(comPrateleiras, listasProprias.isEmpty(), porArtista.isEmpty(), porContinuar.isEmpty(), linhasDeGrupo, mostrarContagem, semResultados, linhasDeVideo, linhasDeAudio, videosExpansiveis, audiosExpansiveis) {
+    val comTocarTudo = naRaiz && audios.size > 1
+    val chavesOrdem = remember(comPrateleiras, comTocarTudo, listasProprias.isEmpty(), porArtista.isEmpty(), porContinuar.isEmpty(), linhasDeGrupo, mostrarContagem, semResultados, linhasDeVideo, linhasDeAudio, videosExpansiveis, audiosExpansiveis) {
         buildList {
             add("cabecalho")
             if (mostrarContagem) add("contagem")
             if (semResultados) add("vazio")
+            if (comTocarTudo) add("tocar")
             if (comPrateleiras) {
                 if (porContinuar.isNotEmpty()) add("continuar")
                 if (listasProprias.isNotEmpty()) add("listas")
@@ -487,80 +495,57 @@ internal fun BibliotecaTela(
                 TemaDaCapa(VermelhoMarca) { Column(Modifier.fillMaxWidth().parteDoTopo(topoDaPagina).sangrar { drawRect(VermelhoMarca) }.padding(horizontal = LocalSangria.current)) {
                     // Dentro de uma coleção, quem abre a página é o nome dela.
                     if (grupoAtual == null) topo() else Spacer(Modifier.windowInsetsTopHeight(WindowInsets.safeDrawing).padding(top = 8.dp))
-                    Column(Modifier.fillMaxWidth().padding(horizontal = Margem, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val rotulo = rotuloReproducao(encontrados, audios, filtrando)
+                    Column(Modifier.fillMaxWidth().padding(horizontal = Margem)) {
                     if (grupoAtual != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { abrirGrupo(null) }, Modifier.offset(x = (-12).dp)) { Icon(Simbolo.Voltar, "Voltar à biblioteca") }
-                            MosaicoDeCapas(salvosContexto, imagem, Modifier.size(76.dp))
-                            Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(grupoAtual.nome, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                Text(resumirBiblioteca(salvosContexto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            // O menu abre sobre a lista, com as cores do tema da pessoa.
-                            MaterialTheme(colorScheme = tema, typography = MaterialTheme.typography) {
-                                MenuAcoes(if (listaAberta != null) "Ações da lista" else "Ações da coleção", if (listaAberta != null) listOf(
-                                    ItemMenu("Selecionar tudo", Simbolo.Selecionar) { selecionados = elegiveis.map { it.id } },
-                                ) else listOf(
-                                    ItemMenu("Renomear", Simbolo.Renomear) { renomeando = true },
-                                    ItemMenu("Adicionar arquivos", Simbolo.Agrupar) { adicionando = true },
-                                    ItemMenu("Selecionar tudo", Simbolo.Selecionar) { selecionados = elegiveis.map { it.id } },
-                                    ItemMenu("Desfazer coleção", Simbolo.Separar) { desagrupando = true },
-                                    ItemMenu(rotuloExclusao(salvosContexto), Simbolo.Excluir, destrutivo = true) { aoExcluir(salvosContexto) },
-                                ), Modifier.offset(x = 12.dp), corIcone = Color.White)
-                            }
-                        }
-                        if (rotulo != null && !selecionando) Button(
-                            onClick = { aoTocarAudios(audios, 0, acompanhar) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = FormaBotao,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = VermelhoMarca),
-                        ) {
-                            Icon(Simbolo.Reproduzir, null, Modifier.size(22.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(rotulo, style = MaterialTheme.typography.labelLarge)
-                        }
-                        if (!selecionando && audios.isEmpty() && encontrados.any { it.audio }) Text(
-                            "Os áudios daqui estão sem acesso agora.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        val videosAcessiveis = videos.filter { it.id !in indisponiveis }
+                        CabecalhoDaColecao(
+                            grupoAtual.nome, salvosContexto, imagem, { abrirGrupo(null) },
+                            menu = {
+                                // O menu abre sobre a lista, com as cores do tema da pessoa.
+                                MaterialTheme(colorScheme = tema, typography = MaterialTheme.typography) {
+                                    MenuAcoes(if (listaAberta != null) "Ações da lista" else "Ações da coleção", if (listaAberta != null) listOf(
+                            ItemMenu("Selecionar tudo", Simbolo.Selecionar) { selecionados = elegiveis.map { it.id } },
+                        ) else listOf(
+                            ItemMenu("Renomear", Simbolo.Renomear) { renomeando = true },
+                            ItemMenu("Adicionar arquivos", Simbolo.Agrupar) { adicionando = true },
+                            ItemMenu("Selecionar tudo", Simbolo.Selecionar) { selecionados = elegiveis.map { it.id } },
+                            ItemMenu("Desfazer coleção", Simbolo.Separar) { desagrupando = true },
+                            ItemMenu(rotuloExclusao(salvosContexto), Simbolo.Excluir, destrutivo = true) { aoExcluir(salvosContexto) },
+                        ), Modifier.offset(x = 12.dp), corIcone = Color.White)
+                                }
+                            },
+                            aoTocar = when {
+                                audios.isNotEmpty() -> ({ aoTocarAudios(audios, 0, false) })
+                                videosAcessiveis.isNotEmpty() -> ({ aoAbrir(videosAcessiveis.first(), videosAcessiveis, true) })
+                                else -> null
+                            },
+                            // Com vídeos no meio, o botão diz que só o som toca em sequência.
+                            rotuloTocar = if (audios.isEmpty()) "Assistir" else if (videosAcessiveis.isEmpty()) "Tocar" else "Tocar áudios",
+                            aoAleatorio = if (audios.size > 1) ({ aoTocarAleatorio(audios, false) }) else null,
+                            // Ao selecionar, eles esperam no lugar: se sumissem, a lista pularia debaixo do dedo.
+                            habilitado = !selecionando,
+                            aviso = "Os áudios daqui estão sem acesso agora.".takeIf { audios.isEmpty() && encontrados.any { it.audio } },
                         )
                     }
-                    if (salvos.isNotEmpty()) MaterialTheme(colorScheme = tema, typography = MaterialTheme.typography) { CampoDeBusca(busca, if (grupoAtual == null) "Buscar na biblioteca" else if (listaAberta != null) "Buscar nesta lista" else "Buscar nesta coleção") { selecionados = emptyList(); busca = it } }
-                    if (grupoAtual == null && salvos.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = AlvoMinimo), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                remember(salvosContexto) { resumirBiblioteca(salvosContexto) }, Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            if (rotulo != null && !selecionando) TextButton(
-                                onClick = { aoTocarAudios(audios, 0, acompanhar) },
-                                modifier = Modifier.offset(x = 12.dp).semantics { contentDescription = rotulo },
-                            ) {
-                                Icon(Simbolo.Reproduzir, null, Modifier.size(20.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Tocar áudios")
-                            }
+                    if (comBusca) MaterialTheme(colorScheme = tema, typography = MaterialTheme.typography) {
+                        Box(Modifier.padding(top = if (grupoAtual == null) 6.dp else 20.dp)) {
+                            CampoDeBusca(busca, if (grupoAtual == null) "Buscar na biblioteca" else if (listaAberta != null) "Buscar nesta lista" else "Buscar nesta coleção") { selecionados = emptyList(); busca = it }
                         }
                     }
                     }
                     // Sem nada salvo não há o que buscar nem filtrar.
-                    if (salvos.isEmpty()) Spacer(Modifier.height(10.dp)) else BarraFiltros(
-                        tema, filtro, { selecionados = emptyList(); filtro = it }, origensPresentes, origemFiltro, { selecionados = emptyList(); origemFiltro = it },
+                    if (!comBusca) Spacer(Modifier.height(if (grupoAtual == null) 10.dp else 24.dp)) else BarraFiltros(
+                        tema, contagens, filtro, { selecionados = emptyList(); filtro = it }, origensPresentes, origemFiltro, { selecionados = emptyList(); origemFiltro = it },
                         ordem, { selecionados = emptyList(); ordem = it },
                     )
                 } }
             }
             if (mostrarContagem) {
                 item("contagem") {
-                    Text(
-                        buildString {
-                            append(contagemResultados(encontrados.size, gruposApresentados.size, busca.isNotBlank()))
-                            if (origemFiltro.isNotEmpty()) {
-                                val nomeOrigem = nomeDaOrigem(origemFiltro)
-                                if (nomeOrigem.isNotBlank()) append(" · $nomeOrigem")
-                            }
-                        },
-                        Modifier.padding(horizontal = Margem, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    val achados = contagemResultados(encontrados.size, gruposApresentados.size, busca.isNotBlank())
+                    ResumoDosResultados(achados + daOrigem(origemFiltro)) {
+                        selecionados = emptyList(); busca = ""; filtro = Filtro.Todos; origemFiltro = ""
+                    }
                 }
             }
             if (semResultados) {
@@ -596,6 +581,9 @@ internal fun BibliotecaTela(
                     }
                 }
             }
+            if (comTocarTudo) item("tocar") {
+                TocarTudo(if (filtrando) "Tocar os resultados" else "Tocar tudo", audios, !selecionando, lugarNaLista(), { aoTocarAudios(audios, 0, acompanhar) }, { aoTocarAleatorio(audios, acompanhar) })
+            }
             if (comPrateleiras) {
                 if (porContinuar.isNotEmpty()) item("continuar") {
                     PrateleiraContinuar(porContinuar, pontos, imagem, lugarNaLista()) { midia -> if (midia.audio) aoTocarAudios(listOf(midia), 0, false) else aoAbrir(midia, listOf(midia), false) }
@@ -605,7 +593,7 @@ internal fun BibliotecaTela(
             }
             if (gruposApresentados.isNotEmpty()) {
                 item("agrupamentos") {
-                    CabecalhoSecao("Coleções", Modifier.padding(start = Margem, end = 8.dp, top = 8.dp), contagem = gruposApresentados.size)
+                    CabecalhoSecao("Coleções", Modifier.padding(start = Margem, end = 8.dp, top = 20.dp), contagem = gruposApresentados.size)
                 }
                 items(linhasDeGrupo, key = { "colecao-${it.first().id}" }, contentType = { "colecoes-$colunasGrupo" }) { linha ->
                     Row(lugarNaLista().fillMaxWidth().padding(horizontal = Margem, vertical = 4.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -623,7 +611,7 @@ internal fun BibliotecaTela(
             }
             if (videos.isNotEmpty()) {
                 item("videos") {
-                    CabecalhoSecao(if (resultado.ocultarAgrupados) "Vídeos avulsos" else "Vídeos", Modifier.padding(start = Margem, end = 8.dp, top = 8.dp), contagem = videos.size, larguraMinima = if (!selecionando) 0.dp else if (resultado.ocultarAgrupados) 360.dp else 300.dp,
+                    CabecalhoSecao(if (resultado.ocultarAgrupados) "Vídeos avulsos" else "Vídeos", Modifier.padding(start = Margem, end = 8.dp, top = 20.dp), contagem = videos.size, larguraMinima = if (!selecionando) 0.dp else if (resultado.ocultarAgrupados) 360.dp else 300.dp,
                         acao = if (selecionando) ({ SelecionarSecao("vídeos", videos, marcadosSet) { alternarSecao(videos) } }) else if (recolherVideos) ({ RecolherSecao("vídeos", ::alternarVideos) }) else null)
                 }
                 items(linhasDeVideo, key = { it.first().id }, contentType = { "videos-$colunas" }) { linha ->
@@ -644,7 +632,7 @@ internal fun BibliotecaTela(
                 item("audios") {
                     CabecalhoSecao(
                         if (resultado.ocultarAgrupados) "Áudios avulsos" else "Áudios",
-                        Modifier.padding(start = Margem, end = 8.dp, top = if (videos.isNotEmpty()) 16.dp else 8.dp),
+                        Modifier.padding(start = Margem, end = 8.dp, top = 20.dp),
                         contagem = todosAudios.size, larguraMinima = if (!selecionando) 0.dp else if (resultado.ocultarAgrupados) 360.dp else 300.dp,
                         acao = if (selecionando) ({ SelecionarSecao("áudios", todosAudios, marcadosSet) { alternarSecao(todosAudios) } }) else if (recolherAudios) ({ RecolherSecao("áudios", ::alternarAudios) }) else null,
                     )
@@ -738,18 +726,6 @@ internal fun BibliotecaTela(
     if (grupoAtual != null && desagrupando) FolhaDeConfirmacao(
         "Desfazer ${grupoAtual.nome}?", "Os arquivos continuam na biblioteca, cada um por si.", "Desfazer coleção", Simbolo.Separar, { desagrupando = false },
     ) { if (aoDesagruparColecao(grupoAtual.id)) abrirGrupo(null) }
-}
-
-/** "12 vídeos · 150 áudios · 1,4 GB" */
-internal fun resumirBiblioteca(salvos: List<Midia>): String {
-    if (salvos.isEmpty()) return "Suas mídias baixadas no dispositivo."
-    val videos = salvos.count { !it.audio }
-    val audios = salvos.size - videos
-    return semQuebra(listOfNotNull(
-        videos.takeIf { it > 0 }?.let { if (it == 1) "1 vídeo" else "$it vídeos" },
-        audios.takeIf { it > 0 }?.let { if (it == 1) "1 áudio" else "$it áudios" },
-        salvos.sumOf { it.tamanho }.takeIf { it > 0 }?.let(::tamanho),
-    ).joinToString(" · "))
 }
 
 /** Fim da seção, na prévia ou na lista completa: a última linha do bloco ou, depois da grade, uma peça própria. */

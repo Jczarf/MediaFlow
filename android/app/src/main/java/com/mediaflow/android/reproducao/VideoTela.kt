@@ -2,6 +2,12 @@ package com.mediaflow.android.reproducao
 
 import android.view.SurfaceView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.mediaflow.android.ui.FormaCampo
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -80,6 +86,9 @@ internal interface AparelhoDoVideo {
 
 private const val PassoDoToque = 10_000L
 
+/** O que toma o lugar dos botões de baixo enquanto a pessoa escolhe. */
+private enum class Painel { Velocidade, Legenda }
+
 /** O que o dedo está mudando agora, para o medidor. */
 private class Ajuste(val tipo: Arraste, val valor: Float)
 private class Pulo(val lado: Int, val segundos: Int, val vez: Int)
@@ -89,12 +98,14 @@ internal fun VideoTela(
     estado: EstadoVideo, midia: Midia?, aparelho: AparelhoDoVideo, emJanela: Boolean,
     /** De onde o vídeo recomeçou, enquanto o aviso ainda interessa. */
     retomado: Long?, aoRecomecar: () -> Unit, aoEsquecerRetomada: () -> Unit,
+    /** Nulo desliga. */
+    aoLegenda: (String?) -> Unit,
     aoLigarSuperficie: (SurfaceView) -> Unit, aoSoltarSuperficie: (SurfaceView) -> Unit,
     aoFechar: () -> Unit, aoAbrirFora: () -> Unit, aoCompartilhar: () -> Unit,
 ) {
     var visiveis by rememberSaveable { mutableStateOf(true) }
     var trancado by rememberSaveable { mutableStateOf(false) }
-    var escolhendoVelocidade by remember { mutableStateOf(false) }
+    var painel by remember { mutableStateOf<Painel?>(null) }
     // Zero mostra o quadro inteiro; um preenche a tela, cortando as sobras.
     var preenchido by rememberSaveable { mutableStateOf(false) }
     val preenchimento = remember { Animatable(if (preenchido) 1f else 0f) }
@@ -117,8 +128,8 @@ internal fun VideoTela(
     }
 
     LaunchedEffect(visiveis, emJanela) { aparelho.mostrarBarras(visiveis && !emJanela) }
-    LaunchedEffect(visiveis, estado.querTocar, arrastandoTempo, escolhendoVelocidade, mexeu, trancado) {
-        if (!visiveis || !estado.querTocar || arrastandoTempo || escolhendoVelocidade) return@LaunchedEffect
+    LaunchedEffect(visiveis, estado.querTocar, arrastandoTempo, painel, mexeu, trancado) {
+        if (!visiveis || !estado.querTocar || arrastandoTempo || painel != null) return@LaunchedEffect
         val espera = leitor?.calculateRecommendedTimeoutMillis(3_200, containsIcons = true, containsText = true, containsControls = true) ?: 3_200
         if (espera == Long.MAX_VALUE) return@LaunchedEffect
         delay(espera)
@@ -136,7 +147,7 @@ internal fun VideoTela(
     val gestos = object : GestosDoVideo {
         private var base = 0f
         override fun tocou() {
-            if (escolhendoVelocidade) escolhendoVelocidade = false else visiveis = !visiveis
+            if (painel != null) painel = null else visiveis = !visiveis
         }
         override fun somando(lado: Int) = pulo?.lado == lado
         override fun tocouDuasVezes(lado: Int) {
@@ -153,6 +164,8 @@ internal fun VideoTela(
         override fun comecou(tipo: Arraste): Boolean {
             when (tipo) {
                 Arraste.Tempo -> {
+                    // Com os controles recolhidos ninguém lê a posição: sem isto, o arraste partiria de onde eles sumiram.
+                    estado.ler()
                     if (estado.duracao <= 0) return false
                     partida = estado.posicao
                     tempoNoDedo = partida
@@ -216,12 +229,13 @@ internal fun VideoTela(
             }
             if (emJanela) return@Box
 
+            Falas(estado.falas, visiveis && !trancado, Modifier.enquadrar(estado.proporcao) { preenchimento.value })
             RastroDoPulo(pulo)
             AnimatedVisibility(visiveis && !trancado && puxada.value == 0f, Modifier.fillMaxSize(), enter = fadeIn(tween(Movimento.Curta)), exit = fadeOut(tween(Movimento.Media))) {
                 Controles(
-                    estado, midia, aparelho, preenchido, retomado, tempoNoDedo, escolhendoVelocidade,
+                    estado, midia, aparelho, preenchido, retomado, tempoNoDedo, painel,
                     aoMexer = { mexeu++ }, aoArrastarBarra = { tempoNoDedo = it }, aoPreencher = { preencher(!preenchido) },
-                    aoVelocidade = { escolhendoVelocidade = it }, aoTrancar = { trancado = true; visiveis = false },
+                    aoPainel = { painel = it }, aoLegenda = aoLegenda, aoTrancar = { trancado = true; visiveis = false },
                     aoRecomecar = aoRecomecar, aoFechar = aoFechar, aoAbrirFora = aoAbrirFora, aoCompartilhar = aoCompartilhar,
                 )
             }
@@ -264,8 +278,8 @@ private fun Modifier.enquadrar(proporcao: Float, quanto: () -> Float) = layout {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Controles(
-    estado: EstadoVideo, midia: Midia?, aparelho: AparelhoDoVideo, preenchido: Boolean, retomado: Long?, tempoNoDedo: Long?, escolhendoVelocidade: Boolean,
-    aoMexer: () -> Unit, aoArrastarBarra: (Long?) -> Unit, aoPreencher: () -> Unit, aoVelocidade: (Boolean) -> Unit, aoTrancar: () -> Unit,
+    estado: EstadoVideo, midia: Midia?, aparelho: AparelhoDoVideo, preenchido: Boolean, retomado: Long?, tempoNoDedo: Long?, painel: Painel?,
+    aoMexer: () -> Unit, aoArrastarBarra: (Long?) -> Unit, aoPreencher: () -> Unit, aoPainel: (Painel?) -> Unit, aoLegenda: (String?) -> Unit, aoTrancar: () -> Unit,
     aoRecomecar: () -> Unit, aoFechar: () -> Unit, aoAbrirFora: () -> Unit, aoCompartilhar: () -> Unit,
 ) {
     val cores = MaterialTheme.colorScheme
@@ -350,28 +364,30 @@ private fun Controles(
                 )
                 Text(duracao(estado.duracao / 1_000), style = numeros, color = cores.onSurfaceVariant)
             }
-            Crossfade(escolhendoVelocidade, label = "velocidade") { escolhendo ->
-                if (escolhendo) Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+            Crossfade(painel, label = "painel") { aberto ->
+                if (aberto != null) Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Velocidades.forEach { valor ->
-                            val atual = valor == estado.velocidade
-                            Box(
-                                Modifier.clip(FormaBotao).background(if (atual) VermelhoMarca else Color.White.copy(alpha = .14f))
-                                    .selectable(atual, role = Role.RadioButton) { estado.escolherVelocidade(valor); aoVelocidade(false); aoMexer() }
-                                    .heightIn(min = 40.dp).padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.Center,
-                            ) { Text(rotuloDaVelocidade(valor), style = MaterialTheme.typography.labelLarge, color = Color.White) }
+                        fun fechar() { aoPainel(null); aoMexer() }
+                        when (aberto) {
+                            Painel.Velocidade -> Velocidades.forEach { valor -> Escolha(rotuloDaVelocidade(valor), valor == estado.velocidade) { estado.escolherVelocidade(valor); fechar() } }
+                            Painel.Legenda -> {
+                                Escolha("Sem legenda", estado.legenda !in estado.idiomas) { aoLegenda(null); fechar() }
+                                estado.idiomas.forEach { idioma -> Escolha(nomeDoIdioma(idioma), idioma == estado.legenda) { aoLegenda(idioma); fechar() } }
+                            }
                         }
                     }
-                    IconButton(onClick = { aoVelocidade(false) }) { Icon(Simbolo.Fechar, "Fechar velocidades", tint = Color.White) }
+                    IconButton(onClick = { aoPainel(null) }) { Icon(Simbolo.Fechar, "Fechar as opções", tint = Color.White) }
                 } else Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.clip(FormaBotao).background(if (estado.velocidade == 1f) Color.White.copy(alpha = .14f) else VermelhoMarca)
-                            .clickable(role = Role.Button) { aoVelocidade(true) }.semantics { contentDescription = "Velocidade, ${rotuloDaVelocidade(estado.velocidade)}" }
+                            .clickable(role = Role.Button) { aoPainel(Painel.Velocidade) }.semantics { contentDescription = "Velocidade, ${rotuloDaVelocidade(estado.velocidade)}" }
                             .heightIn(min = 40.dp).widthIn(min = 52.dp).padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text(rotuloDaVelocidade(estado.velocidade), style = MaterialTheme.typography.labelLarge, color = Color.White) }
                     Spacer(Modifier.weight(1f))
+                    if (estado.idiomas.isNotEmpty()) IconButton(onClick = { aoPainel(Painel.Legenda) }) {
+                        Icon(Simbolo.Legendas, "Legendas", tint = if (estado.legenda in estado.idiomas) cores.primary else Color.White)
+                    }
                     IconButton(onClick = aoTrancar) { Icon(Simbolo.Trancar, "Trancar a tela", tint = Color.White) }
                     IconButton(onClick = { aoMexer(); aoPreencher() }) { Icon(if (preenchido) Simbolo.Ajustar else Simbolo.Preencher, if (preenchido) "Mostrar o quadro inteiro" else "Preencher a tela", tint = Color.White) }
                     IconButton(onClick = { aoMexer(); aparelho.girar() }, Modifier.offset(x = 12.dp)) { Icon(Simbolo.Girar, "Girar a tela", tint = Color.White) }
@@ -379,6 +395,25 @@ private fun Controles(
             }
         }
     }
+}
+
+@Composable
+private fun Escolha(rotulo: String, atual: Boolean, aoClicar: () -> Unit) = Box(
+    Modifier.clip(FormaBotao).background(if (atual) VermelhoMarca else Color.White.copy(alpha = .14f))
+        .selectable(atual, role = Role.RadioButton, onClick = aoClicar).heightIn(min = 40.dp).padding(horizontal = 14.dp),
+    contentAlignment = Alignment.Center,
+) { Text(rotulo, style = MaterialTheme.typography.labelLarge, color = Color.White) }
+
+/** Legenda no pé do quadro, e não da tela: em pé, um filme deitado fica no meio. Sobe se os controles a cobririam. */
+@Composable
+private fun Falas(linhas: List<String>, controles: Boolean, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
+    val tela = LocalWindowInfo.current.containerSize.height
+    val sobra = with(LocalDensity.current) { ((tela - constraints.maxHeight) / 2).coerceAtLeast(0).toDp() }
+    val subida by animateDpAsState(if (controles) (132.dp - sobra).coerceAtLeast(12.dp) else 12.dp, tween(Movimento.Media), label = "subida")
+    if (linhas.isNotEmpty()) Text(
+        linhas.joinToString("\n"), Modifier.padding(start = 24.dp, end = 24.dp, bottom = subida).clip(FormaCampo).background(Color.Black.copy(alpha = .66f)).padding(horizontal = 12.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = Color.White, textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

@@ -155,12 +155,12 @@ internal val Tipografia = Typography(
     headlineSmall = TextStyle(fontFamily = Condensada, fontSize = 26.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
     titleLarge = TextStyle(fontFamily = Condensada, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold),
     titleMedium = TextStyle(fontFamily = Condensada, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold),
-    titleSmall = TextStyle(fontFamily = Texto, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium),
+    titleSmall = TextStyle(fontFamily = Texto, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium),
     bodyLarge = TextStyle(fontFamily = Texto, fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontFamily = Texto, fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = Texto, fontSize = 13.sp, lineHeight = 18.sp),
+    bodyMedium = TextStyle(fontFamily = Texto, fontSize = 15.sp, lineHeight = 21.sp),
+    bodySmall = TextStyle(fontFamily = Texto, fontSize = 14.sp, lineHeight = 19.sp),
     labelLarge = TextStyle(fontFamily = Texto, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontFamily = Texto, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    labelMedium = TextStyle(fontFamily = Texto, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium),
 ).let { t ->
     // Os estilos que só os componentes do Material usam também ficam na fonte do app.
     t.copy(displayLarge = t.displayLarge.copy(fontFamily = Condensada), displayMedium = t.displayMedium.copy(fontFamily = Condensada), displaySmall = t.displaySmall.copy(fontFamily = Condensada), headlineMedium = t.headlineMedium.copy(fontFamily = Condensada), labelSmall = t.labelSmall.copy(fontFamily = Texto))
@@ -182,6 +182,8 @@ internal val FormaCartao = RoundedCornerShape(12.dp)
 internal val FormaPainel = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
 internal val Margem = 16.dp
+/** Entre um título e o que o explica: perto o bastante para ser um par, longe o bastante para não colar. */
+internal val EntreTextos = 4.dp
 
 /** Tamanho da janela do app (não da tela física): vale também em tela dividida e janela livre. */
 @Composable

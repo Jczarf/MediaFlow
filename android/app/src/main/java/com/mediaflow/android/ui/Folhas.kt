@@ -96,7 +96,7 @@ internal fun MidiaDaFolha(midia: Midia, imagem: (Midia) -> Any?, detalhe: String
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         CapaDaMidia(imagemDaLinha(midia, imagem), midia.duracao, midia.audio, Modifier.width(104.dp).aspectRatio(16f / 9))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
             Text(midia.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (detalhe.isNotEmpty()) Text(semQuebra(detalhe), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

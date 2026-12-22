@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -18,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import com.mediaflow.android.biblioteca.Estado
@@ -82,14 +84,18 @@ class ServicoFila : Service() {
             fila = sessao.launch {
                 val acompanhamento = launch {
                     var andamento: Set<String>? = null
+                    var ultimo = 0L
                     biblioteca.midias.collectLatest { midias ->
-                        notificacoes.notify(ID, notificacao(midias.filter { it.estado.ativo }, espera = midias.firstOrNull { it.estado == Estado.Pendente && it.erro.isNotBlank() }?.erro))
                         // Concluídos com o app fora de cena: aviso próprio, com tocar ou reproduzir.
                         val antes = andamento
                         andamento = midias.filter { it.estado.ativo }.mapTo(HashSet()) { it.id }
                         if (antes != null && !(application as MediaFlowApp).sessoes.emPrimeiroPlano) {
                             midias.filter { it.id in antes && it.estado == Estado.Disponivel }.forEach { avisarConcluido(it, midias) }
                         }
+                        // O Android descarta o que passa de cinco atualizações por segundo, e a última, que fica à vista, poderia se perder.
+                        delay((ultimo + IntervaloDoAvisoMs - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+                        ultimo = SystemClock.elapsedRealtime()
+                        notificacoes.notify(ID, notificacao(midias.filter { it.estado.ativo }, espera = midias.firstOrNull { it.estado == Estado.Pendente && it.erro.isNotBlank() }?.erro))
                     }
                 }
                 try {
@@ -190,6 +196,7 @@ class ServicoFila : Service() {
         const val IdConcluido = 0x10000
         const val CANAL = CanalDownloads
         const val ID = 21
+        const val IntervaloDoAvisoMs = 500L
 
         /** O mesmo teto que o Android 15 dá ao serviço (6 h por dia): nunca fica preso se algo falhar. */
         const val LimiteAcordadoMs = 6 * 60 * 60 * 1000L

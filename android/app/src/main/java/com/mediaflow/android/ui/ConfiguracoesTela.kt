@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.mediaflow.android.BuildConfig
+import com.mediaflow.android.WidgetMusica
 import com.mediaflow.android.armazenamento.Acesso
 import com.mediaflow.android.armazenamento.Bloqueio
 import com.mediaflow.android.armazenamento.avisoPastaDownloads
@@ -186,11 +187,11 @@ internal fun ConfiguracoesTela(
                     Modifier.fillMaxWidth().background(cores.surfaceVariant).selectable(
                         selected = preferenciaVideo == opcao, role = Role.RadioButton,
                         onClick = { biblioteca.selecionarPreferenciaVideo(opcao) },
-                    ).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ).heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     RadioButton(selected = preferenciaVideo == opcao, onClick = null)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                         Text(opcao.rotulo, style = MaterialTheme.typography.titleSmall)
                         Text(opcao.descricao, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                     }
@@ -244,6 +245,8 @@ internal fun ConfiguracoesTela(
             LinhaDeChave(
                 "Volume igual entre as músicas", "As mais altas descem até as outras. O arquivo não muda.", Simbolo.Volume, parelho, biblioteca::escolherVolumeParelho,
             )
+            val contexto = LocalContext.current
+            if (remember { WidgetMusica.podePedir(contexto) }) LinhaDeAcao("Pôr a música na tela inicial", Simbolo.Biblioteca) { WidgetMusica.pedir(contexto) }
         }
 
         val atualizacao by biblioteca.atualizador.estado.collectAsStateWithLifecycle()
@@ -326,8 +329,8 @@ private fun PainelDaPasta(pasta: EstadoPasta, emMidias: Long) = TemaDaCapa(Verme
     val cores = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().background(VermelhoMarca).marcaAoFundo(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = LarguraMaxima).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).semantics(mergeDescendants = true) {}.padding(start = Margem, end = Margem, top = 8.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            Modifier.widthIn(max = LarguraMaxima).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).semantics(mergeDescendants = true) {}.padding(start = Margem, end = Margem, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text("Armazenamento", Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
             Text(pasta.nome, style = MaterialTheme.typography.headlineSmall)
@@ -353,6 +356,6 @@ private fun PainelDaPasta(pasta: EstadoPasta, emMidias: Long) = TemaDaCapa(Verme
 
 @Composable
 private fun Nota(texto: String) = Text(
-    texto, Modifier.padding(start = Margem + 4.dp, end = Margem, top = 8.dp),
+    texto, Modifier.padding(start = Margem + 4.dp, end = Margem + 4.dp, top = 12.dp),
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
 )

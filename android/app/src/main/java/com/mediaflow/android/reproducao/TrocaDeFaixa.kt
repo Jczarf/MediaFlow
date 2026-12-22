@@ -42,7 +42,6 @@ import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
 import com.mediaflow.android.ui.Movimento
 import com.mediaflow.android.ui.Simbolo
 import com.mediaflow.android.ui.lembrarTato
@@ -82,8 +81,7 @@ internal class TrocaDeFaixa(private val reprodutor: Reprodutor, private val esco
     val desvio get() = valor.value
     val nitidez get() = (1f - abs(valor.value) / (limite * 2.4f)).coerceIn(0f, 1f)
 
-    private fun temVizinha(paraFrente: Boolean) = estado.fila.size > 1 &&
-        (estado.repeticao == Player.REPEAT_MODE_ALL || estado.aleatorio || if (paraFrente) estado.indice < estado.fila.lastIndex else estado.indice > 0)
+    private fun temVizinha(paraFrente: Boolean) = estado.fila.size > 1 && if (paraFrente) estado.temProxima else estado.temAnterior
 
     @Composable
     fun arrastar(): Modifier = Modifier.draggable(

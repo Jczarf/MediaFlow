@@ -1,6 +1,10 @@
 package com.mediaflow.android.reproducao
 
+import android.content.Intent
+import android.media.audiofx.AudioEffect
 import android.os.SystemClock
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,27 +72,10 @@ internal fun OpcoesDaMusica(estado: EstadoMusica, aoVelocidade: () -> Unit, aoSo
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FolhaDeVelocidade(atual: Float, aoEscolher: (Float) -> Unit, aoFechar: () -> Unit) = Folha(aoFechar) { sair ->
-    val cores = MaterialTheme.colorScheme
-    val tato = lembrarTato()
     TituloDaFolha("Velocidade", "O tom da voz não muda.")
-    FlowRow(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).selectableGroup(), maxItemsInEachRow = 4,
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Velocidades.forEach { valor ->
-            val escolhida = valor == atual
-            Box(
-                Modifier.weight(1f).clip(FormaBotao).background(if (escolhida) cores.primary else cores.surfaceVariant)
-                    .selectable(escolhida, role = Role.RadioButton) { tato.marcar(); aoEscolher(valor); sair {} }.heightIn(min = 52.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(rotuloDaVelocidade(valor), style = MaterialTheme.typography.titleSmall, color = if (escolhida) cores.onPrimary else cores.onSurface) }
-        }
-        // Oito lugares, sete valores: o último fica do tamanho dos outros.
-        Spacer(Modifier.weight(1f))
-    }
+    Opcoes(Velocidades, atual, ::rotuloDaVelocidade) { aoEscolher(it); sair {} }
 }
 
 @Composable
@@ -101,11 +89,47 @@ internal fun FolhaDeSono(sono: Long, aoEscolher: (Int) -> Unit, aoFechar: () -> 
             else -> "O volume baixa aos poucos e a música para sozinha."
         },
     )
+    Opcoes(listOf(15, 30, 45, 60), null, { if (it == 60) "1 h" else "$it min" }) { sair { aoEscolher(it) } }
     Bloco {
+        LinhaDeAcao("No fim desta faixa", Simbolo.Nota) { sair { aoEscolher(-1) } }
         if (resta != null) LinhaDeAcao("Cancelar o timer", Simbolo.Fechar) { sair { aoEscolher(0) } }
-        listOf(15 to "15 minutos", 30 to "30 minutos", 45 to "45 minutos", 60 to "1 hora", -1 to "No fim desta faixa").forEach { (minutos, rotulo) ->
-            LinhaDeAcao(rotulo, if (minutos < 0) Simbolo.Nota else Simbolo.Lua) { sair { aoEscolher(minutos) } }
-        }
     }
     Spacer(Modifier.height(8.dp))
+}
+
+/** Poucos valores, do mesmo tamanho e à vista de uma vez: quatro por linha. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Opcoes(valores: List<T>, atual: T?, rotulo: (T) -> String, aoEscolher: (T) -> Unit) {
+    val cores = MaterialTheme.colorScheme
+    val tato = lembrarTato()
+    FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = 12.dp).selectableGroup(), maxItemsInEachRow = 4,
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        valores.forEach { valor ->
+            val escolhida = valor == atual
+            Box(
+                Modifier.weight(1f).clip(FormaBotao).background(if (escolhida) cores.primary else cores.surfaceVariant)
+                    .selectable(escolhida, role = Role.RadioButton) { tato.marcar(); aoEscolher(valor) }.heightIn(min = 52.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(rotulo(valor), style = MaterialTheme.typography.titleSmall, color = if (escolhida) cores.onPrimary else cores.onSurface) }
+        }
+        // A última linha incompleta mantém o tamanho das outras.
+        repeat((4 - valores.size % 4) % 4) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/** Abre o equalizador que veio com o aparelho, já preso a esta música; nulo onde não há um. */
+@Composable
+internal fun lembrarEqualizador(sessaoDeSom: Int): (() -> Unit)? {
+    val contexto = LocalContext.current
+    // O Android exige esperar um resultado para aceitar o pedido.
+    val abrir = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    val pedido = remember(sessaoDeSom) {
+        Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessaoDeSom)
+            .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, contexto.packageName).putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+            .takeIf { sessaoDeSom > 0 && it.resolveActivity(contexto.packageManager) != null }
+    } ?: return null
+    return { runCatching { abrir.launch(pedido) } }
 }

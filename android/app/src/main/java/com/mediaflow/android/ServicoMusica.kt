@@ -21,10 +21,15 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import android.media.AudioManager
+import android.media.audiofx.AudioEffect
 import android.os.SystemClock
+import androidx.media3.exoplayer.source.ShuffleOrder
 import com.mediaflow.android.reproducao.FilaGuardada
 import com.mediaflow.android.reproducao.GuardaDaFila
 import com.mediaflow.android.reproducao.Volumes
+import com.mediaflow.android.reproducao.desembaralhar
+import com.mediaflow.android.reproducao.embaralhar
 import com.mediaflow.android.reproducao.ganhoPara
 import com.mediaflow.android.reproducao.medirVolume
 import java.io.File
@@ -36,6 +41,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.mediaflow.android.biblioteca.Estado
 import com.mediaflow.android.biblioteca.Midia
@@ -76,6 +83,8 @@ class ServicoMusica : MediaSessionService() {
      * `null` quando a fila é uma seleção ou veio de outro controle.
      */
     private var conhecidos: Set<String>? = null
+    /** A ordem de antes do sorteio, enquanto o aleatório está ligado. */
+    private var ordemOriginal: List<String>? = null
     private val guarda by lazy { GuardaDaFila(File(filesDir, "fila-musica.json")) }
     private val volumes by lazy { Volumes(File(filesDir, "volumes.json")) }
     private val gravacoes = Channel<FilaGuardada?>(Channel.CONFLATED)
@@ -84,6 +93,11 @@ class ServicoMusica : MediaSessionService() {
     /** Volume que deixa a faixa igual às outras e, por cima, o que o timer vai baixando. */
     private var ganho = 1f
     private var descida = 1f
+    /** Até quando o timer vai e a sessão de som que o equalizador do aparelho ajusta. */
+    private var sonoAte = 0L
+    private var sessaoDeSom = 0
+    /** Não abriram para medir: não vale tentar a cada execução. */
+    private val semMedida = HashSet<String>()
     private val comandoSono = SessionCommand(AcaoSono, Bundle.EMPTY)
 
     // O provedor de notificação do Media3 é API instável; a versão está fixada no build.
@@ -103,6 +117,8 @@ class ServicoMusica : MediaSessionService() {
             override fun onPlayerError(error: PlaybackException) {
                 // Arquivo removido ou sem acesso: segue para a próxima faixa, sem retomar algo pausado pelo usuário.
                 biblioteca.diagnostico.registrar("música", "falha de leitura (${error.errorCodeName})")
+                // A saída de som falhou, não o arquivo: tirar as faixas esvaziaria a fila sem motivo.
+                if (falhaDoSom(error.errorCode)) return
                 if (player.hasNextMediaItem()) {
                     val tocar = player.playWhenReady
                     player.removeMediaItem(player.currentMediaItemIndex)
@@ -115,21 +131,31 @@ class ServicoMusica : MediaSessionService() {
             this, 1, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // O sorteio é feito aqui, na própria fila: ela mostra o que vai tocar, e "Tocar a seguir" toca a seguir.
+        player.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))
+        sessaoDeSom = getSystemService(AudioManager::class.java).generateAudioSessionId().coerceAtLeast(0)
+        if (sessaoDeSom > 0) player.audioSessionId = sessaoDeSom
+        avisarEqualizador(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
         restaurar(player)
         player.addListener(acompanhante)
         sessao = MediaSession.Builder(this, player).setSessionActivity(abrir).setCallback(Sessao()).build()
+        publicarExtras()
         escopo.launch(Dispatchers.IO) { for (fila in gravacoes) guarda.guardar(fila) }
         escopo.launch {
             var voltas = 0
-            while (true) { delay(2_000); if (player.isPlaying) { contar(player); if (++voltas % 5 == 0) guardar() } }
+            while (true) { delay(PassoDaConta); if (player.isPlaying) { contar(player); if (++voltas % 5 == 0) guardar() } }
         }
         escopo.launch { biblioteca.volumeParelho.collect { ajustarVolume() } }
+        // Se o processo morreu tocando, o widget ainda mostra a pausa.
+        avisarWidget()
+        (application as MediaFlowApp).redesenharWidget = ::avisarWidget
         // Ícone pequeno da notificação de mídia: a marca do MediaFlow, não o "play" padrão do Media3.
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.icone_notificacao) },
         )
         // Downloads concluídos e exclusões chegam à fila de reprodução sem precisar tocar de novo.
-        escopo.launch { biblioteca.midias.collect(::sincronizar) }
+        // Só elas: o progresso das transferências muda a lista várias vezes por segundo.
+        escopo.launch { biblioteca.midias.map { lista -> lista.filter { it.estado == Estado.Disponivel } }.distinctUntilChanged().collect(::sincronizar) }
     }
 
     // --- A música continua de onde parou ---
@@ -137,14 +163,14 @@ class ServicoMusica : MediaSessionService() {
     /** A fila volta em pausa e sem preparar nada: nenhuma notificação aparece só por abrir o app. */
     private fun restaurar(player: ExoPlayer) {
         val fila = guarda.ler() ?: return
-        val itens = HashMap<String, MediaItem>()
-        fila.ids.toSet().forEach { id -> resolver(id)?.let { itens[id] = it } }
+        val itens = resolver(fila.ids)
         val valida = fila.semAusentes { it in itens } ?: return
         player.setMediaItems(valida.ids.map { itens.getValue(it) }, valida.indice, valida.ms)
         player.shuffleModeEnabled = valida.aleatorio
         player.repeatMode = valida.repeticao
         player.setPlaybackSpeed(valida.velocidade)
         if (valida.acompanha) conhecidos = audiosProntos()
+        if (valida.aleatorio) ordemOriginal = valida.original.ifEmpty { valida.ids }
     }
 
     private fun audiosProntos() = biblioteca.midias.value.filter { it.audio && it.estado == Estado.Disponivel }.mapTo(HashSet()) { it.id }
@@ -154,7 +180,7 @@ class ServicoMusica : MediaSessionService() {
         if (player.mediaItemCount == 0) return null
         return FilaGuardada(
             List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }, player.currentMediaItemIndex, player.currentPosition.coerceAtLeast(0),
-            conhecidos != null, player.shuffleModeEnabled, player.repeatMode, player.playbackParameters.speed,
+            conhecidos != null, player.shuffleModeEnabled, player.repeatMode, player.playbackParameters.speed, ordemOriginal.orEmpty(),
         )
     }
 
@@ -166,17 +192,26 @@ class ServicoMusica : MediaSessionService() {
         if (player.duration >= AudioLongoMs) biblioteca.posicoes.guardar(id, player.currentPosition, player.duration)
     }
 
-    /** A execução em curso já entrou na conta das mais tocadas. */
+    /** Quanto da faixa atual já tocou de fato: começar do meio ou pular adiante não é ouvir. */
+    private var ouvido = 0L
     private var contada = false
 
     private fun contar(player: Player) {
-        if (contada || !contaComoOuvida(player.currentPosition, player.duration)) return
+        ouvido += PassoDaConta
+        if (contada || !contaComoOuvida(ouvido, player.duration)) return
         contada = true
         player.currentMediaItem?.mediaId?.let(biblioteca.gostos::tocou)
     }
 
     private val acompanhante = object : Player.Listener {
-        override fun onMediaItemTransition(item: MediaItem?, motivo: Int) { contada = false }
+        override fun onMediaItemTransition(item: MediaItem?, motivo: Int) {
+            contada = false
+            ouvido = 0
+            // Fila esvaziada por qualquer caminho: o timer não fica esperando para parar a próxima música.
+            if (item == null && sonoAte != 0L) depois { programarSono(0) }
+        }
+
+        override fun onShuffleModeEnabledChanged(ligado: Boolean) = depois(::acertarOrdem)
 
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.containsAny(
@@ -185,11 +220,76 @@ class ServicoMusica : MediaSessionService() {
                 )
             ) guardar()
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) ajustarVolume()
+            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) avisarWidget()
         }
 
         override fun onPlayWhenReadyChanged(tocar: Boolean, motivo: Int) {
             // "No fim desta faixa" aconteceu.
             if (!tocar && motivo == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) programarSono(0)
+        }
+    }
+
+    // --- Ordem aleatória ---
+
+    private fun idsDaFila() = sessao?.player?.let { p -> List(p.mediaItemCount) { p.getMediaItemAt(it).mediaId } }.orEmpty()
+
+    /** Mudar a fila no meio de um aviso do player deixaria a sessão com a fila nova e a posição velha: espera ele terminar. */
+    private fun depois(acao: () -> Unit) { escopo.launch(Dispatchers.Main) { acao() } }
+
+    /**
+     * Ligado, a faixa atual vira a primeira e as outras são sorteadas depois
+     * dela; desligado, volta a ordem de antes. Uma fila pedida já com o
+     * aleatório ligado chega sorteada, com [ordemOriginal] preenchida.
+     */
+    private fun acertarOrdem() {
+        val player = sessao?.player ?: return
+        val original = ordemOriginal
+        val ordem = when {
+            player.shuffleModeEnabled == (original != null) -> return
+            original == null -> embaralhar(player.mediaItemCount, player.currentMediaItemIndex).also { ordemOriginal = idsDaFila() }
+            else -> { ordemOriginal = null; desembaralhar(idsDaFila(), original, player.currentMediaItemIndex) }
+        }
+        if (player.mediaItemCount > 1) reordenar(player, ordem)
+        guardar()
+    }
+
+    /** Troca o que está em volta da faixa atual, que não para de tocar. */
+    private fun reordenar(player: Player, ordem: List<Int>) {
+        val atual = player.currentMediaItemIndex
+        val itens = List(player.mediaItemCount, player::getMediaItemAt)
+        val lugar = ordem.indexOf(atual)
+        player.removeMediaItems(atual + 1, itens.size)
+        player.removeMediaItems(0, atual)
+        ordem.take(lugar).takeIf { it.isNotEmpty() }?.let { antes -> player.addMediaItems(0, antes.map(itens::get)) }
+        ordem.drop(lugar + 1).takeIf { it.isNotEmpty() }?.let { depois -> player.addMediaItems(depois.map(itens::get)) }
+    }
+
+    // --- Equalizador do aparelho ---
+
+    private fun avisarEqualizador(acao: String) {
+        if (sessaoDeSom <= 0) return
+        sendBroadcast(Intent(acao).putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessaoDeSom).putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
+            .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC))
+    }
+
+    private fun publicarExtras() {
+        sessao?.setSessionExtras(Bundle().apply { putLong(ExtraSono, sonoAte); putInt(ExtraSessaoDeSom, sessaoDeSom) })
+    }
+
+    private var avisoDoWidget: Job? = null
+
+    /** Uma troca de faixa dispara vários eventos seguidos; o widget só precisa do último. */
+    private fun avisarWidget() {
+        avisoDoWidget?.cancel()
+        avisoDoWidget = escopo.launch {
+            delay(120)
+            val player = sessao?.player ?: return@launch
+            val id = player.currentMediaItem?.mediaId
+            val faixa = FaixaDoWidget(
+                biblioteca.midias.value.firstOrNull { it.id == id }, player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE,
+                player.hasNextMediaItem(),
+            )
+            withContext(Dispatchers.IO) { WidgetMusica.atualizar(this@ServicoMusica, faixa) }
         }
     }
 
@@ -205,7 +305,7 @@ class ServicoMusica : MediaSessionService() {
         volumes.de(id)?.let { ganho = ganhoPara(it); aplicarVolume() }
         if (!player.isPlaying) return
         ajusteDeVolume = escopo.launch {
-            if (volumes.de(id) == null) {
+            if (volumes.de(id) == null && id !in semMedida) {
                 val alvo = ganhoPara(medir(id))
                 // Descoberto no meio da faixa: o volume desliza, sem degrau.
                 val inicio = ganho
@@ -213,7 +313,7 @@ class ServicoMusica : MediaSessionService() {
             }
             // A próxima já entra no volume certo.
             val seguinte = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).mediaId }
-            if (seguinte != null && volumes.de(seguinte) == null) medir(seguinte)
+            if (seguinte != null && volumes.de(seguinte) == null && seguinte !in semMedida) medir(seguinte)
         }
     }
 
@@ -221,7 +321,7 @@ class ServicoMusica : MediaSessionService() {
         val midia = biblioteca.midias.value.firstOrNull { it.id == id } ?: return null
         return withContext(Dispatchers.Default) {
             medirVolume(this@ServicoMusica, biblioteca.uriReproducao(midia))?.also { volumes.guardar(id, it, audiosProntos()) }
-        }
+        }.also { if (it == null) semMedida += id }
     }
 
     // --- Timer para dormir ---
@@ -234,15 +334,19 @@ class ServicoMusica : MediaSessionService() {
         descida = 1f
         aplicarVolume()
         player.pauseAtEndOfMediaItems = minutos < 0
-        val ate = when { minutos == 0 -> 0L; minutos < 0 -> SonoNoFimDaFaixa; else -> SystemClock.elapsedRealtime() + minutos * 60_000L }
-        sessao?.setSessionExtras(Bundle().apply { putLong(ExtraSono, ate) })
+        sonoAte = when { minutos == 0 -> 0L; minutos < 0 -> SonoNoFimDaFaixa; else -> SystemClock.elapsedRealtime() + minutos * 60_000L }
+        publicarExtras()
         if (minutos <= 0) return
+        val comecoDaDescida = sonoAte - DescidaMs
         sono = escopo.launch {
-            delay(minutos * 60_000L - DescidaMs)
-            // Some aos poucos: um corte seco acorda.
-            val passos = 100
-            repeat(passos) { i -> descida = 1f - (i + 1f) / passos; aplicarVolume(); delay(DescidaMs / passos) }
-            player.pause()
+            // Com a música em pausa o aparelho dorme, e a espera dorme junto: vale o relógio, conferido aos poucos.
+            while (SystemClock.elapsedRealtime() < comecoDaDescida) delay((comecoDaDescida - SystemClock.elapsedRealtime()).coerceIn(1, 15_000))
+            // Some aos poucos: um corte seco acorda. Passou da hora com a música parada: não há o que parar.
+            if (player.isPlaying && SystemClock.elapsedRealtime() < sonoAte) {
+                val passos = 100
+                repeat(passos) { i -> descida = 1f - (i + 1f) / passos; aplicarVolume(); delay(DescidaMs / passos) }
+                player.pause()
+            }
             programarSono(0)
         }
     }
@@ -251,6 +355,7 @@ class ServicoMusica : MediaSessionService() {
         val player = sessao?.player ?: return
         if (player.mediaItemCount == 0) {
             conhecidos = null
+            ordemOriginal = null
             return
         }
         val fila = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
@@ -259,7 +364,7 @@ class ServicoMusica : MediaSessionService() {
         remover.asReversed().forEach { player.removeMediaItem(it) }
         if (novos.isEmpty()) return
         conhecidos = conhecidos.orEmpty() + novos.map { it.id }
-        val itens = novos.mapNotNull { resolver(it.id) }
+        val itens = resolver(novos.map { it.id }).let { prontos -> novos.mapNotNull { prontos[it.id] } }
         if (itens.isNotEmpty()) {
             player.addMediaItems(itens)
             biblioteca.diagnostico.registrar("música", "${itens.size} ${if (itens.size == 1) "faixa nova entrou" else "faixas novas entraram"} na fila")
@@ -282,6 +387,8 @@ class ServicoMusica : MediaSessionService() {
     override fun onDestroy() {
         // A última posição, sem esperar a gravação de fundo, que sai junto com o serviço.
         guarda.guardar(filaAtual())
+        (application as MediaFlowApp).redesenharWidget = null
+        avisarEqualizador(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
         escopo.cancel()
         sessao?.run {
             player.release()
@@ -329,7 +436,7 @@ class ServicoMusica : MediaSessionService() {
 
         override fun onAddMediaItems(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>,
-        ): ListenableFuture<List<MediaItem>> = Futures.immediateFuture(mediaItems.mapNotNull { resolver(it.mediaId) })
+        ): ListenableFuture<List<MediaItem>> = resolver(mediaItems.map { it.mediaId }).let { prontos -> Futures.immediateFuture(mediaItems.mapNotNull { prontos[it.mediaId] }) }
 
         /** Troca da fila inteira: decide se ela acompanha a biblioteca e mantém o início na faixa pedida. */
         @OptIn(UnstableApi::class)
@@ -339,9 +446,16 @@ class ServicoMusica : MediaSessionService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             conhecidos = if (controller.packageName == packageName && pedeAcompanhar(mediaItems)) audiosProntos() else null
             // Faixas que não resolvem (removidas, sem acesso) saem; o início continua na faixa pedida.
-            val resolvidos = mediaItems.mapIndexedNotNull { i, item -> resolver(item.mediaId)?.let { i to it } }
-            val inicio = if (startIndex == C.INDEX_UNSET) C.INDEX_UNSET
+            val prontos = resolver(mediaItems.map { it.mediaId })
+            var resolvidos = mediaItems.mapIndexedNotNull { i, item -> prontos[item.mediaId]?.let { i to it } }
+            var inicio = if (startIndex == C.INDEX_UNSET) C.INDEX_UNSET
                 else resolvidos.indexOfFirst { it.first >= startIndex }.takeIf { it >= 0 } ?: 0
+            ordemOriginal = null
+            if (mediaSession.player.shuffleModeEnabled) {
+                ordemOriginal = resolvidos.map { it.second.mediaId }
+                if (resolvidos.size > 1) resolvidos = embaralhar(resolvidos.size, inicio.coerceAtLeast(0)).map(resolvidos::get)
+                inicio = 0
+            }
             // Um áudio de horas recomeça de onde parou, se ninguém pediu outro ponto.
             val lembrado = resolvidos.getOrNull(inicio)?.second?.takeIf { startPositionMs <= 0 }?.let { biblioteca.posicoes.de(it.mediaId) }?.takeIf { it.duracao >= AudioLongoMs }
             return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(resolvidos.map { it.second }, inicio, lembrado?.ms ?: startPositionMs))
@@ -352,17 +466,23 @@ class ServicoMusica : MediaSessionService() {
         override fun onPlaybackResumption(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            val fila = guarda.ler()?.semAusentes { resolver(it) != null } ?: return Futures.immediateFailedFuture(UnsupportedOperationException("Nada a retomar"))
-            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(fila.ids.mapNotNull(::resolver), fila.indice, fila.ms))
+            val lida = guarda.ler()
+            val prontos = resolver(lida?.ids.orEmpty())
+            val fila = lida?.semAusentes { it in prontos } ?: return Futures.immediateFailedFuture(UnsupportedOperationException("Nada a retomar"))
+            return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(fila.ids.map(prontos::getValue), fila.indice, fila.ms))
         }
     }
 
-    private fun resolver(id: String): MediaItem? {
-        val midia = biblioteca.midias.value.firstOrNull { it.id == id } ?: return null
-        if (!midia.audio || !biblioteca.acessivel(midia)) return null
-        return itemMusical(midia, biblioteca.uriReproducao(midia), capa = biblioteca.miniatura(midia).takeIf { it.isFile })
+    /** Os áudios pedidos que existem e podem ser abertos, prontos para o player. */
+    private fun resolver(ids: Collection<String>): Map<String, MediaItem> {
+        val pedidos = ids.toHashSet()
+        return biblioteca.midias.value.filter { it.id in pedidos && it.audio && biblioteca.acessivel(it) }
+            .associate { m -> m.id to itemMusical(m, biblioteca.uriReproducao(m), capa = biblioteca.miniatura(m).takeIf { it.isFile }) }
     }
 }
+
+/** Falha ao abrir ou alimentar a saída de som do aparelho (códigos 5000 do Media3); o arquivo está bom. */
+internal fun falhaDoSom(codigo: Int) = codigo in 5_000..5_999
 
 /** Ação própria da sessão para encerrar a reprodução. */
 private const val AcaoEncerrar = "com.mediaflow.android.ENCERRAR"
@@ -372,7 +492,10 @@ internal const val AcaoSono = "com.mediaflow.android.SONO"
 internal const val ExtraMinutos = "minutos"
 internal const val ExtraSono = "sono"
 internal const val SonoNoFimDaFaixa = -1L
+/** Sessão de som do player, para abrir o equalizador do aparelho nela. */
+internal const val ExtraSessaoDeSom = "som"
 private const val DescidaMs = 10_000L
+private const val PassoDaConta = 2_000L
 
 /** Daqui para cima é programa, aula ou mixagem: vale lembrar onde parou. */
 private const val AudioLongoMs = 15 * 60_000L

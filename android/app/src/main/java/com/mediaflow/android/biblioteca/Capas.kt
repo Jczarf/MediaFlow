@@ -124,7 +124,8 @@ internal class Capas(private val app: Application, private val pasta: File, priv
     private fun revisar(midia: Midia): Boolean {
         val guardada = arquivo(midia.id)
         val fonte = fonte(midia.id)
-        if (!guardada.isFile) {
+        // Vazia: o aparelho desligou enquanto ela era gravada.
+        if (guardada.length() == 0L) {
             val comRede = enderecosDaCapa(midia).isNotEmpty() && podeBuscar(midia)
             return guardar(midia.id, daPublicacao(midia, comRede) ?: doArquivo(midia) { it.setDataSource(app, endereco(midia)) } ?: desenhada(midia))
         }

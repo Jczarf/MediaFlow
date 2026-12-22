@@ -74,7 +74,7 @@ internal fun VazioCurto(falta: Falta, titulo: String, texto: String, modifier: M
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Prateleira(falta, 60.dp, Modifier.width(if (falta.larga) 107.dp else 60.dp), recuo = 0.dp, sozinha = true)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                 Text(titulo, style = MaterialTheme.typography.titleSmall)
                 Text(texto, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
             }

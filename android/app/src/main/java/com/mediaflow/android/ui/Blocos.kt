@@ -77,11 +77,11 @@ internal fun LinhaDeBloco(
     Row(
         Modifier.fillMaxWidth().background(cores.surfaceVariant)
             .then(if (aoClicar != null) Modifier.clickable(interacao, ripple(), enabled = habilitada, role = Role.Button, onClick = aoClicar) else Modifier.semantics(mergeDescendants = true) {})
-            .alpha(alfa).heightIn(min = 68.dp).padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+            .alpha(alfa).heightIn(min = 72.dp).padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         IconeDeBloco(icone)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall)
             if (valor != null) Text(valor, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
         }
@@ -113,11 +113,11 @@ internal fun LinhaDeChave(titulo: String, valor: String, icone: ImageVector, lig
     val cores = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().background(cores.surfaceVariant).toggleable(ligada, role = Role.Switch, onValueChange = aoMudar)
-            .heightIn(min = 68.dp).padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+            .heightIn(min = 72.dp).padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         IconeDeBloco(icone)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
             Text(titulo, style = MaterialTheme.typography.titleSmall)
             Text(valor, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
         }
@@ -189,7 +189,7 @@ internal fun Modifier.sangrar(fundo: DrawScope.() -> Unit): Modifier {
 /** Nome de um assunto, acima do bloco dele. */
 @Composable
 internal fun Secao(titulo: String, modifier: Modifier = Modifier) = Text(
-    titulo, modifier.surgirEmOrdem().padding(start = Margem, end = Margem, top = 28.dp, bottom = 12.dp).semantics { heading() },
+    titulo, modifier.surgirEmOrdem().padding(start = Margem, end = Margem, top = 32.dp, bottom = 14.dp).semantics { heading() },
     style = MaterialTheme.typography.titleMedium,
 )
 

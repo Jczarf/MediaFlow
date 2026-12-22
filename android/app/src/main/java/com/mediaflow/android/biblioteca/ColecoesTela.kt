@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.Bloco
 import com.mediaflow.android.ui.BotaoPrincipal
 import com.mediaflow.android.ui.BotaoSecundario
@@ -66,7 +67,7 @@ internal fun FolhaDeColecoes(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 MosaicoDeCapas(itens, imagem, Modifier.size(48.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                     Text(colecao.nome, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(arquivos(itens.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -117,7 +118,7 @@ internal fun FolhaDeArquivos(nome: String, candidatos: List<Midia>, imagem: (Mid
             ) {
                 Checkbox(checked = marcado, onCheckedChange = null)
                 Miniatura(imagemDaLinha(midia, imagem), 0, midia.audio, Modifier.size(44.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                     Text(midia.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (midia.formatoQualidade.isNotEmpty()) Text(midia.formatoQualidade, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                 }

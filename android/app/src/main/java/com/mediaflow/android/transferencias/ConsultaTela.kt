@@ -1,5 +1,6 @@
 package com.mediaflow.android.transferencias
 
+import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.RecolherTecladoAoRolar
 import com.mediaflow.android.ui.rememberTopo
 import com.mediaflow.android.ui.parteDoTopo
@@ -317,7 +318,7 @@ internal fun ConsultaTela(
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         RadioButton(selected = opcao.id == item.id, onClick = null)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                             Text(item.rotulo, style = MaterialTheme.typography.titleSmall)
                             DetalhesOpcao(item)
                         }
@@ -557,7 +558,7 @@ private fun LinhaParaRetomar(acao: String, titulo: String, aoClicar: () -> Unit,
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.width(76.dp).aspectRatio(16f / 9), contentAlignment = Alignment.Center) { capa() }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
             Text(acao, style = MaterialTheme.typography.titleSmall)
             Text(titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
         }
@@ -663,7 +664,7 @@ private fun Encontrada(
         Bloco {
         Celula {
             Text("Formato", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.height(if (opcao.id == "original") 2.dp else 10.dp))
+            Spacer(Modifier.height(if (opcao.id == "original") EntreTextos else 12.dp))
             if (opcao.id == "original") {
                 Text("Arquivo original · ${opcao.formato.uppercase()}", style = MaterialTheme.typography.bodyLarge)
                 DetalhesOpcao(opcao)
@@ -692,23 +693,20 @@ private fun Encontrada(
                     shape = RectangleShape, color = cores.surfaceVariant,
                 ) {
                     Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                             // O leitor de tela já recebe este rótulo pela descrição do controle.
                             Text(
                                 rotuloQualidade, Modifier.clearAndSetSemantics {},
                                 style = MaterialTheme.typography.titleSmall,
                             )
-                            TrocaVertical(opcao) { atual ->
-                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                    Text(atual.rotulo, style = MaterialTheme.typography.bodyLarge)
-                                    DetalhesOpcao(atual)
-                                }
-                            }
+                            TrocaVertical(opcao) { atual -> DetalhesOpcao(atual) }
                         }
+                        // O que está escolhido fica na ponta, junto da seta que o troca.
+                        TrocaVertical(opcao.rotulo) { rotulo -> Text(rotulo, style = MaterialTheme.typography.titleSmall, color = cores.primary) }
                         Icon(Simbolo.Expandir, null, tint = cores.onSurfaceVariant)
                     }
                 }
@@ -760,7 +758,7 @@ private fun Cartaz(consulta: Consulta, audio: Boolean, modifier: Modifier) {
                     semImagem -> 96.dp
                     else -> minOf(maxWidth * .42f, 240.dp)
                 }
-                Row(Modifier.padding(Margem), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.padding(horizontal = Margem, vertical = 20.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapaDaMidia(consulta.miniatura.ifBlank { null }, consulta.duracao, audio, Modifier.width(largura).aspectRatio(proporcao))
                     IdentidadeDaConsulta(consulta, MaterialTheme.typography.titleLarge, Modifier.weight(1f))
                 }
@@ -769,7 +767,7 @@ private fun Cartaz(consulta: Consulta, audio: Boolean, modifier: Modifier) {
                     CapaDaMidia(consulta.miniatura, consulta.duracao, audio, Modifier.fillMaxWidth().aspectRatio(proporcao), RectangleShape)
                     IdentidadeDaConsulta(
                         consulta, MaterialTheme.typography.headlineSmall,
-                        Modifier.fillMaxWidth().padding(start = Margem, end = Margem, top = 14.dp, bottom = 18.dp),
+                        Modifier.fillMaxWidth().padding(start = Margem, end = Margem, top = 18.dp, bottom = 22.dp),
                     )
                 }
             }
@@ -779,10 +777,10 @@ private fun Cartaz(consulta: Consulta, audio: Boolean, modifier: Modifier) {
 
 @Composable
 private fun IdentidadeDaConsulta(consulta: Consulta, estiloTitulo: TextStyle, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(consulta.titulo, Modifier.semantics { heading() }, style = estiloTitulo)
         if (consulta.autor.isNotBlank()) {
-            Text(consulta.autor, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(consulta.autor, style = MaterialTheme.typography.bodyMedium)
         }
         LinhaDeOrigem(
             consulta.idOrigem,
@@ -798,7 +796,7 @@ private fun IdentidadeDaConsulta(consulta: Consulta, estiloTitulo: TextStyle, mo
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinhaDeOrigem(idOrigem: String, dados: List<String>) {
-    FlowRow(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    FlowRow(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         dados.forEachIndexed { i, dado ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (i == 0) Origem.porId(idOrigem)?.let { IconeOrigem(it, tamanho = 14.dp) }
@@ -812,12 +810,11 @@ private fun LinhaDeOrigem(idOrigem: String, dados: List<String>) {
 private fun DetalhesOpcao(opcao: Opcao) {
     val dados = buildList {
         if (opcao.larguraPixels > 0 && opcao.alturaPixels > 0) add("${opcao.larguraPixels} × ${opcao.alturaPixels}")
-        if (opcao.rotulo != opcao.formato.uppercase() && !opcao.audio) add(opcao.formato.uppercase())
         if (opcao.tamanho > 0) add("${if (opcao.id == "original") "" else "≈ "}${tamanho(opcao.tamanho)}")
     }
     if (dados.isNotEmpty()) {
         Text(
-            dados.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            dados.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
         )
     }

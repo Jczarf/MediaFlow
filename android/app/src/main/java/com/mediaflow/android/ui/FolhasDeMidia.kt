@@ -2,6 +2,7 @@ package com.mediaflow.android.ui
 
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -80,30 +81,45 @@ internal fun FolhaDeRepetida(
     }
 }
 
+/** O que se quer saber de relance fica em cima, lado a lado; onde o arquivo está, embaixo. */
 @Composable
 internal fun DetalhesMidia(item: Midia, imagem: Any?, local: String, indisponivel: String?) {
-    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CapaDaMidia(imagem, 0, item.audio, Modifier.width(104.dp).aspectRatio(16f / 9))
-            Text(item.titulo, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    val cores = MaterialTheme.colorScheme
+    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            CapaDaMidia(imagem, 0, item.audio, Modifier.width(112.dp).aspectRatio(16f / 9))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
+                Text(item.titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = cores.onSurface)
+                if (item.autor.isNotBlank()) Text(item.autor, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
+            }
         }
-        if (item.autor.isNotBlank()) Propriedade("Autor", item.autor)
-        item.origemConhecida?.let { Propriedade("Origem", it.nome) } ?: run {
-            if (item.origem.startsWith("https://")) Propriedade("Origem", "Link direto")
+        val medidas = listOfNotNull(
+            item.formato.takeIf { it.isNotBlank() }?.let { "Formato" to it.uppercase() },
+            item.qualidadeExibida.takeIf { it.isNotBlank() }?.let { (if (item.audio) "Bitrate" else "Qualidade") to it },
+            item.duracao.takeIf { it > 0 }?.let { "Duração" to duracao(it) },
+            item.tamanho.takeIf { it > 0 }?.let { "Tamanho" to tamanho(it) },
+        )
+        if (medidas.isNotEmpty()) Bloco {
+            Row(Modifier.fillMaxWidth().background(cores.surfaceVariant).padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                medidas.forEach { (nome, valor) ->
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
+                        Text(nome, style = MaterialTheme.typography.labelMedium, color = cores.onSurfaceVariant)
+                        Text(valor, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
         }
-        if (item.formato.isNotBlank()) Propriedade("Formato", item.formato.uppercase())
-        if (item.qualidadeExibida.isNotBlank()) Propriedade(if (item.audio) "Bitrate" else "Qualidade", item.qualidadeExibida)
-        if (item.duracao > 0) Propriedade("Duração", duracao(item.duracao))
-        if (item.tamanho > 0) Propriedade("Tamanho", tamanho(item.tamanho))
-        if (item.arquivo.isNotBlank()) Propriedade("Arquivo", item.arquivo)
-        if (local.isNotBlank()) Propriedade("Pasta", local)
-        val situacao = when {
-            item.estado == Estado.Disponivel && indisponivel == null -> "Disponível"
-            item.estado == Estado.Disponivel -> "Indisponível: $indisponivel"
-            else -> item.estado.rotulo
+        Bloco {
+            val origem = item.origemConhecida?.nome ?: "Link direto".takeIf { item.origem.startsWith("https://") }
+            if (origem != null) LinhaDeBloco("Origem", origem, Simbolo.Link)
+            if (item.arquivo.isNotBlank()) LinhaDeBloco("Arquivo", item.arquivo, if (item.audio) Simbolo.Nota else Simbolo.Filme)
+            if (local.isNotBlank()) LinhaDeBloco("Pasta", local, Simbolo.Pasta)
+            val falta = item.estado != Estado.Disponivel || indisponivel != null
+            LinhaDeBloco(
+                if (item.estado != Estado.Disponivel) item.estado.rotulo else if (falta) "Indisponível" else "Disponível",
+                item.erro.ifBlank { indisponivel ?: "O arquivo está no lugar e abre normalmente.".takeIf { !falta } }, if (falta) Simbolo.Aviso else Simbolo.Visto,
+            )
         }
-        Propriedade("Situação", situacao)
-        if (item.erro.isNotBlank()) Text(item.erro, color = MaterialTheme.colorScheme.error)
     }
 }
 

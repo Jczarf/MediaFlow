@@ -1,6 +1,7 @@
 package com.mediaflow.android.reproducao
 
 import androidx.compose.material3.LocalContentColor
+import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.entre
 import com.mediaflow.android.ui.RecorteDaPassagem
 import androidx.compose.ui.geometry.Rect
@@ -162,7 +163,7 @@ private fun ConteudoDoPlayer(
             FilledIconButton(onClick = reprodutor::alternar, Modifier.size(72.dp).pressionavel(interacao, .92f), interactionSource = interacao) {
                 IconeReproducao(estado.tocando, Modifier.size(34.dp))
             }
-            IconButton(onClick = reprodutor::proxima, Modifier.size(56.dp)) { Icon(Simbolo.Proxima, "Próxima faixa", Modifier.size(32.dp)) }
+            IconButton(onClick = reprodutor::proxima, Modifier.size(56.dp), enabled = estado.temProxima) { Icon(Simbolo.Proxima, "Próxima faixa", Modifier.size(32.dp)) }
             val repeticao = estado.repeticao != Player.REPEAT_MODE_OFF
             IconToggleButton(
                 checked = repeticao, onCheckedChange = { reprodutor.alternarRepeticao() },
@@ -230,7 +231,8 @@ private fun ConteudoDoPlayer(
                     "Reprodutor de áudio", Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                 )
-                Acoes("Mais opções do player", listOf("Encerrar reprodução" to { reprodutor.encerrar(); aoRecolher() }))
+                val equalizador = lembrarEqualizador(estado.som)
+                Acoes("Mais opções do player", listOfNotNull(equalizador?.let { "Equalizador do aparelho" to it }, "Encerrar reprodução" to { reprodutor.encerrar(); aoRecolher() }))
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -362,7 +364,7 @@ private fun ConteudoDoPlayer(
                                     Equalizador(estado.tocando, Color.White, Modifier.size(18.dp, 16.dp))
                                 }
                             }
-                            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {
                                 Text(faixa.titulo, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     listOfNotNull(if (tocando) "Tocando agora".takeIf { estado.tocando } ?: "Pausado" else null, faixa.autor.ifBlank { faixa.origem }.ifBlank { null }).joinToString(" · ").ifEmpty { "Arquivo local" },

@@ -31,7 +31,7 @@ internal fun ganhoPara(lufs: Double?): Float =
  * ouvido, blocos de 400 ms e portas que ignoram silêncio e trechos baixos.
  */
 internal class MedidorDeVolume(taxa: Int, private val canais: Int) {
-    private class Filtro(private val b0: Double, private val b1: Double, private val b2: Double, private val a1: Double, private val a2: Double) {
+    class Filtro(private val b0: Double, private val b1: Double, private val b2: Double, private val a1: Double, private val a2: Double) {
         private var x1 = 0.0; private var x2 = 0.0; private var y1 = 0.0; private var y2 = 0.0
         fun passar(x: Double): Double {
             val y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
@@ -49,7 +49,7 @@ internal class MedidorDeVolume(taxa: Int, private val canais: Int) {
     private val quartos = ArrayList<Double>()
 
     /** Um instante do áudio, com uma amostra por canal, de -1 a 1. */
-    fun amostra(valor: (Int) -> Double) {
+    inline fun amostra(valor: (Int) -> Double) {
         for (c in 0 until canais) {
             val y = graves[c].passar(agudos[c].passar(valor(c)))
             soma[c] += y * y

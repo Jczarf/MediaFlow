@@ -32,6 +32,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -84,6 +92,8 @@ internal fun CampoDeBusca(busca: String, dica: String, aoMudar: (String) -> Unit
 internal fun BarraFiltros(
     /** Cores da pessoa, para os menus que se abrem sobre a lista. */
     tema: ColorScheme,
+    /** Quantas mídias cada tipo tem: a conta fica onde se escolhe. */
+    contagens: Map<Filtro, Int>,
     filtro: Filtro, aoFiltro: (Filtro) -> Unit,
     /** Quantos arquivos há de cada origem presente. */
     origens: Map<String, Int>, origem: String, aoOrigem: (String) -> Unit,
@@ -91,7 +101,7 @@ internal fun BarraFiltros(
 ) {
     val posicao = animateFloatAsState(filtro.ordinal.toFloat(), Movimento.molaViva(), label = "filtro")
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Margem).padding(top = 6.dp, bottom = 14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = Margem).padding(top = 14.dp, bottom = 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
@@ -107,7 +117,17 @@ internal fun BarraFiltros(
                     Modifier.weight(1f).clip(FormaCampo).selectable(item == filtro, role = Role.RadioButton) { aoFiltro(item) }.heightIn(min = 42.dp).padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(item.rotulo, style = estilo, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(9.sp, estilo.fontSize, .5.sp))
+                    val n = contagens[item] ?: 0
+                    BasicText(
+                        buildAnnotatedString {
+                            append(item.rotulo)
+                            append(' ')
+                            withStyle(SpanStyle(color = cor.copy(alpha = .72f), fontSize = MaterialTheme.typography.bodySmall.fontSize, fontWeight = FontWeight.Normal)) { append("$n") }
+                        },
+                        // Para o leitor de tela, o nome é o filtro, e a quantidade é o estado dele.
+                        Modifier.clearAndSetSemantics { text = AnnotatedString(item.rotulo); stateDescription = "$n" },
+                        style = estilo.copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(9.sp, estilo.fontSize, .5.sp),
+                    )
                 }
             }
         }

@@ -13,6 +13,12 @@
          MediaFlow só toca arquivos locais. WAKE_LOCK (também do ExoPlayer) fica:
          mantém a música tocando com a tela apagada. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- Só para saber se o aparelho tem um equalizador próprio a oferecer no player. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
+        </intent>
+    </queries>
     <application
         android:name=".MediaFlowApp"
         android:allowBackup="false"
@@ -84,6 +90,18 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <!-- Música na tela inicial. -->
+        <receiver
+            android:name=".WidgetMusica"
+            android:exported="false"
+            android:label="Música">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_musica" />
+        </receiver>
         <!-- "Tocar" no fone ou no carro com o app fechado: retoma a fila guardada (ServicoMusica.onPlaybackResumption). -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"

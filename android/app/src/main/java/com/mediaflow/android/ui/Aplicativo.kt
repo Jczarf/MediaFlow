@@ -281,6 +281,9 @@ internal fun Aplicativo(
     }
     // Enquanto o dedo decide, título e ícones já seguem a página que está ganhando.
     val telaAVista by remember { derivedStateOf { if (paginas.isScrollInProgress || arrastou) Destinos[paginas.targetPage] else tela } }
+    // Coberta, a aba não escolhe a cor do relógio. Numa volta com Configurações aberta, as abas se montam por
+    // último, e a cor delas valeria sobre a da tela da frente.
+    val descoberta = !configuracoes && !playerVisivel
     val passagemConfig = rememberPassagem(configuracoes)
     val passagemDoPlayer = rememberPassagem(playerVisivel)
     val ligacaoDoPlayer = remember { LigacaoDoPlayer(passagemDoPlayer, escopo) { playerAberto = it } }
@@ -876,7 +879,7 @@ internal fun Aplicativo(
                                 { playlist = null },
                                 motorPronto = true,
                                 limiteInicial = preferenciaVideo.limitePlaylist,
-                            topo = topoDeBaixar, ativa = telaAVista != Tela.Biblioteca,
+                            topo = topoDeBaixar, ativa = descoberta && telaAVista != Tela.Biblioteca,
                         ) }
                         } ?: ConsultaTela(
                             origem, { nova -> mudarOrigem(nova) }, divergente, escolha, { modo -> consultar(modo) },
@@ -927,7 +930,7 @@ internal fun Aplicativo(
                                 recentes = remember(salvosVisiveis) { salvosVisiveis.sortedByDescending { it.concluido }.take(3) },
                                 aoVerBiblioteca = { tela = Tela.Biblioteca },
                             ),
-                            topo = topoDeBaixar, ativa = telaAVista != Tela.Biblioteca,
+                            topo = topoDeBaixar, ativa = descoberta && telaAVista != Tela.Biblioteca,
                         )
                         Tela.Biblioteca -> BibliotecaTela(
                             salvosVisiveis,
@@ -939,6 +942,10 @@ internal fun Aplicativo(
                                     reprodutor.tocar(lista, inicio, acompanhar)
                                     playerAberto = lista.size == 1
                                 }
+                            },
+                            { lista, acompanhar ->
+                                foco.clearFocus()
+                                if (lista.isNotEmpty()) reprodutor.tocar(lista, lista.indices.random(), acompanhar, aleatorio = true)
                             },
                             reprodutor::alternar,
                             ::compartilhar,
@@ -967,7 +974,7 @@ internal fun Aplicativo(
                             aoRenomearColecao = { id, nome -> alterarOrganizacao { biblioteca.renomearColecao(id, nome) } },
                             aoDesagruparColecao = { id -> alterarOrganizacao { biblioteca.desagruparColecao(id) } },
                             navegacaoAtiva = tela == Tela.Biblioteca && !configuracoes && !playerVisivel,
-                            topo = topoDaBiblioteca, ativa = telaAVista == Tela.Biblioteca,
+                            topo = topoDaBiblioteca, ativa = descoberta && telaAVista == Tela.Biblioteca,
                         )
                     } } }
                 }
