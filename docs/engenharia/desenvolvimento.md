@@ -25,7 +25,12 @@ para compilar, testar e abrir o app em um aparelho ou emulador dedicado.
 | Qualidade | [CI](../../.github/workflows/testes.yml), [configuração Python](../../pyproject.toml) e [ESLint](../../desktop/eslint.config.mjs) |
 | Recursos visuais | [Logo, botões, cards e prévia social](../assets/marca/), [capturas](../assets/capturas/) e [ilustrações](../assets/ilustracoes/) |
 
-As capturas usam mídias de demonstração. Para atualizar a marca, siga a
+**Capturas.** Não use uma biblioteca pessoal. No computador, use mídias de exemplo
+e `--dados` numa pasta temporária. No Android, use obras de licença livre, inclua-as
+nos [créditos](../transparencia/licencas.md#mídias-das-capturas) e capture num
+emulador em português, a 1080 × 2400. Salve em WebP.
+
+Para atualizar a marca, siga a
 identidade do app, com vermelho #b4232c no tema claro e #c52c35 no escuro,
 bordas neutras, ícones lineares e fonte do sistema.
 
@@ -322,6 +327,19 @@ Logcat sob `MF-Consulta`. A disponibilidade das origens pode variar.
 áudios oferecidos: `-e redes_rede 1 -e url <publicação>`. Com `-e qualidade 1080`,
 baixa só essa opção e decodifica o primeiro quadro. Use só conteúdo de
 licença conferida. Os resultados ficam no Logcat sob `MF-Redes`.
+
+Estes testes precisam de uma instalação limpa e só rodam com o argumento:
+
+| Argumento | O que libera |
+| --- | --- |
+| `-e retomada 1` | `MusicaRetomadaTest`: fila entre aberturas, aleatório, timer, widget e Android Auto |
+| `-e navegacao 1`, `-e navegacao_colecao 1`, `-e navegacao_player 1` | Percursos de `NavegacaoTest` |
+| `-e atalhos 1` | Atalhos do ícone com o app já aberto |
+| `-e exploracao <semente>` | `ExploracaoTest`: toques ao acaso, com semente repetível |
+
+> [!WARNING]
+> Sem o argumento, o teste é pulado e o resultado ainda é `OK`. Rode com `-r`: o
+> código `-4` indica teste pulado.
 
 Os testes instrumentados usam uma pasta própria em `cache/` e mídias
 sintéticas de `app/src/androidTest/assets`. A instalação e a remoção do app durante testes instrumentados podem apagar

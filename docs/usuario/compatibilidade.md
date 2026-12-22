@@ -69,7 +69,9 @@ Veja a [receita RPM](../../packaging/linux/mediaflow.spec) e a
 | --- | --- |
 | Android 8 ou superior em ARM64 ou x86_64 | Alvo do APK. Confira os [ensaios por versão](../engenharia/testes.md). |
 | Páginas de memória de 16 KB | O roteiro do APK inclui [verificações de alinhamento](../engenharia/distribuicao.md#verificações-do-apk). O registro da 1.0.0 inclui ensaio no Android 16. |
-| Tela pequena, dobrável, tablet, tema escuro e letra grande | Os registros de interface cobrem telas de 320 × 480 a 2560 × 1600 e fonte a 200%. |
+| Tela pequena, dobrável, tablet e tema escuro | Os registros de interface cobrem telas de 320 × 480 a 2560 × 1600. No celular, o app fica na vertical. Em telas largas, a navegação fica na lateral. |
+| Letra grande | Desde a 1.4.0, o tamanho da fonte do Android não muda o app. Para aumentar, use a ampliação de tela do sistema. |
+| Android Auto | Funciona a partir da 1.4.0. Ainda não foi testado em um carro. |
 | 1 GB de RAM | A execução em emulador foi mais lenta. Falta ensaio em aparelho físico nessa faixa. |
 | Aparelho sem serviços do Google | O [Gradle do app](../../android/app/build.gradle.kts) não inclui essa dependência. Falta ensaio em um aparelho físico nessa configuração. |
 | Android 7 ou anterior, ou sistema de 32 bits | O pacote requer API 26 e inclui somente as duas ABIs de 64 bits. |
@@ -107,14 +109,13 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 | Limite | Por quê | O que fazer |
 | --- | --- | --- |
 | No computador, a pasta de downloads não pode ficar em pendrive exFAT ou FAT32 | A [publicação segura](../engenharia/arquitetura.md#publicar-e-recuperar) exige hard links, que esses formatos não oferecem | Baixe no disco do computador e copie depois, ou use NTFS, ext4 ou Btrfs |
-| Um download por vez | O Android pode processar uma mídia enquanto baixa a próxima. As origens podem limitar requisições | A fila segue sozinha |
+| Um download por vez no computador; até três no Android, dois por origem | As origens podem limitar requisições | A fila segue sozinha |
 | Parte de uma transferência foi interrompida | As trilhas parciais são descartadas | Veja [o que a fila consegue recuperar](uso.md#se-o-download-parar-no-meio) |
 | Prazo para downloads em segundo plano no Android 15+ | Limite do sistema | Abra o app e use **Tentar novamente**. Veja [Downloads com a tela apagada](solucao-de-problemas.md#downloads-com-a-tela-apagada) |
 | A resolução desejada não aparece | O Android verifica se o aparelho reproduz o VP9 e os vídeos acima de 1080p. O computador vai até 2160p, conforme a origem. | Escolha uma das resoluções disponíveis |
 | No computador, um MP4 em VP9 ou AV1 não abre em outro aparelho ou programa | O vídeo mantém o codec da origem | Baixe uma opção em H.264, sem a marca VP9 ou AV1 |
 | Sem login, sem DRM, sem transmissões ao vivo | Só conteúdo acessível sem conta | |
-| Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | Espere alguns minutos |
-| No Android, não aparece em **Compartilhar** do YouTube | Ainda não implementado | Copie o link e toque em **Colar link** |
+| Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | No Android, o app espera e tenta de novo. No computador, espere alguns minutos e use **Tentar novamente** |
 
 <details>
 <summary><strong>Detalhes técnicos</strong></summary>
@@ -127,7 +128,7 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 - **Disco.** O desktop exige hard links no destino de downloads, como
   nos sistemas de arquivos NTFS, ext4, Btrfs e XFS.
 - **Tamanhos observados.** No inventário anterior, a instalação Windows
-  ocupava 175 MB, o AppImage tinha 98 MB e o APK, 43 MB. Confira o tamanho
+  ocupava 175 MB e o AppImage tinha 98 MB. O APK da 1.4.0 tem 36 MB. Confira o tamanho
   do arquivo da sua release.
 
 </details>

@@ -31,8 +31,9 @@ Java, Kotlin e Python definidas no build.
 | Python 3.15.0, Chaquopy 17.2.0 | Runtime embutido | PSF 2.0; MIT |
 | OpenSSL 3.5.9, SQLite | Bibliotecas do runtime Python | Apache 2.0; domínio público |
 | `cacert.pem` (Chaquopy) | Certificados CA | MPL 2.0 |
-| yt-dlp 2026.11.23, yt-dlp-ejs 0.8.0 | Pacotes Python | Unlicense; Unlicense, MIT (astring) e ISC (meriyah) |
-| Kotlin, kotlinx.coroutines, AndroidX, Compose, Media3 1.11.1 (ExoPlayer e Session), Coil 3.3.0, OkHttp 4.12.0, Okio 3.15.0, Guava 33.7.2-android (trazida pelo Media3), Accompanist, JSpecify | Bibliotecas | Apache 2.0 |
+| yt-dlp 2026.12.12, yt-dlp-ejs 0.8.0 | Pacotes Python | Unlicense; Unlicense, MIT (astring) e ISC (meriyah) |
+| Kotlin, kotlinx.coroutines, AndroidX, Compose, Media3 1.11.2 (ExoPlayer e Session), Coil 3.4.0, OkHttp 4.12.0, Okio 3.15.0, Guava 33.7.2-android (trazida pelo Media3), Accompanist, JSpecify | Bibliotecas | Apache 2.0 |
+| Roboto 3.015 (seis pesos) | Fonte da interface | SIL OFL 1.1 |
 
 No [APK homologado da 1.0.0](../engenharia/testes.md#android-100),
 a inspeção registrou estes itens:
@@ -106,6 +107,26 @@ item contra o binário.
   A declaração de independência está nos [termos](termos-e-privacidade.md#serviços-externos-e-marcas).
 - **Redistribuição.** Consulte as diretrizes de cada marca, como orienta
   o Simple Icons. A CC0 se aplica aos desenhos vetoriais do pacote.
+
+### Mídias das capturas
+
+As capturas do Android usam estes filmes e músicas. As imagens foram reduzidas
+ou recortadas, e alguns títulos foram encurtados no app.
+
+| Obra | Autoria | Licença |
+| --- | --- | --- |
+| [Spring](https://www.youtube.com/watch?v=WhWc3b3KhnY) | Blender Foundation, Blender Studio | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Cosmos Laundromat](https://www.youtube.com/watch?v=Y-rmzh0PI3c) | Blender Foundation | CC BY, declarada no vídeo |
+| [Caminandes 3: Llamigos](https://www.youtube.com/watch?v=SkVqJ1SGeL0) | Blender Foundation | CC BY, declarada no vídeo |
+| [Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) | Blender Foundation | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Sintel](https://www.youtube.com/watch?v=eRsGyueVLvQ) | Blender Foundation | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Tears of Steel](https://www.youtube.com/watch?v=R6MlUcmOul8) | Blender Foundation | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Opening](https://www.youtube.com/watch?v=-EvJV-rngi8), do álbum "It's time for adventure! vol. 4" | Komiku. Capa com gravura de Hokusai, em domínio público | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Show Me](https://www.youtube.com/watch?v=CB4ci1d8BLQ), música e letra | Josh Woodward | CC BY, declarada no vídeo |
+| [Legionnaire](https://www.youtube.com/watch?v=7uIYYEM45b4) | Scott Buckley | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Licenças conferidas em 22 de dezembro de 2026. O logotipo do Blender é marca da
+Blender Foundation. Os autores não têm relação com o MediaFlow.
 
 ---
 

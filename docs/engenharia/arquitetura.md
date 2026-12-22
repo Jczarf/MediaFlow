@@ -727,22 +727,38 @@ seu próprio `MediaController` e serviço. Veja o
 | `biblioteca/Biblioteca.kt` | Coordenação da fila, transferência, recorte, publicação, implementação da recuperação (importação) e da exportação da biblioteca, exclusão e pasta de downloads |
 | `biblioteca/RecuperacaoTela.kt`, `InventarioRecuperacao.kt`, `ManifestoBiblioteca.kt` | Importação e exportação, inventário de pastas autorizadas e conferência de vínculos por tamanho e SHA-256 |
 | `MediaFlowApp.kt`, `transferencias/PoliticaMidia.kt` | Inicialização da aplicação e regras de mídia/erros |
+| `transferencias/RegrasDaFila.kt` | Quantas transferências correm juntas, reserva de espaço, espera e nova tentativa por origem |
 | `transferencias/Trecho.kt` | Regras do trecho: máscara e leitura dos tempos, validação, conferência com a duração real, nome do arquivo |
 | `transferencias/TrechoTela.kt` | "O que baixar": mídia inteira ou trecho, campos, barra e resumo |
 | `ui/Abertura.kt` | Tela de abertura do Android (SplashScreen) e tema da abertura |
 | `transferencias/ConsultaTela.kt`, `transferencias/DownloadsTela.kt`, `biblioteca/BibliotecaTela.kt`, `transferencias/PlaylistTela.kt`, `ui/ConfiguracoesTela.kt` | Telas Compose |
 | `MainActivity.kt`, `ui/Aplicativo.kt`, `ui/Navegacao.kt`, `ui/AcoesExternas.kt` | Ciclo de vida, coordenação da interface, navegação e integração com outros apps |
-| `ui/Estilo.kt`, `ui/Movimento.kt`, `ui/OrigensVisual.kt` | Tokens visuais, símbolos (marca incluída), componentes comuns e animações |
+| `ui/Estilo.kt`, `ui/Simbolo.kt`, `ui/Blocos.kt`, `ui/Folhas.kt`, `ui/Movimento.kt`, `ui/OrigensVisual.kt` | Tokens visuais, símbolos (marca incluída), blocos, folhas, componentes comuns e animações |
 | `armazenamento/Armazenamento.kt` | Interface `Armazem`, cópia conferida por SHA-256, diário e recuperação de migração |
 | `armazenamento/Pastas.kt` | Pasta do MediaFlow (`ArmazemProjeto`: MediaStore no Android 10+, arquivo no 8 e 9) e pasta escolhida (SAF): acesso, descrição, espaço livre, permissão persistida; regra de bloqueio |
 | `sistema/Permissoes.kt` | Estado das notificações, canal de downloads, sessões em primeiro plano |
 | `armazenamento/Autorizacao.kt` | Janelas do Android (notificações; armazenamento no 8 e 9), seletor de pastas em Configurações e a confirmação de transferência |
 | `reproducao/Musica.kt` | Controlador da sessão de música (MediaController) e estado mostrado pela interface |
-| `reproducao/MusicaTela.kt` | Miniplayer, player e fila de reprodução |
-| `ServicoMusica.kt` | `MediaSessionService` com ExoPlayer; filtro de controladores e de faixas; "Encerrar reprodução" nos controles de mídia |
+| `reproducao/MusicaTela.kt`, `reproducao/Miniplayer.kt`, `reproducao/ArrasteDaFila.kt` | Player, miniplayer e fila de reprodução |
+| `VideoActivity.kt`, `reproducao/VideoTela.kt`, `reproducao/GestosDoVideo.kt`, `reproducao/EstadoVideo.kt` | Player de vídeo: ciclo de vida, janela flutuante, giro, controles e gestos |
+| `reproducao/FilaGuardada.kt`, `reproducao/VolumeParelho.kt`, `reproducao/OpcoesDaMusica.kt` | Retomada e ordem da fila, volume percebido, folhas de velocidade e timer e o acesso ao equalizador do aparelho |
+| `reproducao/Letra.kt`, `reproducao/LetraTela.kt` | Leitura, guarda e exibição das letras (`letras/`) |
+| `reproducao/Catalogo.kt`, `reproducao/Carro.kt` | Listas de músicas para o Android Auto e a conferência da assinatura dele |
+| `biblioteca/Gostos.kt`, `biblioteca/PrateleirasDaBiblioteca.kt` | Favoritas, contagem de reproduções e listas automáticas (`gostos.json`) |
+| `biblioteca/MapaEmArquivo.kt` | Dados pequenos por mídia, gravados fora dos registros |
+| `biblioteca/Autores.kt` | Preenche o artista das mídias antigas |
+| `sistema/Novidades.kt`, `ui/NovidadesTela.kt` | Aviso "O que mudou" depois de atualizar |
+| `ReceberLink.kt` | Entrada sem tela do menu Compartilhar e do Assistente |
+| `Atalhos.kt` | Atalhos do ícone, bloco dos ajustes rápidos e `abrirApp` |
+| `WidgetMusica.kt` | Widget de música |
+| `reproducao/Posicoes.kt` | Onde cada vídeo parou (`posicoes.json`) |
+| `ServicoMusica.kt` | `MediaLibraryService` com ExoPlayer; filtro de controladores e de faixas; "Encerrar reprodução" nos controles de mídia |
 | `biblioteca/Registros.kt` | Formato e gravação de `registros.json`, migração da 0.3.0 |
 | `biblioteca/Recuperacao.kt` | Reconciliação conservadora entre registros e arquivos |
-| `motor/Validacao.kt` | Conferência da mídia (MediaExtractor) e miniatura |
+| `motor/Validacao.kt` | Conferência da mídia (MediaExtractor) e escolha do quadro que serve de capa |
+| `motor/Etiquetas.kt` | Nome, artista, álbum, capa e letra gravados no MP3 (ID3v2.3) |
+| `biblioteca/Capas.kt` | Capa de cada mídia: publicação, arte do arquivo, quadro ou desenho do app; remoção de faixas pretas |
+| `ui/TamanhoPadrao.kt` | Escala de letra e densidade fixas do app |
 | `motor/Motor.kt` | Consulta, chamada ao Python, FFmpeg (juntar, converter e recortar), verificação do motor |
 | `ServicoFila.kt` | Serviço em primeiro plano e notificação |
 | `sistema/Atualizacao.kt`, `ui/AtualizacaoTela.kt` | Aviso de versão nova: consulta, prazos, decisão da pessoa e tela |
@@ -763,13 +779,15 @@ converter ou trecho para cortar. A fila confirma cancelamentos pelos
    yt-dlp baixa uma ou duas trilhas. Quando necessário, o FFmpeg junta
    vídeo e áudio por cópia ou converte o áudio em MP3.
 2. **Conferir.** `MediaExtractor` verifica que a saída existe, tem
-   conteúdo e contém as trilhas esperadas. A miniatura é gerada ainda
-   na área de trabalho.
+   conteúdo e contém as trilhas esperadas. A capa é obtida ainda nesta
+   etapa: a da publicação na melhor resolução, a arte embutida, um quadro
+   do vídeo ou um desenho do app. O MP3 convertido recebe nome, artista e
+   capa antes do cálculo do SHA-256; um arquivo original não é alterado.
 3. **Publicar.** Após o último ponto de cancelamento, a Biblioteca
    guarda a saída conferida e registra URI e SHA-256 do documento antes
    de escrever nele. Depois da cópia, relê o arquivo antes de marcar
    **Disponível**. Se a pasta estiver inacessível, a saída aguarda em
-   `pendentes/<id>.<ext>`. A área interna `files/midia` é reservada aos
+   `pendentes/<id>.<ext>`. A área interna `files/midia` é reservada às
    mídias de versões até a 0.5.2.
 4. **Limpar.** A área de trabalho é limpa ao fim da tarefa. A abertura
    faz a limpeza de restos de execuções anteriores.
@@ -909,7 +927,7 @@ a transferência terminar.
 
 ### Música
 
-- **Sessão.** `ServicoMusica` é um `MediaSessionService` separado da
+- **Sessão.** `ServicoMusica` é um `MediaLibraryService` separado da
   fila. Usa ExoPlayer com foco de áudio e pausa ao desconectar o áudio
   externo (`ACTION_AUDIO_BECOMING_NOISY`). A interface conecta um
   `MediaController` enquanto visível. A sessão segue sem a tela.
@@ -923,8 +941,70 @@ a transferência terminar.
   controlador da notificação e nos controles de mídia do Android 13+.
   O ícone pequeno usa a marca do MediaFlow.
 
-Vídeos abrem em outro app com `ACTION_VIEW` e uma URI `content://`
-do `FileProvider` ou da pasta escolhida, com leitura temporária.
+- **Retomada.** `GuardaDaFila` salva a fila, a faixa, o ponto, os modos e a
+  velocidade em `fila-musica.json`, a cada mudança e a cada 10 s. Ao iniciar, o
+  serviço carrega essa fila em pausa e não abre o arquivo, para não mostrar
+  notificação. O `MediaButtonReceiver` atende o botão do fone com o app fechado
+  (`onPlaybackResumption`). **Encerrar reprodução** apaga o arquivo. Áudios de
+  15 minutos ou mais também salvam o ponto em `posicoes.json`.
+- **Volume igual.** `medirVolume` lê três trechos de 20 s de cada faixa e
+  calcula o volume pela ITU-R BS.1770-4. O player reduz as faixas acima de
+  -14 LUFS e não aumenta as outras, para evitar distorção. As medidas ficam em
+  `volumes.json`.
+- **Timer.** É um comando da sessão, aceito só do próprio app. O volume baixa
+  nos últimos 10 s. O horário vai nos extras da sessão. Esvaziar a fila cancela
+  o timer.
+- **Ordem aleatória.** O app embaralha a própria fila e desliga o sorteio do
+  player (`UnshuffledShuffleOrder`). `desembaralhar` restaura a ordem salva em
+  `fila-musica.json`. A troca é feita depois do callback do player, porque a
+  sessão do Media3 falha se a fila muda dentro dele.
+- **Letra.** `lerLetra` aceita LRC, WebVTT, SRT e texto puro. A origem pode ser
+  a legenda do vídeo, a etiqueta USLT do MP3 ou o texto digitado. O arquivo
+  fica em `letras/<id>.txt`. O app não usa serviços de letras, que receberiam o
+  título e o artista de cada música.
+- **Android Auto e voz.** `Catalogo` monta as listas. O id de cada faixa inclui
+  a lista de onde ela veio, e tocar uma faixa carrega a lista toda. `ehDoCarro`
+  verifica a assinatura do Google. A chave de teste dos emuladores só vale em
+  builds de depuração. O `FileProvider` libera as capas uma a uma. Os pedidos do
+  Assistente chegam por `ReceberLink`.
+- **Equalizador.** O serviço cria a sessão de áudio, e o menu do player abre o
+  painel do Android com ela.
+- **Widget.** `desenharWidget` mostra a faixa atual ou a da fila salva. Sem
+  fila, o botão envia `filaPedida` com a biblioteca inteira e aciona o
+  `MediaButtonReceiver`. A mesma imagem vai para a janela de adicionar widget
+  (`EXTRA_APPWIDGET_PREVIEW`).
+
+### Entradas de fora do app
+
+Atalhos, notificações, widget, **Compartilhar** e Assistente abrem a
+`MainActivity` com `abrirApp`, que usa `CLEAR_TOP` e `SINGLE_TOP`. Sem essas
+flags, o Android ignora os extras e trata dois atalhos como o mesmo pedido.
+
+### Artista das mídias antigas
+
+O campo `autor` existe desde a 1.4.0. `completarAutores` preenche os registros
+antigos quando o usuário pede:
+
+- no TikTok e no X, pelo endereço
+- em arquivos importados, pela etiqueta
+- no YouTube, por uma consulta oEmbed por vídeo
+
+Um erro 429 interrompe a busca. Vídeos sem resposta não são consultados de
+novo.
+
+### Vídeo
+
+- **Atividade.** `VideoActivity` recebe os ids das mídias e resolve o endereço.
+  É separada da `MainActivity` por causa da janela flutuante e do giro da tela.
+- **Ciclo de vida.** O player é criado em `onStart` e liberado em `onStop`. Ao
+  voltar, o vídeo fica em pausa no mesmo ponto.
+- **Retomada.** `Posicoes` salva o ponto de vídeos com mais de um minuto em
+  `posicoes.json`. Os primeiros 10 s e o fim não contam.
+- **Legendas.** O download traz até três legendas publicadas (português, idioma
+  do vídeo e inglês) e as salva em `legendas/`. Legendas automáticas e trechos
+  recortados ficam de fora. Se a legenda falhar, o vídeo é mantido.
+- **Coleções.** O próximo vídeo só começa automaticamente dentro de uma coleção.
+- **Outro app.** Usa `ACTION_VIEW` com uma URI `content://` e leitura temporária.
 
 ### Decisão: persistência dos registros
 
@@ -1011,10 +1091,14 @@ e a fila tratam o cancelamento conforme a etapa:
 - **FFmpeg.** O app pede SIGTERM e espera até 2 s. Se o processo continuar
   ativo, força o encerramento e espera até 5 s. Processos remanescentes
   podem pausar a fila.
-- **Fila.** Um `Mutex` serializa as sessões. Com espaço disponível, a
-  próxima transferência pode começar durante o processamento local.
-  A conversão e a publicação aguardam a conclusão da tarefa anterior.
-  Cada transferência tem seu próprio sinal de cancelamento.
+- **Fila.** São até três transferências por vez e duas por origem. Nos links
+  diretos, o limite é por servidor. Conversão, recorte e publicação rodam uma
+  por vez. Se faltar espaço, a última transferência volta para a fila.
+- **Nova tentativa.** Quando a rede cai ou a origem limita os downloads, a
+  tarefa volta para a fila e a origem entra em espera: de 4 s a 2 min na rede,
+  de 45 s a 7 min no limite. Depois de um limite, a origem recebe um pedido por
+  vez durante dez minutos. Se todas as tentativas falharem, as tarefas dela
+  falham juntas. As regras estão em `transferencias/RegrasDaFila.kt`.
 
 ### Diferenças em relação ao computador
 
@@ -1027,7 +1111,7 @@ e a fila tratam o cancelamento conforme a etapa:
 | Validação da saída | FFprobe (codecs, resolução, bitrate) | MediaExtractor (contêiner e trilhas) | FFprobe não vai no APK |
 | Pasta de destino | Configurável | Download › MediaFlow (MediaStore) ou pasta escolhida pelo seletor do Android | Sem permissão de todos os arquivos |
 | Trecho | Recorte na pasta de trabalho do worker; interrupção apaga tudo e a tarefa fica interrompida | Inteiro guardado em `pendentes/` até publicar; interrupção pode retomar o recorte sem baixar de novo, se o intermediário estiver íntegro | No computador a pasta de trabalho já é limpa pela recuperação; no celular, desligar no meio é comum e baixar de novo custa dados móveis |
-| Reprodução | Player embutido na página | Áudio no Media3; vídeo no app do aparelho | Player de vídeo completo é papel do sistema |
+| Reprodução | Player embutido na página | Áudio e vídeo no Media3; o vídeo também abre em outro app pelo menu | A janela flutuante, a retomada e os gestos dependem de um player próprio |
 | Cancelamento | Árvore de processos (grupo ou Job Object) | Sinal ao Python e SIGTERM/SIGKILL ao FFmpeg | O Android não tem worker em processo separado |
 | Nova tentativa | Cria nova tarefa e arquiva a original | Reaproveita a tarefa | As plataformas têm contratos distintos de nova tentativa |
 | Diagnóstico | `logs/mediaflow.log` | `diagnostico/registro.log` | Redução de dados identificáveis; revisar antes de compartilhar |

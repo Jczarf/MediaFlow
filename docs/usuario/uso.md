@@ -16,7 +16,8 @@ arquivo ou encontrar a pasta onde ele foi salvo.
   <img src="../assets/ilustracoes/como-usar.svg" width="600" alt="Quatro etapas: consultar o link, escolher formato e qualidade, acompanhar a fila e abrir o arquivo quando disponível na Biblioteca">
 </p>
 
-<sub>As capturas usam mídias de demonstração.</sub>
+<sub>As capturas do computador usam mídias de exemplo. As do Android usam filmes e
+músicas de licença livre ([créditos](../transparencia/licencas.md#mídias-das-capturas)).</sub>
 
 ---
 
@@ -46,7 +47,7 @@ Reabra em **Ajuda → Sobre o MediaFlow** no computador ou em
 
 | Versão | O que o Android pode pedir |
 | --- | --- |
-| 13 ou mais recente | Notificações, opcionais. O pedido automático ocorre uma vez. Sem a permissão, acompanhe o progresso na aba **Downloads**. |
+| 13 ou mais recente | Notificações, opcionais. O pedido automático ocorre uma vez. Sem a permissão, acompanhe o progresso na aba **Baixar**. |
 | 10 a 12 | Nenhum pedido na abertura. O app já pode gravar na própria pasta. |
 | 8 e 9 | Acesso de gravação para a pasta **Download › MediaFlow**. |
 
@@ -69,7 +70,8 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
 
 1. **Cole o link** de YouTube, Instagram, TikTok, Facebook ou X. No
    computador, também dá para apertar <kbd>Ctrl</kbd>+<kbd>V</kbd> ou arrastar o
-   link para a janela.
+   link para a janela. No Android, toque em **Colar** ou use o
+   **Compartilhar** do outro app.
 2. **Consulte.** A origem é identificada automaticamente no computador
    e no Android.
 3. **Confira** o título, o autor, a duração e a miniatura.
@@ -78,7 +80,12 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
 
 <img src="../assets/capturas/desktop/resultado.webp" width="720" alt="Computador: vídeo consultado, com as qualidades e o botão Adicionar à fila">
 
-<sub>Resultado da consulta, com qualidades e o botão Adicionar à fila.</sub>
+<sub>Resultado da consulta no computador, com qualidades e o botão Adicionar à fila.</sub>
+
+<img src="../assets/capturas/android/consulta.webp" width="260" alt="Android: vídeo encontrado, com a capa, o autor e o botão Baixar vídeo">
+<img src="../assets/capturas/android/opcoes.webp" width="260" alt="Android: opções de formato, qualidade do vídeo e vídeo inteiro ou trecho">
+
+<sub>Resultado da consulta no Android e as opções, logo abaixo.</sub>
 
 > [!TIP]
 > Comece pela qualidade sugerida. Escolha **720p** para economizar espaço
@@ -126,9 +133,15 @@ link continua no campo. **×** limpa o endereço.
 
 ## Downloads e fila
 
-A fila baixa um item por vez. No computador, aparece ao lado da
-Biblioteca. No Android, abra a aba **Downloads**. Enquanto uma mídia
-termina de ser processada, a próxima já pode começar a baixar.
+No computador, a fila baixa um item por vez e aparece ao lado da
+Biblioteca. No Android, fica na aba **Baixar**, abaixo do campo do link, e
+até três downloads andam juntos, no máximo dois da mesma plataforma.
+Enquanto uma mídia termina de ser processada, a próxima já pode começar a
+baixar.
+
+<img src="../assets/capturas/android/fila.webp" width="260" alt="Android: dois downloads em andamento, com progresso, velocidade e tempo restante">
+
+<sub>Dois downloads na aba Baixar do Android.</sub>
 
 ### Depois de adicionar à fila
 
@@ -136,9 +149,10 @@ termina de ser processada, a próxima já pode começar a baixar.
   campo e a consulta. Uma falha ou playlist sem itens novos mantém os dois.
   As seções **Em andamento**, **Na fila**, **Playlists** e **Com problema**
   têm **Mostrar mais** quando há outros itens.
-- **Android.** Depois de adicionar uma playlist, volte de **Downloads**
-  para **Consultar** para ver a seleção. A notificação de downloads mostra
-  o progresso se estiver autorizada.
+- **Android.** O download aparece abaixo do campo, que fica livre para outro
+  link. O progresso também aparece na notificação, se ela estiver autorizada.
+  Se a internet cair ou a plataforma limitar os downloads, o app mostra
+  quando vai tentar de novo.
 
 ### Conclusão e problemas no computador
 
@@ -294,8 +308,8 @@ ordenação por data, nome ou tamanho. A busca realça o trecho encontrado.
   para um grupo existente. Abra o grupo para adicionar ou selecionar arquivos,
   tocar seus áudios ou renomear.
 - **Desagrupar** deixa as mídias avulsas na Biblioteca. No Android, use
-  **Remover do agrupamento** no item ou **Retirar do agrupamento** na
-  seleção. Os arquivos ficam no mesmo local e grupos vazios somem.
+  **Tirar da coleção** no menu do item ou da seleção. Os arquivos ficam no
+  mesmo local e grupos vazios somem.
 
 ### No computador
 
@@ -309,7 +323,7 @@ ficam salvos. Os filtros acompanham a rolagem e mais itens carregam ao
 chegar ao fim. Em **Todos**, vídeos e áudios têm seções com **Ver todos**.
 Com busca ou filtro, a lista é única.
 
-#### ▶️ Reproduzir
+#### Reproduzir
 
 - **Um arquivo.** Abra no player integrado. Ele continua disponível
   durante outras consultas, responde às teclas de mídia e pode ser
@@ -363,67 +377,137 @@ o arquivo e decidir se quer apagá-lo.
 
 ### No Android
 
-<img src="../assets/capturas/android/biblioteca.webp" width="260" alt="Android: biblioteca de áudio com uma faixa sintética">
+<img src="../assets/capturas/android/biblioteca.webp" width="260" alt="Android: Biblioteca com busca, filtros, Tocar tudo, vídeos para continuar, favoritas e artistas">
+<img src="../assets/capturas/android/player.webp" width="260" alt="Android: player com a capa, a faixa atual, os controles, a fila, a letra, a velocidade e o timer">
+<img src="../assets/capturas/android/letra.webp" width="260" alt="Android: a letra no lugar da capa, com a linha cantada em destaque">
 
-<sub>Biblioteca de áudio com uma faixa de demonstração.</sub>
+<sub>Biblioteca, player e letra.</sub>
 
-Toque num vídeo pela miniatura ou num áudio pela capa com nota musical.
-Os novos arquivos têm um ponto na capa até a próxima visita. A aba
-**Biblioteca** mostra quantos chegaram. Em segundo plano, notificações
-autorizadas podem oferecer **Tocar** ou **Reproduzir**.
+Toque numa capa para abrir a mídia. Um ponto marca o que ainda não foi visto,
+e a aba **Biblioteca** mostra a quantidade. Com o app em segundo plano, a
+notificação do download pode ter os botões **Tocar** ou **Reproduzir**.
 
-O gesto ou botão de voltar fecha primeiro a tela interna. Em **Biblioteca**
-ou **Downloads**, retorna a **Consultar**, mantendo a consulta. Só na raiz
-o próximo retorno sai do app; a fila e a reprodução seguem as regras
-de segundo plano. Ao sair de uma coleção, a Biblioteca retoma a busca,
-os filtros e a posição anteriores.
+A Biblioteca também tem estas listas:
 
-#### ▶️ Reproduzir ou compartilhar
+- **Continuar**, com vídeos e áudios longos que você não terminou
+- **Favoritas** e **Mais tocadas**
+- **Artistas**, a partir de duas mídias do mesmo nome
 
-- **Vídeo.** Abre no player escolhido pelo Android, com leitura
-  temporária só daquele arquivo. Se nenhum app abrir, use
-  **Compartilhar** ou **Exportar para pasta…** no menu **⋮**.
-- **Áudio.** Toca no MediaFlow. **Reproduzir tudo** usa os áudios
-  acessíveis da visão atual. Com busca ou filtros, use **Reproduzir
-  resultados (áudio)**. A fila inclui só as faixas acessíveis que atendem
-  à busca e aos filtros. Os agrupamentos aparecem à parte. Ao tocar a Biblioteca
-  inteira, downloads novos entram ao fim da fila. Na faixa, o
-  menu **⋮** oferece **Tocar a seguir** e **Adicionar à fila de reprodução**
-  quando há uma sessão ativa.
+O número de vezes que cada música tocou fica só no aparelho.
+
+Voltar fecha primeiro a tela aberta. Da **Biblioteca**, volta para **Baixar**,
+e de lá sai do app. A busca, os filtros e a posição da lista são mantidos
+quando você sai de uma coleção.
+
+#### Vídeos
+
+<img src="../assets/capturas/android/video.webp" width="720" alt="Android: player de vídeo deitado, com legenda em português, velocidade, trava, preencher e girar">
+
+O vídeo abre no player do MediaFlow e continua de onde você parou.
+
+| Gesto | O que faz |
+| --- | --- |
+| Dois toques na lateral | Pula 10 s |
+| Arrastar para os lados | Procura uma cena |
+| Arrastar para cima ou para baixo nas bordas | Muda o brilho ou o volume |
+| Segurar | Acelera |
+
+Os botões mudam a velocidade, ligam a legenda, travam a tela e abrem a janela
+flutuante. A legenda só aparece quando o autor publicou uma. Dentro de uma
+coleção, o próximo vídeo começa quando o atual termina.
+
+Para usar outro player, toque em **⋮** e em **Abrir em outro app**. Ele recebe
+acesso só àquele arquivo.
+
+#### Músicas
+
+**Tocar tudo** toca os áudios que estão na tela, e o botão ao lado embaralha.
+Com busca ou filtro, o nome muda para **Tocar os resultados**. Se você estiver
+tocando a Biblioteca inteira, os downloads novos entram no fim da fila. O menu
+**⋮** de cada faixa tem **Tocar a seguir** e **Adicionar à fila de
+reprodução**.
+
+Toque no miniplayer ou arraste para cima para abrir o player. Para trocar de
+faixa, arraste para o lado.
+
+- A **fila** mostra as músicas na ordem em que vão tocar, mesmo no aleatório.
+  Arraste pela alça para mudar a ordem ou use **×** para tirar uma faixa.
+- O **microfone** abre a letra. Ela vem da legenda do YouTube ou do próprio
+  MP3. Se não houver, use **⋮ → Editar a letra** para colar o texto ou abrir
+  um arquivo LRC ou TXT. Quando a letra tem tempos, toque numa linha para ir
+  até ela.
+- O **timer** pausa a música depois do tempo escolhido ou no fim da faixa.
+- **⋮ → Equalizador do aparelho** abre o equalizador do celular, se ele tiver
+  um.
+- **Configurações → Música → Volume igual entre as músicas** abaixa as faixas
+  mais altas. Os arquivos não são alterados.
+
+A música continua com a tela apagada ou em outro app, e pausa se você
+desconectar o fone. Dá para controlar pela notificação, pela tela de bloqueio
+e pelo fone. Para parar e limpar a fila, toque em **×** no miniplayer ou em
+**Encerrar reprodução**.
+
+##### Widget
+
+Em **Configurações → Música**, toque em **Pôr a música na tela inicial**. Sem
+fila, o widget toca a Biblioteca.
+
+<img src="../assets/capturas/android/widget-biblioteca.webp" width="300" alt="Widget sem fila: Suas músicas, com tocar e aleatório">
+<img src="../assets/capturas/android/widget-tocando.webp" width="300" alt="Widget tocando: capa, faixa, artista, pausar e próxima">
+
+#### Editar nome e artista
+
+Use **⋮ → Editar nome e artista**. Para mudar o artista de várias mídias,
+selecione-as e use **Mudar o artista**. A mudança aparece no app e nas cópias
+exportadas. O arquivo na pasta continua com o nome antigo.
+
+O que foi baixado até a versão 1.3.0 está sem artista. **Configurações →
+Biblioteca → Completar os artistas** preenche os nomes. No TikTok e no X, o
+nome está no link. No YouTube, o app faz uma consulta por vídeo. Nomes que
+você editou não são trocados.
 
 #### Selecionar, excluir e localizar
 
-- **Selecionar.** Segure um item ou toque em **Selecionar** no
-  menu **⋮**. Marque os outros com toques ou arrastando. A barra
-  permite compartilhar, excluir ou tocar os áudios da seleção. Mudar
-  busca, origem, tipo ou ordem desmarca a visão anterior.
-- **Excluir arquivo** apaga a mídia. **Remover vínculo da biblioteca**
-  tira o registro importado e preserva o original. Há prazo para
-  **Desfazer** em cada ação. Vários itens ou uma faixa em uso pedem
-  confirmação. A ação numa faixa em uso pode mudar ou encerrar a reprodução.
-- **Buscar numa lista longa.** Em **Todos**, cada seção tem
-  **Ver todos**. Os filtros e a seção atual acompanham a rolagem.
-  Na ordem por nome, o índice de letras pula até a letra.
-- **Encontrar no gerenciador.** Use **Abrir pasta** perto da contagem
-  ou **Abrir local do arquivo** no menu da mídia. No Android 8 e 9,
-  o app Arquivos do sistema abre a raiz. Siga o caminho que o MediaFlow
-  exibir, como Download › MediaFlow.
+Segure um item para começar a seleção. Depois, toque nos outros ou arraste. A
+barra tem compartilhar, excluir e tocar, e o menu tem favoritas e coleções.
+Mudar a busca, o filtro ou a ordem desfaz a seleção.
 
-#### 🎧 Controlar a fila de música
+**Excluir arquivo** apaga a mídia. Em arquivos importados, a opção é **Remover
+vínculo da biblioteca**, que mantém o original. Você tem alguns segundos para
+tocar em **Desfazer**. O app pede confirmação quando são vários itens ou
+quando a faixa está tocando.
 
-<img src="../assets/capturas/android/player.webp" width="260" alt="Android: player expandido com a faixa atual, posição, anterior, pausar, próxima, aleatório e repetição">
+Para achar o arquivo no aparelho, use o ícone de pasta no alto da Biblioteca
+ou **Abrir local do arquivo** no menu da mídia. No Android 8 e 9, o app
+Arquivos abre na raiz, e você precisa ir até Download › MediaFlow.
 
-- **Miniplayer.** Toque para abrir o player. Ele mostra a posição
-  e oferece anterior, próxima, aleatório e repetição de uma faixa ou
-  de todas. No Android 14+, o gesto de voltar encolhe o player.
-- **Fila de reprodução.** Toque numa faixa para pular até ela.
-  Arraste pela alça **≡** para reordenar ou use **×** para tirar só da fila.
-- **Fora do app.** A música segue com a tela apagada ou em outro app.
-  Use a notificação, a tela de bloqueio ou fones Bluetooth. Desconectar
-  os fones pausa.
-- **Parar.** Use **×** no miniplayer ou nos controles de mídia, ou
-  **Encerrar reprodução** no menu do player. Isso esvazia a fila de
-  música e preserva os arquivos. Os downloads continuam.
+Na ordem por nome, a lista tem um índice de letras.
+
+#### No carro e por voz
+
+O Android Auto mostra as músicas em quatro abas: **Músicas**, **Para você**,
+**Artistas** e **Coleções**.
+
+O Android Auto esconde apps instalados fora da Play Store. Para liberar:
+
+1. No celular, abra as configurações do Android Auto. Perto do fim, toque em
+   **Versão** e, depois, dez vezes nas informações que aparecem. Confirme em
+   **OK**.
+2. No menu **⋮**, abra as configurações de desenvolvedor e marque **Fontes
+   desconhecidas**.
+3. Reconecte ao carro.
+
+O Google explica esse passo em
+[Testar apps para carros](https://developer.android.com/training/cars/testing#unknown-sources).
+
+No Assistente, diga "toque", o nome do artista, da música ou da coleção e "no
+MediaFlow". Nem todo aparelho reconhece o comando.
+
+#### Atalhos
+
+Segure o ícone do app para baixar o link copiado, continuar a música ou abrir
+a Biblioteca. Nos ajustes rápidos do Android, o bloco **Baixar link** também
+consulta o link copiado.
 
 ---
 
@@ -437,7 +521,9 @@ os filtros e a posição anteriores.
 | --- | --- | --- |
 | Pasta de downloads | Sim, com a fila parada; os arquivos antigos ficam onde estavam até você [transferi-los](#trocar-de-pasta-ou-mover-arquivos-no-computador) | Sim, pelo seletor do Android |
 | Tema claro, escuro ou do sistema | Sim | Sim |
-| Formato preferido | Marque **Salvar como padrão** ao escolher a qualidade | Idem |
+| Qualidade sugerida | Marque **Salvar como padrão** ao escolher a qualidade | **Maior compatibilidade** ou **Maior qualidade** |
+| Volume igual entre as músicas | — | Sim, ligado por padrão |
+| Música na tela inicial | — | Sim, com um widget |
 | Aviso de versão nova | Sim | Sim |
 | Backup | [Registros da biblioteca](#backup-da-biblioteca-no-computador), sem as mídias | [Biblioteca completa](#exportar-e-importar-a-biblioteca-completa) |
 | Permissões e acessos | — | Estado de cada uma, com atalho |
@@ -503,7 +589,7 @@ Abra **Configurações → Armazenamento**. A tela mostra a pasta usada,
 a localização informada pelo Android e o espaço livre quando disponível.
 A pasta inicial é **Download › MediaFlow**.
 
-#### 📁 Escolher outra pasta
+#### Escolher outra pasta
 
 1. Toque em **Escolher outra pasta** ou **Trocar de pasta**.
 2. Escolha ou crie uma pasta no seletor. Toque em **Usar esta pasta**
@@ -513,12 +599,12 @@ A pasta inicial é **Download › MediaFlow**.
    **Usar só para novos downloads**. Para reverter a escolha, use
    **Usar a pasta do MediaFlow**.
 
-<img src="../assets/capturas/android/armazenamento.webp" width="240" alt="Configurações no Android com a pasta de downloads, espaço disponível e permissões">
+<img src="../assets/capturas/android/armazenamento.webp" width="240" alt="Configurações no Android com a pasta de downloads, o espaço ocupado e livre e a qualidade de vídeo">
 <img src="../assets/capturas/android/pasta.webp" width="240" alt="Confirmação de troca de pasta com a pasta nova, quantidade e tamanho dos arquivos">
 
 <sub>Armazenamento e confirmação de troca de pasta no Android.</sub>
 
-#### 📦 Transferir arquivos da Biblioteca
+#### Transferir arquivos da Biblioteca
 
 Use **Transferir arquivos** ao trocar de pasta ou **Trazer N arquivos
 para esta pasta** quando já estiver na pasta de destino. Confira a
@@ -552,19 +638,17 @@ Reconectar a pasta original pode restaurar o acesso.
 <details>
 <summary><strong>Como ler Permissões e acessos</strong></summary>
 
-<img src="../assets/capturas/android/permissoes.webp" width="240" alt="Permissões e acessos com estado do armazenamento, disponibilidade da pasta e notificações">
+<img src="../assets/capturas/android/permissoes.webp" width="240" alt="Configurações no Android com permissões, volume igual entre as músicas e atualizações">
 
-Os estados são conferidos de novo ao voltar ao MediaFlow.
+Os estados são conferidos de novo ao voltar ao MediaFlow. No Android
+10 ou mais novo, a pasta do MediaFlow não precisa de permissão e não aparece aqui.
 
-- **Acesso ao armazenamento.** Para a pasta do MediaFlow, mostra
-  **Não necessário** no Android 10+ ou a permissão do Android 8 e 9.
-  Para uma pasta escolhida, o estado do acesso concedido pelo seletor aparece
-  como **Autorizado**, **Não autorizado** ou **Indisponível**.
-- **Disponibilidade da pasta.** Indica se existe e está gravável.
-  Ao usar **Retirar autorização**, a fila e os registros ficam.
-  A fila pode voltar a baixar quando você restabelecer o acesso ou
-  escolher outro destino. Os arquivos da pasta antiga voltam a abrir
-  quando o acesso a ela for restabelecido.
+- **Acesso ao armazenamento.** Aparece no Android 8 e 9 e com uma pasta
+  escolhida por você. O estado pode ser **Autorizado**, **Não autorizado** ou
+  **Indisponível**. **Retirar autorização** mantém a fila e os registros: a
+  fila volta a baixar quando você restabelecer o acesso ou escolher outro
+  destino, e os arquivos da pasta antiga voltam a abrir quando o acesso a ela
+  for restabelecido.
 - **Notificações de downloads.** O app mostra se estão autorizadas,
   bloqueadas pela permissão ou desativadas no Android. O botão abre
   a janela ou as configurações do sistema. Os controles de música
@@ -593,7 +677,7 @@ na Biblioteca ou por **Configurações → Biblioteca**.
 2. Confira as mídias novas e os vínculos a restaurar. Escolha o destino
    das novas mídias, toque em **Revisar seleção** e confirme. Uma
    correspondência única pelo conteúdo restaura o registro existente,
-   mantendo título, origem e agrupamento. Conflitos e correspondências
+   mantendo título, origem e coleção. Conflitos e correspondências
    ambíguas ficam fora da seleção, antes das mídias já registradas.
 
 Se houver duplicidade ou o arquivo já estiver em uso pela biblioteca,
@@ -607,7 +691,7 @@ Formatos ignorados e arquivos com falhas aparecem no resumo da busca.
 A importação não converte arquivos. A reprodução ainda pode falhar em
 arquivos parcialmente corrompidos.
 
-Para mídias novas, escolha **Mídias avulsas**, **Agrupar por subpastas**,
+Para mídias novas, escolha **Mídias avulsas**, **Uma coleção por subpasta**,
 **Nova coleção** ou **Coleção existente**. Cada subpasta vira uma coleção e os arquivos da
 pasta principal ficam avulsos. Registros novos sem origem conhecida usam
 o filtro **Arquivos locais** e recebem títulos dos nomes dos arquivos.
@@ -618,10 +702,11 @@ Em **Biblioteca completa**, toque em **Exportar biblioteca** e escolha uma
 pasta. Para concluir a exportação, as mídias precisam estar acessíveis e os
 registros precisam passar pela conferência. O MediaFlow cria uma subpasta
 com cópias conferidas das mídias e `MediaFlow-biblioteca.json`, com títulos,
-origens, links, hashes e agrupamentos. Uma falha ou um cancelamento pode
-deixar a cópia incompleta. Os originais permanecem intactos.
+origens, links, hashes, coleções, favoritas e letras. Uma falha ou um
+cancelamento pode deixar a cópia incompleta. Os originais permanecem
+intactos.
 
-Para recuperar os metadados e agrupamentos, use **Importar biblioteca**,
+Para recuperar esses dados, use **Importar biblioteca**,
 selecione o JSON exportado ou o manifesto de um backup antigo, autorize a
 pasta das mídias e confirme os vínculos encontrados.
 
@@ -653,9 +738,12 @@ Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 
 | Recurso | Computador | Android |
 | --- | --- | --- |
-| MP4 | Maior qualidade H.264 da origem | Até 2160p conforme a origem e o aparelho |
-| Áudio das plataformas | MP3 | MP3 ou M4A com AAC original |
+| MP4 | Até 2160p conforme a origem | Até 2160p conforme a origem e o aparelho |
+| Áudio das plataformas | MP3 ou M4A com AAC original | MP3 ou M4A com AAC original |
+| Downloads ao mesmo tempo | Um | Até três, dois por origem |
+| Se a internet cair | O item falha e você pode repetir | O app espera e tenta de novo |
 | Links HTTPS diretos para mídia | — | MP4, MP3, M4A, WebM, OGG e WAV |
-| Reprodução | Player integrado e teclas de mídia | Áudio com controles do sistema; vídeo no player do aparelho |
-| Acesso aos arquivos | **Abrir pasta** | **Abrir pasta**, **Abrir local do arquivo**, **Compartilhar** e **Exportar para pasta…** |
+| Reprodução | Player integrado e teclas de mídia | Players próprios de áudio e vídeo, controles do sistema, widget e Android Auto |
+| Letras e legendas | — | Sim, se o vídeo tiver legenda publicada |
+| Acesso aos arquivos | **Abrir pasta** | **Abrir local do arquivo**, **Compartilhar** e **Exportar para outra pasta** |
 | Recorte interrompido | Nova tentativa começa pelo download | Pode reaproveitar a mídia inteira já baixada |

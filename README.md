@@ -69,16 +69,29 @@ Os guias abaixo explicam os avisos do Windows e do Android.
 
 ### No Android
 
-<img src="docs/assets/capturas/android/consulta-player.webp" width="400" alt="MediaFlow no Android: tela de consulta e reprodutor de áudio">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/capturas/android/apresentacao-escuro.webp">
+  <img src="docs/assets/capturas/android/apresentacao-claro.webp" width="820" alt="MediaFlow no Android: Biblioteca, vídeo com legenda, dois downloads em andamento e player de música">
+</picture>
+
+<sub>Filmes e músicas de licença livre. [Créditos](docs/transparencia/licencas.md#mídias-das-capturas)</sub>
 
 ---
 
 ## Recursos
 
-- Vídeos MP4 em até 2160p e áudio em MP3 a 320 kbps ou M4A, conforme os formatos da origem.
-- Recortes, playlists do YouTube e fila com progresso, cancelamento e nova tentativa.
-- Biblioteca local com busca, filtros, coleções e reprodução contínua de áudio.
-- No Android, miniplayer, controles de reprodução do sistema e links HTTPS diretos.
+- MP4 até 2160p, MP3 a 320 kbps e M4A, conforme a origem
+- Recorte de trechos e playlists do YouTube
+- Fila com progresso, cancelamento e nova tentativa
+- Biblioteca com busca, filtros e coleções
+
+Só no Android:
+
+- Até três downloads ao mesmo tempo
+- Player de vídeo com legendas e janela flutuante
+- Player de música com letra, timer e widget
+- Android Auto
+- Links HTTPS diretos para arquivos de mídia
 
 Aceita YouTube (vídeos, Shorts e playlists), Instagram, TikTok, Facebook e X.
 Baixe apenas mídias que você tem autorização para usar.

@@ -42,6 +42,11 @@ Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenhar
   padrão usa a permissão de gravação em armazenamento compartilhado.
   Nas versões seguintes, o MediaStore ou o seletor de pastas dá o
   acesso necessário para publicar os downloads.
+- **Controle da música no Android.** Só o próprio app, o sistema e o Android
+  Auto controlam a reprodução. O Android Auto é reconhecido pela assinatura do
+  Google e recebe títulos e capas em modo de leitura.
+- **Compartilhar no Android.** O app recebe só texto e consulta apenas links das
+  origens aceitas.
 - **Downloads e arquivos:** nenhum download começa sem um destino autorizado; recortes e
   publicações só usam arquivos já conferidos, e originais só são apagados com autorização,
   depois de a cópia ser conferida por SHA-256. No computador, uma transferência dentro do

@@ -2,6 +2,7 @@
 
 # Testes e homologação
 
+Consulte a [homologação do Android 1.4.0](#android-140), a
 Consulte a [homologação do Android 1.3.0](#android-130), a
 [homologação do Android 1.2.0](#android-120), a
 [validação do Computador 1.2.0](#computador-120), a
@@ -91,6 +92,29 @@ reinstalação, preservação dos dados, motor e encerramento. Os 13 arquivos
 da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0)
 tiveram seus hashes conferidos no GitHub antes da publicação, em 10 de
 dezembro de 2026.
+
+---
+
+## Android 1.4.0
+
+Ensaios locais de 21 e 22 de dezembro de 2026 da versão **1.4.0 (26)**.
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| JVM, Python e lint | 263 testes JVM e 122 testes Python aprovados. Lint com 0 erros e 81 avisos. |
+| Atualização, emulador API 35, 360 dp | APK assinado instalado sobre a 1.3.0 (25). Três mídias, uma coleção e o aceite dos termos preservados, com os mesmos hashes. |
+| Atualização, Galaxy S25, Android 17 | APK assinado instalado sobre a 1.3.0 (25) em uso. Data da primeira instalação preservada e SHA-256 dos 297 arquivos iguais antes e depois. |
+| Widget e atalhos, Galaxy S25 | O widget tocou e pausou a biblioteca com o app em segundo plano. Os três atalhos do ícone abriram a tela certa com o app já aberto. |
+| Pacote | Mesmo certificado e mesmas permissões da 1.3.0. ZIP e 140 ELF alinhados a 16 KB. |
+| Galaxy S25, pacote isolado | Música, navegação, vídeo, widget, notificações e downloads simultâneos aprovados. Um MP3 e um vídeo em 1080p baixados e reproduzidos. A assinatura do Android Auto instalado foi aceita. |
+| Arquivo apagado fora do Android, emulador API 35 | O vídeo foi baixado de novo e salvo com `(1)` no nome. |
+| Biblioteca com 1.500 mídias, emulador | Abertura em 0,99 s, com 152 MB de memória. |
+
+**Limites.** O Android Auto não foi testado em um carro. A atualização com um
+download em andamento não foi testada. O emulador usou um aceite de termos de
+teste. A correção da legenda do vídeo foi testada só no
+emulador. Um teste de retomada da música travou uma vez no
+Galaxy S25 e passou nas cinco repetições. A causa não foi encontrada.
 
 ---
 

@@ -6,7 +6,7 @@ Confira se o conteúdo abre no navegador **sem entrar na conta**, se a
 conexão funciona e se você está na versão mais recente do MediaFlow.
 Use a busca do navegador para localizar a mensagem que apareceu.
 
-[Consultar](#o-link-não-é-aceito) · ⬇️ [Baixar](#o-download-falha) · [Abrir no computador](#o-mediaflow-não-abre-no-computador) · [Android](#no-android)
+[Consultar](#o-link-não-é-aceito) · [Baixar](#o-download-falha) · [Abrir no computador](#o-mediaflow-não-abre-no-computador) · [Android](#no-android)
 
 Se o problema é na instalação, veja o guia de
 [Windows](instalar-windows.md#se-algo-der-errado),
@@ -61,7 +61,7 @@ Se o problema é na instalação, veja o guia de
 | "…o extrator pode estar desatualizado" | Uma mudança na origem pode ter afetado o extrator. Verifique se há uma versão mais recente do MediaFlow; no ambiente de desenvolvimento, siga as dependências documentadas. |
 | "Espaço insuficiente" | Libere espaço e use **Tentar novamente**. No computador, também é possível trocar a pasta de downloads. |
 | "O … limitou temporariamente esta conexão" | A origem pode ter limitado a conexão. Aguarde antes de repetir; a duração do bloqueio depende da plataforma. |
-| Download interrompido | Abra **Com problema** no computador ou **Downloads** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
+| Download interrompido | Abra **Com problema** no computador ou **Baixar** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
 
 ---
 
@@ -110,7 +110,12 @@ Se o problema é na instalação, veja o guia de
 | O que apareceu | O que fazer |
 | --- | --- |
 | "O endereço não disponibilizou o arquivo" | No Android, o link direto retornou erro (por exemplo, 404) ou exige login. |
-| "Nenhum app instalado abre este tipo de arquivo" | O aparelho não tem player de vídeo para o formato. Instale um player ou use **Compartilhar** ou **Exportar para pasta…**. |
+| "Nenhum app instalado abre este tipo de arquivo" | Aparece em **Abrir em outro app**: nenhum outro player aceita o formato. O próprio MediaFlow continua abrindo o arquivo. |
+| O MediaFlow não aparece no Android Auto | O Auto esconde apps instalados fora da Play Store. [Permita as fontes desconhecidas](uso.md#no-carro-e-por-voz) nas configurações dele. |
+| Uma faixa não tem letra | A letra só vem quando o vídeo tem legenda publicada; as automáticas ficam de fora. Cole a sua em **Editar a letra**, no menu do player. |
+| Algumas músicas ficaram mais baixas depois da 1.4.0 | É o **Volume igual entre as músicas**. Desligue em **Configurações → Música**. |
+| Músicas antigas sem artista | Use **Configurações → Biblioteca → Completar os artistas**. |
+| Um atalho do ícone abre a tela errada | Abra o app uma vez depois de atualizar. |
 | A música para ao desconectar os fones | É o comportamento esperado; toque em reproduzir para continuar no alto-falante. |
 | O download para com a tela apagada | Confira [o limite do Android e as opções de bateria](#downloads-com-a-tela-apagada). |
 | "A transferência foi interrompida pelo Android" | Abra o app e use **Tentar novamente**. O [limite em segundo plano](#downloads-com-a-tela-apagada) pode ter sido atingido. |

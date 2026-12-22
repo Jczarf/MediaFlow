@@ -25,9 +25,9 @@ detecção de ameaça, não prossiga.
 Toque na notificação do download. Se ela sumiu, abra o app **Arquivos** (ou **Meus
 Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 
-<img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o APK do MediaFlow (captura da versão 1.0.0)">
+<img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o APK do MediaFlow">
 
-<sub>O APK na pasta Download.</sub>
+<sub>O APK na pasta Download, na versão 1.0.0.</sub>
 
 ---
 
@@ -123,7 +123,7 @@ Mantenha o Play Protect ligado.
 ### Atualizar
 
 Toque em **Baixar atualização** no aviso do app e instale **por cima**, sem desinstalar.
-A biblioteca, a fila e as preferências continuam.
+A biblioteca, a fila e as preferências são mantidas.
 
 ### Desinstalar
 
@@ -165,6 +165,6 @@ sha256sum -c MediaFlow-1.3.0-android.apk.sha256
 apksigner verify --print-certs MediaFlow-1.3.0-android.apk
 ```
 
-Compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).
+Ajuste os nomes à versão que você baixou e compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).
 
 </details>
