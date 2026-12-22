@@ -252,7 +252,7 @@ private fun montarEntradas(midias: List<Midia>, concluidos: Set<String>, recente
         add(titulo)
         lista.forEach { (grupo, itens) ->
             val aberto = grupo in expandidos
-            val erro = erroComum(itens)
+            val erro = itens.firstOrNull { it.estado == Estado.Pendente && it.erro.isNotBlank() && it.pendente.isBlank() }?.erro ?: erroComum(itens)
             val visiveis = if (aberto) itens.filterNot { emCurso(it) }.sortedBy { it.posicao } else emptyList()
             add(EntradaDeTransferencia.Grupo(grupo, itens, aberto, erro, continua = visiveis.isNotEmpty()))
             visiveis.forEachIndexed { i, midia ->
@@ -560,6 +560,8 @@ private fun ResumoDaMidia(midia: Midia, modifier: Modifier, anunciar: Boolean, n
         val estado = when {
             midia.estado == Estado.Pendente && midia.pendente.isNotBlank() -> "Baixado; aguardando a pasta de downloads"
             midia.estado == Estado.Pendente && midia.fonte.isNotBlank() -> "Baixado; aguardando o recorte"
+            // Conexão que caiu ou limite da origem: o aviso já diz quando tenta de novo.
+            midia.estado == Estado.Pendente && midia.erro.isNotBlank() && !erroNoGrupo -> midia.erro
             midia.estado == Estado.Pendente -> "Na fila"
             midia.estado.ativo && midia.estado != Estado.Cancelando && midia.fonte.isNotBlank() -> "Recortando o trecho"
             else -> midia.estado.rotulo

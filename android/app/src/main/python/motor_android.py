@@ -105,6 +105,7 @@ ORIGENS = {
 # Qualidade máxima no Android: o menor lado do vídeo, como no catálogo do computador.
 QUALIDADE_MAXIMA = 2160
 LIMITE_PLAYLIST = 1000
+INCOMPLETA = "A origem não entregou a mídia completa."
 # A consulta alimenta o catálogo. Apenas vídeos individuais com ID estável
 # podem aproveitar a mesma extração uma vez no início do download.
 _trava_cache = threading.Lock()
@@ -489,11 +490,24 @@ def _mensagem(erro, nome="o YouTube"):
     return f"Falha ao processar o conteúdo de {nome}. Tente novamente; se persistir, o extrator pode estar desatualizado."
 
 
+def _temporario(mensagem):
+    """O que o tempo resolve: `limite` da origem ou queda de `rede`. A fila espera e tenta de novo."""
+    if "limitou temporariamente" in mensagem:
+        return "limite"
+    if mensagem.startswith("Não foi possível conectar") or mensagem == INCOMPLETA:
+        return "rede"
+    return None
+
+
 def _falha(mensagem, registro, erro=None):
     linhas = list(registro.linhas)
     if erro is not None:
         linhas.append(_sanitizar(f"{type(erro).__name__}: {erro}")[:500])
-    return json.dumps({"erro": mensagem, "detalhe": linhas})
+    dados = {"erro": mensagem, "detalhe": linhas}
+    motivo = _temporario(mensagem)
+    if motivo:
+        dados["motivo"] = motivo
+    return json.dumps(dados)
 
 
 def _nome(origem):
@@ -805,7 +819,7 @@ def _baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_e
                 if not ok or not os.path.isfile(caminho) or not os.path.getsize(caminho):
                     if recente and not ok:
                         return json.dumps({"renovar": True})
-                    return _falha("A origem não entregou a mídia completa.", registro)
+                    return _falha(INCOMPLETA, registro)
                 tamanhos.append(os.path.getsize(caminho))
             checar_cancelamento()
             # Opção produzida: a pedida ou a qualidade escolhida pela política "ate-N".

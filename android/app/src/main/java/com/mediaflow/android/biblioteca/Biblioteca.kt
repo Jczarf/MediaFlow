@@ -36,6 +36,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import com.mediaflow.android.transferencias.Esperas
+import com.mediaflow.android.transferencias.avisoDeEspera
+import com.mediaflow.android.transferencias.cabeMaisUma
+import com.mediaflow.android.transferencias.cabeORestante
+import com.mediaflow.android.transferencias.motivoTemporario
+import com.mediaflow.android.transferencias.origemNaFila
+import com.mediaflow.android.transferencias.reservaDe
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -187,6 +197,13 @@ internal class Biblioteca(
     val preferenciaVideo = video.asStateFlow()
     private val sessao = Mutex()
     private val emCurso = linkedMapOf<String, Execucao>()
+    /** Conversão, recorte e publicação: uma por vez, na ordem em que as transferências terminam. */
+    private val processamento = Mutex()
+    /** Acorda a fila que espera: chegou tarefa, a pessoa voltou ao app ou a fila vai pausar. */
+    private val sinal = Channel<Unit>(Channel.CONFLATED)
+    private val esperas = Esperas(SystemClock::elapsedRealtime)
+    /** Uma transferência voltou à fila por falta de espaço: até outra terminar, nada mais começa ao lado. */
+    @Volatile private var semFolga = false
     private val entradaNaFila = dados.value.filter { it.estado == Estado.Pendente }
         .associateTo(mutableMapOf()) { it.id to SystemClock.elapsedRealtime() }
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -281,6 +298,7 @@ internal class Biblioteca(
             return null
         }
         pausarFila = true
+        sinal.trySend(Unit)
         try {
             return sessao.withLock {
                 withContext(Dispatchers.IO) {
@@ -1309,6 +1327,8 @@ internal class Biblioteca(
         if (!apresentacao.aceito.value) return
         if (dados.value.none { it.estado == Estado.Pendente }) return
         if (bloqueioAtual() != null) return
+        synchronized(this) { esperas.apressar() }
+        sinal.trySend(Unit)
         try {
             ContextCompat.startForegroundService(app, Intent(app, ServicoFila::class.java))
         } catch (_: IllegalStateException) {
@@ -1328,21 +1348,27 @@ internal class Biblioteca(
 
     @Synchronized
     fun interromper() {
-        emCurso.values.forEach { it.cancelar() }
+        // Só a primeira fica interrompida; as que corriam ao lado voltam para a fila.
+        emCurso.values.forEachIndexed { i, execucao ->
+            if (i > 0) execucao.devolver = true
+            execucao.cancelar()
+        }
     }
 
-    private class Execucao(val id: String) {
-        val etapa = EtapaFila()
+    private class Execucao(val id: String, val origem: String) {
         lateinit var observador: ObservadorTransferencia
         lateinit var tarefa: Deferred<Midia>
         var publicada: Midia? = null
+        @Volatile var recebido = 0L
+        @Volatile var total = 0L
         @Volatile var devolver = false
-        /** Cancelada antes da sua vez; um erro posterior do motor é efeito do cancelamento, não falha. */
-        @Volatile var antecipadaCancelada = false
+        /** Um erro do motor depois do cancelamento é efeito dele, não falha. */
+        @Volatile var cancelada = false
             private set
+        val restante get() = (total - recebido).coerceAtLeast(0)
 
         fun cancelar() {
-            if (!etapa.liberada && !tarefa.isCompleted) antecipadaCancelada = true
+            if (!tarefa.isCompleted) cancelada = true
             observador.cancelar()
             tarefa.cancel()
         }
@@ -1364,36 +1390,46 @@ internal class Biblioteca(
         return false
     }
 
-    // Só o coordenador admite tarefas e libera a etapa local, sempre na ordem de admissão.
+    /**
+     * Só este coordenador admite e encerra tarefas. Enquanto houver espaço, as
+     * transferências correm lado a lado ([LimiteSimultaneo], [LimitePorOrigem]).
+     */
     suspend fun executarFila() = sessao.withLock {
         if (!apresentacao.aceito.value) return@withLock
         pronta.await()
+        // Se foi a fila que parou (pasta sem acesso, pausa), nada se perde: tudo volta para ela.
+        var parou = false
         supervisorScope {
             try {
                 while (true) {
                     currentCoroutineContext().ensureActive()
-                    if (synchronized(this@Biblioteca) { emCurso.isEmpty() } &&
-                        dados.value.none { it.estado == Estado.Pendente }
-                    ) break
-                    if (!podeAvancar()) break
-                    val primeira = synchronized(this@Biblioteca) { emCurso.values.firstOrNull() }
-                        ?: iniciar(this, 0L) ?: break
-                    primeira.etapa.conduzir(primeira.tarefa) { reserva ->
-                        if (dados.value.any { it.estado == Estado.Pendente } &&
-                            cabeAntecipacao(trabalhos.usableSpace, reserva) && podeAvancar()
-                        ) {
-                            iniciar(this, reserva)
-                        }
+                    val terminadas = synchronized(this@Biblioteca) { emCurso.values.filter { it.tarefa.isCompleted } }
+                    // Todas são encerradas, mesmo que uma delas mande parar.
+                    if (terminadas.map { finalizar(it) }.contains(false)) break
+                    val vazia = synchronized(this@Biblioteca) { emCurso.isEmpty() }
+                    val naFila = dados.value.filter { it.estado == Estado.Pendente }
+                    if (vazia && naFila.isEmpty()) break
+                    // Sem poder admitir, o que já está em andamento ainda termina.
+                    if (naFila.isNotEmpty() || terminadas.isNotEmpty()) {
+                        if (podeAvancar()) while (iniciar(this)) Unit
+                        else if (vazia || terminadas.isNotEmpty()) break
                     }
-                    if (!finalizar(primeira)) break
+                    val (tarefas, falta) = synchronized(this@Biblioteca) {
+                        emCurso.values.map { it.tarefa } to esperas.falta(naFila.mapTo(HashSet(), ::origemNaFila))
+                    }
+                    if (tarefas.isEmpty() && falta == null) break
+                    select<Unit> {
+                        tarefas.forEach { tarefa -> tarefa.onJoin {} }
+                        sinal.onReceive {}
+                        if (falta != null) onTimeout(falta) {}
+                    }
                 }
+                parou = true
             } finally {
                 withContext(NonCancellable) {
+                    synchronized(this@Biblioteca) { if (parou) emCurso.values.forEach { it.devolver = true } }
+                    interromper()
                     val restantes = synchronized(this@Biblioteca) { emCurso.values.toList() }
-                    restantes.forEach {
-                        if (!it.etapa.liberada) it.devolver = true
-                        it.cancelar()
-                    }
                     restantes.forEach {
                         it.tarefa.join()
                         finalizar(it)
@@ -1403,25 +1439,25 @@ internal class Biblioteca(
         }
     }
 
+    /** Começa a próxima tarefa que couber; devolve se alguma começou. */
     @Synchronized
-    private fun iniciar(escopoFila: CoroutineScope, reserva: Long): Execucao? {
+    private fun iniciar(escopoFila: CoroutineScope): Boolean {
         escopoFila.ensureActive()
-        if (pausarFila || emCurso.size >= 2) return null
-        val atual = dados.value.firstOrNull { it.estado == Estado.Pendente } ?: return null
-        if (atual.id in emCurso) return null
-        // Reconciliação e reaproveitamento de arquivos também pertencem à etapa serial.
-        if (reserva > 0 && (atual.externa || atual.pendente.isNotBlank() || atual.fonte.isNotBlank())) return null
+        if (pausarFila) return false
+        val atual = esperas.escolher(dados.value, emCurso.keys, emCurso.values.map { it.origem }) ?: return false
+        if (emCurso.isNotEmpty() && (semFolga || !cabeMaisUma(trabalhos.usableSpace, emCurso.values.map { reservaDe(it.total, it.recebido) }))) return false
         val lista = dados.value.map {
             if (it.id == atual.id) it.copy(estado = Estado.Preparando, erro = "", transferencia = Transferencia()) else it
         }
-        if (!gravar(lista)) return null
+        if (!gravar(lista)) return false
         dados.value = lista
-        val execucao = Execucao(atual.id)
+        val execucao = Execucao(atual.id, origemNaFila(atual))
         val medida = MedidaTransferencia(atual.id)
         execucao.observador = ObservadorTransferencia { recebido, total, estimado ->
-            if (!execucao.etapa.liberada && reserva > 0 &&
-                !cabeAntecipacao(trabalhos.usableSpace, reserva, (total - recebido).coerceAtLeast(0))
-            ) {
+            execucao.recebido = recebido
+            execucao.total = total
+            if (sobrou(execucao)) {
+                semFolga = true
                 execucao.devolver = true
                 execucao.cancelar()
             } else medida.informar(recebido, total, estimado)
@@ -1433,14 +1469,21 @@ internal class Biblioteca(
         }
         emCurso[atual.id] = execucao
         execucao.tarefa.start()
-        return execucao
+        return true
     }
+
+    /** O espaço acabou para todas: quem cede é a que começou depois. */
+    @Synchronized
+    private fun sobrou(execucao: Execucao): Boolean = emCurso.size > 1 && !execucao.devolver &&
+        emCurso.values.lastOrNull { !it.devolver } === execucao &&
+        !cabeORestante(trabalhos.usableSpace, emCurso.values.filterNot { it.devolver }.map { it.restante })
 
     // Chamado somente depois do join, inclusive quando o serviço foi destruído.
     private suspend fun finalizar(execucao: Execucao): Boolean {
         val id = execucao.id
         try {
             concluir(execucao.tarefa.await())
+            synchronized(this) { esperas.funcionou(id, execucao.origem) }
         } catch (erro: CancellationException) {
             val publicada = execucao.publicada
             if (publicada != null) concluir(publicada)
@@ -1458,12 +1501,37 @@ internal class Biblioteca(
             return false
         } catch (erro: Exception) {
             diagnostico.registrar("tarefa ${id.take(8)}", erro)
-            if (execucao.antecipadaCancelada) encerrarCancelada(execucao)
-            else atualizar(id) { it.copy(estado = Estado.Falhou, erro = mensagemDeFalha(erro), transferencia = Transferencia()) }
+            if (execucao.cancelada) encerrarCancelada(execucao) else falhou(execucao, erro)
         } finally {
-            synchronized(this) { emCurso.remove(id) }
+            synchronized(this) {
+                emCurso.remove(id)
+                if (!execucao.devolver) semFolga = false
+            }
         }
         return true
+    }
+
+    /** Queda de rede e limite da plataforma voltam para a fila com hora marcada; o resto é falha. */
+    @Synchronized
+    private fun falhou(execucao: Execucao, erro: Exception) {
+        val mensagem = mensagemDeFalha(erro)
+        val motivo = motivoTemporario(erro)
+        when (val decisao = motivo?.let { esperas.falhou(execucao.id, execucao.origem, it) }) {
+            is Esperas.Decisao.Esperar -> {
+                diagnostico.registrar("fila", "${motivo.name}: nova tentativa em ${decisao.ms / 1_000} s")
+                val aviso = avisoDeEspera(Origem.porId(execucao.origem)?.nome, motivo, decisao.ms)
+                atualizar(execucao.id) { it.copy(estado = Estado.Pendente, erro = aviso, transferencia = Transferencia()) }
+            }
+            // Repetir com as outras só somaria a mesma falha.
+            Esperas.Decisao.DesistirDaOrigem -> confirmarFalha(mensagem) { it.id == execucao.id || (it.estado == Estado.Pendente && origemNaFila(it) == execucao.origem && it.pendente.isBlank() && it.fonte.isBlank()) }
+            else -> confirmarFalha(mensagem) { it.id == execucao.id }
+        }
+    }
+
+    private fun confirmarFalha(mensagem: String, quais: (Midia) -> Boolean) {
+        dados.update { lista -> lista.map { if (quais(it)) it.copy(estado = Estado.Falhou, erro = mensagem, transferencia = Transferencia()) else it } }
+        entradaNaFila.keys.retainAll(dados.value.filter { it.estado == Estado.Pendente }.mapTo(HashSet()) { it.id })
+        gravar(dados.value)
     }
 
     @Synchronized
@@ -1507,6 +1575,18 @@ internal class Biblioteca(
         }
 
     private suspend fun transferirMedido(midia: Midia, execucao: Execucao, medicao: MedicaoDesempenho): Midia {
+        var naVez = false
+        suspend fun esperarVez() { if (!naVez) { processamento.lock(); naVez = true } }
+        try {
+            // Reconciliar e reaproveitar um arquivo já baixado também é trabalho local.
+            if (midia.externa || midia.pendente.isNotBlank() || midia.fonte.isNotBlank()) esperarVez()
+            return produzir(midia, execucao, medicao, ::esperarVez)
+        } finally {
+            if (naVez) processamento.unlock()
+        }
+    }
+
+    private suspend fun produzir(midia: Midia, execucao: Execucao, medicao: MedicaoDesempenho, esperarVez: suspend () -> Unit): Midia {
         val midia = if (midia.externa) {
             val conferida = conferirPublicacao(midia)
             if (conferida.estado == Estado.Disponivel) return conferida
@@ -1521,9 +1601,8 @@ internal class Biblioteca(
         val saida = File(trabalho, "saida")
         val observador = execucao.observador
         suspend fun processar() {
-            val bytes = trabalho.listFiles()?.sumOf { it.length() } ?: 0L
             val inicio = SystemClock.elapsedRealtime()
-            execucao.etapa.aguardar(bytes)
+            esperarVez()
             currentCoroutineContext().ensureActive()
             diagnostico.registrar("fila", "espera_processamento_ms=${SystemClock.elapsedRealtime() - inicio}")
             atualizar(midia.id, persistir = false) {
@@ -1952,34 +2031,4 @@ internal class Biblioteca(
         if (relida.midias.size != esperados || !legadoPreservado) return
         if (preferencias.edit().remove("midias").commit()) migrarPreferencias = false
     }
-}
-
-/** A transferência antecipada só anuncia a próxima vaga quando chega à cabeça da fila. */
-internal class EtapaFila {
-    private val vez = CompletableDeferred<Unit>()
-    val transferida = CompletableDeferred<Long>()
-    val liberada get() = vez.isCompleted
-
-    suspend fun conduzir(tarefa: Job, antecipar: suspend (Long) -> Unit) {
-        tarefa.invokeOnCompletion { encerrar() }
-        liberar()
-        val bytes = transferida.await()
-        if (bytes > 0 && tarefa.isActive) antecipar(bytes)
-        tarefa.join()
-    }
-
-    fun liberar() { vez.complete(Unit) }
-    fun encerrar() { transferida.complete(0L) }
-
-    suspend fun aguardar(bytes: Long) {
-        vez.await()
-        transferida.complete(bytes)
-    }
-}
-
-// Reserva duas cópias da entrada para conversão/recorte e uma margem para tamanho desconhecido.
-internal fun cabeAntecipacao(livre: Long, entrada: Long, restante: Long = 0): Boolean {
-    val margem = 512L * 1024 * 1024
-    return entrada > 0 && livre >= margem && restante in 0..(livre - margem) &&
-        entrada <= (livre - margem - restante) / 2
 }

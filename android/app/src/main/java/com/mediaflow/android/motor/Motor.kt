@@ -26,6 +26,8 @@ import com.mediaflow.android.sistema.EtapaMedida
 import com.mediaflow.android.sistema.MedicaoDesempenho
 import com.mediaflow.android.sistema.OperacaoMedida
 import com.mediaflow.android.sistema.medirOperacao
+import com.mediaflow.android.transferencias.ErroTemporario
+import com.mediaflow.android.transferencias.MotivoTemporario
 import com.mediaflow.android.transferencias.PlanoRecorte
 import com.mediaflow.android.transferencias.Trecho
 
@@ -550,7 +552,12 @@ internal class Motor(private val contexto: Context) {
         dados.optJSONArray("detalhe")?.let { linhas ->
             if (linhas.length() > 0) diagnostico?.registrar("yt-dlp", (0 until linhas.length()).joinToString(" | ") { linhas.getString(it) })
         }
-        throw ErroMidia(dados.getString("erro"))
+        val mensagem = dados.getString("erro")
+        throw when (dados.optString("motivo")) {
+            "limite" -> ErroTemporario(mensagem, MotivoTemporario.Limite)
+            "rede" -> ErroTemporario(mensagem, MotivoTemporario.Rede)
+            else -> ErroMidia(mensagem)
+        }
     }
 }
 
@@ -612,7 +619,7 @@ internal fun falhaDeRede(erro: IOException, host: String, diagnostico: Diagnosti
         return EnderecoRecusado()
     }
     diagnostico?.registrar("rede", "${erro.javaClass.simpleName} em $host")
-    return ErroMidia("Não foi possível conectar. Verifique a internet e tente de novo.")
+    return ErroTemporario("Não foi possível conectar. Verifique a internet e tente de novo.", MotivoTemporario.Rede)
 }
 
 internal fun consultarArquivo(uri: URI, diagnostico: Diagnostico?, cliente: Call.Factory = clienteConsulta, observador: ObservadorTransferencia? = null): Consulta {

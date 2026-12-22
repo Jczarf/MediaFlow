@@ -61,7 +61,7 @@ class ServicoFila : Service() {
         val ativa = if (aceito) biblioteca.midias.value.firstOrNull { it.estado.ativo } else null
         val tipo = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         try {
-            ServiceCompat.startForeground(this, ID, notificacao(ativa, aguardandoAceite = !aceito), tipo)
+            ServiceCompat.startForeground(this, ID, notificacao(listOfNotNull(ativa), aguardandoAceite = !aceito), tipo)
         } catch (erro: RuntimeException) {
             // A partir do Android 12 o sistema pode recusar (app em segundo plano,
             // limite diário do tipo dataSync no Android 15).
@@ -83,7 +83,7 @@ class ServicoFila : Service() {
                 val acompanhamento = launch {
                     var andamento: Set<String>? = null
                     biblioteca.midias.collectLatest { midias ->
-                        notificacoes.notify(ID, notificacao(midias.firstOrNull { it.estado.ativo }))
+                        notificacoes.notify(ID, notificacao(midias.filter { it.estado.ativo }, espera = midias.firstOrNull { it.estado == Estado.Pendente && it.erro.isNotBlank() }?.erro))
                         // Concluídos com o app fora de cena: aviso próprio, com tocar ou reproduzir.
                         val antes = andamento
                         andamento = midias.filter { it.estado.ativo }.mapTo(HashSet()) { it.id }
@@ -122,22 +122,25 @@ class ServicoFila : Service() {
         super.onDestroy()
     }
 
-    private fun notificacao(midia: Midia?, aguardandoAceite: Boolean = false): Notification {
+    private fun notificacao(ativas: List<Midia>, aguardandoAceite: Boolean = false, espera: String? = null): Notification {
+        val midia = ativas.firstOrNull()
         val abrir = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("destino", "Downloads"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val progresso = midia?.transferencia?.progresso
+        // Com várias, a barra soma as que já têm tamanho.
+        val progresso = ativas.mapNotNull { it.transferencia.progresso }.takeIf { it.isNotEmpty() }?.average()?.toFloat()
         return NotificationCompat.Builder(this, CANAL)
             .setSmallIcon(R.drawable.icone_notificacao)
-            .setContentTitle(midia?.titulo ?: "MediaFlow")
+            .setContentTitle(if (ativas.size > 1) "${ativas.size} downloads em andamento" else midia?.titulo ?: "MediaFlow")
             .setForegroundServiceBehavior(if (aguardandoAceite) NotificationCompat.FOREGROUND_SERVICE_DEFERRED
                 else NotificationCompat.FOREGROUND_SERVICE_DEFAULT)
             .setContentText(
                 when {
                     aguardandoAceite -> "Fila aguardando aceite dos termos"
-                    midia == null -> "Preparando downloads"
+                    midia == null -> espera ?: "Preparando downloads"
+                    ativas.size > 1 -> ativas.joinToString(" · ") { it.titulo }
                     // Contexto da playlist: a tarefa ativa e a posição do vídeo nela.
                     midia.grupo.isNotBlank() -> "${midia.estado.rotulo} · ${midia.grupoTitulo} · item ${midia.posicao}"
                     else -> midia.estado.rotulo
