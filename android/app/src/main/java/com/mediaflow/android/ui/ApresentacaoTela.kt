@@ -546,7 +546,7 @@ private fun TelaSobre(
         }
         Bloco {
             LinhaDeBloco("Termos e privacidade", null, Simbolo.Documento, !gravando, aoClicar = abrirTermos)
-            LinhaDeBloco("Licenças", null, Simbolo.Camadas, !gravando, aoClicar = abrirLicencas)
+            LinhaDeBloco("Licenças", null, Simbolo.Selo, !gravando, aoClicar = abrirLicencas)
             local.repositorio?.let { repositorio ->
                 LinhaDeBloco("Código no GitHub", null, Simbolo.Codigo, !gravando, externa = true) { abrirOficial(repositorio) }
                 LinhaDeBloco("Relatar um problema", null, Simbolo.Aviso, !gravando, externa = true) { abrirOficial("$repositorio/issues") }

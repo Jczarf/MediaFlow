@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
     /** Atalho do ícone ou bloco dos ajustes rápidos ([Atalhos]). */
     private val pedidoRapido = MutableStateFlow<Pedido?>(null)
 
+    /** O que a pessoa pediu ao Assistente para tocar; vazio é "toque música". */
+    private val nomePedido = MutableStateFlow<String?>(null)
+
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.comTamanhoPadrao())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,7 +65,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) { publicarAtalhos(applicationContext) }
         // Reabrir pelos recentes ou recriar a tela não repete uma consulta já entregue.
         val repetido = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (repetido) { intent.removeExtra("link"); intent.removeExtra(ExtraPedido) }
+        if (repetido) { intent.removeExtra("link"); intent.removeExtra(ExtraPedido); intent.removeExtra(ExtraNome) }
         receberDestino(intent)
         setContent {
             val aparencia by biblioteca.aparencia.collectAsStateWithLifecycle()
@@ -78,9 +81,10 @@ class MainActivity : ComponentActivity() {
                 val tocarPedido by reproduzirPedido.collectAsStateWithLifecycle()
                 val link by linkPedido.collectAsStateWithLifecycle()
                 val rapido by pedidoRapido.collectAsStateWithLifecycle()
-                val chamado = pedido != null || tocarPedido != null || link != null || rapido != null
+                val nome by nomePedido.collectAsStateWithLifecycle()
+                val chamado = pedido != null || tocarPedido != null || link != null || rapido != null || nome != null
                 ApresentacaoMediaFlow(biblioteca, app.sessoes, aberta, sessaoAtualizacao, emFoco, chamado, sair = ::finish) { abrirSobre, abrirAtualizacao ->
-                    Aplicativo(biblioteca, app.sessoes, aparencia, pedido, estadoRecuperacao, reprodutor, abrirSobre, abrirAtualizacao, tocarPedido, { reproduzirPedido.value = null }, link, { linkPedido.value = null }, rapido, { pedidoRapido.value = null }) { destino.value = null }
+                    Aplicativo(biblioteca, app.sessoes, aparencia, pedido, estadoRecuperacao, reprodutor, abrirSobre, abrirAtualizacao, tocarPedido, { reproduzirPedido.value = null }, link, { linkPedido.value = null }, rapido, { pedidoRapido.value = null }, nome, { nomePedido.value = null }) { destino.value = null }
                 }
             } }
         }
@@ -130,6 +134,10 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra(ExtraPedido)?.let { nome ->
             pedidoRapido.value = Pedido.entries.firstOrNull { it.name == nome }
             intent.removeExtra(ExtraPedido)
+        }
+        intent?.getStringExtra(ExtraNome)?.let {
+            nomePedido.value = it
+            intent.removeExtra(ExtraNome)
         }
         intent?.getStringExtra("link")?.let {
             linkPedido.value = it

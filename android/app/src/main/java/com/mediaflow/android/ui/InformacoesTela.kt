@@ -45,13 +45,14 @@ internal fun ComoUsarTela(aoVoltar: () -> Unit) = TelaSobreposta("Como usar", "D
         LinhaDeBloco("Cole o link", "De um vídeo, Short, Reel, publicação ou playlist do YouTube. O MediaFlow reconhece YouTube, Instagram, TikTok, Facebook e X.", Simbolo.Colar)
         LinhaDeBloco("Ou use Compartilhar", "No app da rede, toque em Compartilhar e escolha MediaFlow. A consulta começa sozinha.", Simbolo.Compartilhar)
         LinhaDeBloco("Escolha o que salvar", "Vídeo em MP4 ou áudio em MP3 ou M4A, quando disponível.", Simbolo.Filme)
-        LinhaDeBloco("Acompanhe a fila", "Os downloads são feitos um por vez, na ordem em que você pediu.", Simbolo.Baixar)
+        LinhaDeBloco("Acompanhe a fila", "Até três downloads andam juntos, e os outros esperam a vez.", Simbolo.Baixar)
         LinhaDeBloco("Links diretos", "Arquivos de mídia por HTTPS também funcionam.", Simbolo.Link)
     }
     Secao("Ver e ouvir")
     Bloco(margem) {
-        LinhaDeBloco("Vídeos", "Abrem no player que você usa no Android.", Simbolo.Reproduzir)
-        LinhaDeBloco("Áudios", "Tocam no próprio MediaFlow, um a um ou em sequência, com controles na tela de bloqueio.", Simbolo.Nota)
+        LinhaDeBloco("Vídeos", "Abrem no player do MediaFlow, de onde você parou, com legendas e janela flutuante. O menu também oferece outro app.", Simbolo.Reproduzir)
+        LinhaDeBloco("Músicas", "Seguem com a tela apagada, com fila, letra e timer para dormir. Os controles ficam na notificação e na tela de bloqueio.", Simbolo.Nota)
+        LinhaDeBloco("No carro", "As listas da biblioteca aparecem no Android Auto. Antes, ative “Fontes desconhecidas” nas configurações de desenvolvedor dele.", Simbolo.Carro)
     }
     Secao("Bom saber")
     Bloco(margem) {

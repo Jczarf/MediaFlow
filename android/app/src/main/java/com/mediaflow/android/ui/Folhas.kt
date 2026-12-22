@@ -72,15 +72,19 @@ internal fun TituloDaFolha(titulo: String, texto: String? = null) {
 @Composable
 internal fun CampoDaFolha(
     valor: String, aoMudar: (String) -> Unit, rotulo: String, modifier: Modifier = Modifier, icone: ImageVector? = null, focar: Boolean = false, aoConcluir: () -> Unit = {},
+    /** Com mais de um campo na folha, o nome de cada um fica à vista também depois de preenchido. */
+    rotulado: Boolean = false,
+    /** Mais de uma: texto longo, que rola dentro do campo. */
+    linhas: Int = 1,
 ) {
     val cores = MaterialTheme.colorScheme
     val foco = remember { FocusRequester() }
     if (focar) LaunchedEffect(Unit) { foco.requestFocus() }
     TextField(
-        valor, aoMudar, modifier.fillMaxWidth().focusRequester(foco), singleLine = true, shape = FormaBotao, textStyle = MaterialTheme.typography.bodyLarge,
-        placeholder = { Text(rotulo, style = MaterialTheme.typography.bodyLarge) }, leadingIcon = icone?.let { { Icon(it, null) } },
-        trailingIcon = if (valor.isNotEmpty()) ({ AcaoFechar("Limpar") { aoMudar("") } }) else null,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { aoConcluir() }),
+        valor, aoMudar, modifier.fillMaxWidth().focusRequester(foco), singleLine = linhas == 1, minLines = linhas, maxLines = linhas, shape = FormaBotao, textStyle = MaterialTheme.typography.bodyLarge,
+        placeholder = if (rotulado) null else ({ Text(rotulo, style = MaterialTheme.typography.bodyLarge) }), label = if (rotulado) ({ Text(rotulo) }) else null, leadingIcon = icone?.let { { Icon(it, null) } },
+        trailingIcon = if (valor.isNotEmpty() && linhas == 1) ({ AcaoFechar("Limpar") { aoMudar("") } }) else null,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = if (linhas == 1) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { aoConcluir() }),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = cores.surfaceVariant, unfocusedContainerColor = cores.surfaceVariant,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = cores.onSurface,

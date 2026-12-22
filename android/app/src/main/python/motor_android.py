@@ -774,12 +774,23 @@ def _idiomas_de_legenda(info):
     return [escolhidas[o] for o in sorted(escolhidas)]
 
 
-def _legendas(motor, info, origem, registro):
+def _idioma_da_letra(info):
+    """De uma música interessa a letra como ela é cantada: o idioma do vídeo; sem saber qual é, o primeiro que houver."""
+    legendas = _idiomas_de_legenda(info)
+    base = str(info.get("language") or "").split("-")[0].lower()
+    original = next((i for i in legendas if base and i.split("-")[0].lower() == base), None)
+    if original or legendas:
+        return [original or legendas[0]]
+    return sorted(i for i, faixas in (info.get("subtitles") or {}).items()
+                  if isinstance(i, str) and re.fullmatch(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", i) and isinstance(faixas, list))[:1]
+
+
+def _legendas(motor, info, origem, registro, idiomas=None):
     """Textos em WebVTT. São um extra: nenhuma falha aqui desfaz o download."""
     if origem != "youtube":
         return []
     resultado = []
-    for idioma in _idiomas_de_legenda(info):
+    for idioma in _idiomas_de_legenda(info) if idiomas is None else idiomas:
         faixa = next((f for f in info["subtitles"][idioma] if isinstance(f, dict) and f.get("ext") == "vtt"
                       and str(f.get("url") or "").startswith("https://") and _host_permitido(f["url"], ORIGENS[origem]["legendas"])), None)
         if faixa is None:
@@ -874,7 +885,7 @@ def _baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_e
             video = {}
             if resumo.get("altura", 0) > 1080 or "codec" in resumo:
                 video = {k: resumo[k] for k in ("codec", "largura", "pixels_altura") if k in resumo}
-            legendas = [] if resumo["id"] in ("mp3", "m4a") else _legendas(motor, info, origem, registro)
+            legendas = _legendas(motor, info, origem, registro, _idioma_da_letra(info) if resumo["id"] in ("mp3", "m4a") else None)
             return json.dumps({"trilhas": len(partes), "opcao": resumo["id"], **video, **({"legendas": legendas} if legendas else {}),
                                "tempos_ms": {"extracao": extracao_ms,
                                              "transferencia": (time.monotonic_ns() - inicio_transferencia) // 1_000_000},

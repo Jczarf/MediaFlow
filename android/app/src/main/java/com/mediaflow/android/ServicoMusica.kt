@@ -14,21 +14,28 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import androidx.core.content.FileProvider
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
 import android.os.SystemClock
 import androidx.media3.exoplayer.source.ShuffleOrder
+import com.mediaflow.android.reproducao.Catalogo
 import com.mediaflow.android.reproducao.FilaGuardada
 import com.mediaflow.android.reproducao.GuardaDaFila
 import com.mediaflow.android.reproducao.Volumes
+import com.mediaflow.android.reproducao.PastaDeMusica
 import com.mediaflow.android.reproducao.desembaralhar
+import com.mediaflow.android.reproducao.ehDoCarro
 import com.mediaflow.android.reproducao.embaralhar
 import com.mediaflow.android.reproducao.ganhoPara
 import com.mediaflow.android.reproducao.medirVolume
@@ -40,8 +47,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.mediaflow.android.biblioteca.Estado
@@ -50,16 +60,17 @@ import com.mediaflow.android.biblioteca.contaComoOuvida
 
 /**
  * Reprodução de áudios da biblioteca, com sessão de mídia do Android (controles
- * na notificação, na tela de bloqueio e em fones Bluetooth). Separado do
- * serviço de downloads: cada um tem sua fila e seu ciclo de vida.
+ * na notificação, na tela de bloqueio e em fones Bluetooth) e as listas de
+ * músicas para o Android Auto ([Catalogo]). Separado do serviço de downloads:
+ * cada um tem sua fila e seu ciclo de vida.
  *
  * O player só toca mídias da biblioteca: um comando de outro processo traz o
  * identificador da mídia, e [Sessao.onAddMediaItems] resolve o endereço aqui
  * dentro, só para áudios concluídos e acessíveis. Endereços enviados de fora
  * são ignorados.
  */
-class ServicoMusica : MediaSessionService() {
-    private var sessao: MediaSession? = null
+class ServicoMusica : MediaLibraryService() {
+    private var sessao: MediaLibrarySession? = null
 
     /**
      * "Encerrar reprodução" nos controles de mídia: notificação (Android 12 ou
@@ -75,6 +86,27 @@ class ServicoMusica : MediaSessionService() {
         .setSessionCommand(comandoEncerrar)
         .setSlots(CommandButton.SLOT_OVERFLOW)
         .build()
+    private val comandoFavoritar = SessionCommand(AcaoFavoritar, Bundle.EMPTY)
+
+    /** O coração acompanha a faixa: na notificação, na tela de bloqueio e no carro. */
+    @OptIn(UnstableApi::class)
+    private fun botoes(): List<CommandButton> {
+        val id = sessao?.player?.currentMediaItem?.mediaId ?: return listOf(botaoEncerrar)
+        val favorita = biblioteca.gostos.todos.value[id]?.favorita == true
+        return listOf(
+            CommandButton.Builder(if (favorita) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+                .setDisplayName(if (favorita) "Tirar das favoritas" else "Marcar como favorita").setSessionCommand(comandoFavoritar)
+                .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW).build(),
+            botaoEncerrar,
+        )
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun mostrarBotoes() {
+        val s = sessao ?: return
+        s.mediaNotificationControllerInfo?.let { s.setMediaButtonPreferences(it, botoes()) }
+    }
+
     private val biblioteca get() = (application as MediaFlowApp).biblioteca
     private val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     /**
@@ -138,7 +170,7 @@ class ServicoMusica : MediaSessionService() {
         avisarEqualizador(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
         restaurar(player)
         player.addListener(acompanhante)
-        sessao = MediaSession.Builder(this, player).setSessionActivity(abrir).setCallback(Sessao()).build()
+        sessao = MediaLibrarySession.Builder(this, player, Sessao()).setSessionActivity(abrir).build()
         publicarExtras()
         escopo.launch(Dispatchers.IO) { for (fila in gravacoes) guarda.guardar(fila) }
         escopo.launch {
@@ -146,6 +178,12 @@ class ServicoMusica : MediaSessionService() {
             while (true) { delay(PassoDaConta); if (player.isPlaying) { contar(player); if (++voltas % 5 == 0) guardar() } }
         }
         escopo.launch { biblioteca.volumeParelho.collect { ajustarVolume() } }
+        escopo.launch { biblioteca.gostos.todos.collect { mostrarBotoes() } }
+        // Quem está com uma lista aberta no carro a vê mudar quando a biblioteca muda.
+        escopo.launch {
+            combine(biblioteca.midias.map { l -> l.filter { it.audio && it.estado == Estado.Disponivel } }.distinctUntilChanged(), biblioteca.gostos.todos, biblioteca.organizacao) { _, _, _ -> }
+                .drop(1).collect { listOf(Catalogo.Raiz, Catalogo.Musicas, Catalogo.Listas, Catalogo.Artistas, Catalogo.Colecoes).forEach { sessao?.notifyChildrenChanged(it, Int.MAX_VALUE, null) } }
+        }
         // Se o processo morreu tocando, o widget ainda mostra a pausa.
         avisarWidget()
         (application as MediaFlowApp).redesenharWidget = ::avisarWidget
@@ -220,6 +258,7 @@ class ServicoMusica : MediaSessionService() {
                 )
             ) guardar()
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) ajustarVolume()
+            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) mostrarBotoes()
             if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) avisarWidget()
         }
 
@@ -362,6 +401,7 @@ class ServicoMusica : MediaSessionService() {
         val (remover, novos) = sincronizarFila(fila, midias, conhecidos)
         // De trás para frente, para os índices continuarem valendo; a faixa atual excluída passa para a próxima.
         remover.asReversed().forEach { player.removeMediaItem(it) }
+        renomear(player, midias)
         if (novos.isEmpty()) return
         conhecidos = conhecidos.orEmpty() + novos.map { it.id }
         val itens = resolver(novos.map { it.id }).let { prontos -> novos.mapNotNull { prontos[it.id] } }
@@ -371,7 +411,20 @@ class ServicoMusica : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = sessao
+    /** Nome e artista editados na Biblioteca chegam ao player e à notificação sem interromper a faixa. */
+    private fun renomear(player: Player, midias: List<Midia>) {
+        val porId = midias.associateBy { it.id }
+        val mudaram = (0 until player.mediaItemCount).filter { i ->
+            val item = player.getMediaItemAt(i)
+            porId[item.mediaId]?.let { it.titulo != item.mediaMetadata.title?.toString() || it.autor != item.mediaMetadata.artist?.toString().orEmpty() } == true
+        }
+        if (mudaram.isEmpty()) return
+        val prontos = resolver(mudaram.map { player.getMediaItemAt(it).mediaId })
+        mudaram.forEach { i -> prontos[player.getMediaItemAt(i).mediaId]?.let { player.replaceMediaItem(i, it) } }
+        avisarWidget()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = sessao
 
     /**
      * Tarefa removida dos recentes: continua tocando se estava tocando (como
@@ -398,23 +451,89 @@ class ServicoMusica : MediaSessionService() {
         super.onDestroy()
     }
 
-    private inner class Sessao : MediaSession.Callback {
+    // --- Listas para o carro ---
+
+    private fun catalogo() = Catalogo(biblioteca.midias.value.filter(biblioteca::acessivel), biblioteca.gostos.todos.value, biblioteca.organizacao.value)
+
+    /** Só esta capa, só para quem pediu, só para ler. */
+    private fun capaPara(pacote: String, midia: Midia): android.net.Uri? {
+        val arquivo = biblioteca.miniatura(midia).takeIf { it.isFile } ?: return null
+        val uri = FileProvider.getUriForFile(this, "$packageName.arquivos", arquivo)
+        if (pacote != packageName) runCatching { grantUriPermission(pacote, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        return uri
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun itemDaPasta(pasta: PastaDeMusica, pacote: String): MediaItem = MediaItem.Builder().setMediaId(pasta.id).setMediaMetadata(
+        MediaMetadata.Builder().setTitle(pasta.nome).setIsBrowsable(true).setIsPlayable(false).setMediaType(pasta.tipo)
+            .apply { if (pasta.quantas > 0 && pasta.tipo in listOf(MediaMetadata.MEDIA_TYPE_PLAYLIST, MediaMetadata.MEDIA_TYPE_ARTIST)) setSubtitle(if (pasta.quantas == 1) "1 música" else "${pasta.quantas} músicas") }
+            .setArtworkUri(pasta.capa?.let { capaPara(pacote, it) })
+            .apply { if (pasta.emGrade) setExtras(Bundle().apply { putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM) }) }
+            .build(),
+    ).build()
+
+    private fun itemNaLista(lista: String, midia: Midia, pacote: String): MediaItem = itemMusical(midia, null).let { base ->
+        base.buildUpon().setMediaId(Catalogo.idNaLista(lista, midia.id))
+            .setMediaMetadata(base.mediaMetadata.buildUpon().setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).setArtworkUri(capaPara(pacote, midia)).build()).build()
+    }
+
+    private fun filhos(id: String, pacote: String): List<MediaItem>? {
+        val c = catalogo()
+        return c.pastas(id)?.map { itemDaPasta(it, pacote) } ?: c.musicas(id)?.map { itemNaLista(id, it, pacote) }
+    }
+
+    /** Fora da linha principal: uma biblioteca grande confere centenas de capas no disco. */
+    private fun <T : Any> noFundo(acao: () -> LibraryResult<T>): ListenableFuture<LibraryResult<T>> = Futures.submit(java.util.concurrent.Callable { acao() }, Dispatchers.IO.asExecutor())
+
+    private fun pagina(itens: List<MediaItem>, pagina: Int, tamanho: Int): ImmutableList<MediaItem> =
+        ImmutableList.copyOf(itens.drop((pagina.toLong() * tamanho).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()).take(tamanho))
+
+    private inner class Sessao : MediaLibrarySession.Callback {
+        override fun onGetLibraryRoot(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?): ListenableFuture<LibraryResult<MediaItem>> =
+            Futures.immediateFuture(LibraryResult.ofItem(itemDaPasta(Catalogo(emptyList(), emptyMap(), biblioteca.organizacao.value).raiz, browser.packageName), params))
+
+        override fun onGetChildren(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = noFundo {
+            filhos(parentId, browser.packageName)?.let { LibraryResult.ofItemList(pagina(it, page, pageSize), params) } ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+
+        override fun onGetItem(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, mediaId: String): ListenableFuture<LibraryResult<MediaItem>> = noFundo {
+            val c = catalogo()
+            val item = c.pasta(mediaId)?.let { itemDaPasta(it, browser.packageName) } ?: c.musicas.firstOrNull { it.id == Catalogo.idDaMidia(mediaId) }
+                ?.let { itemNaLista(Catalogo.lista(mediaId) ?: Catalogo.Musicas, it, browser.packageName) }
+            item?.let { LibraryResult.ofItem(it, null) } ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+
+        override fun onSearch(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, params: LibraryParams?): ListenableFuture<LibraryResult<Void>> {
+            session.notifySearchResultChanged(browser, query, catalogo().buscar(query).size, params)
+            return Futures.immediateFuture(LibraryResult.ofVoid())
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession, browser: MediaSession.ControllerInfo, query: String, page: Int, pageSize: Int, params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = noFundo {
+            LibraryResult.ofItemList(pagina(catalogo().buscar(query).map { itemNaLista(Catalogo.Musicas, it, browser.packageName) }, page, pageSize), params)
+        }
+
         // isTrusted é a forma do Media3 de consultar a lista de confiança do Android (MediaSessionManager).
         @OptIn(UnstableApi::class)
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-            // O próprio app (tela e notificação de mídia) e controladores que o Android
-            // declara confiáveis (interface do sistema, tela de bloqueio, Bluetooth).
-            val permitido = controller.packageName == packageName || controller.isTrusted
+            // O próprio app (tela e notificação de mídia), controladores que o Android declara confiáveis
+            // (interface do sistema, tela de bloqueio, Bluetooth) e o Android Auto, conferido pela assinatura.
+            val permitido = controller.packageName == packageName || controller.isTrusted || ehDoCarro(this@ServicoMusica, controller.packageName)
             if (!permitido) return MediaSession.ConnectionResult.reject()
             if (session.isMediaNotificationController(controller) || controller.packageName == packageName) {
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                     .setAvailableSessionCommands(
-                        MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(comandoEncerrar).add(comandoSono).build(),
+                        MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(comandoEncerrar).add(comandoSono).add(comandoFavoritar).build(),
                     )
-                    .apply { if (session.isMediaNotificationController(controller)) setMediaButtonPreferences(listOf(botaoEncerrar)) }
+                    .apply { if (session.isMediaNotificationController(controller)) setMediaButtonPreferences(botoes()) }
                     .build()
             }
-            return super.onConnect(session, controller)
+            // O carro mostra os mesmos botões da notificação, e o toque chega por aqui.
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(comandoEncerrar).add(comandoFavoritar).build()).build()
         }
 
         override fun onCustomCommand(
@@ -422,6 +541,10 @@ class ServicoMusica : MediaSessionService() {
         ): ListenableFuture<SessionResult> {
             if (customCommand.customAction == AcaoSono) {
                 programarSono(args.getInt(ExtraMinutos))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == AcaoFavoritar) {
+                session.player.currentMediaItem?.mediaId?.let { id -> biblioteca.gostos.favoritar(listOf(id), biblioteca.gostos.todos.value[id]?.favorita != true) }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             if (customCommand.customAction != AcaoEncerrar) {
@@ -436,7 +559,20 @@ class ServicoMusica : MediaSessionService() {
 
         override fun onAddMediaItems(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>,
-        ): ListenableFuture<List<MediaItem>> = resolver(mediaItems.map { it.mediaId }).let { prontos -> Futures.immediateFuture(mediaItems.mapNotNull { prontos[it.mediaId] }) }
+        ): ListenableFuture<List<MediaItem>> {
+            val ids = mediaItems.map { Catalogo.idDaMidia(it.mediaId) }
+            return resolver(ids).let { prontos -> Futures.immediateFuture(ids.mapNotNull(prontos::get)) }
+        }
+
+        /** O carro pede uma faixa de dentro de uma lista, e a voz, um nome: nos dois casos a fila é a lista inteira. */
+        private fun pedidoDoCarro(itens: List<MediaItem>): Triple<List<String>, Int, Boolean>? {
+            val unico = itens.singleOrNull() ?: return null
+            unico.requestMetadata.searchQuery?.let { nome -> return Triple(catalogo().porVoz(nome).map { it.id }, 0, nome.isBlank()) }
+            val lista = Catalogo.lista(unico.mediaId) ?: return null
+            val id = Catalogo.idDaMidia(unico.mediaId)
+            val ids = catalogo().musicas(lista)?.map { it.id }?.takeIf { id in it } ?: listOf(id)
+            return Triple(ids, ids.indexOf(id), lista == Catalogo.Musicas)
+        }
 
         /** Troca da fila inteira: decide se ela acompanha a biblioteca e mantém o início na faixa pedida. */
         @OptIn(UnstableApi::class)
@@ -444,12 +580,16 @@ class ServicoMusica : MediaSessionService() {
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo, mediaItems: List<MediaItem>,
             startIndex: Int, startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-            conhecidos = if (controller.packageName == packageName && pedeAcompanhar(mediaItems)) audiosProntos() else null
+            val doCarro = pedidoDoCarro(mediaItems)
+            if (doCarro != null && doCarro.first.isEmpty()) return Futures.immediateFailedFuture(UnsupportedOperationException("Nada com esse nome"))
+            val ids = doCarro?.first ?: mediaItems.map { it.mediaId }
+            conhecidos = if (doCarro?.third == true || (controller.packageName == packageName && pedeAcompanhar(mediaItems))) audiosProntos() else null
             // Faixas que não resolvem (removidas, sem acesso) saem; o início continua na faixa pedida.
-            val prontos = resolver(mediaItems.map { it.mediaId })
-            var resolvidos = mediaItems.mapIndexedNotNull { i, item -> prontos[item.mediaId]?.let { i to it } }
-            var inicio = if (startIndex == C.INDEX_UNSET) C.INDEX_UNSET
-                else resolvidos.indexOfFirst { it.first >= startIndex }.takeIf { it >= 0 } ?: 0
+            val prontos = resolver(ids)
+            val pedida = doCarro?.second ?: startIndex
+            var resolvidos = ids.mapIndexedNotNull { i, id -> prontos[id]?.let { i to it } }
+            var inicio = if (pedida == C.INDEX_UNSET) C.INDEX_UNSET
+                else resolvidos.indexOfFirst { it.first >= pedida }.takeIf { it >= 0 } ?: 0
             ordemOriginal = null
             if (mediaSession.player.shuffleModeEnabled) {
                 ordemOriginal = resolvidos.map { it.second.mediaId }
@@ -486,6 +626,7 @@ internal fun falhaDoSom(codigo: Int) = codigo in 5_000..5_999
 
 /** Ação própria da sessão para encerrar a reprodução. */
 private const val AcaoEncerrar = "com.mediaflow.android.ENCERRAR"
+private const val AcaoFavoritar = "com.mediaflow.android.FAVORITAR"
 
 /** Timer para dormir: o pedido leva os minutos, e a sessão diz a todos quando ele acaba. */
 internal const val AcaoSono = "com.mediaflow.android.SONO"

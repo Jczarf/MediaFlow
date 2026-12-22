@@ -2,6 +2,7 @@ package com.mediaflow.android.biblioteca
 
 import java.io.InputStream
 import org.json.JSONObject
+import com.mediaflow.android.reproducao.MaximoDaLetra
 import com.mediaflow.android.armazenamento.Copia
 import com.mediaflow.android.armazenamento.Local
 import com.mediaflow.android.motor.Origem
@@ -14,7 +15,13 @@ internal const val LimiteManifesto = 8 * 1024 * 1024
 internal const val LimiteItensManifesto = 10_000
 private val HashValido = Regex("[0-9a-f]{64}")
 
-internal data class ManifestoBiblioteca(val midias: List<Midia>, val organizacao: OrganizacaoBiblioteca)
+/** O que a pessoa acrescentou às mídias, pelo id de cada uma: a marca de favorita e as letras. Quantas vezes ela ouviu cada coisa não sai do aparelho. */
+internal data class Acrescimos(val favoritas: Set<String> = emptySet(), val letras: Map<String, String> = emptyMap())
+
+internal data class ManifestoBiblioteca(val midias: List<Midia>, val organizacao: OrganizacaoBiblioteca, val acrescimos: Acrescimos = Acrescimos())
+
+/** As letras cabem com folga no documento; se um dia passarem disto, as últimas ficam de fora e o backup continua válido. */
+private const val LimiteDasLetras = 2 * 1024 * 1024
 
 /** O manifesto transporta metadados, nunca permissões, caminhos ou tarefas executáveis. */
 private fun metadadosPortaveis(midia: Midia): Midia {
@@ -32,23 +39,31 @@ private fun elegivelManifesto(midia: Midia) = midia.estado == Estado.Disponivel 
     midia.tamanho > 0 && HashValido.matches(midia.sha256) && midia.formato in FormatosAceitos &&
     midia.pendente.isBlank() && midia.fonte.isBlank()
 
-internal fun prepararManifesto(midias: List<Midia>, organizacao: OrganizacaoBiblioteca): ManifestoBiblioteca {
+internal fun prepararManifesto(midias: List<Midia>, organizacao: OrganizacaoBiblioteca, acrescimos: Acrescimos = Acrescimos()): ManifestoBiblioteca {
     val validas = midias.filter(::elegivelManifesto).map(::metadadosPortaveis)
     require(validas.size <= LimiteItensManifesto && validas.map { it.id }.distinct().size == validas.size)
-    return ManifestoBiblioteca(validas, organizacao.limpar(validas))
+    val ids = validas.map { it.id }
+    var espaco = LimiteDasLetras
+    val letras = ids.mapNotNull { id -> acrescimos.letras[id]?.takeIf { it.isNotBlank() && it.length <= MaximoDaLetra && it.length <= espaco }?.let { espaco -= it.length; id to it } }.toMap()
+    return ManifestoBiblioteca(validas, organizacao.limpar(validas), Acrescimos(ids.filterTo(LinkedHashSet()) { it in acrescimos.favoritas }, letras))
 }
 
 /** Preserva a identidade de mídias concluídas cujo arquivo desapareceu. */
-internal fun prepararManifestoRecuperavel(midias: List<Midia>, organizacao: OrganizacaoBiblioteca): ManifestoBiblioteca =
+internal fun prepararManifestoRecuperavel(midias: List<Midia>, organizacao: OrganizacaoBiblioteca, acrescimos: Acrescimos = Acrescimos()): ManifestoBiblioteca =
     prepararManifesto(midias.map {
         if (it.estado == Estado.Interrompido && it.erro == ErroArquivoAusente && it.pendente.isBlank() && it.fonte.isBlank())
             it.copy(estado = Estado.Disponivel) else it
-    }, organizacao)
+    }, organizacao, acrescimos)
 
 internal fun codificarManifesto(manifesto: ManifestoBiblioteca): ByteArray {
-    val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao)
+    val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao, manifesto.acrescimos)
     return JSONObject().put("tipo", TipoManifesto).put("versao", VersaoManifesto)
         .put("biblioteca", JSONObject(codificarRegistros(seguro.midias, organizacao = seguro.organizacao)))
+        // Ao lado dos registros: uma versão anterior do app lê o resto e ignora isto.
+        .apply {
+            if (seguro.acrescimos.favoritas.isNotEmpty()) put("favoritas", org.json.JSONArray(seguro.acrescimos.favoritas))
+            if (seguro.acrescimos.letras.isNotEmpty()) put("letras", JSONObject(seguro.acrescimos.letras))
+        }
         .toString().toByteArray(Charsets.UTF_8).also { require(it.size <= LimiteManifesto) }
 }
 
@@ -70,7 +85,9 @@ internal fun lerManifesto(entrada: InputStream): ManifestoBiblioteca {
     require(biblioteca.getJSONArray("midias").length() <= LimiteItensManifesto)
     val lida = decodificarRegistros(biblioteca.toString()) as? Registros.Leitura.Lida ?: error("Biblioteca inválida no manifesto.")
     require(lida.preservados.isEmpty() && lida.midias.all(::elegivelManifesto)) { "Manifesto contém registros inválidos." }
-    return prepararManifesto(lida.midias, lida.organizacao)
+    val favoritas = raiz.optJSONArray("favoritas")?.let { ids -> (0 until ids.length()).mapTo(HashSet()) { ids.optString(it) } }.orEmpty()
+    val letras = raiz.optJSONObject("letras")?.let { l -> l.keys().asSequence().associateWith { l.optString(it) } }.orEmpty()
+    return prepararManifesto(lida.midias, lida.organizacao, Acrescimos(favoritas, letras))
 }
 
 /** Evita entregar árvores arbitrariamente profundas ao parser de JSON. */

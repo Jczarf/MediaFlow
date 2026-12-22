@@ -17,6 +17,8 @@ internal class Gostos(arquivo: File, private val agora: () -> Long = System::cur
         novos.filterValues { it.favorita || it.vezes > 0 }
     }
 
+    fun favoritas(): Set<String> = todos.value.filterValues { it.favorita }.keys
+
     fun tocou(id: String) = mapa.mudar { atuais -> atuais + (id to (atuais[id] ?: Gosto()).let { it.copy(vezes = it.vezes + 1, ultima = agora()) }) }
 
     fun esquecer(ids: Collection<String>) = mapa.mudar { it - ids.toSet() }

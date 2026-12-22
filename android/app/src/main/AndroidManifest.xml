@@ -13,8 +13,10 @@
          MediaFlow só toca arquivos locais. WAKE_LOCK (também do ExoPlayer) fica:
          mantém a música tocando com a tela apagada. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
-    <!-- Só para saber se o aparelho tem um equalizador próprio a oferecer no player. -->
+    <!-- Só para saber se o aparelho tem um equalizador próprio a oferecer no player e para conferir a assinatura do Android Auto. -->
     <queries>
+        <package android:name="com.google.android.projection.gearhead" />
+        <package android:name="com.google.android.carassistant" />
         <intent>
             <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
         </intent>
@@ -64,19 +66,30 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- "Toque Fulano no MediaFlow", dito ao Assistente. -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/carro" />
         <service
             android:name=".ServicoFila"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <!-- Exportado porque a sessão de mídia recebe comandos do sistema (notificação,
-             tela de bloqueio, Bluetooth); ServicoMusica.onConnect recusa os demais apps. -->
+             tela de bloqueio, Bluetooth, Android Auto); ServicoMusica.onConnect recusa os demais apps. -->
         <service
             android:name=".ServicoMusica"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
+                <!-- O nome antigo, pelo qual o Android Auto e a retomada nos ajustes rápidos procuram os players. -->
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
         <!-- Ajustes rápidos: "Baixar link copiado". Só o sistema o chama. -->

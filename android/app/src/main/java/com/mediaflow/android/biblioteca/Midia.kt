@@ -113,6 +113,13 @@ internal data class Midia(
     }
 }
 
+internal const val MaximoDoTitulo = 240
+internal const val MaximoDoAutor = 120
+
+/** Um nome escrito pela pessoa: numa linha só, sem espaços sobrando e no tamanho que o registro aceita. */
+internal fun textoDeEtiqueta(texto: String, maximo: Int): String =
+    texto.filterNot { it.isISOControl() && !it.isWhitespace() }.replace(Regex("\\s+"), " ").trim().take(maximo).trim()
+
 internal enum class Aparencia(val rotulo: String) {
     Sistema("Tema do sistema"), Clara("Tema claro"), Escura("Tema escuro")
 }

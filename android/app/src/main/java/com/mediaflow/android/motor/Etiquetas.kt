@@ -5,8 +5,8 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 
-/** O que outros players mostram de uma música: nome, artista, álbum e capa. */
-internal class Etiquetas(val titulo: String, val artista: String = "", val album: String = "", val faixa: Int = 0, val capaJpeg: ByteArray? = null)
+/** O que outros players mostram de uma música: nome, artista, álbum, capa e letra. */
+internal class Etiquetas(val titulo: String, val artista: String = "", val album: String = "", val faixa: Int = 0, val capaJpeg: ByteArray? = null, val letra: String = "")
 
 /**
  * Põe as [etiquetas] no começo de um MP3 (ID3v2.3, lido por todos os players),
@@ -60,6 +60,11 @@ internal fun codificarId3(etiquetas: Etiquetas): ByteArray {
     texto("TALB", etiquetas.album)
     if (etiquetas.faixa > 0) texto("TRCK", etiquetas.faixa.toString())
     etiquetas.capaJpeg?.let { quadro("APIC", byteArrayOf(0) + "image/jpeg".toByteArray(Charsets.ISO_8859_1) + byteArrayOf(0, 3, 0) + it) }
+    // Idioma desconhecido ("und") e descrição vazia; a letra vai sem os tempos, que poucos players leem.
+    if (etiquetas.letra.isNotBlank()) quadro(
+        "USLT", byteArrayOf(1) + "und".toByteArray(Charsets.ISO_8859_1) + byteArrayOf(0xff.toByte(), 0xfe.toByte(), 0, 0, 0xff.toByte(), 0xfe.toByte()) +
+            etiquetas.letra.trim().toByteArray(Charsets.UTF_16LE),
+    )
     val corpo = quadros.toByteArray()
     val tamanho = byteArrayOf((corpo.size ushr 21 and 0x7f).toByte(), (corpo.size ushr 14 and 0x7f).toByte(), (corpo.size ushr 7 and 0x7f).toByte(), (corpo.size and 0x7f).toByte())
     return "ID3".toByteArray(Charsets.ISO_8859_1) + byteArrayOf(3, 0, 0) + tamanho + corpo

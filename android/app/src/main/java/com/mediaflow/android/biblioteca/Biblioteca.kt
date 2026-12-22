@@ -118,6 +118,10 @@ import com.mediaflow.android.sistema.MensagemTermos
 import com.mediaflow.android.sistema.OperacaoMedida
 import com.mediaflow.android.sistema.medirOperacao
 import com.mediaflow.android.reproducao.Legendas
+import com.mediaflow.android.reproducao.Letra
+import com.mediaflow.android.reproducao.Letras
+import com.mediaflow.android.reproducao.lerLetra
+import com.mediaflow.android.reproducao.letraDoId3
 import com.mediaflow.android.reproducao.Posicoes
 import com.mediaflow.android.transferencias.ArquivoNaoConfirmado
 import com.mediaflow.android.transferencias.ExportacaoIncompleta
@@ -169,6 +173,7 @@ internal class Biblioteca(
     /** Onde cada vídeo ou música longa parou. */
     val posicoes = Posicoes(File(raiz, "posicoes.json"))
     val legendas = Legendas(File(raiz, "legendas"))
+    val letras = Letras(File(raiz, "letras"))
     /** Favoritas e quantas vezes cada mídia tocou. */
     val gostos = Gostos(File(raiz, "gostos.json"))
     private val trabalhos = File(raiz, "trabalhos").apply { mkdirs() }
@@ -855,6 +860,22 @@ internal class Biblioteca(
     fun renomearColecao(id: String, nome: String) = organizar { o, m -> o.renomear(m, id, nome) }
     fun desagruparColecao(id: String) = organizar { o, m -> o.desagrupar(m, id) }
 
+    /**
+     * Nome e artista como a pessoa quer vê-los. Muda o registro, e com ele a
+     * busca, as listas, o player e o nome das cópias exportadas; o arquivo na
+     * pasta continua igual. [titulo] nulo mantém o de cada mídia.
+     */
+    @Synchronized
+    fun editar(ids: Collection<String>, titulo: String?, autor: String) {
+        exigirSemMigracao()
+        val pedidos = ids.toHashSet()
+        val nome = titulo?.let { textoDeEtiqueta(it, MaximoDoTitulo).ifEmpty { throw ErroMidia("Dê um nome à mídia.") } }
+        val artista = textoDeEtiqueta(autor, MaximoDoAutor)
+        confirmar { lista ->
+            lista.map { if (it.id in pedidos && it.estado == Estado.Disponivel) it.copy(titulo = nome ?: it.titulo, autor = artista) else it }
+        }
+    }
+
     /** Retira apenas tarefas encerradas sem arquivos; não altera mídias da biblioteca. */
     @Synchronized
     fun descartarGrupo(grupo: String): Int {
@@ -968,6 +989,7 @@ internal class Biblioteca(
         posicoes.esquecer(listOf(midia.id))
         gostos.esquecer(listOf(midia.id))
         legendas.apagar(midia.id)
+        letras.apagar(midia.id)
         liberarDocumento(midia)
         if (midia.vinculoRecuperado) return true
         if (midia.externa) {
@@ -994,6 +1016,14 @@ internal class Biblioteca(
             liberarDocumento(it)
             if (it.fonte.isNotBlank()) apagarInteiro(it.id)
         }
+    }
+
+    /** A letra guardada ou, sem ela, a que estiver dentro do próprio MP3. */
+    suspend fun letra(midia: Midia): Letra? = withContext(Dispatchers.IO) {
+        val texto = letras.texto(midia.id) ?: if (midia.formato != "mp3" || !acessivel(midia)) null else try {
+            armazemDe(midia.local)?.ler(midia.local)?.use(::letraDoId3)
+        } catch (_: IOException) { null } catch (_: SecurityException) { null }
+        texto?.let(::lerLetra)
     }
 
     fun arquivo(midia: Midia): File = File(pastaInterna, midia.arquivo)
@@ -1063,7 +1093,7 @@ internal class Biblioteca(
 
     /** Uma fotografia consistente dos registros concluídos, sem exportar tarefas ou credenciais. */
     @Synchronized
-    fun manifestoAtual(): ManifestoBiblioteca = prepararManifestoRecuperavel(dados.value, organizacaoInterna.value)
+    fun manifestoAtual(): ManifestoBiblioteca = prepararManifestoRecuperavel(dados.value, organizacaoInterna.value, Acrescimos(gostos.favoritas(), letras.todas()))
 
     suspend fun exportarManifesto(destino: Uri): Int = withContext(Dispatchers.IO) {
         require(destino.scheme == "content")
@@ -1209,7 +1239,7 @@ internal class Biblioteca(
         aoAvancar: (Int, Long) -> Unit = { _, _ -> },
     ): BuscaRecuperacao = withContext(Dispatchers.IO) {
         val geracao = synchronized(this@Biblioteca) { ultimaBusca = null; ++geracaoBusca }
-        val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao)
+        val seguro = prepararManifesto(manifesto.midias, manifesto.organizacao, manifesto.acrescimos)
         val pastas = arvores.distinct().toList()
         val resultado = examinarRecuperacao(seguro, pastas, incluirProjeto, aoAvancar = aoAvancar).busca
         synchronized(this@Biblioteca) {
@@ -1327,6 +1357,10 @@ internal class Biblioteca(
                     falha.value = "A recuperação consta nos registros, mas a sincronização do armazenamento falhou. Confira a biblioteca após reiniciar."
                 }
                 dados.value = lista
+                // Só para o que voltou agora: o que já estava aqui segue como a pessoa deixou.
+                val acrescimos = autorizada.manifesto.acrescimos
+                idsNovos.filter { it in acrescimos.favoritas }.takeIf { it.isNotEmpty() }?.let { gostos.favoritar(it, true) }
+                idsNovos.forEach { id -> acrescimos.letras[id]?.let { try { letras.guardar(id, it) } catch (erro: IOException) { diagnostico.registrar("letra", erro) } } }
                 ultimaBusca = null
             }
             revalidar()
@@ -1673,18 +1707,21 @@ internal class Biblioteca(
             }
             val duracao = medicao.medir(EtapaMedida.Metadados) {
                 capas.criar(midia.copy(audio = somenteAudio), final)
+                // Num trecho, os tempos da letra e da legenda não valem mais.
+                val letra = if (somenteAudio && trecho == null) produzido?.legendas?.firstOrNull()?.let { (_, texto) -> lerLetra(texto) } else null
+                if (letra != null) try { letras.guardar(midia.id, letra.escrever()) } catch (erro: IOException) { diagnostico.registrar("letra", erro) }
                 // O MP3 convertido aqui sai com nome, artista e capa para qualquer player. Um arquivo original não é alterado.
                 if (formato == "mp3" && midia.opcao == "mp3" && guardada == null) {
                     try {
-                        etiquetarMp3(final, Etiquetas(midia.titulo, midia.autor, midia.grupoTitulo, midia.posicao, capas.paraEtiqueta(midia.id)))
+                        etiquetarMp3(final, Etiquetas(midia.titulo, midia.autor, midia.grupoTitulo, midia.posicao, capas.paraEtiqueta(midia.id), letra?.texto.orEmpty()))
                     } catch (erro: IOException) {
                         diagnostico.registrar("etiquetas", erro)
                     }
                 }
                 lerDuracao(final)
             }.takeIf { it > 0 } ?: trecho?.duracao ?: midia.duracao
-            // Num trecho, os tempos da legenda não valem mais. Sem espaço para ela, o vídeo continua valendo.
-            if (trecho == null) produzido?.legendas?.forEach { (idioma, texto) ->
+            // Sem espaço para ela, o vídeo continua valendo.
+            if (trecho == null && !somenteAudio) produzido?.legendas?.forEach { (idioma, texto) ->
                 try { legendas.guardar(midia.id, idioma, texto) } catch (erro: IOException) { diagnostico.registrar("legenda", erro) }
             }
             currentCoroutineContext().ensureActive()

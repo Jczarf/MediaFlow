@@ -1,5 +1,7 @@
 package com.mediaflow.android.ui
 
+import com.mediaflow.android.reproducao.Catalogo
+import com.mediaflow.android.reproducao.letrasDaBiblioteca
 import com.mediaflow.android.reproducao.LigacaoDoPlayer
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.collectLatest
@@ -123,7 +125,9 @@ internal fun Aplicativo(
     abrirSobre: () -> Unit, abrirAtualizacao: () -> Unit, tocarPedido: String?, tocarConsumido: () -> Unit,
     /** Link recebido pelo menu Compartilhar; vazio quando o texto não tinha nenhum. */
     linkPedido: String?, linkConsumido: () -> Unit,
-    pedidoRapido: Pedido?, rapidoConsumido: () -> Unit, destinoConsumido: () -> Unit,
+    pedidoRapido: Pedido?, rapidoConsumido: () -> Unit,
+    /** "Toque Fulano", dito ao Assistente. */
+    nomePedido: String?, nomeConsumido: () -> Unit, destinoConsumido: () -> Unit,
 ) {
     val contexto = LocalContext.current
     val cores = MaterialTheme.colorScheme
@@ -556,6 +560,20 @@ internal fun Aplicativo(
         }
     }
 
+    LaunchedEffect(nomePedido, inicializada, aberta) {
+        val nome = nomePedido?.takeIf { inicializada && aberta } ?: return@LaunchedEffect
+        nomeConsumido()
+        liberarATela()
+        val achadas = Catalogo(biblioteca.midias.value.filter(biblioteca::acessivel), biblioteca.gostos.todos.value, biblioteca.organizacao.value).porVoz(nome)
+        if (achadas.isEmpty()) {
+            tela = Tela.Biblioteca
+            avisar(if (nome.isBlank()) "Ainda não há músicas na biblioteca." else "Nenhuma música com “$nome” na biblioteca.")
+        } else {
+            reprodutor.tocar(achadas, 0, acompanhar = nome.isBlank())
+            playerAberto = true
+        }
+    }
+
     fun abrirAcao(nova: Acao, item: Midia? = null) {
         alvo = item?.id
         alvos = listOfNotNull(item?.id)
@@ -973,6 +991,7 @@ internal fun Aplicativo(
                             aoMoverColecao = { ids, destino -> alterarOrganizacao { biblioteca.moverColecao(ids, destino) } },
                             aoRenomearColecao = { id, nome -> alterarOrganizacao { biblioteca.renomearColecao(id, nome) } },
                             aoDesagruparColecao = { id -> alterarOrganizacao { biblioteca.desagruparColecao(id) } },
+                            aoEditar = { ids, titulo, autor -> alterarOrganizacao { biblioteca.editar(ids, titulo, autor) } },
                             navegacaoAtiva = tela == Tela.Biblioteca && !configuracoes && !playerVisivel,
                             topo = topoDaBiblioteca, ativa = descoberta && telaAVista == Tela.Biblioteca,
                         )
@@ -1022,6 +1041,7 @@ internal fun Aplicativo(
         PlayerExpandido(
             reprodutor, ultimaNoPlayer, capaDaFaixa(ultimaNoPlayer.atual?.id), { capaDaFaixa(it) }, ligacaoDoPlayer, navegacaoAtiva = playerVisivel,
             favorita = gostos[ultimaNoPlayer.atual?.id]?.favorita == true, aoFavoritar = { sim -> ultimaNoPlayer.atual?.let { biblioteca.gostos.favoritar(listOf(it.id), sim) } },
+            letras = remember(biblioteca) { letrasDaBiblioteca(biblioteca) { avisar("Não foi possível gravar a letra. Confira o espaço do aparelho.") } },
         ) { playerAberto = false }
     }
 

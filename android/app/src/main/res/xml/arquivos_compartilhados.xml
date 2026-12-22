@@ -1,5 +1,7 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="midias" path="midia/" />
+    <!-- Capas das músicas, entregues uma a uma à tela do carro. -->
+    <files-path name="capas" path="miniaturas/" />
     <files-path name="diagnostico" path="diagnostico/" />
     <!-- Android 8 e 9: arquivos comuns da pasta do MediaFlow em Download. -->
     <external-path name="pasta_mediaflow" path="Download/MediaFlow/" />

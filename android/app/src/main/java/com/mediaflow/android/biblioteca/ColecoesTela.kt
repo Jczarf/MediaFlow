@@ -25,6 +25,7 @@ import com.mediaflow.android.ui.CampoDaFolha
 import com.mediaflow.android.ui.Falta
 import com.mediaflow.android.ui.Folha
 import com.mediaflow.android.ui.LinhaDeAcao
+import com.mediaflow.android.ui.MidiaDaFolha
 import com.mediaflow.android.ui.Miniatura
 import com.mediaflow.android.ui.MosaicoDeCapas
 import com.mediaflow.android.ui.Simbolo
@@ -84,6 +85,28 @@ internal fun FolhaDeNome(nomeAtual: String, aoConfirmar: (String) -> Unit, aoFec
     CampoDaFolha(nome, { nome = it.take(MaximoDoNome) }, "Nome", focar = true, aoConcluir = salvar)
     Spacer(Modifier.height(18.dp))
     BotaoPrincipal("Salvar nome", Simbolo.Visto, salvar, habilitado = nome.isNotBlank())
+}
+
+/** Nome e artista de uma mídia; de várias, só o artista, que passa a ser o mesmo. */
+@Composable
+internal fun FolhaDeEtiquetas(itens: List<Midia>, imagem: (Midia) -> Any?, aoConfirmar: (String?, String) -> Unit, aoFechar: () -> Unit) = Folha(aoFechar) { sair ->
+    val uma = itens.singleOrNull()
+    val chave = itens.joinToString { it.id }
+    val autorAtual = remember(chave) { itens.map { it.autor }.distinct().singleOrNull().orEmpty() }
+    var titulo by rememberSaveable(chave) { mutableStateOf(uma?.titulo.orEmpty()) }
+    var autor by rememberSaveable(chave) { mutableStateOf(autorAtual) }
+    val valido = uma == null || titulo.isNotBlank()
+    val salvar = { if (valido) sair { if (uma == null || titulo != uma.titulo || autor != uma.autor) aoConfirmar(uma?.let { titulo }, autor) } }
+    TituloDaFolha(if (uma != null) "Editar nome e artista" else "Artista de ${arquivos(itens.size)}", "Vale na biblioteca, no player e nas cópias que você exportar. O arquivo na pasta continua igual.")
+    if (uma != null) {
+        Bloco { MidiaDaFolha(uma, imagem, uma.formatoQualidade) }
+        Spacer(Modifier.height(14.dp))
+        CampoDaFolha(titulo, { titulo = it.take(MaximoDoTitulo) }, "Nome", rotulado = true)
+        Spacer(Modifier.height(10.dp))
+    }
+    CampoDaFolha(autor, { autor = it.take(MaximoDoAutor) }, "Artista ou canal", focar = uma == null, aoConcluir = salvar, rotulado = true)
+    Spacer(Modifier.height(18.dp))
+    BotaoPrincipal("Salvar", Simbolo.Visto, salvar, habilitado = valido)
 }
 
 /** Escolhe na biblioteca o que entra na coleção aberta. */

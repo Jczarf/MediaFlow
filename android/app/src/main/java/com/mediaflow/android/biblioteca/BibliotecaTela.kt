@@ -136,6 +136,8 @@ internal fun BibliotecaTela(
     aoMoverColecao: (List<String>, String) -> Boolean = { _, _ -> false },
     aoRenomearColecao: (String, String) -> Boolean = { _, _ -> false },
     aoDesagruparColecao: (String) -> Boolean = { false },
+    /** Título nulo mantém o de cada mídia. */
+    aoEditar: (List<String>, String?, String) -> Unit = { _, _, _ -> },
     aoImportar: (() -> Unit)? = null,
     navegacaoAtiva: Boolean = true,
     /** A primeira linha da página e os avisos gerais: rolam com ela. */
@@ -155,6 +157,7 @@ internal fun BibliotecaTela(
     var grupoAberto by rememberSaveable { mutableStateOf<String?>(null) }
     var pedidoAgrupar by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var renomeando by rememberSaveable { mutableStateOf(false) }
+    var editando by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var adicionando by rememberSaveable { mutableStateOf(false) }
     var desagrupando by rememberSaveable { mutableStateOf(false) }
     val tato = lembrarTato()
@@ -367,6 +370,7 @@ internal fun BibliotecaTela(
                     ItemMenu(if (sim) "Tirar das favoritas" else "Marcar como favorita", if (sim) Simbolo.CoracaoCheio else Simbolo.Coracao) { tato.marcar(); aoFavoritar(listOf(midia.id), !sim) }
                 },
                 ItemMenu("Selecionar", Simbolo.Selecionar) { tato.segurar(); selecionados = marcados + midia.id },
+                ItemMenu("Editar nome e artista", Simbolo.Renomear) { editando = listOf(midia.id) },
                 ItemMenu("Adicionar à coleção", Simbolo.Agrupar) { pedidoAgrupar = listOf(midia.id) },
                 ItemMenu("Tirar da coleção", Simbolo.Separar) {
                     aoMoverColecao(listOf(midia.id), "")
@@ -690,7 +694,7 @@ internal fun BibliotecaTela(
                 aoAlternarTodos = if (grupoAtual != null) ({
                     selecionados = alternarSelecaoSecao(marcados, elegiveis)
                 }) else null,
-                aoAgrupar = { pedidoAgrupar = marcadasMidias.map { it.id } },
+                aoAgrupar = { pedidoAgrupar = marcadasMidias.map { it.id } }, aoEditar = { editando = marcadasMidias.map { it.id } },
                 todasFavoritas = marcadasMidias.isNotEmpty() && marcadasMidias.all { gostos[it.id]?.favorita == true },
                 aoFavoritar = {
                     aoFavoritar(marcadasMidias.map { it.id }, !marcadasMidias.all { gostos[it.id]?.favorita == true })
@@ -715,6 +719,12 @@ internal fun BibliotecaTela(
             aoCriar = { nome -> if (aoCriarColecao(pedidos, nome)) selecionados = emptyList() },
             aoMover = { destino -> if (aoMoverColecao(pedidos, destino)) selecionados = emptyList() },
             aoFechar = { pedidoAgrupar = null })
+    }
+    editando?.let { pedidos ->
+        val itens = remember(pedidos, salvos) { salvos.filter { it.id in pedidos } }
+        // Excluída por fora com a folha aberta: não há mais o que editar.
+        if (itens.isEmpty()) LaunchedEffect(Unit) { editando = null }
+        else FolhaDeEtiquetas(itens, imagem, { titulo, autor -> aoEditar(itens.map { it.id }, titulo, autor); selecionados = emptyList() }) { editando = null }
     }
     if (grupoAtual != null && renomeando) FolhaDeNome(grupoAtual.nome,
         { nome -> aoRenomearColecao(grupoAtual.id, nome) },

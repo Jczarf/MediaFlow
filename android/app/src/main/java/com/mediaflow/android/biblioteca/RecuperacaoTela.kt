@@ -321,7 +321,7 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                             Secao("Biblioteca completa", Modifier.offset(x = -Margem))
                             Bloco {
                                 LinhaDeBloco(
-                                    "Importar biblioteca", "Recupera títulos, origens e coleções a partir dos registros exportados e da pasta das mídias", Simbolo.Baixar, habilitada = !ocupado,
+                                    "Importar biblioteca", "Recupera títulos, coleções, favoritas e letras a partir dos registros exportados e da pasta das mídias", Simbolo.Baixar, habilitada = !ocupado,
                                 ) { abrirSeletor { abrir.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) } }
                                 LinhaDeBloco(
                                     "Exportar biblioteca", "Copia e confere mídias e registros em uma nova pasta; os originais ficam intactos", Simbolo.Exportar, habilitada = !ocupado,

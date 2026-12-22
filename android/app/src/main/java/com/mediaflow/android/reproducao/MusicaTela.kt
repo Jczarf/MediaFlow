@@ -5,6 +5,10 @@ import com.mediaflow.android.ui.EntreTextos
 import com.mediaflow.android.ui.entre
 import com.mediaflow.android.ui.RecorteDaPassagem
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -75,18 +79,18 @@ import com.mediaflow.android.ui.saltarAoEscolher
 @Composable
 internal fun PlayerExpandido(
     reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?, capaDaFaixa: @Composable (String) -> Any?, ligacao: LigacaoDoPlayer, navegacaoAtiva: Boolean,
-    favorita: Boolean, aoFavoritar: (Boolean) -> Unit, aoRecolher: () -> Unit,
+    favorita: Boolean, aoFavoritar: (Boolean) -> Unit, letras: AcessoALetras, aoRecolher: () -> Unit,
 ) {
     val alvo = tomDaCapa(capa)
     if (navegacaoAtiva) CorDoRelogio(claro = true, navegacao = true)
-    TemaDaCapa(alvo) { ConteudoDoPlayer(reprodutor, estado, capa, capaDaFaixa, alvo, ligacao, navegacaoAtiva, favorita, aoFavoritar, aoRecolher) }
+    TemaDaCapa(alvo) { ConteudoDoPlayer(reprodutor, estado, capa, capaDaFaixa, alvo, ligacao, navegacaoAtiva, favorita, aoFavoritar, letras, aoRecolher) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ConteudoDoPlayer(
     reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?, capaDaFaixa: @Composable (String) -> Any?, alvo: Color, ligacao: LigacaoDoPlayer, navegacaoAtiva: Boolean,
-    favorita: Boolean, aoFavoritar: (Boolean) -> Unit, aoRecolher: () -> Unit,
+    favorita: Boolean, aoFavoritar: (Boolean) -> Unit, letras: AcessoALetras, aoRecolher: () -> Unit,
 ) {
     val cores = MaterialTheme.colorScheme
     val atual = estado.atual
@@ -94,6 +98,8 @@ private fun ConteudoDoPlayer(
     var filaAberta by remember { mutableStateOf(false) }
     var velocidadeAberta by remember { mutableStateOf(false) }
     var sonoAberto by remember { mutableStateOf(false) }
+    var letraAberta by rememberSaveable { mutableStateOf(false) }
+    var editandoLetra by remember { mutableStateOf<String?>(null) }
     var posicao by rememberPosicao(reprodutor, estado)
     val densidade = LocalDensity.current
     val janela = LocalWindowInfo.current.containerSize
@@ -192,15 +198,17 @@ private fun ConteudoDoPlayer(
                 Spacer(Modifier.width(12.dp))
                 Text("Fila de reprodução (${estado.fila.size})", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            OpcoesDaMusica(estado, { velocidadeAberta = true }, { sonoAberto = true })
+            OpcoesDaMusica(estado, letraAberta, { letraAberta = !letraAberta }, { velocidadeAberta = true }, { sonoAberto = true })
         }
     }
 
     val passagem = ligacao.passagem
     // Voltar do Android: o player recua na direção do miniplayer junto com o gesto.
-    androidx.activity.compose.PredictiveBackHandler(enabled = navegacaoAtiva && !filaAberta) { progresso ->
+    androidx.activity.compose.PredictiveBackHandler(enabled = navegacaoAtiva && !filaAberta && !letraAberta) { progresso ->
         passagem.acompanharVoltar(aoRecolher) { seguir -> progresso.collect { seguir(it.progress) } }
     }
+    // Com a letra aberta, voltar traz a capa de volta antes de recolher o player.
+    androidx.activity.compose.BackHandler(enabled = navegacaoAtiva && !filaAberta && letraAberta) { letraAberta = false }
     val tom by animateColorAsState(alvo, tween(Movimento.Longa), label = "tom-player")
     val raioDaPeca = with(densidade) { 24.dp.toPx() }
     Box(
@@ -232,7 +240,13 @@ private fun ConteudoDoPlayer(
                     style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
                 )
                 val equalizador = lembrarEqualizador(estado.som)
-                Acoes("Mais opções do player", listOfNotNull(equalizador?.let { "Equalizador do aparelho" to it }, "Encerrar reprodução" to { reprodutor.encerrar(); aoRecolher() }))
+                Acoes("Mais opções do player", listOfNotNull(equalizador?.let { "Equalizador do aparelho" to it }, atual?.let { faixa -> "Editar a letra" to { editandoLetra = faixa.id } }, "Encerrar reprodução" to { reprodutor.encerrar(); aoRecolher() }))
+            }
+        }
+        // No lugar da capa, com os controles sempre à mão.
+        val letra: @Composable (Modifier) -> Unit = { modificador ->
+            AnimatedVisibility(letraAberta, modificador, enter = fadeIn(tween(Movimento.Media)), exit = fadeOut(tween(Movimento.Media))) {
+                PainelDaLetra(letras, reprodutor, estado, tom) { editandoLetra = it }
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -248,6 +262,8 @@ private fun ConteudoDoPlayer(
                             .verticalScroll(rememberScrollState()).padding(horizontal = Margem).padding(bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        // Sem espaço para a capa, a letra rola num bloco próprio, acima dos controles.
+                        if (letraAberta) Box(Modifier.fillMaxWidth().height(220.dp)) { letra(Modifier.matchParentSize()) }
                         informacoes()
                         Spacer(Modifier.height(8.dp))
                         controles()
@@ -258,6 +274,7 @@ private fun ConteudoDoPlayer(
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxHeight().weight(.9f)) {
                         LugarDaCapa(ligacao, Modifier.matchParentSize())
+                        letra(Modifier.matchParentSize())
                         Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(72.dp).background(Brush.horizontalGradient(listOf(tom.copy(alpha = 0f), tom))))
                     }
                     Column(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))) {
@@ -274,6 +291,7 @@ private fun ConteudoDoPlayer(
                     // A capa ocupa o que sobra dos controles, por trás da barra de estado.
                     Box(Modifier.fillMaxWidth().weight(1f)) {
                         LugarDaCapa(ligacao, Modifier.matchParentSize())
+                        letra(Modifier.matchParentSize())
                         // A capa se desfaz no tom dela, sem um corte entre a imagem e os controles.
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(112.dp).background(Brush.verticalGradient(listOf(tom.copy(alpha = 0f), tom))))
                         // Só para o relógio e os botões continuarem legíveis sobre capas claras.
@@ -299,6 +317,7 @@ private fun ConteudoDoPlayer(
         } }
     }
 
+    editandoLetra?.let { id -> FolhaDaLetra(letras.texto(id), { letras.guardar(id, it); letraAberta = it.isNotBlank() }) { editandoLetra = null } }
     if (velocidadeAberta) FolhaDeVelocidade(estado.velocidade, reprodutor::escolherVelocidade) { velocidadeAberta = false }
     if (sonoAberto) FolhaDeSono(estado.sono, reprodutor::programarSono) { sonoAberto = false }
     if (filaAberta) {

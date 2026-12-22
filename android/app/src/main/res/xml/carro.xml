@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O que o app oferece no Android Auto: navegar e tocar músicas. -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

@@ -50,9 +50,9 @@ internal fun lembrarSono(ate: Long): String? {
     return resta
 }
 
-/** Velocidade e timer, ao lado da fila. Em uso, mostram o valor; fora disso, só o símbolo. */
+/** Letra, velocidade e timer, ao lado da fila. Em uso, mostram o valor; fora disso, só o símbolo. */
 @Composable
-internal fun OpcoesDaMusica(estado: EstadoMusica, aoVelocidade: () -> Unit, aoSono: () -> Unit) {
+internal fun OpcoesDaMusica(estado: EstadoMusica, letraAberta: Boolean, aoLetra: () -> Unit, aoVelocidade: () -> Unit, aoSono: () -> Unit) {
     val cores = MaterialTheme.colorScheme
     val sono = lembrarSono(estado.sono)
     @Composable
@@ -61,6 +61,10 @@ internal fun OpcoesDaMusica(estado: EstadoMusica, aoVelocidade: () -> Unit, aoSo
             .semantics { contentDescription = descricao }.heightIn(min = AlvoMinimo).widthIn(min = AlvoMinimo).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), content = conteudo,
     )
+    Opcao(if (letraAberta) "Fechar a letra" else "Letra da música", letraAberta, aoLetra) {
+        Icon(Simbolo.Letra, null, Modifier.size(22.dp), tint = if (letraAberta) cores.onPrimaryContainer else cores.onSurface)
+    }
+    Spacer(Modifier.width(4.dp))
     val lenta = estado.velocidade != 1f
     Opcao("Velocidade, ${rotuloDaVelocidade(estado.velocidade)}", lenta, aoVelocidade) {
         Text(rotuloDaVelocidade(estado.velocidade), style = MaterialTheme.typography.labelLarge, color = if (lenta) cores.onPrimaryContainer else cores.onSurface)
