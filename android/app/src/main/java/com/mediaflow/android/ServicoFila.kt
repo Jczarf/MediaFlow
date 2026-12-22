@@ -131,8 +131,7 @@ class ServicoFila : Service() {
     private fun notificacao(ativas: List<Midia>, aguardandoAceite: Boolean = false, espera: String? = null): Notification {
         val midia = ativas.firstOrNull()
         val abrir = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("destino", "Downloads"),
+            this, 0, abrirApp(this).putExtra("destino", "Downloads"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         // Com várias, a barra soma as que já têm tamanho.
@@ -207,7 +206,7 @@ internal fun chaveAvisoConcluido(midia: Midia): String =
     if (midia.grupo.isBlank()) "midia:${midia.id}" else "playlist:${midia.grupo}"
 
 internal fun intentAvisoConcluido(contexto: android.content.Context, chave: String, reproduzir: Boolean = false): Intent =
-    Intent(contexto, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply {
+    abrirApp(contexto).apply {
         data = Uri.Builder().scheme("mediaflow").authority("concluido")
             .appendPath(chave).appendPath(if (reproduzir) "reproduzir" else "biblioteca").build()
     }

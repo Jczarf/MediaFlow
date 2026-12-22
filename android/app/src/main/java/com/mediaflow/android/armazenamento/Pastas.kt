@@ -147,6 +147,8 @@ internal class ArmazemProjeto(private val resolver: ContentResolver) : Armazem {
             // repetido: tenta-se o próximo nome livre, sem nunca sobrescrever nada.
             for (tentativa in 0 until 20) {
                 val candidato = if (tentativa == 0) nome else "$base ($tentativa).$extensao"
+                // Com o registro órfão, criar até funciona: o Android só recusaria ao publicar, com tudo já baixado.
+                if (semArquivo(candidato)) continue
                 val valores = android.content.ContentValues().apply {
                     put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, candidato)
                     put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime)
@@ -172,6 +174,17 @@ internal class ArmazemProjeto(private val resolver: ContentResolver) : Armazem {
             .first { it.createNewFile() }
         return Local(arquivo.name, Uri.fromFile(arquivo).toString())
     }
+
+    /** O índice de mídia ainda tem este nome, mas o arquivo foi apagado sem avisar o Android. */
+    @androidx.annotation.RequiresApi(29)
+    private fun semArquivo(nome: String): Boolean = runCatching {
+        val colecao = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        val id = resolver.query(
+            colecao, arrayOf(android.provider.MediaStore.MediaColumns._ID),
+            "${android.provider.MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${android.provider.MediaStore.MediaColumns.DISPLAY_NAME}=?", arrayOf(CaminhoRelativoProjeto, nome), null,
+        )?.use { if (it.moveToFirst()) it.getLong(0) else null } ?: return false
+        try { resolver.openFileDescriptor(android.content.ContentUris.withAppendedId(colecao, id), "r")?.close(); false } catch (_: java.io.FileNotFoundException) { true }
+    }.getOrDefault(false)
 
     private fun nomeDoItem(uri: Uri): String? = runCatching {
         resolver.query(uri, arrayOf(android.provider.MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {

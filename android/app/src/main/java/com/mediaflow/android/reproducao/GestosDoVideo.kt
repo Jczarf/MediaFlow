@@ -133,3 +133,22 @@ private suspend fun AwaitPointerEventScope.arrastar(toque: PointerInputChange, a
     }
     gestos.soltou(tipo, velocidade.calculateVelocity().y)
 }
+
+// Medidas do player com os controles à vista, em dp.
+private const val PeDosControles = 132f
+private const val TopoDosControles = 68f
+private const val RaioDoBotao = 38f
+private const val Folga = 8f
+private const val DuasLinhas = 54f
+
+/** Com o celular deitado, os botões do meio sobem o bastante para duas linhas de legenda caberem entre eles e a barra. */
+internal fun recuoDosBotoes(tela: Float, comLegenda: Boolean): Float = if (!comLegenda) 0f
+    else (PeDosControles + DuasLinhas + Folga + RaioDoBotao - tela / 2).coerceIn(0f, (tela / 2 - RaioDoBotao - TopoDosControles).coerceAtLeast(0f))
+
+/**
+ * Distância da legenda ao pé do quadro, que fica a [sobra] do pé da tela. Com os
+ * [controles], ela passa por cima da barra e nunca por baixo do botão de tocar:
+ * em pé, num filme deitado, desce para fora do quadro.
+ */
+internal fun subidaDaLegenda(tela: Float, sobra: Float, texto: Float, controles: Boolean): Float = if (!controles) 12f
+    else minOf((PeDosControles - sobra).coerceAtLeast(12f), tela / 2 + recuoDosBotoes(tela, true) - RaioDoBotao - Folga - texto - sobra)

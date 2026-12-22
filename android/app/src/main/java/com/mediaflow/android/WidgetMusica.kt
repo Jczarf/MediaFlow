@@ -14,6 +14,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.widget.RemoteViews
@@ -22,19 +23,43 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaButtonReceiver
 import java.io.File
+import kotlin.random.Random
+import com.mediaflow.android.biblioteca.Biblioteca
 import com.mediaflow.android.biblioteca.Midia
+import com.mediaflow.android.biblioteca.tempoTotal
+import com.mediaflow.android.reproducao.FilaGuardada
 import com.mediaflow.android.reproducao.GuardaDaFila
 import com.mediaflow.android.ui.VermelhoMarca
 import com.mediaflow.android.ui.tomDominante
 
-/** O que o widget mostra. Sem [midia], ele convida a baixar o link copiado. */
-internal class FaixaDoWidget(val midia: Midia?, val tocando: Boolean, val temProxima: Boolean)
+/** O que o widget mostra: a faixa; sem ela, as [musicas] da biblioteca, prontas para tocar; sem nenhuma, o convite para baixar. */
+internal class FaixaDoWidget(val midia: Midia?, val tocando: Boolean, val temProxima: Boolean, val musicas: List<Midia> = emptyList())
+
+/** O que toca quando não há fila, pelo widget ou pelo atalho, na ordem em que a Biblioteca abre. */
+internal fun musicasProntas(biblioteca: Biblioteca): List<Midia> =
+    biblioteca.midias.value.filter { it.audio && biblioteca.acessivel(it) }.sortedByDescending { it.concluido }
+
+/** A biblioteca inteira como fila: downloads novos entram no fim, como em "Tocar tudo". */
+internal fun filaInteira(musicas: List<String>, aleatorio: Boolean, acaso: Random = Random): FilaGuardada? = if (musicas.isEmpty()) null
+    else if (aleatorio) FilaGuardada(musicas.shuffled(acaso), 0, 0, acompanha = true, aleatorio = true, original = musicas)
+    else FilaGuardada(musicas, 0, 0, acompanha = true)
 
 /**
  * Música na tela inicial. Com o app fechado, mostra a fila guardada e retoma
  * dela; tocando, o serviço o atualiza a cada mudança.
  */
 class WidgetMusica : AppWidgetProvider() {
+    @OptIn(UnstableApi::class)
+    override fun onReceive(contexto: Context, pedido: Intent) {
+        if (pedido.action != AcaoTocarTudo) { super.onReceive(contexto, pedido); return }
+        val app = contexto.applicationContext as MediaFlowApp
+        val fila = filaInteira(musicasProntas(app.biblioteca).map { it.id }, pedido.getBooleanExtra("aleatorio", false)) ?: return
+        app.filaPedida = fila
+        app.receberFila?.invoke()
+        // Daqui em diante é o "tocar" de sempre: o receptor do Media3 põe o serviço em primeiro plano.
+        MediaButtonReceiver().onReceive(contexto, tecla(KeyEvent.KEYCODE_MEDIA_PLAY))
+    }
+
     override fun onUpdate(contexto: Context, gerente: AppWidgetManager, ids: IntArray) {
         (contexto.applicationContext as MediaFlowApp).redesenharWidget?.let { it(); return }
         // A capa e os registros saem do disco: fora da linha principal, com o receptor à espera.
@@ -52,51 +77,94 @@ class WidgetMusica : AppWidgetProvider() {
             if (ids.isNotEmpty()) gerente.updateAppWidget(ids, desenharWidget(contexto, faixa))
         }
 
+        /** Com a música fechada: a fila guardada ou, sem ela, a biblioteca. */
+        fun atualizarGuardada(contexto: Context) {
+            val gerente = AppWidgetManager.getInstance(contexto) ?: return
+            if (gerente.getAppWidgetIds(ComponentName(contexto, WidgetMusica::class.java)).isNotEmpty()) atualizar(contexto, faixaGuardada(contexto))
+        }
+
         fun podePedir(contexto: Context) = AppWidgetManager.getInstance(contexto)?.isRequestPinAppWidgetSupported == true
 
-        /** O Android pergunta à pessoa e escolhe o lugar. */
-        fun pedir(contexto: Context) { AppWidgetManager.getInstance(contexto)?.requestPinAppWidget(ComponentName(contexto, WidgetMusica::class.java), null, null) }
+        /** O Android pergunta à pessoa e escolhe o lugar. A prévia é o próprio widget, como ele vai ficar. */
+        fun pedir(contexto: Context) {
+            val gerente = AppWidgetManager.getInstance(contexto) ?: return
+            Thread {
+                val previa = Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, desenharWidget(contexto, faixaGuardada(contexto))) }
+                // O Android recusa o pedido de quem já saiu da tela.
+                try { gerente.requestPinAppWidget(ComponentName(contexto, WidgetMusica::class.java), previa, null) } catch (_: IllegalStateException) {}
+            }.start()
+        }
 
         private fun faixaGuardada(contexto: Context): FaixaDoWidget {
             val app = contexto.applicationContext as MediaFlowApp
             val porId = app.biblioteca.midias.value.associateBy { it.id }
             val fila = GuardaDaFila(File(app.filesDir, "fila-musica.json")).ler()?.semAusentes { it in porId }
-            return FaixaDoWidget(fila?.let { porId[it.ids[it.indice]] }, tocando = false, temProxima = fila != null && fila.indice < fila.ids.lastIndex)
+            return FaixaDoWidget(fila?.let { porId[it.ids[it.indice]] }, tocando = false, temProxima = fila != null && fila.indice < fila.ids.lastIndex, musicasProntas(app.biblioteca))
         }
     }
 }
 
 private const val LadoDaCapa = 192
+private const val AcaoTocarTudo = "com.mediaflow.android.TOCAR_TUDO"
 
 @OptIn(UnstableApi::class)
 internal fun desenharWidget(contexto: Context, faixa: FaixaDoWidget): RemoteViews {
     val visao = RemoteViews(contexto.packageName, R.layout.widget_musica)
     fun abrir(codigo: Int, pedido: Intent) = PendingIntent.getActivity(contexto, codigo, pedido, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     val midia = faixa.midia
-    if (midia == null) {
-        visao.setInt(R.id.widget_fundo, "setColorFilter", VermelhoMarca.toArgb())
-        visao.setImageViewResource(R.id.widget_capa, R.drawable.icone_notificacao)
-        visao.setTextViewText(R.id.widget_titulo, "MediaFlow")
-        visao.setTextViewText(R.id.widget_autor, "Baixar link copiado")
-        visao.setViewVisibility(R.id.widget_tocar, View.GONE)
-        visao.setViewVisibility(R.id.widget_proxima, View.GONE)
-        visao.setOnClickPendingIntent(R.id.widget_raiz, abrir(11, abrirCom(contexto, Pedido.Colar)))
+    fun pintar(capaDe: Midia, tomDaCapa: Boolean = true) {
+        val imagem = (contexto.applicationContext as MediaFlowApp).biblioteca.miniatura(capaDe).takeIf { it.isFile }?.let { lerCapa(it) }
+        visao.setInt(R.id.widget_fundo, "setColorFilter", (imagem?.takeIf { tomDaCapa }?.let(::tomDe) ?: VermelhoMarca).toArgb())
+        if (imagem != null) visao.setImageViewBitmap(R.id.widget_capa, arredondar(imagem)) else visao.setImageViewResource(R.id.widget_capa, R.drawable.widget_capa_previa)
+    }
+    val naBiblioteca = abrir(12, abrirApp(contexto).putExtra("destino", "Biblioteca"))
+    if (midia == null && faixa.musicas.isNotEmpty()) {
+        fun tocarTudo(codigo: Int, aleatorio: Boolean) = PendingIntent.getBroadcast(
+            contexto, codigo, Intent(contexto, WidgetMusica::class.java).setAction(AcaoTocarTudo).putExtra("aleatorio", aleatorio), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        // A biblioteca não é uma faixa: a capa é da mais recente, e a cor, a da marca.
+        pintar(faixa.musicas.first(), tomDaCapa = false)
+        visao.setTextViewText(R.id.widget_titulo, "Suas músicas")
+        visao.setTextViewText(R.id.widget_autor, listOf(if (faixa.musicas.size == 1) "1 faixa" else "${faixa.musicas.size} faixas", tempoTotal(faixa.musicas)).filter { it.isNotEmpty() }.joinToString(", "))
+        visao.setViewVisibility(R.id.widget_tocar, View.VISIBLE)
+        visao.setImageViewResource(R.id.widget_tocar, R.drawable.widget_tocar)
+        visao.setContentDescription(R.id.widget_tocar, "Tocar suas músicas")
+        visao.setOnClickPendingIntent(R.id.widget_tocar, tocarTudo(13, false))
+        visao.setViewVisibility(R.id.widget_proxima, if (faixa.musicas.size > 1) View.VISIBLE else View.GONE)
+        visao.setImageViewResource(R.id.widget_proxima, R.drawable.widget_aleatorio)
+        visao.setContentDescription(R.id.widget_proxima, "Tocar em ordem aleatória")
+        visao.setOnClickPendingIntent(R.id.widget_proxima, tocarTudo(14, true))
+        visao.setOnClickPendingIntent(R.id.widget_raiz, naBiblioteca)
         return visao
     }
-    val imagem = (contexto.applicationContext as MediaFlowApp).biblioteca.miniatura(midia).takeIf { it.isFile }?.let { lerCapa(it) }
-    visao.setInt(R.id.widget_fundo, "setColorFilter", (imagem?.let(::tomDe) ?: VermelhoMarca).toArgb())
-    if (imagem != null) visao.setImageViewBitmap(R.id.widget_capa, arredondar(imagem)) else visao.setImageViewResource(R.id.widget_capa, R.drawable.icone_notificacao)
+    if (midia == null) {
+        visao.setInt(R.id.widget_fundo, "setColorFilter", VermelhoMarca.toArgb())
+        visao.setImageViewResource(R.id.widget_capa, R.drawable.widget_capa_previa)
+        visao.setTextViewText(R.id.widget_titulo, "MediaFlow")
+        visao.setTextViewText(R.id.widget_autor, "Baixar link copiado")
+        val colar = abrir(11, abrirCom(contexto, Pedido.Colar))
+        visao.setViewVisibility(R.id.widget_tocar, View.VISIBLE)
+        visao.setImageViewResource(R.id.widget_tocar, R.drawable.bloco_colar)
+        visao.setContentDescription(R.id.widget_tocar, "Baixar link copiado")
+        visao.setOnClickPendingIntent(R.id.widget_tocar, colar)
+        visao.setViewVisibility(R.id.widget_proxima, View.GONE)
+        visao.setOnClickPendingIntent(R.id.widget_raiz, colar)
+        return visao
+    }
+    pintar(midia)
     visao.setTextViewText(R.id.widget_titulo, midia.titulo)
     visao.setTextViewText(R.id.widget_autor, midia.autor.ifBlank { midia.origemConhecida?.nome ?: "Arquivo local" })
     visao.setViewVisibility(R.id.widget_tocar, View.VISIBLE)
     visao.setViewVisibility(R.id.widget_proxima, if (faixa.temProxima) View.VISIBLE else View.GONE)
     visao.setImageViewResource(R.id.widget_tocar, if (faixa.tocando) R.drawable.widget_pausa else R.drawable.widget_tocar)
     visao.setContentDescription(R.id.widget_tocar, if (faixa.tocando) "Pausar" else "Tocar")
-    visao.setOnClickPendingIntent(R.id.widget_raiz, abrir(12, Intent(contexto, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("destino", "Biblioteca")))
+    visao.setOnClickPendingIntent(R.id.widget_raiz, naBiblioteca)
     // Tocar pode ter de acordar o app: vai pelo receptor, que sabe pôr o serviço em primeiro plano.
     visao.setOnClickPendingIntent(R.id.widget_tocar, if (faixa.tocando) aoServico(contexto, KeyEvent.KEYCODE_MEDIA_PAUSE) else PendingIntent.getBroadcast(
         contexto, KeyEvent.KEYCODE_MEDIA_PLAY, tecla(KeyEvent.KEYCODE_MEDIA_PLAY).setClass(contexto, MediaButtonReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     ))
+    visao.setImageViewResource(R.id.widget_proxima, R.drawable.widget_proxima)
+    visao.setContentDescription(R.id.widget_proxima, "Próxima faixa")
     visao.setOnClickPendingIntent(R.id.widget_proxima, aoServico(contexto, KeyEvent.KEYCODE_MEDIA_NEXT))
     return visao
 }

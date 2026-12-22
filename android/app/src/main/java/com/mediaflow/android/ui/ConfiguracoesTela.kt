@@ -209,6 +209,7 @@ internal fun ConfiguracoesTela(
         Secao("Biblioteca")
         Bloco(Modifier.padding(horizontal = Margem)) {
             LinhaDeBloco("Importar e exportar", "Vincular mídias ou exportar a biblioteca completa", icone = Simbolo.Transferir) { estadoRecuperacao.abrir(biblioteca, sessoes) }
+            LinhaDosAutores(biblioteca, aoConfirmar)
         }
 
         Secao("Permissões e acessos")

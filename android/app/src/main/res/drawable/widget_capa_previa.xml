@@ -1,0 +1,9 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/abertura_marca" />
+            <corners android:radius="8dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/icone_notificacao" android:bottom="9dp" android:left="9dp" android:right="9dp" android:top="9dp" />
+</layer-list>

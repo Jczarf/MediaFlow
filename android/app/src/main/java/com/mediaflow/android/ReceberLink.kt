@@ -19,8 +19,7 @@ internal const val ExtraNome = "nome"
 class ReceberLink : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val abrir = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val abrir = abrirApp(this)
         if (intent?.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) abrir.putExtra(ExtraNome, intent.getStringExtra(SearchManager.QUERY).orEmpty().trim().take(200))
         else {
             val texto = if (intent?.action == Intent.ACTION_SEND) intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() else null

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
@@ -313,7 +315,7 @@ private fun Controles(
                 BotaoSobreVideo("Tentar de novo", Simbolo.Atualizar, aoClicar = estado::alternar)
                 BotaoSobreVideo("Outro app", Simbolo.AbrirFora, aoClicar = aoAbrirFora)
             }
-        } else Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        } else Row(Modifier.align(Alignment.Center).offset(y = -recuoDosBotoes(with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp().value }, estado.legenda in estado.idiomas).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             val comLista = estado.temAnterior || estado.temProximo
             if (comLista) BotaoRedondo(Simbolo.Anterior, "Vídeo anterior", true) { aoMexer(); estado.anterior() }
             Box(contentAlignment = Alignment.Center) {
@@ -407,11 +409,13 @@ private fun Escolha(rotulo: String, atual: Boolean, aoClicar: () -> Unit) = Box(
 /** Legenda no pé do quadro, e não da tela: em pé, um filme deitado fica no meio. Sobe se os controles a cobririam. */
 @Composable
 private fun Falas(linhas: List<String>, controles: Boolean, modifier: Modifier) = BoxWithConstraints(modifier, contentAlignment = Alignment.BottomCenter) {
+    val densidade = LocalDensity.current
     val tela = LocalWindowInfo.current.containerSize.height
-    val sobra = with(LocalDensity.current) { ((tela - constraints.maxHeight) / 2).coerceAtLeast(0).toDp() }
-    val subida by animateDpAsState(if (controles) (132.dp - sobra).coerceAtLeast(12.dp) else 12.dp, tween(Movimento.Media), label = "subida")
+    var texto by remember { mutableIntStateOf(0) }
+    val alvo = with(densidade) { subidaDaLegenda(tela.toDp().value, ((tela - constraints.maxHeight) / 2).coerceAtLeast(0).toDp().value, texto.toDp().value, controles) }
+    val subida by animateDpAsState(alvo.dp, tween(Movimento.Media), label = "subida")
     if (linhas.isNotEmpty()) Text(
-        linhas.joinToString("\n"), Modifier.padding(start = 24.dp, end = 24.dp, bottom = subida).clip(FormaCampo).background(Color.Black.copy(alpha = .66f)).padding(horizontal = 12.dp, vertical = 6.dp),
+        linhas.joinToString("\n"), Modifier.offset { IntOffset(0, -subida.roundToPx()) }.padding(horizontal = 24.dp).onSizeChanged { texto = it.height }.clip(FormaCampo).background(Color.Black.copy(alpha = .66f)).padding(horizontal = 12.dp, vertical = 6.dp),
         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = Color.White, textAlign = TextAlign.Center,
     )
 }

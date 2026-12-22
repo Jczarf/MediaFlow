@@ -160,7 +160,7 @@ class ServicoMusica : MediaLibraryService() {
             }
         })
         val abrir = PendingIntent.getActivity(
-            this, 1, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            this, 1, abrirApp(this),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         // O sorteio é feito aqui, na própria fila: ela mostra o que vai tocar, e "Tocar a seguir" toca a seguir.
@@ -187,6 +187,7 @@ class ServicoMusica : MediaLibraryService() {
         // Se o processo morreu tocando, o widget ainda mostra a pausa.
         avisarWidget()
         (application as MediaFlowApp).redesenharWidget = ::avisarWidget
+        (application as MediaFlowApp).receberFila = { sessao?.player?.let { restaurar(it); it.prepare() } }
         // Ícone pequeno da notificação de mídia: a marca do MediaFlow, não o "play" padrão do Media3.
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.icone_notificacao) },
@@ -199,16 +200,18 @@ class ServicoMusica : MediaLibraryService() {
     // --- A música continua de onde parou ---
 
     /** A fila volta em pausa e sem preparar nada: nenhuma notificação aparece só por abrir o app. */
-    private fun restaurar(player: ExoPlayer) {
-        val fila = guarda.ler() ?: return
+    private fun restaurar(player: Player) {
+        val app = application as MediaFlowApp
+        val fila = app.filaPedida ?: guarda.ler() ?: return
+        app.filaPedida = null
         val itens = resolver(fila.ids)
         val valida = fila.semAusentes { it in itens } ?: return
         player.setMediaItems(valida.ids.map { itens.getValue(it) }, valida.indice, valida.ms)
         player.shuffleModeEnabled = valida.aleatorio
         player.repeatMode = valida.repeticao
         player.setPlaybackSpeed(valida.velocidade)
-        if (valida.acompanha) conhecidos = audiosProntos()
-        if (valida.aleatorio) ordemOriginal = valida.original.ifEmpty { valida.ids }
+        conhecidos = if (valida.acompanha) audiosProntos() else null
+        ordemOriginal = if (valida.aleatorio) valida.original.ifEmpty { valida.ids } else null
     }
 
     private fun audiosProntos() = biblioteca.midias.value.filter { it.audio && it.estado == Estado.Disponivel }.mapTo(HashSet()) { it.id }
@@ -326,7 +329,7 @@ class ServicoMusica : MediaLibraryService() {
             val id = player.currentMediaItem?.mediaId
             val faixa = FaixaDoWidget(
                 biblioteca.midias.value.firstOrNull { it.id == id }, player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE,
-                player.hasNextMediaItem(),
+                player.hasNextMediaItem(), if (id == null) musicasProntas(biblioteca) else emptyList(),
             )
             withContext(Dispatchers.IO) { WidgetMusica.atualizar(this@ServicoMusica, faixa) }
         }
@@ -441,6 +444,7 @@ class ServicoMusica : MediaLibraryService() {
         // A última posição, sem esperar a gravação de fundo, que sai junto com o serviço.
         guarda.guardar(filaAtual())
         (application as MediaFlowApp).redesenharWidget = null
+        (application as MediaFlowApp).receberFila = null
         avisarEqualizador(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
         escopo.cancel()
         sessao?.run {

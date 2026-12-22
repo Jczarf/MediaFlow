@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import com.mediaflow.android.transferencias.Esperas
@@ -174,6 +175,7 @@ internal class Biblioteca(
     val posicoes = Posicoes(File(raiz, "posicoes.json"))
     val legendas = Legendas(File(raiz, "legendas"))
     val letras = Letras(File(raiz, "letras"))
+    val novidades = com.mediaflow.android.sistema.Novidades(app, preferencias)
     /** Favoritas e quantas vezes cada mídia tocou. */
     val gostos = Gostos(File(raiz, "gostos.json"))
     private val trabalhos = File(raiz, "trabalhos").apply { mkdirs() }
@@ -874,6 +876,82 @@ internal class Biblioteca(
         confirmar { lista ->
             lista.map { if (it.id in pedidos && it.estado == Estado.Disponivel) it.copy(titulo = nome ?: it.titulo, autor = artista) else it }
         }
+    }
+
+    private val autores = MutableStateFlow<BuscaDeAutores?>(null)
+    /** Busca de quem publicou as mídias de versões que não guardavam isso; nula quando não há nenhuma em andamento. */
+    val buscaDeAutores = autores.asStateFlow()
+    private var trabalhoDosAutores: Job? = null
+    private val semResposta = MutableStateFlow(preferencias.getStringSet("sem_autor", emptySet()).orEmpty().toSet())
+    /** Vídeos que saíram do ar ou não dizem de quem são: já se perguntou uma vez. */
+    val semAutorConhecido = semResposta.asStateFlow()
+
+    /**
+     * Completa o artista de mídias antigas, a pedido da pessoa: primeiro o que
+     * está no endereço ou no arquivo; depois, uma consulta pública por vídeo do
+     * YouTube. O que já tem nome, ou foi editado no meio, não muda.
+     */
+    fun completarAutores(aoTerminar: (FimDaBusca) -> Unit) {
+        if (trabalhoDosAutores?.isActive == true) return
+        trabalhoDosAutores = escopo.launch {
+            var completadas = 0
+            var motivo: String? = null
+            val lote = HashMap<String, String>()
+            val mudos = HashSet<String>()
+            fun guardar(achados: Map<String, String>) {
+                if (achados.isEmpty()) return
+                confirmar { lista -> lista.map { m -> achados[m.id]?.takeIf { m.autor.isBlank() }?.let { completadas++; m.copy(autor = it) } ?: m } }
+            }
+            fun guardarRespostas() {
+                guardar(lote.toMap())
+                lote.clear()
+                if (mudos.isEmpty()) return
+                semResposta.update { it + mudos }
+                preferencias.edit { putStringSet("sem_autor", semResposta.value) }
+            }
+            try {
+                exigirSemMigracao()
+                val faltam = dados.value.filter { podeTerAutor(it) && it.id !in semResposta.value }
+                autores.value = BuscaDeAutores(0, faltam.size)
+                val locais = faltam.mapNotNull { m -> (autorPeloEndereco(m) ?: autorDoArquivo(m))?.let { m.id to it } }.toMap()
+                guardar(locais)
+                var feitas = faltam.count { it.id in locais || videoDoYouTube(it) == null }
+                faltam.filter { it.id !in locais && videoDoYouTube(it) == null }.mapTo(mudos) { it.id }
+                // O mesmo vídeo em MP4 e em MP3 é uma pergunta só.
+                for ((video, mesmas) in faltam.filter { it.id !in locais }.groupBy(::videoDoYouTube)) {
+                    if (video == null) continue
+                    ensureActive()
+                    val nome = try { consultarAutor(video, clienteTransferencia) } catch (erro: IOException) {
+                        motivo = (erro as? ErroMidia)?.message ?: "A conexão caiu. O que já foi completado fica; continue quando quiser."
+                        break
+                    }
+                    mesmas.forEach { if (nome != null) lote[it.id] = nome else mudos += it.id }
+                    feitas += mesmas.size
+                    autores.value = BuscaDeAutores(feitas, faltam.size)
+                    if (lote.size >= 20) guardarRespostas()
+                    kotlinx.coroutines.delay(120)
+                }
+                guardarRespostas()
+            } catch (erro: ErroMidia) {
+                motivo = erro.message
+            } finally {
+                // Parar no meio não joga fora os nomes que já chegaram.
+                if (!isActive) runCatching { guardarRespostas() }
+                autores.value = null
+            }
+            withContext(Dispatchers.Main) { aoTerminar(FimDaBusca(completadas, motivo)) }
+        }
+    }
+
+    fun pararAutores() { trabalhoDosAutores?.cancel() }
+
+    private fun autorDoArquivo(midia: Midia): String? {
+        if (!midia.audio || !midia.vinculoRecuperado || !acessivel(midia)) return null
+        val leitor = android.media.MediaMetadataRetriever()
+        return try {
+            leitor.setDataSource(app, uriReproducao(midia))
+            leitor.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST)?.let { textoDeEtiqueta(it, MaximoDoAutor) }?.ifEmpty { null }
+        } catch (_: RuntimeException) { null } finally { runCatching { leitor.release() } }
     }
 
     /** Retira apenas tarefas encerradas sem arquivos; não altera mídias da biblioteca. */

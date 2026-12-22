@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.Orientation
 import com.mediaflow.android.Pedido
+import com.mediaflow.android.musicasProntas
 import com.mediaflow.android.motor.linkCompartilhado
 import android.content.ClipboardManager
 import android.content.Intent
@@ -197,6 +198,9 @@ internal fun Aplicativo(
         }
     }
     var acao by rememberSaveable { mutableStateOf<Acao?>(null) }
+    // Para quem já usava uma versão anterior: o que mudou de lugar, até a pessoa ver.
+    var novidadesPorContar by rememberSaveable { mutableStateOf(biblioteca.novidades.porContar) }
+    var novidadesAbertas by rememberSaveable { mutableStateOf(false) }
     var exportando by rememberSaveable { mutableStateOf<String?>(null) }
 
     /** O aviso novo toma o lugar do anterior, em vez de esperar e chegar tarde; só o prazo de desfazer é respeitado. */
@@ -553,9 +557,16 @@ internal fun Aplicativo(
         liberarATela()
         when (pedido) {
             Pedido.Colar -> { tela = Tela.Consultar; colar() }
-            Pedido.Musica -> if (musica.ativa) { if (!musica.tocando) reprodutor.alternar(); playerAberto = true } else {
-                tela = Tela.Biblioteca
-                avisar("Nenhuma música para continuar. Toque uma faixa da Biblioteca.")
+            Pedido.Musica -> {
+                // Sem nada para continuar, toca a biblioteca, como o widget.
+                val musicas = if (musica.ativa) emptyList() else musicasProntas(biblioteca)
+                if (musica.ativa || musicas.isNotEmpty()) {
+                    if (musicas.isNotEmpty()) reprodutor.tocar(musicas, 0, acompanhar = true) else if (!musica.tocando) reprodutor.alternar()
+                    playerAberto = true
+                } else {
+                    tela = Tela.Biblioteca
+                    avisar("Ainda não há músicas na biblioteca.")
+                }
             }
         }
     }
@@ -836,6 +847,10 @@ internal fun Aplicativo(
             val avisosGerais: @Composable (Tela) -> Unit = { pagina ->
                 MaterialTheme(colorScheme = cores, typography = MaterialTheme.typography) { Column(Modifier.fillMaxWidth()) {
                 falhaGravacao?.let { AvisoGravacao(it) }
+                if (novidadesPorContar) AvisoAcao(
+                    "App atualizado. Consultar e Downloads viraram a aba Baixar.",
+                    Modifier.padding(horizontal = Margem, vertical = 4.dp), acao = "O que mudou", grave = false, aoAgir = { novidadesAbertas = true },
+                )
                 // Versão nova conhecida: aviso discreto; volta, mesmo adiado, quando uma falha pede uma versão mais nova.
                 val falhaAntiga = pedeVersaoNova(erroConsulta) || midias.any { it.estado == Estado.Falhou && pedeVersaoNova(it.erro) }
                 atualizacao.novidade?.takeIf { (atualizacao.mostrar || falhaAntiga) }?.let {
@@ -1043,6 +1058,12 @@ internal fun Aplicativo(
             favorita = gostos[ultimaNoPlayer.atual?.id]?.favorita == true, aoFavoritar = { sim -> ultimaNoPlayer.atual?.let { biblioteca.gostos.favoritar(listOf(it.id), sim) } },
             letras = remember(biblioteca) { letrasDaBiblioteca(biblioteca) { avisar("Não foi possível gravar a letra. Confira o espaço do aparelho.") } },
         ) { playerAberto = false }
+    }
+
+    if (novidadesAbertas) FolhaDeNovidades(biblioteca, ::confirmar) {
+        novidadesAbertas = false
+        novidadesPorContar = false
+        biblioteca.novidades.vistas()
     }
 
     confirmacaoDownload?.let { pedido ->

@@ -1,3 +1,5 @@
 <resources>
     <string name="widget_descricao">A música em andamento, com tocar e próxima</string>
+    <string name="widget_previa_titulo">Suas músicas</string>
+    <string name="widget_previa_apoio">Toque para ouvir</string>
 </resources>

@@ -16,9 +16,16 @@ internal enum class Pedido { Colar, Musica }
 
 internal const val ExtraPedido = "pedido"
 
-internal fun abrirCom(contexto: Context, pedido: Pedido): Intent = Intent(contexto, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
+/**
+ * Toda entrada de fora: atalho, notificação, widget e menu Compartilhar. Sem
+ * estas marcas, um pedido parecido com o que abriu o app (os extras não contam)
+ * só o traz para a frente, na tela em que estava, e sobre um vídeo surgiria
+ * uma segunda tela principal.
+ */
+internal fun abrirApp(contexto: Context): Intent = Intent(contexto, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    .putExtra(ExtraPedido, pedido.name)
+
+internal fun abrirCom(contexto: Context, pedido: Pedido): Intent = abrirApp(contexto).putExtra(ExtraPedido, pedido.name)
 
 /** Atalhos ao segurar o ícone do app. Criados pelo código para valer em qualquer identificador de pacote. */
 internal fun publicarAtalhos(contexto: Context) {
@@ -29,7 +36,7 @@ internal fun publicarAtalhos(contexto: Context) {
         ShortcutManagerCompat.setDynamicShortcuts(contexto, listOf(
             atalho("colar", "Baixar link copiado", R.drawable.atalho_colar, abrirCom(contexto, Pedido.Colar), 0),
             atalho("musica", "Continuar a música", R.drawable.atalho_musica, abrirCom(contexto, Pedido.Musica), 1),
-            atalho("biblioteca", "Biblioteca", R.drawable.atalho_biblioteca, Intent(contexto, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("destino", "Biblioteca"), 2),
+            atalho("biblioteca", "Biblioteca", R.drawable.atalho_biblioteca, abrirApp(contexto).putExtra("destino", "Biblioteca"), 2),
         ))
     }
 }
