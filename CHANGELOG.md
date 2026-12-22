@@ -9,7 +9,7 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
-## Android 1.4.0 (26) — não publicada
+## Android 1.4.0 (26) — 2026-12-22
 
 ### Destaques
 

@@ -98,6 +98,7 @@ dezembro de 2026.
 ## Android 1.4.0
 
 Ensaios locais de 21 e 22 de dezembro de 2026 da versão **1.4.0 (26)**.
+A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/51125450730) passou no commit `4c341eb` da [release](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.4.0).
 
 | Verificação | Resultado e alcance |
 | --- | --- |

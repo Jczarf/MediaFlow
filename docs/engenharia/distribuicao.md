@@ -40,7 +40,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 - O `versionCode` sobe em toda versão do Android distribuída.
 - Nos pacotes Linux, o sufixo `-N` (`0.8.2-1`) é a revisão do empacotamento.
 
-As tags das releases atuais são `computador-v1.2.0` e `android-v1.3.0`.
+As tags das releases atuais são `computador-v1.2.0` e `android-v1.4.0`.
 Cada tag deve apontar para o commit que gerou os pacotes.
 
 ---
