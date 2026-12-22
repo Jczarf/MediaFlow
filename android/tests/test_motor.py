@@ -1008,3 +1008,35 @@ def test_catalogo_informa_compatibilidade_sem_inferir_pela_resolucao():
     assert niveis(direto)["720"] == "desconhecida"
     assert niveis(direto, {"d": {"vcodec": "h264", "acodec": "aac"}})["720"] == "ampla"
     assert niveis(direto, {"d": {"vcodec": "vp9", "acodec": "aac"}})["720"] == "restrita"
+
+
+# --- Títulos e autores -------------------------------------------------------
+
+@pytest.mark.parametrize("origem,info,titulo", [
+    # O TikTok devolve a legenda cortada em 72 letras, com hashtags.
+    ("tiktok", {"title": "Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftikt...",
+                "description": "Scramble up ur name & I’ll try to guess it😍❤️ #foryoupage #petsoftiktok #aesthetic"},
+     "Scramble up ur name & I’ll try to guess it😍❤️"),
+    ("tiktok", {"title": "#fyp #viral", "description": "#fyp #viral", "uploader": "fulana"}, "Vídeo de fulana"),
+    ("tiktok", {"title": "Receita #1 de bolo", "description": "Receita #1 de bolo"}, "Receita #1 de bolo"),
+    ("instagram", {"title": "Video by nasa", "description": "A Lua vista de perto 🌕\nMais no perfil @nasa", "uploader": "NASA"},
+     "A Lua vista de perto 🌕"),
+    ("instagram", {"title": "Video by nasa", "uploader": "NASA"}, "Vídeo de NASA"),
+    ("facebook", {"title": "12K views · 340 reactions | Como plantar tomate em casa | Horta Fácil"}, "Como plantar tomate em casa"),
+    ("twitter", {"title": "Perfil - Olha isso https://t.co/abc", "description": "Olha isso https://t.co/abc"}, "Olha isso"),
+    # No YouTube o título é do autor: fica como está.
+    ("youtube", {"title": "Música Nova #shorts"}, "Música Nova #shorts"),
+])
+def test_titulo_que_uma_pessoa_daria(origem, info, titulo):
+    assert motor._titulo(info, origem) == titulo
+
+
+def test_legenda_longa_corta_entre_palavras():
+    titulo = motor._titulo({"title": "x", "description": "palavra " * 40}, "tiktok")
+    assert len(titulo) <= 111 and titulo.endswith("palavra…")
+
+
+def test_canal_automatico_de_musica_vira_o_nome_do_artista():
+    assert motor._autor({"channel": "Linkin Park - Topic"}) == "Linkin Park"
+    assert motor._autor({"uploader": "Canal"}) == "Canal"
+    assert motor._autor({}) == ""

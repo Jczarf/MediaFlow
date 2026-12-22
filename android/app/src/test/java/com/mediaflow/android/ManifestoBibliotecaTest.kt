@@ -21,6 +21,7 @@ import com.mediaflow.android.biblioteca.codificarRegistros
 import com.mediaflow.android.biblioteca.decodificarRegistros
 import com.mediaflow.android.biblioteca.lerManifesto
 import com.mediaflow.android.biblioteca.planejarRecuperacao
+import com.mediaflow.android.biblioteca.Acrescimos
 import com.mediaflow.android.biblioteca.prepararManifesto
 import com.mediaflow.android.biblioteca.prepararManifestoRecuperavel
 import com.mediaflow.android.biblioteca.restaurarVinculos
@@ -47,6 +48,25 @@ class ManifestoBibliotecaTest {
         assertFalse(bytes.decodeToString().contains("segredo"))
         assertFalse(bytes.decodeToString().contains("token="))
         assertEquals("", prepararManifesto(listOf(midia.copy(origem = "https://exemplo.org/?token=privado", plataforma = "")), colecao).midias.single().origem)
+    }
+
+    @Test fun favoritasVaoNoBackupEUmAntigoContinuaValendo() {
+        val m = prepararManifesto(listOf(midia, midia.copy(id = outro)), OrganizacaoBiblioteca(), Acrescimos(setOf(outro, "inexistente"), mapOf(id to "[00:01.00] verso", outro to " ", "inexistente" to "x")))
+        assertEquals(Acrescimos(setOf(outro), mapOf(id to "[00:01.00] verso")), m.acrescimos)
+        val texto = codificarManifesto(m).decodeToString()
+        assertEquals(m, lerManifesto(texto.byteInputStream()))
+        // Sem favoritas, o documento é igual ao das versões anteriores.
+        assertFalse(codificarManifesto(manifesto(midia)).decodeToString().let { "favoritas" in it || "letras" in it })
+        assertEquals(Acrescimos(), lerManifesto(codificarManifesto(manifesto(midia)).inputStream()).acrescimos)
+        // Letras demais não estouram o documento: sobram as primeiras.
+        val muitas = List(60) { i -> midia.copy(id = "%08d-2222-4333-8444-555555555555".format(i)) }
+        val cheio = prepararManifesto(muitas, OrganizacaoBiblioteca(), Acrescimos(letras = muitas.associate { it.id to "a".repeat(60_000) }))
+        assertEquals(34, cheio.acrescimos.letras.size)
+        assertEquals(cheio, lerManifesto(codificarManifesto(cheio).inputStream()))
+        // Um campo adulterado não impede a leitura nem inventa uma mídia.
+        val torto = org.json.JSONObject(texto).put("favoritas", org.json.JSONArray(listOf(7, "x", outro))).put("letras", 3).toString()
+        assertEquals(Acrescimos(setOf(outro)), lerManifesto(torto.byteInputStream()).acrescimos)
+        assertEquals(emptySet<String>(), lerManifesto(org.json.JSONObject(texto).put("favoritas", "x").toString().byteInputStream()).acrescimos.favoritas)
     }
 
     @Test fun backupPreservaRegistroAusenteSemIncluirTarefasOuFalhasDeDownload() {

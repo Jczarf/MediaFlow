@@ -19,6 +19,7 @@ import com.mediaflow.android.biblioteca.SituacaoRecuperacao
 import com.mediaflow.android.biblioteca.conferirArquivos
 import com.mediaflow.android.biblioteca.descobrirMidias
 import com.mediaflow.android.biblioteca.identidadeDocumento
+import com.mediaflow.android.biblioteca.mesmoNome
 import com.mediaflow.android.biblioteca.planejarRecuperacao
 import com.mediaflow.android.biblioteca.prepararManifesto
 import com.mediaflow.android.biblioteca.restaurarVinculos
@@ -179,5 +180,12 @@ class InventarioRecuperacaoTest {
         assertEquals(SituacaoRecuperacao.Recuperavel, r.situacao)
         val existente = m.copy(id = "21111111-2222-4333-8444-555555555555", documento = alias.documento, arquivo = "anterior.mp3", sha256 = "")
         assertEquals(SituacaoRecuperacao.Ausente, planejarRecuperacao(manifesto, listOf(existente), listOf(ArquivoConferido(local, copia))).single().situacao)
+    }
+
+    @Test fun nomeDoArquivoSoApareceQuandoDizAlgoAlemDoTitulo() {
+        assertTrue(mesmoNome("Caminandes 3_ Llamigos.mp4", "Caminandes 3: Llamigos"))
+        assertTrue(mesmoNome("Canção do dia....mp3", "Canção do dia..."))
+        assertFalse(mesmoNome("trailer (1).mp4", "trailer"))
+        assertFalse(mesmoNome("VID_2024.mp4", "Aniversário"))
     }
 }

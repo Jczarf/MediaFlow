@@ -59,6 +59,8 @@ class EncerramentoFilaTest {
                     var posicao = 0
                     override fun read(sink: Buffer, byteCount: Long): Long {
                         if (posicao >= 131072) {
+                            // As duas correm juntas; só a primeira avisa o host.
+                            if (chain.request().url.encodedPath != "/1.mp3") Thread.sleep(90_000)
                             val parcial = File(raiz, "trabalhos/${ids[0]}/saida")
                             check(parcial.length() in 1 until dados.size.toLong())
                             File(raiz, "leitura-parcial").writeText(parcial.length().toString())
@@ -102,15 +104,15 @@ class EncerramentoFilaTest {
         assertTrue(parcial.length() in 1 until bytes.size.toLong())
         val registros = Registros(File(raiz, "registros.json"))
         val antes = (registros.ler() as Registros.Leitura.Lida).midias
-        assertTrue(antes[0].estado.ativo)
-        assertEquals(Estado.Pendente, antes[1].estado)
+        assertTrue(antes.all { it.estado.ativo })
         val b = biblioteca(cliente(false))
         try {
             b.aguardarRecuperacao()
-            assertEquals(listOf(Estado.Interrompido, Estado.Pendente), b.midias.value.map { it.estado })
+            assertEquals(List(2) { Estado.Interrompido }, b.midias.value.map { it.estado })
             assertFalse(parcial.exists())
+            b.repetir(ids[1])
             b.repetir(ids[0])
-            // Nova tentativa entra no fim da fila, atrás do pedido ainda pendente.
+            // Nova tentativa entra no fim da fila, atrás do pedido já pendente.
             assertEquals(ids.reversed(), b.midias.value.map { it.id })
             b.executarFila()
             assertEquals(ids.reversed(), b.midias.value.map { it.id })

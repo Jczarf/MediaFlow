@@ -8,6 +8,11 @@ import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -239,10 +244,16 @@ class PoliticaDownloadTest {
         assertEquals(2, b.midias.value.size)
         semTransferencia()
 
-        // Com a permissão concedida, a fila volta a rodar (e falha pelo host inexistente, sem rede).
+        // Com a permissão concedida, a fila volta a rodar: o servidor inexistente vira espera, com aviso.
         val liberada = biblioteca(projeto = Acesso.Autorizado)
-        runBlocking { liberada.executarFila() }
-        assertEquals(Estado.Falhou, liberada.midias.value.first { it.id == pendente.id }.estado)
+        runBlocking {
+            val fila = launch(Dispatchers.IO) { liberada.executarFila() }
+            fun tarefa() = liberada.midias.value.first { it.id == pendente.id }
+            withTimeout(20_000) { while ("Nova tentativa" !in tarefa().erro) delay(20) }
+            assertEquals(Estado.Pendente, tarefa().estado)
+            fila.cancelAndJoin()
+            assertEquals(Estado.Pendente, tarefa().estado)
+        }
     }
 
     @Test

@@ -34,6 +34,7 @@ import com.mediaflow.android.biblioteca.conferirArquivos
 import com.mediaflow.android.biblioteca.identidadeDocumento
 import com.mediaflow.android.biblioteca.lerManifesto
 import com.mediaflow.android.biblioteca.planejarRecuperacao
+import com.mediaflow.android.biblioteca.Acrescimos
 import com.mediaflow.android.biblioteca.prepararManifesto
 import com.mediaflow.android.biblioteca.sincronizarDiretorio
 import com.mediaflow.android.motor.ErroMidia
@@ -137,8 +138,11 @@ class RecuperacaoBibliotecaTest {
             val b = Biblioteca(app, raiz, preferencias = app.getSharedPreferences("backup-$id", 0), apresentacao = aceiteDeTeste(app, raiz))
             b.aguardarRecuperacao()
             val uri = androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.arquivos", destino)
+            b.gostos.favoritar(listOf(id), true)
+            b.letras.guardar(id, "uma letra")
             assertEquals(1, b.exportarManifesto(uri))
             val lido = b.abrirManifesto(uri)
+            assertEquals(Acrescimos(setOf(id), mapOf(id to "uma letra")), lido.acrescimos)
             assertEquals(b.manifestoAtual(), lido)
             assertEquals("Ensaio coleção", lido.organizacao.colecao(lido.midias.single())!!.nome)
             val antes = destino.readBytes()
@@ -291,7 +295,7 @@ class RecuperacaoBibliotecaTest {
             val midia = Midia(id, "Nome antigo", "https://youtu.be/abcdefghijk", Estado.Disponivel,
                 formato = "mp3", audio = true, tamanho = copia.bytes, sha256 = copia.sha256)
             val org = OrganizacaoBiblioteca().criar(listOf(midia), listOf(id), "Recuperada")
-            val manifesto = prepararManifesto(listOf(midia), org)
+            val manifesto = prepararManifesto(listOf(midia), org, Acrescimos(setOf(id), mapOf(id to "[00:01.00] verso")))
             val falharSync = java.util.concurrent.atomic.AtomicBoolean(false)
             fun biblioteca() = Biblioteca(app, raiz, preferencias = app.getSharedPreferences("restauracao-$id", 0), apresentacao = aceiteDeTeste(app, raiz),
                 sincronizarRegistros = { pasta -> if (falharSync.get()) throw java.io.IOException("falha de sincronização de ensaio") else sincronizarDiretorio(pasta) })
@@ -337,6 +341,8 @@ class RecuperacaoBibliotecaTest {
             falharSync.set(false)
             val m = b.midias.value.single()
             assertTrue(m.vinculoRecuperado)
+            assertEquals("A favorita não voltou com o backup", setOf(id), b.gostos.favoritas())
+            assertEquals("A letra não voltou com o backup", "[00:01.00] verso", b.letras.texto(id))
             assertEquals(local.documento, m.documento)
             assertEquals("Recuperada", b.organizacao.value.colecao(m)!!.nome)
             assertTrue(b.acessivel(m))

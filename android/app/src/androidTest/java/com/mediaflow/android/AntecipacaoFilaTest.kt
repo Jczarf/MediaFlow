@@ -36,7 +36,7 @@ import com.mediaflow.android.biblioteca.Midia
 import com.mediaflow.android.biblioteca.Registros
 
 /**
- * Encerramento da transferência antecipada. A publicação da primeira tarefa espera a
+ * Encerramento da transferência que corre ao lado. A publicação da primeira tarefa espera a
  * segunda chegar ao ponto do ensaio; só a resposta HTTP e o acesso à pasta são controlados.
  */
 @RunWith(AndroidJUnit4::class)
@@ -49,16 +49,16 @@ class AntecipacaoFilaTest {
     private fun ensaiarPausa(segunda: Segunda) = ensaiar(segunda, pausar = true) { b, pedidos, executar, liberar ->
         assertEquals(listOf(Estado.Disponivel, Estado.Pendente, Estado.Pendente), b.midias.value.map { it.estado })
         assertEquals("", b.midias.value[1].erro)
-        assertEquals(listOf("primeira", "segunda"), pedidos)
+        // As duas primeiras correm juntas: a ordem dos pedidos entre elas não importa.
+        assertEquals(listOf("primeira", "segunda"), pedidos.sorted())
         // Ainda pausada: nenhuma tarefa é admitida.
         executar()
         assertEquals(2, pedidos.size)
-        // Retomada: a devolvida mantém a vez, à frente da terceira.
+        // Retomada: a devolvida e a terceira correm juntas, e nenhuma se perde.
         liberar()
         executar()
         assertEquals(List(3) { Estado.Disponivel }, b.midias.value.map { it.estado })
-        assertEquals(listOf("primeira", "segunda", "segunda", "terceira"), pedidos)
-        assertTrue(b.midias.value[1].concluido <= b.midias.value[2].concluido)
+        assertEquals(listOf("primeira", "segunda", "segunda", "terceira"), pedidos.sorted())
     }
 
     @Test fun falhaRealAntesDaPausaContinuaComoFalha() = ensaiar(Segunda.Recusada, pausar = true) { b, pedidos, executar, liberar ->
@@ -68,14 +68,17 @@ class AntecipacaoFilaTest {
         executar()
         // A falha não volta sozinha para a fila nem impede a próxima.
         assertEquals(listOf(Estado.Disponivel, Estado.Falhou, Estado.Disponivel), b.midias.value.map { it.estado })
-        assertEquals(listOf("primeira", "segunda", "terceira"), pedidos)
+        // A falha abriu vaga para a terceira, que a pausa devolveu e a retomada pediu de novo.
+        assertEquals(1, pedidos.count { it == "primeira" })
+        assertEquals(1, pedidos.count { it == "segunda" })
+        assertTrue(pedidos.count { it == "terceira" } in 1..2)
     }
 
     @Test fun cancelarAntecipadaComErroComumNaoViraFalha() =
         ensaiar(Segunda.BloqueadaErroComum, pausar = false, cancelar = true) { b, pedidos, _, _ ->
             assertEquals(listOf(Estado.Disponivel, Estado.Cancelado, Estado.Disponivel), b.midias.value.map { it.estado })
             assertEquals("", b.midias.value[1].erro)
-            assertEquals(listOf("primeira", "segunda", "terceira"), pedidos)
+            assertEquals(listOf("primeira", "segunda", "terceira"), pedidos.sorted())
         }
 
     private fun ensaiar(

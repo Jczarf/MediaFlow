@@ -199,8 +199,12 @@ class MigracaoTest {
 
     @Test
     fun `nomes de documento sao legiveis e seguros`() {
-        assertEquals("Aula 1_ introdução.mp3", nomeDocumento("Aula 1: introdução", "mp3"))
-        assertEquals("a_b_c.mp4", nomeDocumento("a/b\\c", "mp4"))
+        assertEquals("Aula 1 - introdução.mp3", nomeDocumento("Aula 1: introdução", "mp3"))
+        assertEquals("'Caminandes 2 - Gran Dillama' - Curta.mp4", nomeDocumento("\"Caminandes 2: Gran Dillama\" - Curta", "mp4"))
+        assertEquals("Por que 10-30 AC-DC.mp3", nomeDocumento("Por que? 10:30 <AC/DC>", "mp3"))
+        assertEquals("duas linhas.mp3", nomeDocumento("duas\nlinhas", "mp3"))
+        assertEquals("Mídia.mp4", nomeDocumento("???", "mp4"))
+        assertEquals("a-b-c.mp4", nomeDocumento("a/b\\c", "mp4"))
         assertEquals("Mídia.mp4", nomeDocumento("  ..  ", "mp4"))
         assertEquals("arquivo.mp3", nomeDocumento("arquivo.mp3", "mp3"))
         assertEquals(124, nomeDocumento("x".repeat(300), "mp4").length)

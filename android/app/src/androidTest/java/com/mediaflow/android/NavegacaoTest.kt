@@ -3,6 +3,7 @@ package com.mediaflow.android
 import android.app.UiAutomation
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.InputDevice
@@ -10,6 +11,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -53,12 +55,17 @@ class NavegacaoTest {
 
             ui.preencherRascunho()
             ui.aguardarTela("Consultar")
-            for (aba in listOf("Biblioteca", "Downloads")) {
-                ui.abrir(aba)
-                voltar()
-                ui.aguardarTela("Consultar")
-                ui.aguardarCampo("https://exemplo.invalid/navegacao")
-            }
+            ui.abrir("Biblioteca")
+            voltar()
+            ui.aguardarTela("Consultar")
+            ui.aguardarCampo("https://exemplo.invalid/navegacao")
+
+            // Um teclado físico não pode levar o foco para a aba escondida: a doca deixaria de responder.
+            ui.abrir("Biblioteca")
+            repeat(6) { instrumentacao.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB) }
+            ui.aguardarTela("Biblioteca")
+            ui.tocar("Baixar")
+            ui.aguardarTela("Consultar")
 
             ui.abrir("Biblioteca")
             ui.abrir("Configurações")
@@ -76,6 +83,33 @@ class NavegacaoTest {
         }
     }
 
+    /** O atalho Biblioteca só trazia para a frente o app que outro atalho tinha aberto, na tela em que ele estava. */
+    @Test
+    fun atalhosDoIconeChegamAoAppJaAberto() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("atalhos") == "1")
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val app = ins.targetContext.applicationContext as MediaFlowApp
+        check(app.packageName != "com.mediaflow.android") { "Use somente o app isolado." }
+        aceiteDeTeste(app, app.filesDir).salvarSobre(true)
+        ins.runOnMainSync { app.sessoes.configuracaoApresentada = app.sessoes.sessao.value + 1 }
+        publicarAtalhos(app)
+        val atalhos = ShortcutManagerCompat.getDynamicShortcuts(app).associate { it.id to it.intent }
+        val ui = Interface(ins.uiAutomation, app.packageName)
+        fun segurarOIconeE(atalho: String) = app.startActivity(Intent(atalhos.getValue(atalho)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        app.startActivity(abrirApp(app).putExtra("destino", "Downloads"))
+        ui.aguardarTela("Consultar")
+        repeat(2) {
+            segurarOIconeE("biblioteca")
+            ui.aguardarTela("Biblioteca")
+            app.startActivity(abrirApp(app).putExtra("destino", "Downloads"))
+            ui.aguardarTela("Consultar")
+        }
+        // Sem música nenhuma, "Continuar a música" explica e leva à Biblioteca.
+        segurarOIconeE("musica")
+        ui.aguardarTexto("Ainda não há músicas na biblioteca.")
+        ui.aguardarTela("Biblioteca")
+    }
+
     @Test
     fun voltarDaColecaoRestauraBuscaFiltroERolagem() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("navegacao_colecao") == "1")
@@ -91,7 +125,7 @@ class NavegacaoTest {
         val audio = ins.context.assets.open("sintetico-20s.mp3").use { it.readBytes() }
         try {
             for (grupo in 1..12) {
-                val faixas = (1..if (grupo == 1) 2 else 1).map { faixa ->
+                val faixas = (1..if (grupo == 1) 8 else 1).map { faixa ->
                     val id = UUID.randomUUID().toString()
                     val arquivo = File(app.filesDir, "midia/$id.mp3").apply { parentFile?.mkdirs() }
                     arquivos += arquivo
@@ -115,8 +149,8 @@ class NavegacaoTest {
                 ui.preencher("Ensaio")
                 ui.tocar("Áudios")
                 ui.aguardarSelecionado("Áudios")
-                ui.aguardarTexto("Nenhuma mídia · 12 agrupamentos")
-                val colecao = "Abrir agrupamento Coleção Ensaio 1"
+                ui.aguardarTexto("Nenhuma mídia · 12 coleções")
+                val colecao = "Abrir coleção Coleção Ensaio 1"
                 ui.rolarAte(colecao, paraFrente = true)
                 val posicao = ui.posicao(colecao)
                 ui.tocar(colecao)
@@ -154,6 +188,18 @@ class NavegacaoTest {
                 ui.aguardarDescricao("Encerrar reprodução")
                 voltar()
                 ui.aguardarAusenciaDescricao("Voltar à biblioteca")
+                // Numa coleção curta, a busca só tomaria o lugar das faixas.
+                val curta = "Abrir coleção Coleção Ensaio 12"
+                ui.rolarAte(curta, paraFrente = false)
+                ui.tocar(curta)
+                ui.aguardarDescricao("Voltar à biblioteca")
+                ui.aguardarTexto("Faixa 12-1")
+                ui.aguardarAusenciaTexto("Buscar nesta coleção")
+                voltar()
+                ui.aguardarAusenciaDescricao("Voltar à biblioteca")
+                // Voltar de novo com a coleção ainda recolhendo é o mesmo pedido: a outra volta espera o cartão no lugar.
+                ui.aguardarDescricao(curta)
+                SystemClock.sleep(600)
                 voltar()
                 ui.aguardarConsulta()
             }
@@ -166,7 +212,73 @@ class NavegacaoTest {
         }
     }
 
+    @Test
+    fun playerSobreviveARecriacaoEABarraFicaOndeFoiSolta() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("navegacao_player") == "1")
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val pacote = ins.targetContext.packageName
+        check(pacote != "com.mediaflow.android") { "Use somente o app isolado." }
+        val app = ins.targetContext.applicationContext as MediaFlowApp
+        val registros = File(app.filesDir, "registros.json")
+        check(!registros.exists()) { "Use uma instalação limpa." }
+        val id = UUID.randomUUID().toString()
+        val arquivo = File(app.filesDir, "midia/$id.mp3").apply { parentFile?.mkdirs() }
+        try {
+            ins.context.assets.open("sintetico-20s.mp3").use { entrada -> arquivo.outputStream().use { entrada.copyTo(it) } }
+            val hash = arquivo.inputStream().use(::hashDe)
+            Registros(registros).gravar(
+                listOf(Midia(id, "Faixa do ensaio", "", Estado.Disponivel, arquivo = arquivo.name, formato = "mp3", audio = true,
+                    tamanho = hash.bytes, sha256 = hash.sha256, concluido = 1)), emptyList(),
+            )
+            aceiteDeTeste(app, app.filesDir).salvarSobre(true)
+            ins.runOnMainSync { app.sessoes.configuracaoApresentada = app.sessoes.sessao.value + 1 }
+            val ui = Interface(ins.uiAutomation, pacote)
+            ActivityScenario.launch(MainActivity::class.java).use { atividade ->
+                atividade.onActivity { it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+                ui.abrir("Biblioteca")
+                ui.tocar("Faixa do ensaio")
+                ui.aguardarTexto("Reprodutor de áudio")
+                ui.tocar("Pausar")
+                // Com a música parada, a barra e o tempo mostram a posição nova.
+                ui.posicionar("Posição na faixa", .5f)
+                ui.aguardarTexto("0:09")
+                SystemClock.sleep(700)
+                ui.aguardarTexto("0:09")
+                ui.tocar("Faixa anterior")
+                ui.aguardarTexto("0:00")
+                ui.posicionar("Posição na faixa", .5f)
+                ui.aguardarTexto("0:09")
+                // Trocar o tema do aparelho recria a tela: o player volta aberto, na mesma posição, sem mostrar a Biblioteca antes.
+                for (noite in listOf("yes", "no")) {
+                    ins.uiAutomation.executeShellCommand("cmd uimode night $noite").close()
+                    SystemClock.sleep(600)
+                    ui.aguardarTextoSemPassarPor("Reprodutor de áudio", "Abrir pasta de downloads")
+                    ui.aguardarTexto("0:09")
+                }
+                // Sair do app e voltar, também.
+                atividade.moveToState(Lifecycle.State.CREATED)
+                // A volta é outra sessão, e a janela de permissão dela cobriria o player.
+                ins.runOnMainSync { app.sessoes.configuracaoApresentada = app.sessoes.sessao.value + 1 }
+                atividade.moveToState(Lifecycle.State.RESUMED)
+                ui.aguardarTextoSemPassarPor("Reprodutor de áudio", "Abrir pasta de downloads")
+                ui.aguardarTexto("0:09")
+                ui.voltarPeloSistema()
+                ui.aguardarAusenciaTexto("Reprodutor de áudio")
+                ui.aguardarDescricao("Encerrar reprodução")
+            }
+        } finally {
+            ins.uiAutomation.executeShellCommand("cmd uimode night no").close()
+            app.stopService(Intent(app, ServicoMusica::class.java))
+            app.biblioteca.aguardarRecuperacao()
+            app.biblioteca.removerVarios(listOf(id))
+            if (arquivo.exists()) arquivo.delete()
+            if (app.biblioteca.midias.value.isEmpty()) registros.delete()
+        }
+    }
+
     private class Interface(private val automacao: UiAutomation, private val pacote: String) {
+        init { naTela = { visiveis().mapNotNull { it.text?.toString() ?: it.contentDescription?.toString() } } }
+
         private val rascunho = "https://exemplo.invalid/navegacao"
 
         fun preencherRascunho() = preencher(rascunho)
@@ -182,11 +294,17 @@ class NavegacaoTest {
         }
 
         fun tocar(rotulo: String) {
-            val controle = esperarNo(rotulo) { no ->
-                no.text?.toString() == rotulo || no.contentDescription?.toString() == rotulo
+            // Enquanto uma página sai, o título dela pode ter o mesmo texto da aba: vale o que se toca.
+            fun botaoDe(no: AccessibilityNodeInfo) = generateSequence(no) { it.parent }.firstOrNull { it.isClickable && it.isEnabled }
+            // Um botão da página que ainda desliza muda de lugar e deixa de responder: só vale o que está parado.
+            fun lugar(no: AccessibilityNodeInfo) = android.graphics.Rect().also(no::getBoundsInScreen)
+            aguardar("toque em $rotulo") {
+                val botao = visiveis().filter { it.text?.toString() == rotulo || it.contentDescription?.toString() == rotulo }.firstNotNullOfOrNull(::botaoDe)
+                    ?: return@aguardar false
+                val antes = lugar(botao)
+                SystemClock.sleep(60)
+                botao.refresh() && lugar(botao) == antes && botao.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             }
-            val botao = generateSequence(controle) { it.parent }.first { it.isClickable && it.isEnabled }
-            check(botao.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "Falha ao abrir $rotulo" }
         }
 
         fun abrir(destino: String) {
@@ -217,6 +335,24 @@ class NavegacaoTest {
 
         fun aguardarTexto(texto: String) {
             esperarNo(texto) { it.text?.toString() == texto }
+        }
+
+        /** Falha se [outro] aparecer na tela antes de [texto]. */
+        fun aguardarTextoSemPassarPor(texto: String, outro: String) {
+            aguardar(texto) {
+                val nos = visiveis()
+                val chegou = nos.any { it.text?.toString() == texto }
+                check(chegou || nos.none { it.contentDescription?.toString() == outro }) { "$outro apareceu antes de $texto" }
+                chegou
+            }
+        }
+
+        fun posicionar(rotulo: String, valor: Float) {
+            // O rótulo de um controle deslizante vem num nó filho dele.
+            fun barraDe(no: AccessibilityNodeInfo) = generateSequence(no) { it.parent }.firstOrNull { it.rangeInfo != null }
+            val barra = checkNotNull(barraDe(esperarNo(rotulo) { it.contentDescription?.toString() == rotulo && barraDe(it) != null }))
+            val argumentos = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, valor) }
+            check(barra.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, argumentos))
         }
 
         fun aguardarDescricao(texto: String) {
@@ -293,10 +429,9 @@ class NavegacaoTest {
                     if (nos.any { it.text?.toString() == "Cole o link de um vídeo, Short ou playlist." ||
                         it.isEditable && it.text?.toString() == rascunho }) add("Consultar")
                     if (nos.any { it.contentDescription?.toString() == "Abrir pasta de downloads" }) add("Biblioteca")
-                    if (nos.any { it.text?.toString() == "Acompanhe e gerencie suas transferências." }) add("Downloads")
                     if (nos.any { it.text?.toString() == "Armazenamento" }) add("Configurações")
                 }
-                val rodape = nos.any { it.text?.toString() == "Downloads" }
+                val rodape = nos.any { it.text?.toString() == "Baixar" }
                 val voltar = nos.any { it.contentDescription?.toString() == "Voltar" }
                 val configuracoes = destino == "Configurações"
                 telas == setOf(destino) && rodape != configuracoes && voltar == configuracoes
@@ -316,6 +451,8 @@ class NavegacaoTest {
         }
 
         private fun visiveis(): List<AccessibilityNodeInfo> {
+            // O Android guarda os nós já lidos e às vezes perde o aviso de que um texto mudou: a tela diria uma coisa e o teste, outra.
+            if (Build.VERSION.SDK_INT >= 34) automacao.clearCache()
             val raiz = automacao.rootInActiveWindow ?: return emptyList()
             if (raiz.packageName?.toString() != pacote) return emptyList()
             val nos = mutableListOf<AccessibilityNodeInfo>()
@@ -329,10 +466,13 @@ class NavegacaoTest {
     }
 
     private companion object {
+        /** O que havia na tela quando a espera acabou: sem isto, a falha não diz onde o app parou. */
+        var naTela: () -> List<String> = { emptyList() }
+
         fun aguardar(descricao: String, pronto: () -> Boolean) {
             val limite = SystemClock.uptimeMillis() + 15_000
             while (!pronto()) {
-                check(SystemClock.uptimeMillis() < limite) { "Tempo esgotado aguardando $descricao" }
+                check(SystemClock.uptimeMillis() < limite) { "Tempo esgotado aguardando $descricao; na tela: ${naTela()}" }
                 SystemClock.sleep(50)
             }
         }

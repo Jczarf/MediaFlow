@@ -10,11 +10,16 @@ import com.mediaflow.android.biblioteca.Registros
 import com.mediaflow.android.biblioteca.alternarSelecaoSecao
 import com.mediaflow.android.biblioteca.audiosReproduziveis
 import com.mediaflow.android.biblioteca.buscarBiblioteca
+import com.mediaflow.android.biblioteca.semAcento
+import com.mediaflow.android.biblioteca.trechosDaBusca
+import com.mediaflow.android.biblioteca.palavras
+import com.mediaflow.android.biblioteca.corresponde
 import com.mediaflow.android.biblioteca.codificarRegistros
 import com.mediaflow.android.biblioteca.contagemResultados
 import com.mediaflow.android.biblioteca.decodificarRegistros
 import com.mediaflow.android.biblioteca.itensDaSecao
-import com.mediaflow.android.biblioteca.rotuloReproducao
+import com.mediaflow.android.biblioteca.quantasMidias
+import com.mediaflow.android.biblioteca.tempoTotal
 import com.mediaflow.android.biblioteca.secoesBiblioteca
 import com.mediaflow.android.motor.ErroMidia
 
@@ -66,16 +71,15 @@ class GruposBibliotecaTest {
     }
 
     @Test
-    fun rotuloDeReproducaoDistingueResultadosVideosEArquivosInacessiveis() {
-        val a = midia()
-        val b = midia()
-        val v = midia(audio = false)
-        assertEquals("Reproduzir tudo", rotuloReproducao(listOf(a, b), listOf(a, b), false))
-        assertEquals("Reproduzir áudios disponíveis", rotuloReproducao(listOf(a, v), listOf(a), false))
-        assertEquals("Reproduzir áudios disponíveis", rotuloReproducao(listOf(a, b), listOf(a), false))
-        assertEquals("Reproduzir resultados (áudio)", rotuloReproducao(listOf(a), listOf(a), true))
-        assertNull(rotuloReproducao(listOf(v), emptyList(), false))
-        assertNull(rotuloReproducao(listOf(a), emptyList(), true))
+    fun quantidadeETempoDizemOQueHaNaLista() {
+        val a = midia().copy(duracao = 200); val v = midia(audio = false).copy(duracao = 3_500)
+        assertEquals("1 áudio", quantasMidias(listOf(a)))
+        assertEquals("2 vídeos", quantasMidias(listOf(v, v)))
+        assertEquals("2 mídias", quantasMidias(listOf(a, v)))
+        assertEquals("", tempoTotal(listOf(midia())))
+        assertEquals("3 min", tempoTotal(listOf(a)))
+        assertEquals("1 h 01 min", tempoTotal(listOf(a, v)))
+        assertEquals("45 s", tempoTotal(listOf(a.copy(duracao = 45))))
     }
 
     @Test
@@ -172,7 +176,7 @@ class GruposBibliotecaTest {
         assertEquals(listOf(faint), r.membrosPorGrupo[rock])
         // A reprodução global não herda membros do cartão.
         assertEquals(listOf(numb, faint, inTheEnd), audiosReproduziveis(r.midias, emptyMap()))
-        assertEquals("3 mídias · 2 agrupamentos", contagemResultados(r.midias.size, r.grupos.size, true))
+        assertEquals("3 mídias · 2 coleções", contagemResultados(r.midias.size, r.grupos.size, true))
     }
 
     @Test
@@ -181,9 +185,8 @@ class GruposBibliotecaTest {
         assertTrue(r.midias.isEmpty())
         assertEquals(listOf(mix), r.grupos.map { it.id })
         assertEquals(listOf(numb, avril, clipe), r.membrosPorGrupo[mix])
-        assertNull(rotuloReproducao(r.midias, audiosReproduziveis(r.midias, emptyMap()), true))
-        assertEquals("Nenhuma mídia · 1 agrupamento", contagemResultados(0, 1, true))
-        assertEquals("1 mídia · 2 agrupamentos", contagemResultados(1, 2, true))
+        assertEquals("Nenhuma mídia · 1 coleção", contagemResultados(0, 1, true))
+        assertEquals("1 mídia · 2 coleções", contagemResultados(1, 2, true))
         assertEquals("0 resultados", contagemResultados(0, 0, true))
         // Coleção manual também aparece pelo nome, sem levar os membros para as linhas.
         val manual = org.criar(biblioteca, listOf(solta.id), "Favoritas Linkin")
@@ -265,5 +268,29 @@ class GruposBibliotecaTest {
         assertFalse(m.copy(documento = "content://teste").podeDescartarTarefa)
         assertFalse(m.copy(pendente = "a.mp3").podeDescartarTarefa)
         assertFalse(m.copy(fonte = "inteiro.mp3").podeDescartarTarefa)
+    }
+
+    @Test fun buscaIgnoraAcentoMaiusculaEOrdemDasPalavras() {
+        assertTrue(corresponde("Canção do Mar", palavras("cancao")))
+        assertTrue(corresponde("cancao do mar", palavras("CANÇÃO")))
+        assertTrue(corresponde("Spring - Blender Open Movie", palavras(" blender  spring ")))
+        assertFalse(corresponde("Spring - Blender Open Movie", palavras("blender verão")))
+        assertTrue(corresponde("日本語のタイトル", palavras("日本")))
+        assertTrue(corresponde("qualquer nome", palavras("   ")))
+    }
+
+    @Test fun destaqueDaBuscaCaiNasLetrasCertasDoTitulo() {
+        fun achados(nome: String, busca: String) = trechosDaBusca(nome, palavras(busca)).map(nome::substring)
+        assertEquals(listOf("Canção"), achados("A Canção do Mar", "cancao"))
+        assertEquals(listOf("Blender", "Spring"), achados("Spring - Blender Open Movie", "blender spring"))
+        // O mesmo título com o acento escrito em dois sinais.
+        assertEquals(listOf("Canc\u0327a\u0303o"), achados("Canc\u0327a\u0303o nova", "canção"))
+        assertEquals(emptyList<String>(), achados("Canção", "verão"))
+        assertEquals(emptyList<String>(), achados("Canção", "  "))
+    }
+
+    @Test fun ordemPorNomeNaoJogaAcentosParaOFim() {
+        val nomes = listOf("Zebra", "Último", "ação", "Azul", "Água", "banana")
+        assertEquals(listOf("ação", "Água", "Azul", "banana", "Último", "Zebra"), nomes.sortedBy(::semAcento))
     }
 }

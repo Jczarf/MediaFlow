@@ -26,6 +26,11 @@ import com.mediaflow.android.motor.Esperado
 import com.mediaflow.android.motor.Opcao
 import com.mediaflow.android.motor.validarMidia
 import com.mediaflow.android.transferencias.ArquivoNaoConfirmado
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Validação de mídia e recuperação da biblioteca com o MediaExtractor e o
@@ -161,12 +166,17 @@ class ArmazenamentoTest {
         assertFalse(File(raiz, "trabalhos/${tarefa.id}").exists())
         assertTrue(biblioteca.falhaGravacao.value != null)
 
-        // Com a gravação de volta, a tarefa segue normalmente (e falha pelo host inexistente).
+        // Com a gravação de volta, a tarefa segue até a rede: o servidor inexistente vira espera, também gravada.
         bloqueio.deleteRecursively()
-        kotlinx.coroutines.runBlocking { biblioteca.executarFila() }
-        assertEquals(Estado.Falhou, biblioteca.midias.value.single().estado)
-        assertEquals(null, biblioteca.falhaGravacao.value)
-        assertEquals(Estado.Falhou, Biblioteca(app, raiz).midias.value.single().estado)
+        kotlinx.coroutines.runBlocking {
+            val fila = launch(Dispatchers.IO) { biblioteca.executarFila() }
+            withTimeout(20_000) { while ("Nova tentativa" !in biblioteca.midias.value.single().erro) delay(20) }
+            assertEquals(null, biblioteca.falhaGravacao.value)
+            fila.cancelAndJoin()
+            val gravada = (Registros(File(raiz, "registros.json")).ler() as Registros.Leitura.Lida).midias.single()
+            assertEquals(biblioteca.midias.value.single(), gravada)
+            assertEquals(Estado.Pendente, gravada.estado)
+        }
     }
 
     @Test

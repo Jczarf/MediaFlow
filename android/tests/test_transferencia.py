@@ -25,6 +25,9 @@ ORIGENS = [
 ]
 
 
+LEGENDA = "WEBVTT\n\n00:00.000 --> 00:01.000\nOlá\n".encode()
+
+
 @pytest.fixture(scope="module")
 def origem_https(tmp_path_factory):
     if not shutil.which("openssl"):
@@ -44,6 +47,9 @@ def origem_https(tmp_path_factory):
             self.send_header("Content-Type", "video/mp4")
             self.send_header("Content-Length", str(len(dados)))
             self.end_headers()
+            if self.path.startswith("/legenda"):
+                self.wfile.write({"/legenda-pt": LEGENDA, "/legenda-en": b"<html>erro</html>"}.get(self.path, b"").ljust(len(dados)))
+                return
             self.wfile.write(dados if self.path == "/midia.mp4" else dados[:100])
 
         def log_message(self, *_):
@@ -63,7 +69,7 @@ def origem_https(tmp_path_factory):
         thread.join(timeout=5)
 
 
-def instalar_extracao(monkeypatch, origem, url, extratores, fluxo, destino=None):
+def instalar_extracao(monkeypatch, origem, url, extratores, fluxo, destino=None, extra=None):
     class ExtratorLocal(YoutubeDL):
         def __init__(self, opcoes):
             assert opcoes["allowed_extractors"] == extratores
@@ -73,11 +79,11 @@ def instalar_extracao(monkeypatch, origem, url, extratores, fluxo, destino=None)
         def extract_info(self, endereco, download=True, **_):
             assert endereco == url and not download
             return {"title": "Sintético", "id": "abcdefghijk", "webpage_url": destino or url,
-                    "duration": 3, "formats": [dict(fluxo)]}
+                    "duration": 3, "formats": [dict(fluxo)], **(extra or {})}
 
     monkeypatch.setattr(motor, "YoutubeDL", ExtratorLocal)
     monkeypatch.setattr(motor, "_permitidos", {"127.0.0.1"})
-    monkeypatch.setitem(motor.ORIGENS, origem, {**motor.ORIGENS[origem], "midia": ("127.0.0.1",)})
+    monkeypatch.setitem(motor.ORIGENS, origem, {**motor.ORIGENS[origem], "midia": ("127.0.0.1",), "legendas": ("127.0.0.1",)})
     monkeypatch.setattr(motor, "_CACHE", motor.OrderedDict())
 
 
@@ -141,3 +147,49 @@ def test_transferencia_recusa_cdn_de_outra_origem(monkeypatch, tmp_path, origem,
                                        json.dumps([str(saida)]), observador))
     assert resposta.get("erro") == "A qualidade selecionada não está mais disponível."
     assert not saida.exists()
+
+
+@pytest.mark.parametrize("opcao,espera", [("180", ["pt-BR"]), ("mp3", ["pt-BR"])])
+def test_legenda_publicada_vem_com_o_video_e_a_ruim_nao_desfaz_o_download(origem_https, monkeypatch, tmp_path, opcao, espera):
+    base, dados, pedidos = origem_https
+    origem, url, extratores = ORIGENS[0]
+    fluxo = formato("avc", 320, 180, audio="mp4a.40.2", tamanho=len(dados), url=base + "/midia.mp4")
+    legendas = {"pt-BR": [{"ext": "json3", "url": base + "/legenda-x"}, {"ext": "vtt", "url": base + "/legenda-pt"}],
+                "en": [{"ext": "vtt", "url": base + "/legenda-en"}], "fr": [{"ext": "vtt", "url": base + "/legenda-fr"}],
+                "live_chat": [{"ext": "json", "url": base + "/legenda-chat"}]}
+    instalar_extracao(monkeypatch, origem, url, extratores, fluxo, extra={"subtitles": legendas})
+    motor.consultar(url, origem, "qjs", None)
+    antes = len(pedidos)
+    resposta = json.loads(motor.baixar(url, origem, "qjs", None, opcao, sem_sondagem(), json.dumps([str(tmp_path / "t.mp4")]),
+                                       SimpleNamespace(cancelado=lambda: False, informar=lambda *_: None)))
+    assert resposta["trilhas"] == 1
+    assert [item["idioma"] for item in resposta["legendas"]] == espera
+    assert resposta["legendas"][0]["texto"].startswith("WEBVTT") and "Olá" in resposta["legendas"][0]["texto"]
+    assert "/legenda-fr" not in pedidos[antes:] and "/legenda-chat" not in pedidos[antes:]
+    # De uma música vem só a letra, e não as traduções.
+    assert ("/legenda-en" in pedidos[antes:]) == (opcao != "mp3")
+
+
+def test_letra_no_idioma_em_que_a_musica_e_cantada():
+    def idioma(original, *codigos):
+        return motor._idioma_da_letra({"language": original, "subtitles": {c: [] for c in codigos}})
+
+    assert idioma("ja", "en", "pt-BR", "ja") == ["ja"]
+    assert idioma("en-US", "pt", "en") == ["en"]
+    # Sem saber o idioma, ou sem a letra nele, vale o primeiro que a pessoa entende.
+    assert idioma(None, "fr", "en", "pt") == ["pt"]
+    assert idioma("ko", "es", "en") == ["en"]
+    assert idioma(None, "ko", "fr") == ["fr"]
+    assert idioma(None, "live_chat") == []
+    assert motor._idioma_da_letra({"subtitles": None}) == []
+
+
+def test_idiomas_de_legenda_na_ordem_de_quem_le_portugues():
+    def idiomas(*codigos, original=None):
+        return motor._idiomas_de_legenda({"language": original, "subtitles": {c: [] for c in codigos}})
+
+    assert idiomas("en", "pt-PT", "pt-BR", "de", "live_chat", original="de") == ["pt-BR", "de", "en"]
+    assert idiomas("en-US", "en", "pt") == ["pt", "en"]
+    assert idiomas("ja", "ko") == []
+    assert idiomas() == []
+    assert motor._idiomas_de_legenda({"subtitles": None}) == []

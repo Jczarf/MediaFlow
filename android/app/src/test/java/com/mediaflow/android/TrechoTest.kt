@@ -110,7 +110,7 @@ class TrechoTest {
         assertTrue(nome.endsWith(" (0m00s–0m05s).mp3"))
         assertTrue(nome.length <= 124)
         val midia = Midia("id", "Aula: parte 1", "https://exemplo.org", formato = "mp3", trechoInicio = 150, trechoFim = 540)
-        assertEquals("Aula_ parte 1 (2m30s–9m00s).mp3", midia.nomeArquivo)
+        assertEquals("Aula - parte 1 (2m30s–9m00s).mp3", midia.nomeArquivo)
         assertEquals("MP3 · trecho 2:30–9:00", midia.copy(qualidade = "").formatoQualidade)
     }
 
