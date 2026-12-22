@@ -6,8 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -26,10 +26,13 @@ import androidx.compose.ui.unit.dp
 import java.io.Serializable
 import com.mediaflow.android.motor.Consulta
 import com.mediaflow.android.motor.Opcao
-import com.mediaflow.android.ui.AlvoMinimo
 import com.mediaflow.android.ui.FormaCampo
 import com.mediaflow.android.ui.Movimento
-import com.mediaflow.android.ui.Simbolo
+import com.mediaflow.android.ui.OpcaoDoSeletor
+import com.mediaflow.android.ui.Seletor
+import com.mediaflow.android.ui.PinoDeslizante
+import com.mediaflow.android.ui.TrilhaDeslizante
+import com.mediaflow.android.ui.arrastoSoDaqui
 import com.mediaflow.android.ui.tamanho
 
 /** O que o usuário escolheu na tela: mídia inteira ou um trecho, com os dígitos digitados. */
@@ -61,26 +64,10 @@ internal fun SeletorTrecho(
     val disponivel = podeRecortar(consulta, opcao)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("O que baixar", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().selectableGroup()) {
-            listOf(if (opcao.audio) "Áudio inteiro" else "Vídeo inteiro", "Trecho").forEachIndexed { i, rotulo ->
-                SegmentedButton(
-                    selected = (i == 1) == (pedido.ativo && disponivel),
-                    onClick = { aoMudar(pedido.copy(ativo = i == 1)) },
-                    enabled = i == 0 || disponivel,
-                    shape = SegmentedButtonDefaults.itemShape(i, 2, FormaCampo),
-                    modifier = Modifier.heightIn(min = AlvoMinimo),
-                    icon = { Icon(if (i == 0) Simbolo.Baixar else Simbolo.Recortar, null, Modifier.size(18.dp)) },
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = cores.primaryContainer,
-                        activeContentColor = cores.onPrimaryContainer,
-                        activeBorderColor = cores.primary,
-                        inactiveContainerColor = cores.surface,
-                        inactiveContentColor = cores.onSurface,
-                        inactiveBorderColor = cores.outlineVariant,
-                    ),
-                ) { Text(rotulo, style = MaterialTheme.typography.labelLarge) }
-            }
-        }
+        Seletor(
+            listOf(OpcaoDoSeletor(if (opcao.audio) "Áudio inteiro" else "Vídeo inteiro"), OpcaoDoSeletor("Trecho", habilitada = disponivel)),
+            if (pedido.ativo && disponivel) 1 else 0,
+        ) { aoMudar(pedido.copy(ativo = it == 1)) }
         if (!disponivel) {
             Text(
                 if (duracao <= 0) "Trecho indisponível: a origem não informou a duração." else "Trecho indisponível para este link.",
@@ -97,7 +84,7 @@ internal fun SeletorTrecho(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun CamposTrecho(opcao: Opcao, duracao: Long, pedido: PedidoTrecho, aoMudar: (PedidoTrecho) -> Unit) {
     val cores = MaterialTheme.colorScheme
@@ -107,6 +94,7 @@ private fun CamposTrecho(opcao: Opcao, duracao: Long, pedido: PedidoTrecho, aoMu
     val b = ((lerTempo(pedido.fim) as? LeituraTempo.Valido)?.segundos ?: duracao).coerceIn(0L, duracao)
     val trecho = avaliacao.trecho
     Column(Modifier.fillMaxWidth().padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val pontas = remember { List(2) { MutableInteractionSource() } }
         RangeSlider(
             value = a.toFloat()..maxOf(a, b).toFloat(),
             onValueChange = { faixa ->
@@ -115,7 +103,7 @@ private fun CamposTrecho(opcao: Opcao, duracao: Long, pedido: PedidoTrecho, aoMu
                 aoMudar(pedido.copy(inicio = digitosDe(inicio), fim = digitosDe(fim)))
             },
             valueRange = 0f..duracao.toFloat(),
-            modifier = Modifier.fillMaxWidth().semantics {
+            modifier = Modifier.fillMaxWidth().arrastoSoDaqui().semantics {
                 contentDescription = "Trecho"
                 stateDescription = if (trecho != null) {
                     "de ${relogio(trecho.inicio)} a ${relogio(trecho.fim)}"
@@ -123,6 +111,9 @@ private fun CamposTrecho(opcao: Opcao, duracao: Long, pedido: PedidoTrecho, aoMu
                     "Intervalo inválido. Verifique Início e Fim."
                 }
             },
+            startInteractionSource = pontas[0], endInteractionSource = pontas[1],
+            startThumb = { PinoDeslizante(pontas[0]) }, endThumb = { PinoDeslizante(pontas[1]) },
+            track = { TrilhaDeslizante(it.activeRangeStart / duracao, it.activeRangeEnd / duracao) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CampoTempo(

@@ -200,7 +200,7 @@ class ServicoMusica : MediaSessionService() {
     private fun resolver(id: String): MediaItem? {
         val midia = biblioteca.midias.value.firstOrNull { it.id == id } ?: return null
         if (!midia.audio || !biblioteca.acessivel(midia)) return null
-        return itemMusical(midia, biblioteca.uriReproducao(midia))
+        return itemMusical(midia, biblioteca.uriReproducao(midia), capa = biblioteca.miniatura(midia).takeIf { it.isFile })
     }
 }
 
@@ -215,11 +215,13 @@ private const val ExtraAcompanhar = "com.mediaflow.android.ACOMPANHAR"
  * [acompanhar] viaja nos metadados do pedido, junto com a própria fila, para não haver corrida entre
  * a troca da fila e a escolha de acompanhar a biblioteca.
  */
-internal fun itemMusical(midia: Midia, uri: android.net.Uri?, acompanhar: Boolean = false): MediaItem {
+internal fun itemMusical(midia: Midia, uri: android.net.Uri?, acompanhar: Boolean = false, capa: java.io.File? = null): MediaItem {
     val metadados = MediaMetadata.Builder()
         .setTitle(midia.titulo)
         .setDisplayTitle(midia.titulo)
         .apply { midia.origemConhecida?.let { setSubtitle(it.nome) } }
+        // Só o endereço: a sessão abre a imagem no próprio app e a entrega pronta à notificação.
+        .apply { if (capa != null) setArtworkUri(android.net.Uri.fromFile(capa)) }
         .setIsPlayable(true)
         .setIsBrowsable(false)
         .build()

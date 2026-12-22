@@ -1,11 +1,31 @@
 package com.mediaflow.android.transferencias
 
+import com.mediaflow.android.ui.formaSegmento
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.mediaflow.android.ui.TituloDaFolha
+import com.mediaflow.android.ui.MarcarNaFolha
+import com.mediaflow.android.ui.Folha
+import com.mediaflow.android.ui.BotaoSecundario
+import com.mediaflow.android.ui.sangrar
+import com.mediaflow.android.ui.rememberTopo
+import com.mediaflow.android.ui.parteDoTopo
+import com.mediaflow.android.ui.faixaDoRelogio
+import com.mediaflow.android.ui.VermelhoMarca
+import com.mediaflow.android.ui.Tela
+import com.mediaflow.android.ui.TemaDaCapa
+import com.mediaflow.android.ui.LocalSangria
+import com.mediaflow.android.ui.LocalLargura
+import com.mediaflow.android.ui.IconesDoRelogio
+import com.mediaflow.android.ui.AtenderVoltaAoTopo
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
@@ -14,7 +34,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -26,11 +47,17 @@ import com.mediaflow.android.motor.ConsultaPlaylist
 import com.mediaflow.android.motor.ItemPlaylist
 import com.mediaflow.android.motor.Origem
 import com.mediaflow.android.ui.AlvoMinimo
+import com.mediaflow.android.ui.Bloco
 import com.mediaflow.android.ui.BotaoPrincipal
+import com.mediaflow.android.ui.Celula
+import com.mediaflow.android.ui.OpcaoDoSeletor
+import com.mediaflow.android.ui.Seletor
+import com.mediaflow.android.ui.CapaDaMidia
 import com.mediaflow.android.ui.FormaCampo
 import com.mediaflow.android.ui.IconeOrigem
 import com.mediaflow.android.ui.Margem
 import com.mediaflow.android.ui.Simbolo
+import com.mediaflow.android.ui.abaEscolhida
 import com.mediaflow.android.ui.duracao
 
 private val Limites = listOf(2160, 1440, 1080, 720, 480, 360)
@@ -63,6 +90,10 @@ internal fun PlaylistTela(
     motorPronto: Boolean,
     /** Limite sugerido ao abrir; depois vale a escolha da pessoa. */
     limiteInicial: Int = 1080,
+    /** A primeira linha da página e os avisos gerais: rolam com ela. */
+    topo: @Composable () -> Unit = {},
+    /** Esta é a página à vista: a cor do relógio segue o topo dela. */
+    ativa: Boolean = true,
 ) {
     val cores = MaterialTheme.colorScheme
     val repeticoes = remember(playlist) { repetidos(playlist.itens) }
@@ -74,24 +105,35 @@ internal fun PlaylistTela(
     var formatoAudio by rememberSaveable(playlist.url) { mutableStateOf("mp3") }
     val politica = if (audio) formatoAudio else "ate-$limite"
     val indisponiveis = playlist.itens.count { !it.disponivel }
-    val escolhidos = principais.filter { it.posicao in selecionados }
+    // Uma playlist chega a mil itens: a busca de cada marcado não pode percorrer a lista inteira.
+    val marcados = remember(selecionados) { selecionados.toHashSet() }
+    val escolhidos = remember(principais, marcados) { principais.filter { it.posicao in marcados } }
 
-    Column(Modifier.fillMaxSize()) {
+    val lista = rememberLazyListState()
+    AtenderVoltaAoTopo(lista, Tela.Consultar)
+    val topoDaPagina = rememberTopo(lista)
+    if (ativa) IconesDoRelogio(topoDaPagina, lista)
+    BoxWithConstraints(Modifier.fillMaxSize().faixaDoRelogio(topoDaPagina)) {
+    // Em tela larga a lista fica na coluna central; o painel continua de borda a borda.
+    val lateral = ((maxWidth - LocalLargura.current) / 2).coerceAtLeast(0.dp)
+    CompositionLocalProvider(LocalSangria provides lateral) { Column(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.weight(1f),
-            contentPadding = PaddingValues(start = Margem, end = Margem, top = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            Modifier.weight(1f), state = lista,
+            contentPadding = PaddingValues(start = lateral, end = lateral, bottom = 12.dp),
         ) {
-            item("cabecalho") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item("cabecalho", contentType = "cabecalho") {
+                TemaDaCapa(VermelhoMarca) { Column(Modifier.fillMaxWidth().parteDoTopo(topoDaPagina).sangrar { drawRect(VermelhoMarca) }.padding(horizontal = LocalSangria.current)) {
+                val cores = MaterialTheme.colorScheme
+                topo()
+                Column(Modifier.padding(start = Margem, end = Margem, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            IconeOrigem(Origem.YouTube, tamanho = 18.dp)
+                            IconeOrigem(Origem.YouTube, tamanho = 18.dp, cor = cores.onSurfaceVariant)
                             Text("Playlist do YouTube", style = MaterialTheme.typography.labelLarge, color = cores.onSurfaceVariant)
                         }
                         TextButton(onClick = aoFechar) { Text("Fechar") }
                     }
-                    Text(playlist.titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    Text(playlist.titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                     val resumo = listOfNotNull(
                         playlist.autor.ifBlank { null },
                         playlist.total.takeIf { it >= 0 }?.let { "$it ${if (it == 1) "vídeo" else "vídeos"}" },
@@ -107,33 +149,21 @@ internal fun PlaylistTela(
                             style = MaterialTheme.typography.bodySmall, color = cores.error,
                         )
                     }
-                    Text(
-                        "Formato", Modifier.padding(top = 6.dp).semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().selectableGroup()) {
-                        listOf("Vídeo (MP4)" to false, "Áudio" to true).forEachIndexed { i, (rotulo, valor) ->
-                            SegmentedButton(
-                                selected = audio == valor, onClick = { audio = valor },
-                                shape = SegmentedButtonDefaults.itemShape(i, 2, FormaCampo),
-                                modifier = Modifier.heightIn(min = AlvoMinimo),
-                                icon = { Icon(if (valor) Simbolo.Nota else Simbolo.Filme, null, Modifier.size(18.dp)) },
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = cores.primaryContainer,
-                                    activeContentColor = cores.onPrimaryContainer,
-                                    activeBorderColor = cores.primary,
-                                    inactiveContainerColor = cores.surface,
-                                    inactiveContentColor = cores.onSurface,
-                                    inactiveBorderColor = cores.outlineVariant,
-                                ),
-                            ) { Text(rotulo, style = MaterialTheme.typography.labelLarge) }
-                        }
+                }
+                } }
+                Column(Modifier.padding(start = Margem, end = Margem, top = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Bloco {
+                    Celula {
+                    Text("Formato", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(10.dp))
+                    Seletor(listOf(OpcaoDoSeletor("Vídeo (MP4)", Simbolo.Filme), OpcaoDoSeletor("Áudio", Simbolo.Nota)), if (audio) 1 else 0) { audio = it == 1 }
                     }
+                    Celula {
                     Text(
-                        if (audio) "Formato do áudio" else "Qualidade máxima do vídeo",
-                        Modifier.padding(top = 6.dp).semantics { heading() },
+                        if (audio) "Formato do áudio" else "Qualidade máxima do vídeo", Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleSmall,
                     )
+                    Spacer(Modifier.height(4.dp))
                     if (audio) {
                         FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("mp3" to "MP3 · 320 kbps", "m4a" to "M4A · AAC original").forEach { (id, nome) ->
@@ -142,6 +172,8 @@ internal fun PlaylistTela(
                                     onClick = { formatoAudio = id },
                                     label = { Text(nome) },
                                     modifier = Modifier.heightIn(min = AlvoMinimo),
+                                    border = null, shape = FormaCampo,
+                                    colors = FilterChipDefaults.filterChipColors(containerColor = cores.surface, selectedContainerColor = cores.abaEscolhida, selectedLabelColor = cores.primary),
                                 )
                             }
                         }
@@ -152,31 +184,39 @@ internal fun PlaylistTela(
                             )
                         }
                     } else {
-                        FlowRow(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // Uma linha só: desliza de borda a borda, da maior para a menor.
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Limites.forEach { valor ->
                                 FilterChip(
                                     selected = limite == valor,
                                     onClick = { limite = valor },
                                     label = { Text("Até ${valor}p") },
                                     modifier = Modifier.heightIn(min = AlvoMinimo),
+                                    border = null, shape = FormaCampo,
                                     colors = FilterChipDefaults.filterChipColors(
                                         containerColor = cores.surface,
-                                        selectedContainerColor = cores.primaryContainer,
-                                        selectedLabelColor = cores.onPrimaryContainer,
+                                        selectedContainerColor = cores.abaEscolhida,
+                                        selectedLabelColor = cores.primary,
                                     ),
                                 )
                             }
                         }
+                        Spacer(Modifier.height(6.dp))
                         Text(
                             "Cada vídeo sai na maior qualidade compatível até o limite; um vídeo sem essa qualidade não é ampliado. " +
                                 "Alguns podem não ser reproduzidos em outros aplicativos.",
                             style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
                         )
                     }
-                    HorizontalDivider(Modifier.padding(top = 6.dp), color = cores.outlineVariant)
+                    }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     val todos = when {
                         selecionados.isEmpty() -> ToggleableState.Off
-                        principais.all { it.posicao in selecionados } -> ToggleableState.On
+                        escolhidos.size == principais.size -> ToggleableState.On
                         else -> ToggleableState.Indeterminate
                     }
                     Row(
@@ -185,38 +225,38 @@ internal fun PlaylistTela(
                             onClick = {
                                 selecionados = if (todos == ToggleableState.On) emptyList() else principais.map { it.posicao }
                             },
-                        ).padding(horizontal = 12.dp, vertical = 4.dp),
+                        ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TriStateCheckbox(state = todos, onClick = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Selecionar disponíveis (sem repetições)", style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            if (repeticoes.isEmpty() && indisponiveis == 0) "Selecionar todos" else "Selecionar todos os disponíveis, sem repetir",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                     }
                 }
             }
-            items(playlist.itens, key = { it.posicao }) { item ->
+            itemsIndexed(playlist.itens, key = { _, item -> item.posicao }, contentType = { _, _ -> "item" }) { indice, item ->
                 val selecionavel = item.disponivel && item.posicao !in repeticoes
-                val marcado = selecionavel && item.posicao in selecionados
+                val marcado = selecionavel && item.posicao in marcados
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(FormaCampo)
-                        .background(if (marcado) cores.primaryContainer else cores.surface)
-                        .toggleable(
+                    // O marcador já diz o que entra; o que fica de fora só recua.
+                    Modifier.fillMaxWidth().padding(horizontal = Margem).padding(top = if (indice == 0) 0.dp else 2.dp)
+                        .clip(formaSegmento(indice == 0, indice == playlist.itens.lastIndex)).background(cores.surfaceVariant).toggleable(
                         value = marcado, enabled = selecionavel, role = Role.Checkbox,
                         onValueChange = { selecionados = if (it) selecionados + item.posicao else selecionados - item.posicao },
-                    ).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ).heightIn(min = 68.dp).padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Checkbox(checked = marcado, onCheckedChange = null, enabled = selecionavel)
-                    Text(
-                        "${item.posicao}", Modifier.widthIn(min = 24.dp),
-                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant,
-                    )
+                    // A mesma capa que o item terá em Downloads; a duração já vem escrita ao lado.
+                    CapaDaMidia(item.miniatura.ifBlank { null }, 0, audio, Modifier.width(92.dp).aspectRatio(16f / 9).alpha(if (marcado) 1f else .5f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             item.titulo, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall,
                             color = when {
-                                marcado -> cores.onPrimaryContainer
                                 selecionavel -> cores.onSurface
                                 else -> cores.onSurfaceVariant
                             },
@@ -227,72 +267,53 @@ internal fun PlaylistTela(
                             item.duracao > 0 -> duracao(item.duracao)
                             else -> null
                         }
-                        detalhe?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant) }
+                        Text(listOfNotNull("${item.posicao}", detalhe).joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant)
                     }
                 }
             }
         }
-        Surface(color = cores.background) {
-            HorizontalDivider(color = cores.outlineVariant)
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = Margem, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val n = escolhidos.size
-                val selecao = if (n == 1) "1 item selecionado" else "$n itens selecionados"
-                Text(selecao, style = MaterialTheme.typography.labelLarge, color = cores.onSurfaceVariant)
-                BotaoPrincipal(
-                    "Adicionar ${if (audio) "como ${formatoAudio.uppercase()}" else "como MP4"} à fila", Simbolo.Baixar,
-                    { confirmar = true }, habilitado = n > 0 && motorPronto,
-                )
-            }
+        val n = escolhidos.size
+        Box(Modifier.fillMaxWidth().background(cores.background).padding(horizontal = lateral).padding(start = Margem, end = Margem, top = 8.dp, bottom = 4.dp)) {
+            BotaoPrincipal(
+                "Adicionar ${if (audio) "como ${formatoAudio.uppercase()}" else "como MP4"} à fila", Simbolo.Baixar,
+                { confirmar = true }, habilitado = n > 0 && motorPronto, detalhe = if (n == 1) "1 item" else "$n itens",
+            )
         }
+    } }
     }
 
     if (confirmar) {
         val resumo = remember(escolhidos, politica) { existentes(escolhidos, politica) }
         val jaRegistrados = resumo.registrados.size
         var baixarDeNovo by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { confirmar = false },
-            title = { Text("Adicionar playlist à fila?") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Folha(aoFechar = { confirmar = false }) { sair ->
+            val n = escolhidos.size
+            TituloDaFolha(
+                if (n == 1) "Adicionar 1 vídeo à fila?" else "Adicionar $n vídeos à fila?",
+                "${descreverPolitica(politica)}. O tamanho de cada um só é conhecido no download.",
+            )
+            Bloco {
+                Celula {
                     Text(playlist.titulo, style = MaterialTheme.typography.titleSmall)
-                    Text("Vídeos na playlist: ${playlist.total.takeIf { it >= 0 } ?: "não informado"}")
-                    Text("Itens selecionados: ${escolhidos.size}")
-                    Text("Indisponíveis: $indisponiveis")
-                    Text("Formato: ${descreverPolitica(politica)}")
-                    Text(
-                        "Tamanho: não estimado; os formatos de cada vídeo só são consultados no download.",
-                        style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
+                    // Só o que muda a decisão: o que já existe e o que fica de fora.
+                    val notas = listOfNotNull(
+                        resumo.disponiveis.size.takeIf { it > 0 }?.let { "$it já ${if (it == 1) "está" else "estão"} na biblioteca" },
+                        resumo.naFila.size.takeIf { it > 0 }?.let { "$it já ${if (it == 1) "está" else "estão"} na fila e não ${if (it == 1) "será repetido" else "serão repetidos"}" },
+                        resumo.inacessiveis.size.takeIf { it > 0 }?.let { "$it com arquivo que não foi encontrado" },
+                        resumo.anteriores.size.takeIf { it > 0 }?.let { "$it com tentativa anterior" },
+                        indisponiveis.takeIf { it > 0 }?.let { "$it ${if (it == 1) "indisponível" else "indisponíveis"} na playlist" },
                     )
-                    if (resumo.naFila.isNotEmpty()) Text("${resumo.naFila.size} com pedidos iguais ou potencialmente compatíveis na fila; não serão adicionados novamente.")
-                    if (resumo.disponiveis.isNotEmpty()) Text("${resumo.disponiveis.size} já disponíveis na biblioteca.")
-                    if (resumo.inacessiveis.isNotEmpty()) Text("${resumo.inacessiveis.size} com arquivo indisponível.")
-                    if (resumo.anteriores.isNotEmpty()) Text("${resumo.anteriores.size} com tentativa anterior no histórico.")
-                    if (jaRegistrados > 0) {
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
-                                value = baixarDeNovo, role = Role.Checkbox, onValueChange = { baixarDeNovo = it },
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = baixarDeNovo, onCheckedChange = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Baixar novamente os itens com registro anterior ($jaRegistrados).")
-                        }
-                    }
+                    notas.forEach { Text(it, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant) }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmar = false
-                    aoAdicionar(escolhidos, politica, if (baixarDeNovo) resumo.registrosConfirmaveis else emptySet())
-                }) { Text("Adicionar à fila") }
-            },
-            dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Voltar") } },
-        )
+                if (jaRegistrados > 0) MarcarNaFolha(
+                    if (jaRegistrados == 1) "Baixar de novo o que já tem registro" else "Baixar de novo os $jaRegistrados que já têm registro", baixarDeNovo,
+                ) { baixarDeNovo = it }
+            }
+            Spacer(Modifier.height(18.dp))
+            BotaoPrincipal("Adicionar à fila", Simbolo.Baixar, {
+                sair { aoAdicionar(escolhidos, politica, if (baixarDeNovo) resumo.registrosConfirmaveis else emptySet()) }
+            })
+            BotaoSecundario("Voltar") { sair {} }
+        }
     }
 }

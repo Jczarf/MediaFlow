@@ -35,6 +35,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Menu Compartilhar: recebe só texto e repassa o link à MainActivity, sem tela própria. -->
+        <activity
+            android:name=".ReceberLink"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="Baixar com MediaFlow"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".ServicoFila"
             android:exported="false"

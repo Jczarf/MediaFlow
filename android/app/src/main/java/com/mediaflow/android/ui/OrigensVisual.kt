@@ -1,27 +1,20 @@
 package com.mediaflow.android.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.group
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mediaflow.android.motor.Origem
@@ -61,114 +54,10 @@ private fun vetores(primeiroPlano: Color): Map<Origem, ImageVector> = mapOf(
     Origem.X to simbolo("X") { addPath(nos(CaminhoX), fill = SolidColor(primeiroPlano)) },
 )
 
+/** [cor] pinta o símbolo inteiro de uma cor só, para ele ficar sobre o painel colorido. */
 @Composable
-internal fun IconeOrigem(origem: Origem, modifier: Modifier = Modifier, tamanho: Dp = 20.dp) {
+internal fun IconeOrigem(origem: Origem, modifier: Modifier = Modifier, tamanho: Dp = 20.dp, cor: Color? = null) {
     val escuro = MaterialTheme.colorScheme.background.luminance() < .5f
     val simbolos = remember(escuro) { vetores(if (escuro) Color.White else Color.Black) }
-    Image(simbolos.getValue(origem), contentDescription = null, modifier = modifier.size(tamanho))
-}
-
-private val EspacoOrigens = 6.dp
-private val RecuoEmpilhado = 3.dp
-private val RecuoCapsula = 12.dp
-private val EspacoIconeOrigem = 7.dp
-private val TamanhoIconeCapsula = 18.dp
-
-@Composable
-internal fun SeletorOrigens(atual: Origem, aoSelecionar: (Origem) -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val origens = Origem.entries
-        val medidor = rememberTextMeasurer()
-        val estiloEmpilhado = MaterialTheme.typography.labelSmall
-        val estiloCapsula = MaterialTheme.typography.labelLarge
-        val densidade = LocalDensity.current
-        val espaco = with(densidade) { EspacoOrigens.roundToPx() }
-        val largura = constraints.maxWidth
-        val largurasEmpilhadas = with(densidade) {
-            origens.associateWith { origem ->
-                val estilo = if (origem == Origem.X) estiloCapsula else estiloEmpilhado
-                val nome = medidor.measure(origem.nome, estilo, maxLines = 1, softWrap = false).size.width
-                maxOf(AlvoMinimo.roundToPx(), nome + 2 * RecuoEmpilhado.roundToPx()) + 1
-            }
-        }
-        val empilhada = largurasEmpilhadas.values.sum() + espaco * (origens.size - 1) <= largura
-        val larguras = if (empilhada) largurasEmpilhadas else with(densidade) {
-            origens.associateWith { origem ->
-                val nome = medidor.measure(origem.nome, estiloCapsula, maxLines = 1, softWrap = false).size.width
-                val icone = if (origem == Origem.X) 0 else TamanhoIconeCapsula.roundToPx() + EspacoIconeOrigem.roundToPx()
-                maxOf(AlvoMinimo.roundToPx(), nome + icone + 2 * RecuoCapsula.roundToPx()) + 1
-            }
-        }
-        val linhas = if (empilhada) listOf(origens) else linhasDeOrigens(larguras, largura, espaco)
-        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(EspacoOrigens)) {
-            for (linha in linhas) {
-                val disponivel = largura - espaco * (linha.size - 1)
-                val iguais = disponivel / linha.size >= linha.maxOf { larguras.getValue(it) }
-                val sobra = (disponivel - linha.sumOf { larguras.getValue(it) }).coerceAtLeast(0)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EspacoOrigens)) {
-                    for (origem in linha) {
-                        val peso = if (iguais) 1f else larguras.getValue(origem) + sobra.toFloat() / linha.size
-                        OpcaoOrigem(origem, origem == atual, aoSelecionar, Modifier.weight(peso), empilhada)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun linhasDeOrigens(larguras: Map<Origem, Int>, largura: Int, espaco: Int): List<List<Origem>> {
-    val origens = Origem.entries
-    for (quantidade in 2 until origens.size) {
-        // Distribui os itens em ordem, variando quais linhas recebem o item extra.
-        for (deslocamento in 0 until quantidade) {
-            val linhas = origens.groupBy { (it.ordinal * quantidade + deslocamento) / origens.size }.values
-            if (linhas.all { linha -> linha.sumOf { larguras.getValue(it) } + espaco * (linha.size - 1) <= largura }) {
-                return linhas.toList()
-            }
-        }
-    }
-    return origens.map { listOf(it) }
-}
-
-@Composable
-private fun OpcaoOrigem(
-    origem: Origem, selecionada: Boolean, aoSelecionar: (Origem) -> Unit, modifier: Modifier = Modifier, empilhada: Boolean,
-) {
-    val cores = MaterialTheme.colorScheme
-    val forma = if (empilhada) FormaCampo else FormaCapsula
-    Surface(
-        // Sem o recorte, o realce do toque e do foco vaza pelos cantos arredondados.
-        modifier = modifier.sizeIn(minWidth = AlvoMinimo, minHeight = if (empilhada) 56.dp else AlvoMinimo)
-            .clip(forma).selectable(
-                selected = selecionada, role = Role.RadioButton, onClick = { aoSelecionar(origem) },
-            ),
-        shape = forma,
-        color = if (selecionada) cores.primaryContainer else cores.surface,
-        contentColor = if (selecionada) cores.onPrimaryContainer else cores.onSurface,
-        border = BorderStroke(1.dp, if (selecionada) cores.primary else cores.outlineVariant),
-    ) {
-        if (origem == Origem.X) {
-            Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                Text(origem.nome, style = MaterialTheme.typography.labelLarge)
-            }
-        } else if (empilhada) {
-            Column(
-                Modifier.padding(vertical = 6.dp, horizontal = RecuoEmpilhado),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-            ) {
-                IconeOrigem(origem, tamanho = 22.dp)
-                Text(origem.nome, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
-            }
-        } else {
-            Row(
-                Modifier.padding(horizontal = RecuoCapsula, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EspacoIconeOrigem, Alignment.CenterHorizontally),
-            ) {
-                IconeOrigem(origem, tamanho = TamanhoIconeCapsula)
-                Text(origem.nome, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
+    Image(simbolos.getValue(origem), contentDescription = null, modifier = modifier.size(tamanho), colorFilter = cor?.let { ColorFilter.tint(it) })
 }

@@ -1,5 +1,6 @@
 package com.mediaflow.android
 
+import coil3.request.crossfade
 import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -24,5 +25,7 @@ class MediaFlowApp : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { clienteHttp })) }
+            // A capa aparece aos poucos no lugar dela; as que já estão na memória, na hora.
+            .crossfade(220)
             .build()
 }

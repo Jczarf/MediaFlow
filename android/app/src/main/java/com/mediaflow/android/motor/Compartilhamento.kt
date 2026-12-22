@@ -6,6 +6,23 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 import okhttp3.Request
 
+private val EnderecoNoTexto = Regex("""https://[^\s<>"“”]+""")
+
+/** O campo do link aceita até este tamanho; um endereço maior não é de uma publicação. */
+private const val MaximoDoLink = 4_096
+
+/**
+ * O link dentro de um texto recebido pelo menu Compartilhar, que costuma vir
+ * com o título junto. Prefere uma das origens conhecidas; sem nenhuma, vale o
+ * primeiro endereço HTTPS. Só separa o texto: quem valida é a consulta.
+ */
+internal fun linkCompartilhado(texto: String?): String? {
+    val links = EnderecoNoTexto.findAll(texto.orEmpty().take(4 * MaximoDoLink))
+        .map { it.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}', '\'', '…', '»') }
+        .filter { it.length in "https://a".length..MaximoDoLink }.toList()
+    return links.firstOrNull { origemDoLink(it) != null } ?: links.firstOrNull()
+}
+
 internal data class RespostaCompartilhamento(val codigo: Int, val destino: String?)
 
 /** Sem cookies e sem redirecionamento automático: cada salto é validado antes de conectar. */

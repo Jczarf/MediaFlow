@@ -20,9 +20,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,13 +61,12 @@ private enum class AcessoInicial { Abertura, Termos, Sobre, Pronto }
 /** Qual tela de apresentação está por cima do app (ou do fundo vazio, antes do aceite). */
 private enum class TelaInicial { TermosObrigatorios, TermosLeitura, Licencas, Recuperacao, Sobre, Atualizacao }
 
-/** Granada da marca, o mesmo fundo do ícone do app. */
-private val Granada = Color(0xff8e1c2a)
-
 @Composable
 internal fun ApresentacaoMediaFlow(
     biblioteca: Biblioteca, sessoes: Sessoes, aberta: Boolean,
-    sessaoAtualizacao: SessaoAtualizacao, janelaEmFoco: Boolean, sair: () -> Unit,
+    sessaoAtualizacao: SessaoAtualizacao, janelaEmFoco: Boolean,
+    /** Chegou um link compartilhado ou um toque numa notificação: o app tem algo a mostrar agora. */
+    chamado: Boolean, sair: () -> Unit,
     conteudo: @Composable (abrirSobre: () -> Unit, abrirAtualizacao: () -> Unit) -> Unit,
 ) {
     val contexto = LocalContext.current
@@ -204,6 +199,15 @@ internal fun ApresentacaoMediaFlow(
         if (decisao != null) escopo.launch(Dispatchers.IO) { decisao() }
     }
 
+    // O que foi pedido de fora aparece no app, e não atrás de uma tela que a pessoa tinha deixado aberta.
+    // Os Termos por aceitar e o Sobre da abertura continuam na frente.
+    LaunchedEffect(chamado, etapa) {
+        if (!chamado || etapa != AcessoInicial.Pronto) return@LaunchedEffect
+        leitura = null
+        sobreManual = false
+        if (atualizacaoAberta || automaticoAberto) fecharAtualizacao()
+    }
+
     val tela = when {
         etapa == AcessoInicial.Abertura -> null
         leitura == Leitura.Recuperacao -> TelaInicial.Recuperacao
@@ -217,7 +221,11 @@ internal fun ApresentacaoMediaFlow(
 
     Box(Modifier.fillMaxSize()) {
         if (etapa == AcessoInicial.Pronto) {
-            estados.SaveableStateProvider("aplicativo") { conteudo({ erro = null; sobreManual = true }, ::abrirAtualizacao) }
+            estados.SaveableStateProvider("aplicativo") {
+                Box(Modifier.fillMaxSize().foraDaLeitura(coberta = tela != null)) {
+                    conteudo({ erro = null; sobreManual = true }, ::abrirAtualizacao)
+                }
+            }
         } else {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         }
@@ -300,61 +308,54 @@ internal fun TelaApresentacao(
     iconeVoltar: ImageVector? = Simbolo.Voltar,
     rolagem: ScrollState = rememberScrollState(),
     progresso: Boolean = false,
+    /** O que a tela diz primeiro, sobre o vermelho do cabeçalho; rola com o conteúdo. */
+    abertura: (@Composable ColumnScope.() -> Unit)? = null,
+    /** A marca ao fundo pede altura; numa abertura de uma linha ela só sujaria. */
+    marcaNaAbertura: Boolean = true,
     rodape: (@Composable ColumnScope.() -> Unit)? = null,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     val cores = MaterialTheme.colorScheme
     BackHandler(onBack = voltar)
     Surface(Modifier.fillMaxSize(), color = cores.background) {
-        // O rodapé vai até a borda de baixo (atrás da barra de navegação); o resto respeita as barras do sistema.
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            val compacto = rodape != null && (maxHeight < 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) || maxWidth < 360.dp)
+        // Cabeçalho e rodapé vão até as bordas, atrás das barras do sistema; o resto as respeita.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val compacto = rodape != null && (maxHeight < 420.dp || maxWidth < 360.dp)
             Column(Modifier.fillMaxSize()) {
-                if (titulo != null || iconeVoltar != null) {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    PaginaComTopo(
+                        titulo, iconeVoltar, if (iconeVoltar == Simbolo.Voltar) "Voltar" else "Fechar", voltar, rolagem = rolagem,
+                        abertura = abertura?.let { { PainelDeAbertura(marcaNaAbertura, it) } },
                     ) {
-                        if (iconeVoltar != null) {
-                            IconButton(onClick = voltar) {
-                                Icon(iconeVoltar, if (iconeVoltar == Simbolo.Voltar) "Voltar" else "Fechar")
+                        Column(
+                            Modifier.widthIn(max = LarguraMaxima).fillMaxWidth()
+                                // Sem rodapé fixo, o texto rola por trás da barra do sistema e termina acima dela.
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(if (rodape == null || compacto) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal))
+                                .padding(horizontal = Margem).padding(top = 16.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            conteudo()
+                            if (compacto && rodape != null) {
+                                HorizontalDivider(color = cores.outlineVariant)
+                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), content = rodape)
                             }
-                        } else Spacer(Modifier.width(12.dp))
-                        if (titulo != null) {
-                            Text(titulo, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                         }
                     }
-                }
-                // Quanto já foi lido: uma linha fina sob a barra, que enche ao rolar.
-                if (progresso) {
-                    val fracao = if (rolagem.maxValue > 0) rolagem.value.toFloat() / rolagem.maxValue else 1f
-                    val suave = progressoSuave(fracao, intervaloMs = 120)
-                    LinearProgressIndicator(
-                        progress = { suave }, modifier = Modifier.fillMaxWidth().height(3.dp),
-                        color = cores.primary, trackColor = cores.primary.copy(alpha = .12f), drawStopIndicator = {}, gapSize = 0.dp,
-                    )
-                }
-                Box(
-                    Modifier.weight(1f).fillMaxWidth()
-                        .then(if (rodape == null || compacto) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) else Modifier),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    Column(
-                        Modifier.widthIn(max = LarguraMaxima).fillMaxWidth().verticalScroll(rolagem)
-                            .padding(horizontal = Margem).padding(top = 8.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        conteudo()
-                        if (compacto && rodape != null) {
-                            HorizontalDivider(color = cores.outlineVariant)
-                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp), content = rodape)
-                        }
+                    // Quanto já foi lido: uma linha fina sob o relógio, que enche ao rolar.
+                    if (progresso) {
+                        val fracao = if (rolagem.maxValue > 0) rolagem.value.toFloat() / rolagem.maxValue else 1f
+                        val suave = progressoSuave(fracao, intervaloMs = 120)
+                        LinearProgressIndicator(
+                            progress = { suave.value }, modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth().height(3.dp),
+                            color = if (rolagem.value > 0) cores.primary else Color.Transparent,
+                            trackColor = Color.Transparent, drawStopIndicator = {}, gapSize = 0.dp,
+                        )
                     }
                 }
                 if (rodape != null && !compacto) {
-                    Surface(color = cores.surface, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
+                    Surface(color = cores.doca, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
                         Box(
-                            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
                             contentAlignment = Alignment.TopCenter,
                         ) {
                             Column(
@@ -369,27 +370,23 @@ internal fun TelaApresentacao(
     }
 }
 
-/** A marca num quadrado granada, como o ícone do app. */
+/** A marca num quadrado branco, para as aberturas em vermelho. */
 @Composable
 internal fun MarcaMediaFlow(tamanho: Dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(tamanho).clip(RoundedCornerShape(tamanho * .3f)).background(Granada),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Simbolo.Marca, null, Modifier.fillMaxSize(.58f), tint = Color.White)
+    Box(modifier.size(tamanho).clip(RoundedCornerShape(tamanho * .28f)).background(Color.White), contentAlignment = Alignment.Center) {
+        Icon(Simbolo.Marca, null, Modifier.fillMaxSize(.58f), tint = VermelhoMarca)
     }
 }
 
-/** Cápsula de informação ("Versão 1.0", "≈ 4 min de leitura"). */
+/** Informação curta sobre a abertura ("Versão 1.0", "≈ 4 min de leitura"). */
 @Composable
 internal fun Pilula(texto: String, icone: ImageVector? = null) {
-    val cores = MaterialTheme.colorScheme
     Row(
-        Modifier.clip(FormaCapsula).background(cores.surface).padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.clip(FormaCapsula).background(Color.White.copy(alpha = .18f)).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (icone != null) Icon(icone, null, Modifier.size(16.dp), tint = cores.primary)
-        Text(texto, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant)
+        if (icone != null) Icon(icone, null, Modifier.size(16.dp), tint = Color.White)
+        Text(texto, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = Color.White)
     }
 }
 
@@ -397,7 +394,7 @@ internal fun Pilula(texto: String, icone: ImageVector? = null) {
 @Composable
 private fun CaixaDeclaracao(texto: String, marcada: Boolean, habilitada: Boolean = true, mudar: (Boolean) -> Unit) {
     val cores = MaterialTheme.colorScheme
-    val fundo by animateColorAsState(if (marcada) cores.primaryContainer else cores.surfaceVariant, tween(Movimento.Curta), label = "declaracao")
+    val fundo by animateColorAsState(if (marcada) cores.abaEscolhida else cores.surfaceVariant, tween(Movimento.Curta), label = "declaracao")
     Surface(
         checked = marcada, onCheckedChange = mudar, enabled = habilitada,
         shape = RoundedCornerShape(16.dp), color = fundo, modifier = Modifier.fillMaxWidth(),
@@ -407,17 +404,17 @@ private fun CaixaDeclaracao(texto: String, marcada: Boolean, habilitada: Boolean
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = marcada, enabled = habilitada, onCheckedChange = null, modifier = Modifier.padding(horizontal = 8.dp))
-            Text(texto, style = MaterialTheme.typography.bodyMedium, color = if (marcada) cores.onPrimaryContainer else cores.onSurface)
+            Text(texto, style = MaterialTheme.typography.bodyMedium, color = cores.onSurface)
         }
     }
 }
 
-/** O texto dos termos ("## " seção, "### " subseção, parágrafos), num cartão de leitura. */
+/** O texto dos termos ("## " seção, "### " subseção, parágrafos), direto na página, como leitura. */
 @Composable
 private fun TextoTermos(texto: String) {
     val cores = MaterialTheme.colorScheme
-    Surface(color = cores.surface, shape = FormaCartao, modifier = Modifier.fillMaxWidth().focusable()) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
+    Surface(color = cores.background, modifier = Modifier.fillMaxWidth().focusable()) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
             texto.split("\n\n").forEachIndexed { i, bloco ->
                 when {
                     bloco.startsWith("## ") -> {
@@ -458,7 +455,25 @@ private fun TelaTermos(
         voltar = { if (!gravando) sair() },
         titulo = if (obrigatoria) null else "Termos de uso e privacidade",
         iconeVoltar = if (obrigatoria) null else Simbolo.Voltar,
-        rolagem = rolagem, progresso = termos != null,
+        rolagem = rolagem, progresso = termos != null, marcaNaAbertura = obrigatoria,
+        abertura = if (!obrigatoria && termos == null) null else ({
+            if (obrigatoria) {
+                Spacer(Modifier.height(12.dp))
+                MarcaMediaFlow(56.dp)
+                Spacer(Modifier.height(6.dp))
+                Text("Boas-vindas ao MediaFlow", style = MaterialTheme.typography.labelLarge)
+                Text("Termos de uso e privacidade", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    "Antes de começar, leia as condições de uso e como o MediaFlow trata seus dados. Você pode reler tudo depois em Configurações › Sobre.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+            if (termos != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pilula("Versão ${termos.versao}", Simbolo.Documento)
+                minutos?.let { Pilula("≈ $it min de leitura") }
+            }
+        }),
         rodape = if (obrigatoria) ({
             if (termos != null) {
                 CaixaDeclaracao(
@@ -481,58 +496,10 @@ private fun TelaTermos(
             }
         }) else null,
     ) {
-        if (obrigatoria) {
-            Spacer(Modifier.height(16.dp))
-            MarcaMediaFlow(56.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Boas-vindas ao MediaFlow", style = MaterialTheme.typography.labelLarge, color = cores.primary)
-                Text("Termos de uso e privacidade", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                Text(
-                    "Antes de começar, leia as condições de uso e como o MediaFlow trata seus dados. Você pode reler tudo depois em Configurações › Sobre.",
-                    style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant,
-                )
-            }
-        }
         if (termos == null) {
             AvisoAcao("Os termos não puderam ser carregados. Reabra o MediaFlow ou exporte seus arquivos existentes.")
         } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pilula("Versão ${termos.versao}", Simbolo.Documento)
-                minutos?.let { Pilula("≈ $it min de leitura") }
-            }
             TextoTermos(termos.texto)
-        }
-    }
-}
-
-/** Linha de destaque do Sobre: ícone num disco tonal, título e explicação. */
-@Composable
-private fun Destaque(icone: ImageVector, titulo: String, texto: String) {
-    val cores = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(40.dp).clip(FormaCapsula).background(cores.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(icone, null, Modifier.size(20.dp), tint = cores.onPrimaryContainer)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall)
-            Text(texto, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
-        }
-    }
-}
-
-/** Atalho de uma lista segmentada (termos, licenças, repositório). */
-@Composable
-private fun LinhaAtalho(icone: ImageVector, rotulo: String, externo: Boolean, primeiro: Boolean, ultimo: Boolean, habilitado: Boolean, aoClicar: () -> Unit) {
-    val cores = MaterialTheme.colorScheme
-    Surface(
-        onClick = aoClicar, enabled = habilitado, shape = formaSegmento(primeiro, ultimo),
-        color = cores.surface, modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icone, null, Modifier.size(22.dp), tint = cores.onSurfaceVariant)
-            Spacer(Modifier.width(16.dp))
-            Text(rotulo, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Icon(if (externo) Simbolo.AbrirFora else Simbolo.Avancar, null, Modifier.size(20.dp), tint = cores.onSurfaceVariant)
         }
     }
 }
@@ -548,80 +515,58 @@ private fun TelaSobre(
     TelaApresentacao(
         voltar = { fechar(false) },
         titulo = if (automatico) null else "Sobre",
-        iconeVoltar = if (automatico) null else Icons.Outlined.Close,
-        rodape = {
-            if (automatico) CaixaDeclaracao("Não mostrar novamente", ocultar, !gravando) { ocultar = it }
-            if (erro != null) Text(erro, style = MaterialTheme.typography.bodySmall, color = cores.error)
-            BotaoPrincipal(if (automatico) "Continuar" else "Fechar", if (automatico) Simbolo.Avancar else Icons.Outlined.Close, { fechar(automatico && ocultar) }, carregando = gravando)
-        },
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            MarcaMediaFlow(84.dp)
-            Text("MediaFlow", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-            Pilula("Versão ${BuildConfig.VERSION_NAME}")
+        iconeVoltar = if (automatico) null else Simbolo.Voltar,
+        abertura = {
+            Row(
+                Modifier.padding(top = if (automatico) 12.dp else 4.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                MarcaMediaFlow(68.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("MediaFlow", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                    Pilula("Versão ${BuildConfig.VERSION_NAME}")
+                }
+            }
             Text(
                 "Software independente de código aberto para gerenciar e processar vídeos e áudios no seu dispositivo.",
-                style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
             )
+        },
+        // Aberto pelas Configurações, o X do cabeçalho basta para sair.
+        rodape = if (!automatico && erro == null) null else ({
+            if (automatico) CaixaDeclaracao("Não mostrar novamente", ocultar, !gravando) { ocultar = it }
+            if (erro != null) Text(erro, style = MaterialTheme.typography.bodySmall, color = cores.error)
+            if (automatico) BotaoPrincipal("Continuar", Simbolo.Avancar, { fechar(ocultar) }, carregando = gravando)
+        }),
+    ) {
+        Bloco {
+            LinhaDeBloco("Sem anúncios, contas ou telemetria", "A distribuição oficial é gratuita e não cobra por funcionalidades.", Simbolo.Escudo)
+            LinhaDeBloco("Código aberto", "O código próprio usa a licença MIT. Os componentes de terceiros mantêm suas respectivas licenças.", Simbolo.Codigo)
+            LinhaDeBloco("Independente", "O MediaFlow é independente das plataformas de origem.", Simbolo.Marca)
         }
-        Surface(color = cores.surface, shape = FormaCartao, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Destaque(Simbolo.Escudo, "Sem anúncios, contas ou telemetria",
-                    "A distribuição oficial é gratuita e não cobra por funcionalidades.")
-                HorizontalDivider(Modifier.padding(start = 54.dp), color = cores.outlineVariant)
-                Destaque(Simbolo.Codigo, "Código aberto",
-                    "O código próprio usa a licença MIT. Os componentes de terceiros mantêm suas respectivas licenças.")
-                HorizontalDivider(Modifier.padding(start = 54.dp), color = cores.outlineVariant)
-                Destaque(Simbolo.Camadas, "Independente",
-                    "O MediaFlow é independente das plataformas de origem.")
+        Bloco {
+            LinhaDeBloco("Termos e privacidade", null, Simbolo.Documento, !gravando, aoClicar = abrirTermos)
+            LinhaDeBloco("Licenças", null, Simbolo.Camadas, !gravando, aoClicar = abrirLicencas)
+            local.repositorio?.let { repositorio ->
+                LinhaDeBloco("Código no GitHub", null, Simbolo.Codigo, !gravando, externa = true) { abrirOficial(repositorio) }
+                LinhaDeBloco("Relatar um problema", null, Simbolo.Aviso, !gravando, externa = true) { abrirOficial("$repositorio/issues") }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            val repositorio = local.repositorio
-            LinhaAtalho(Simbolo.Documento, "Termos e privacidade", false, primeiro = true, ultimo = false, !gravando, abrirTermos)
-            LinhaAtalho(Simbolo.Info, "Licenças", false, primeiro = false, ultimo = repositorio == null, !gravando, abrirLicencas)
-            if (repositorio != null) {
-                LinhaAtalho(Simbolo.Codigo, "Código no GitHub", true, primeiro = false, ultimo = false, !gravando) { abrirOficial(repositorio) }
-                LinhaAtalho(Simbolo.Info, "Relatar um problema", true, primeiro = false, ultimo = true, !gravando) { abrirOficial("$repositorio/issues") }
-            }
-        }
-        // Apoio: voluntário, num cartão tonal que não compete com o botão principal.
-        Surface(color = cores.primaryContainer, shape = FormaCartao, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Simbolo.Coracao, null, Modifier.size(22.dp), tint = cores.onPrimaryContainer)
-                    Text("Apoie o desenvolvedor", Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium, color = cores.onPrimaryContainer)
+        // Apoio: voluntário, no fim e no mesmo tom do resto, sem competir com o botão principal.
+        Bloco {
+            Celula {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IconeDeBloco(Simbolo.Coracao)
+                    Text("Apoie o desenvolvedor", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 }
+                Spacer(Modifier.height(10.dp))
                 Text(
                     "Se o MediaFlow é útil para você, considere apoiar sua manutenção e a criação de novos softwares gratuitos. O apoio é voluntário e todas as funcionalidades permanecem gratuitas.",
-                    style = MaterialTheme.typography.bodyMedium, color = cores.onPrimaryContainer,
+                    style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant,
                 )
-                local.desenvolvedor?.let { url ->
-                    FilledTonalButton(
-                        onClick = { abrirOficial(url) }, enabled = !gravando, shape = FormaCapsula,
-                        modifier = Modifier.padding(top = 4.dp).heightIn(min = AlvoMinimo),
-                    ) {
-                        Icon(Simbolo.Codigo, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("GitHub do desenvolvedor")
-                    }
-                }
-                local.apoio?.let { url ->
-                    Button(
-                        onClick = { abrirOficial(url) }, enabled = !gravando, shape = FormaCapsula,
-                        modifier = Modifier.padding(top = 4.dp).heightIn(min = AlvoMinimo),
-                    ) {
-                        Icon(Simbolo.Coracao, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Apoiar o desenvolvimento")
-                    }
-                }
             }
+            local.desenvolvedor?.let { url -> LinhaDeBloco("GitHub do desenvolvedor", null, Simbolo.Codigo, !gravando, externa = true) { abrirOficial(url) } }
+            local.apoio?.let { url -> LinhaDeBloco("Apoiar o desenvolvimento", null, Simbolo.Coracao, !gravando, externa = true) { abrirOficial(url) } }
         }
         if (!automatico && oculta) {
             TextButton(onClick = reativar, enabled = !gravando, modifier = Modifier.align(Alignment.CenterHorizontally)) {
@@ -640,9 +585,9 @@ private fun TelaLicencas(local: ApresentacaoLocal, voltar: () -> Unit) {
     }
     TelaApresentacao(voltar, titulo = "Licenças") {
         licencas.forEach { texto ->
-            Surface(color = MaterialTheme.colorScheme.surface, shape = FormaCartao, modifier = Modifier.fillMaxWidth()) {
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = FormaBloco, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    texto, Modifier.padding(18.dp),
+                    texto, Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, lineHeight = 18.sp),
                 )
             }
@@ -686,8 +631,8 @@ private fun ExportarArquivosExistentes(biblioteca: Biblioteca, sessoes: Sessoes,
             MensagemVazia("Nenhum arquivo acessível", "Não há registros acessíveis nesta instalação. Se você reinstalou o MediaFlow, use Importar e exportar nas configurações ou abra os arquivos compartilhados pelo gerenciador de arquivos.", Simbolo.Pasta)
         }
         val mostrados = disponiveis.take(pagina * 20)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            mostrados.forEachIndexed { i, midia ->
+        Bloco {
+            mostrados.forEach { midia ->
                 Surface(
                     onClick = {
                         escolhida = midia.id
@@ -698,10 +643,10 @@ private fun ExportarArquivosExistentes(biblioteca: Biblioteca, sessoes: Sessoes,
                             putExtra(Intent.EXTRA_TITLE, midia.nomeArquivo)
                         })
                     },
-                    shape = formaSegmento(i == 0, i == mostrados.lastIndex), color = cores.surface, modifier = Modifier.fillMaxWidth(),
+                    color = cores.surfaceVariant, modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Miniatura(null, 0, midia.audio, Modifier.size(40.dp))
+                        Miniatura(imagemDaLinha(midia, biblioteca::imagem), 0, midia.audio, Modifier.size(44.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(midia.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 2)

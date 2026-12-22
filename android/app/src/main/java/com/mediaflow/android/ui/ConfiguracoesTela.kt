@@ -2,28 +2,30 @@ package com.mediaflow.android.ui
 
 import android.Manifest
 import android.app.Activity
-import android.content.ClipData
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import com.mediaflow.android.armazenamento.EstadoPasta
+import com.mediaflow.android.biblioteca.Estado
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
@@ -48,7 +50,8 @@ import com.mediaflow.android.biblioteca.Aparencia
 import com.mediaflow.android.biblioteca.Biblioteca
 import com.mediaflow.android.biblioteca.RecuperacaoEstado
 import com.mediaflow.android.biblioteca.RecuperacaoTela
-import com.mediaflow.android.biblioteca.TituloSecao
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.mediaflow.android.motor.ErroMidia
 import com.mediaflow.android.motor.Motor
 import com.mediaflow.android.motor.PreferenciaVideo
@@ -57,6 +60,9 @@ import com.mediaflow.android.sistema.configuracoesDoApp
 
 @Composable
 internal fun ConfiguracoesTela(
+    aoVoltar: () -> Unit, ativa: Boolean,
+    /** Deu certo, e nada nesta tela mostra isso. */
+    aoConfirmar: (String) -> Unit,
     biblioteca: Biblioteca,
     sessoes: Sessoes,
     aparencia: Aparencia,
@@ -85,11 +91,11 @@ internal fun ConfiguracoesTela(
     val recuperacao by estadoRecuperacao.sessao
     // Destino conhecido antes da ação, para saber se a escolha mudou a pasta.
     var destinoConhecido by remember { mutableStateOf(biblioteca.destinoConfigurado()) }
-    val armazenamento = lembrarControleArmazenamento(biblioteca, sessoes, antesDeTransferir) { resultado ->
+    val armazenamento = lembrarControleArmazenamento(biblioteca, sessoes, antesDeTransferir, aoTransferir = aoConfirmar) { resultado ->
         // Só confirma quando a pasta mudou; transferências mostram o próprio resumo quando há algo a dizer.
         val agora = biblioteca.destinoConfigurado()
         if (resultado == ResultadoAutorizacao.Liberado && agora != destinoConhecido) {
-            aviso = "Pronto. Os próximos downloads vão para ${biblioteca.pasta.value.nome}."
+            aoConfirmar("Os próximos downloads vão para ${biblioteca.pasta.value.nome}.")
         }
         destinoConhecido = agora
     }
@@ -105,60 +111,31 @@ internal fun ConfiguracoesTela(
         contexto.startActivity(configuracoesDoApp(contexto))
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Margem, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        TituloSecao("Armazenamento")
-        // Arquivos fora da pasta atual (área interna antiga, pasta anterior): podem ser trazidos com um toque.
-        val foraDaPasta by produceState(0, pasta, migracao) { value = biblioteca.arquivosForaDaPasta() }
-        GrupoConfiguracao {
-            LinhaConfiguracao("Pasta de downloads", pasta.nome, detalhe = pasta.local)
-            if (pasta.espaco != null || !pasta.projeto) {
-                Divisor()
-                LinhaConfiguracao("Espaço disponível", pasta.espaco?.let(::tamanho) ?: "Esta pasta não informa o espaço livre")
-            }
+    // Arquivos fora da pasta atual (área interna antiga, pasta anterior): podem ser trazidos com um toque.
+    val foraDaPasta by produceState(0, pasta, migracao) { value = biblioteca.arquivosForaDaPasta() }
+    val midias by biblioteca.midias.collectAsStateWithLifecycle()
+    val emMidias = remember(midias) { midias.filter { it.estado == Estado.Disponivel }.sumOf { it.tamanho } }
+    PaginaComTopo("Configurações", Simbolo.Voltar, "Voltar", aoVoltar, ativa = ativa, abertura = { PainelDaPasta(pasta, emMidias) }) {
+        Column(Modifier.widthIn(max = LarguraMaxima).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(bottom = 12.dp)) {
+        Bloco(Modifier.padding(start = Margem, end = Margem, top = Margem)) {
             pasta.bloqueio?.let { bloqueio ->
-                Divisor()
-                Text(
+                LinhaDeBloco(
                     if (bloqueio == Bloqueio.SemPermissao) "Permita o acesso ao armazenamento para baixar nesta pasta." else bloqueio.avisoPastaDownloads ?: bloqueio.mensagem,
-                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium, color = cores.error,
+                    icone = Simbolo.Aviso,
                 )
             }
-            Divisor()
-            Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
-                val ocupado = migracao != null || armazenamento.ocupado
-                if (!pasta.projeto && pasta.bloqueio in setOf(Bloqueio.AcessoRevogado, Bloqueio.Indisponivel)) {
-                    TextButton(onClick = armazenamento.reautorizarPasta, enabled = !ocupado, modifier = Modifier.heightIn(min = AlvoMinimo)) {
-                        Icon(Simbolo.Pasta, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Restabelecer acesso")
-                    }
-                }
-                TextButton(onClick = armazenamento.escolherPasta, enabled = !ocupado, modifier = Modifier.heightIn(min = AlvoMinimo)) {
-                    Icon(Simbolo.Pasta, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (pasta.projeto) "Escolher outra pasta" else "Trocar de pasta")
-                }
-                if (!pasta.projeto) {
-                    TextButton(onClick = armazenamento.usarPastaDoProjeto, enabled = !ocupado, modifier = Modifier.heightIn(min = AlvoMinimo)) {
-                        Icon(Simbolo.Pasta, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Usar a pasta do MediaFlow")
-                    }
-                }
-                if (foraDaPasta > 0 && pasta.liberada) {
-                    TextButton(onClick = armazenamento.trazerArquivos, enabled = !ocupado, modifier = Modifier.heightIn(min = AlvoMinimo)) {
-                        Icon(Simbolo.Baixar, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (foraDaPasta == 1) "Trazer 1 arquivo para esta pasta" else "Trazer $foraDaPasta arquivos para esta pasta")
-                    }
-                }
+            val livre = migracao == null && !armazenamento.ocupado
+            if (!pasta.projeto && pasta.bloqueio in setOf(Bloqueio.AcessoRevogado, Bloqueio.Indisponivel)) {
+                LinhaDeAcao("Restabelecer acesso", Simbolo.Escudo, livre, aoClicar = armazenamento.reautorizarPasta)
+            }
+            LinhaDeAcao(if (pasta.projeto) "Escolher outra pasta" else "Trocar de pasta", Simbolo.Pasta, livre, aoClicar = armazenamento.escolherPasta)
+            if (!pasta.projeto) LinhaDeAcao("Usar a pasta do MediaFlow", Simbolo.Marca, livre, aoClicar = armazenamento.usarPastaDoProjeto)
+            if (foraDaPasta > 0 && pasta.liberada) {
+                LinhaDeAcao(if (foraDaPasta == 1) "Trazer 1 arquivo para esta pasta" else "Trazer $foraDaPasta arquivos para esta pasta", Simbolo.Baixar, livre, aoClicar = armazenamento.trazerArquivos)
             }
         }
         migracao?.let { progresso ->
-            Surface(shape = FormaCartao, color = cores.secondaryContainer) {
+            Surface(Modifier.padding(horizontal = Margem, vertical = 6.dp), shape = FormaCartao, color = cores.secondaryContainer) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Transferindo a biblioteca para a nova pasta", style = MaterialTheme.typography.titleSmall)
                     LinearProgressIndicator(
@@ -173,7 +150,7 @@ internal fun ConfiguracoesTela(
             }
         }
         interrompida?.takeIf { migracao == null }?.let { anterior ->
-            Surface(shape = FormaCartao, color = cores.errorContainer) {
+            Surface(Modifier.padding(horizontal = Margem, vertical = 6.dp), shape = FormaCartao, color = cores.errorContainer) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val feitos = anterior.itens.count { it.passo != DiarioMigracao.Passo.Copiando }
                     Text("Transferência interrompida", style = MaterialTheme.typography.titleSmall, color = cores.onErrorContainer)
@@ -202,118 +179,75 @@ internal fun ConfiguracoesTela(
         }
 
         val preferenciaVideo by biblioteca.preferenciaVideo.collectAsStateWithLifecycle()
-        TituloSecao("Qualidade de vídeo")
-        GrupoConfiguracao(Modifier.selectableGroup()) {
+        Secao("Qualidade de vídeo")
+        Bloco(Modifier.padding(horizontal = Margem).selectableGroup()) {
             PreferenciaVideo.entries.forEachIndexed { i, opcao ->
-                if (i > 0) Divisor()
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(
+                    Modifier.fillMaxWidth().background(cores.surfaceVariant).selectable(
                         selected = preferenciaVideo == opcao, role = Role.RadioButton,
                         onClick = { biblioteca.selecionarPreferenciaVideo(opcao) },
-                    ).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     RadioButton(selected = preferenciaVideo == opcao, onClick = null)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(opcao.rotulo, style = MaterialTheme.typography.bodyLarge)
+                        Text(opcao.rotulo, style = MaterialTheme.typography.titleSmall)
                         Text(opcao.descricao, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                     }
                 }
             }
-            Divisor()
-            Text(
-                "Você pode mudar a resolução antes de baixar. Em playlists, a preferência define só o limite inicial.",
-                Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
-            )
+        }
+        Nota("Você pode mudar a resolução antes de baixar. Em playlists, a preferência define só o limite inicial.")
+
+        Secao("Aparência")
+        Seletor(
+            listOf(OpcaoDoSeletor("Sistema"), OpcaoDoSeletor("Claro"), OpcaoDoSeletor("Escuro")), Aparencia.entries.indexOf(aparencia),
+            Modifier.padding(horizontal = Margem), fundo = cores.surfaceVariant,
+        ) { biblioteca.selecionarTema(Aparencia.entries[it]) }
+
+        Secao("Biblioteca")
+        Bloco(Modifier.padding(horizontal = Margem)) {
+            LinhaDeBloco("Importar e exportar", "Vincular mídias ou exportar a biblioteca completa", icone = Simbolo.Transferir) { estadoRecuperacao.abrir(biblioteca, sessoes) }
         }
 
-        TituloSecao("Biblioteca")
-        GrupoConfiguracao {
-            LinhaConfiguracao("Importar e exportar", "Vincular mídias ou exportar a biblioteca completa") { estadoRecuperacao.abrir(biblioteca, sessoes) }
-        }
-
-        TituloSecao("Permissões e acessos")
-        GrupoConfiguracao {
-            LinhaConfiguracao(
+        Secao("Permissões e acessos")
+        Bloco(Modifier.padding(horizontal = Margem)) {
+            // No Android 10 em diante a pasta do MediaFlow não pede nada: sem o que decidir, sem linha.
+            if (!(pasta.projeto && pasta.acesso == Acesso.NaoNecessario)) LinhaDeBloco(
                 "Acesso ao armazenamento",
-                when {
-                    pasta.projeto && pasta.acesso == Acesso.NaoNecessario -> "Não necessário"
-                    else -> pasta.acesso.rotulo
+                pasta.acesso.rotulo + when {
+                    pasta.projeto -> ". O Android 8 e 9 pedem esta permissão para gravar em Download/MediaFlow."
+                    pasta.acesso == Acesso.Autorizado -> ", só para a pasta escolhida."
+                    else -> ". Consulte a pasta de downloads acima."
                 },
-                detalhe = when {
-                    pasta.projeto && pasta.acesso == Acesso.NaoNecessario ->
-                        "O Android permite ao MediaFlow salvar na pasta Download/MediaFlow sem pedir permissão."
-                    pasta.projeto -> "No Android 8 e 9, gravar em Download/MediaFlow depende desta permissão."
-                    pasta.acesso == Acesso.Autorizado -> "Concedido pelo seletor de pastas do Android, só para a pasta escolhida."
-                    else -> "Consulte a pasta de downloads acima."
-                },
+                icone = Simbolo.Escudo,
             )
             permissaoArmazenamento.acao?.takeIf { pasta.projeto }?.let { rotulo ->
-                TextButton(onClick = permissaoArmazenamento.executar, modifier = Modifier.padding(start = 6.dp)) { Text(rotulo) }
+                LinhaDeAcao(rotulo, Simbolo.Escudo, aoClicar = permissaoArmazenamento.executar)
             }
             if (!pasta.projeto && pasta.acesso == Acesso.Autorizado) {
-                TextButton(onClick = { retirar = true }, modifier = Modifier.padding(start = 6.dp), colors = ButtonDefaults.textButtonColors(contentColor = cores.error)) { Text("Retirar autorização") }
+                LinhaDeAcao("Retirar autorização", Simbolo.Fechar) { retirar = true }
             }
-            if (pasta.bloqueio == null) {
-                Divisor()
-                LinhaConfiguracao("Disponibilidade da pasta", if (pasta.utilizavel) "Disponível para gravação" else "Indisponível")
-            }
-            Divisor()
-            LinhaConfiguracao(
-                "Notificações de downloads", notificacoes.estado.rotulo,
-                detalhe = "Mostram o progresso enquanto você usa outros apps; sem elas, acompanhe pela tela Downloads. " +
-                    "Os controles de música aparecem pela sessão de mídia do Android, que não depende desta permissão.",
+            LinhaDeBloco(
+                "Notificações de downloads", "${notificacoes.estado.rotulo}. Mostram o progresso fora do app; os controles de música não dependem delas.",
+                icone = Simbolo.Sino,
             )
             notificacoes.acao?.let { rotulo ->
-                TextButton(onClick = notificacoes.executar, modifier = Modifier.padding(start = 6.dp)) { Text(rotulo) }
+                LinhaDeAcao(rotulo, Simbolo.Sino, aoClicar = notificacoes.executar)
             }
-            Divisor()
-            LinhaConfiguracao("Configurações do app no Android", "Permissões, notificações e armazenamento") { abrirConfiguracoesDoApp() }
-        }
-
-        TituloSecao("Motor de download")
-        GrupoConfiguracao {
-            val estado = when {
-                situacao == null -> "Verificando…"
-                situacao?.operacional != true -> "Dependências indisponíveis"
-                else -> "Operacional"
-            }
-            LinhaConfiguracao("Estado operacional", estado)
-            Divisor()
-            LinhaConfiguracao("Versão do extrator", situacao?.extrator?.takeIf { it.isNotBlank() }?.let { "yt-dlp $it" } ?: estado)
-            Divisor()
-            LinhaConfiguracao("Diagnóstico", "Dependências, desempenho e registro de falhas") { informacao = "Diagnóstico" }
-        }
-
-        TituloSecao("Aparência")
-        GrupoConfiguracao(Modifier.selectableGroup()) {
-            Aparencia.entries.forEachIndexed { i, tema ->
-                if (i > 0) Divisor()
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(
-                        selected = aparencia == tema, role = Role.RadioButton,
-                        onClick = { biblioteca.selecionarTema(tema) },
-                    ).padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    RadioButton(selected = aparencia == tema, onClick = null)
-                    Text(tema.rotulo, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
+            LinhaDeBloco("Configurações do app no Android", "Permissões, notificações e armazenamento", icone = Simbolo.Ajustes) { abrirConfiguracoesDoApp() }
         }
 
         val atualizacao by biblioteca.atualizador.estado.collectAsStateWithLifecycle()
-        TituloSecao("Atualizações")
-        GrupoConfiguracao {
-            LinhaConfiguracao(
+        Secao("Atualizações")
+        Bloco(Modifier.padding(horizontal = Margem)) {
+            LinhaDeBloco(
                 if (atualizacao.novidade != null) "Ver novidades" else "Verificar agora",
                 atualizacao.novidade?.let { "MediaFlow ${it.versao} disponível" } ?: "Você usa a ${BuildConfig.VERSION_NAME}",
-                aoClicar = abrirAtualizacao,
+                icone = Simbolo.Atualizar, aoClicar = abrirAtualizacao,
             )
-            Divisor()
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(
+                Modifier.fillMaxWidth().background(cores.surfaceVariant).toggleable(
                     value = atualizacao.ativada, role = Role.Switch,
                     onValueChange = { ativada ->
                         escopo.launch {
@@ -321,13 +255,14 @@ internal fun ConfiguracoesTela(
                             if (!gravou) aviso = "Não foi possível salvar a preferência neste dispositivo. Ela vale até o MediaFlow ser encerrado."
                         }
                     },
-                ).padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                IconeDeBloco(Simbolo.Sino)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Avisar quando houver uma versão nova", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "Consulta o GitHub até uma vez por sessão, sem conta nem identificador. Você pode verificar manualmente a qualquer momento. Nada é instalado automaticamente.",
+                        "Consulta o GitHub até uma vez por sessão, sem conta nem identificador. Nada é instalado sozinho.",
                         style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
                     )
                 }
@@ -335,34 +270,31 @@ internal fun ConfiguracoesTela(
             }
         }
 
-        TituloSecao("Sobre")
-        GrupoConfiguracao {
-            LinhaConfiguracao("Sobre o MediaFlow", BuildConfig.VERSION_NAME, aoClicar = abrirSobre)
-            Divisor()
-            LinhaConfiguracao("Como usar", "Origens, playlists, biblioteca e músicas") { informacao = "Como usar" }
-
+        Secao("Sobre")
+        Bloco(Modifier.padding(horizontal = Margem)) {
+            LinhaDeBloco("Sobre o MediaFlow", BuildConfig.VERSION_NAME, icone = Simbolo.Marca, aoClicar = abrirSobre)
+            LinhaDeBloco("Como usar", "Origens, playlists, biblioteca e músicas", icone = Simbolo.Info) { informacao = "Como usar" }
+            LinhaDeBloco(
+                "Motor de download",
+                when {
+                    situacao == null -> "Verificando…"
+                    situacao?.operacional != true -> "Dependências indisponíveis"
+                    else -> listOfNotNull("Operacional", situacao?.extrator?.takeIf { it.isNotBlank() }?.let { "yt-dlp $it" }).joinToString(", ")
+                },
+                icone = if (situacao?.operacional == false) Simbolo.Aviso else Simbolo.Codigo,
+            )
+            LinhaDeBloco("Diagnóstico", "Desempenho e registro de falhas", icone = Simbolo.Documento) { informacao = "Diagnóstico" }
         }
         Spacer(Modifier.height(12.dp))
+        }
     }
 
     if (retirar) {
-        AlertDialog(
-            onDismissRequest = { retirar = false },
-            title = { Text("Retirar a autorização?") },
-            text = {
-                Text(
-                    "O MediaFlow devolve ao Android o acesso a esta pasta. Os arquivos dela deixam de abrir no app (nada é " +
-                        "apagado) e novos downloads esperam até você escolher uma pasta de novo ou voltar para a pasta do MediaFlow.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    retirar = false
-                    try { biblioteca.retirarAutorizacao() } catch (erro: ErroMidia) { aviso = erro.message }
-                }, colors = ButtonDefaults.textButtonColors(contentColor = cores.error)) { Text("Retirar acesso") }
-            },
-            dismissButton = { TextButton(onClick = { retirar = false }) { Text("Cancelar") } },
-        )
+        FolhaDeConfirmacao(
+            "Retirar a autorização?",
+            "Os arquivos desta pasta deixam de abrir no app, mas nada é apagado. Novos downloads esperam até você escolher uma pasta.",
+            "Retirar acesso", Simbolo.Fechar, { retirar = false },
+        ) { try { biblioteca.retirarAutorizacao() } catch (erro: ErroMidia) { aviso = erro.message } }
     }
 
     recuperacao?.let { sessao ->
@@ -376,94 +308,57 @@ internal fun ConfiguracoesTela(
     }
 
     aviso?.let { texto ->
-        AlertDialog(
-            onDismissRequest = { aviso = null }, text = { Text(texto) },
-            confirmButton = { TextButton(onClick = { aviso = null }) { Text("Fechar") } },
-        )
+        FolhaDeAviso(texto) { aviso = null }
     }
 
-    informacao?.let { titulo ->
-        AlertDialog(
-            onDismissRequest = { informacao = null }, title = { Text(titulo) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (titulo) {
-                        "Diagnóstico" -> {
-                            val atual = situacao
-                            fun resultado(ok: Boolean) = if (atual == null) "verificando…" else if (ok) "executado com sucesso" else "indisponível"
-                            Text("yt-dlp · ${atual?.extrator?.ifBlank { null } ?: if (atual == null) "verificando…" else "indisponível"}")
-                            Text("QuickJS-NG · ${resultado(atual?.quickJs == true)}")
-                            Text("FFmpeg e LAME · ${resultado(atual?.ffmpeg == true)}")
-                            Text(
-                                "O registro de falhas e tempos de processamento fica só neste aparelho. Os tempos não incluem links nem nomes dos arquivos.",
-                                style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant,
-                            )
-                            TextButton(onClick = {
-                                val uri = biblioteca.registroDiagnostico()
-                                if (uri == null) {
-                                    Toast.makeText(contexto, "Nenhum diagnóstico registrado.", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    val envio = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        clipData = ClipData.newRawUri("MediaFlow-diagnostico.txt", uri)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    contexto.startActivity(Intent.createChooser(envio, "Compartilhar registro"))
-                                }
-                            }) { Text("Compartilhar diagnóstico") }
-                        }
-                        "Como usar" -> {
-                            Text("Em Consultar, escolha a origem (YouTube, Instagram, TikTok, Facebook ou X), cole o link de um vídeo, Short, Reel, publicação ou playlist do YouTube e escolha vídeo (MP4) ou áudio (MP3 ou M4A, quando disponível).")
-                            Text("Links HTTPS diretos para arquivos de mídia também funcionam. Os downloads são feitos um por vez, na ordem da fila.")
-                            Text("Na Biblioteca, vídeos abrem no player que você usa no Android; áudios tocam no próprio MediaFlow, um a um ou em sequência, com controles na tela de bloqueio.")
-                            Text("Os downloads usam a pasta padrão do MediaFlow. Em Armazenamento, você pode escolher outra pasta pelo seletor do Android.")
-                            Text("As notificações são opcionais: sem elas, o progresso aparece na tela Downloads. Mídias privadas, que exigem login ou protegidas por DRM não são baixadas.")
-                        }
-
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { informacao = null }) { Text("Fechar") } },
-        )
+    when (informacao) {
+        "Diagnóstico" -> DiagnosticoTela(biblioteca, situacao) { informacao = null }
+        "Como usar" -> ComoUsarTela { informacao = null }
     }
 }
 
+/** Rótulo e valor em colunas alinhadas. */
 @Composable
 internal fun Propriedade(rotulo: String, valor: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(rotulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text(rotulo, Modifier.width(82.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
+/** Abertura da tela, no vermelho da marca: para onde vão os downloads e quanto ainda cabe. */
 @Composable
-private fun GrupoConfiguracao(modifier: Modifier = Modifier, conteudo: @Composable ColumnScope.() -> Unit) {
-    GrupoLista(modifier, conteudo)
-}
-
-@Composable
-private fun LinhaConfiguracao(titulo: String, subtitulo: String? = null, detalhe: String? = null, aoClicar: (() -> Unit)? = null) {
-    val linha: @Composable () -> Unit = {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+private fun PainelDaPasta(pasta: EstadoPasta, emMidias: Long) = TemaDaCapa(VermelhoMarca) {
+    val cores = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().background(VermelhoMarca).marcaAoFundo(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = LarguraMaxima).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).semantics(mergeDescendants = true) {}.padding(start = Margem, end = Margem, top = 8.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall)
-                if (subtitulo != null) {
-                    Text(subtitulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text("Armazenamento", Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
+            Text(pasta.nome, style = MaterialTheme.typography.headlineSmall)
+            Text(pasta.local, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
+            val livre = pasta.espaco
+            if (livre != null) {
+                val parte = if (emMidias + livre > 0) emMidias.toFloat() / (emMidias + livre) else 0f
+                Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(8.dp).clip(FormaCapsula).background(Color.White.copy(alpha = .26f))) {
+                    // Um mínimo visível: poucos megabytes ainda aparecem como um começo.
+                    if (emMidias > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(parte.coerceIn(.025f, 1f)).background(Color.White))
                 }
-                if (detalhe != null) {
-                    Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val estilo = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+                    Text("${tamanho(emMidias)} em mídias", Modifier.weight(1f), style = estilo)
+                    Text("${tamanho(livre)} livres", style = estilo)
                 }
+            } else {
+                Text("Esta pasta não informa o espaço livre", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
             }
-            if (aoClicar != null) Icon(Simbolo.Avancar, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-
-    if (aoClicar == null) linha() else Surface(onClick = aoClicar, content = linha)
 }
 
 @Composable
-private fun Divisor() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun Nota(texto: String) = Text(
+    texto, Modifier.padding(start = Margem + 4.dp, end = Margem, top = 8.dp),
+    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+)

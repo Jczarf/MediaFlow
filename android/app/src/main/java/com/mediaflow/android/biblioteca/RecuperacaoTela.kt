@@ -1,5 +1,27 @@
 package com.mediaflow.android.biblioteca
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.RectangleShape
+import com.mediaflow.android.ui.FimDeBloco
+import com.mediaflow.android.ui.InicioDeBloco
+import com.mediaflow.android.ui.FormaBloco
+import com.mediaflow.android.ui.LinhaDeAcao
+import com.mediaflow.android.ui.progressoSuave
+import com.mediaflow.android.ui.TituloDaFolha
+import com.mediaflow.android.ui.Folha
+import com.mediaflow.android.ui.BotaoSecundario
+import com.mediaflow.android.ui.sangrar
+import com.mediaflow.android.ui.rememberTopo
+import com.mediaflow.android.ui.parteDoTopo
+import com.mediaflow.android.ui.faixaDoRelogio
+import com.mediaflow.android.ui.VermelhoMarca
+import com.mediaflow.android.ui.LocalSangria
+import com.mediaflow.android.ui.IconesDoRelogio
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -19,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.mediaflow.android.armazenamento.descreverArvore
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -29,11 +50,17 @@ import kotlinx.coroutines.launch
 import com.mediaflow.android.armazenamento.pastaSugerida
 import com.mediaflow.android.motor.ErroMidia
 import com.mediaflow.android.sistema.Sessoes
+import androidx.compose.ui.semantics.liveRegion
+import com.mediaflow.android.ui.Bloco
+import com.mediaflow.android.ui.CabecalhoDeTela
+import com.mediaflow.android.ui.Celula
+import com.mediaflow.android.ui.LinhaDeBloco
+import com.mediaflow.android.ui.PainelDeAbertura
+import com.mediaflow.android.ui.Secao
+import com.mediaflow.android.ui.abaEscolhida
 import com.mediaflow.android.ui.AlvoMinimo
 import com.mediaflow.android.ui.AvisoAcao
 import com.mediaflow.android.ui.BotaoPrincipal
-import com.mediaflow.android.ui.CabecalhoTela
-import com.mediaflow.android.ui.FormaCartao
 import com.mediaflow.android.ui.FormaBotao
 import com.mediaflow.android.ui.FormaCampo
 import com.mediaflow.android.ui.LarguraMaxima
@@ -49,7 +76,6 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
     val escopo = estado.escopo
     val sessao = estado.id
     var manifesto by estado.manifesto
-    var fonte by estado.fonte
     var semManifesto by estado.semManifesto
     var pastas by estado.pastas
     var projeto by estado.projeto
@@ -73,11 +99,14 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
         totalRecuperado?.let { total -> aoRecuperar(total) }
     }
     val ocupado = operacao != null || seletorAberto
+    // A resposta aparece junto do que a pessoa tocou: a biblioteca completa tem o bloco dela.
+    var ultima by rememberSaveable { mutableStateOf<OperacaoRecuperacao?>(null) }
+    val respostaDaBiblioteca = busca == null && operacao == null && (ultima == OperacaoRecuperacao.Exportando || ultima == OperacaoRecuperacao.Lendo)
 
     fun limparResultado() { busca = null; escolhidos = emptySet(); confirmar = false; organizacaoImportacao = OrganizacaoImportacao(); mostrarProblemas = false }
     fun executar(tipo: OperacaoRecuperacao, bloco: suspend () -> Unit) {
         if (operacao != null) return
-        mensagem = null; erro = false; operacao = tipo
+        mensagem = null; erro = false; operacao = tipo; ultima = tipo
         job = escopo.launch {
             try { bloco() }
             catch (e: CancellationException) { throw e }
@@ -116,7 +145,7 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
             examinados = 0
             executar(OperacaoRecuperacao.Exportando) {
                 val exportacao = biblioteca.exportarBiblioteca(uri) { examinados = it }
-                mensagem = "Biblioteca exportada: ${exportacao.total} mídia(s) e registros em ${exportacao.nome}."
+                mensagem = "Biblioteca exportada: ${if (exportacao.total == 1) "1 mídia" else "${exportacao.total} mídias"} e os registros.\nPasta: ${exportacao.nome}"
             }
         }
     }
@@ -124,7 +153,7 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
         sessoes.fluxoProprioConcluido(); seletorAberto = false
         if (uri != null) executar(OperacaoRecuperacao.Lendo) {
             val lido = biblioteca.abrirManifesto(uri)
-            semManifesto = false; manifesto = lido; fonte = "Registros selecionados"; limparResultado()
+            semManifesto = false; manifesto = lido; limparResultado()
             if (lido.midias.isEmpty()) mensagem = "Este documento não contém registros."
         }
     }
@@ -156,11 +185,17 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
     val novas = remember(elegiveis) { elegiveis.filterNot { it.relincagem } }
     val novasEscolhidas = novas.count { it.midia.id in escolhidos }
     val relincagens = escolhidos.size - novasEscolhidas
-    val resumo = "Novas: $novasEscolhidas · Vínculos a restaurar: $relincagens"
+    val resumo = listOfNotNull(
+        novasEscolhidas.takeIf { it > 0 }?.let { if (it == 1) "1 mídia nova" else "$it mídias novas" },
+        relincagens.takeIf { it > 0 }?.let { if (it == 1) "1 vínculo a restaurar" else "$it vínculos a restaurar" },
+    ).joinToString(" · ")
     val resumoBusca = remember(atuais) { atuais?.resumoBusca() }
+    // Todas no mesmo lugar: ele aparece uma vez, no título, e não em cada linha.
+    val pastaComum = remember(atuais) {
+        atuais?.candidatos.orEmpty().mapNotNull { c -> c.local?.let { atuais?.inventario?.pastas?.get(it).orEmpty() } }.distinct().singleOrNull()
+    }
     val indisponiveis = remember(atuais) { atuais?.foraDaSelecao().orEmpty() }
-    val destino = if (!semManifesto) "Organização dos registros recuperados"
-    else when (organizacaoImportacao.modo) {
+    val destino = when (organizacaoImportacao.modo) {
         ModoImportacao.Avulsas -> "Mídias avulsas"
         ModoImportacao.Pastas -> "Coleções por subpasta; mídias da pasta principal ficam avulsas"
         ModoImportacao.Existente -> colecoes.firstOrNull { it.id == organizacaoImportacao.destino }?.nome?.let { "Coleção: $it" } ?: "Escolher coleção"
@@ -178,114 +213,135 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
             Simbolo.Avancar, { confirmar = true }, habilitado = podeAdicionar,
         )
     }
-    Dialog(onDismissRequest = { if (!ocupado) voltar() }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, dismissOnBackPress = !ocupado)) {
+    Dialog(onDismissRequest = { if (!ocupado) voltar() }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false, dismissOnBackPress = !ocupado)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val lista = rememberLazyListState()
+            val topo = rememberTopo(lista)
+            IconesDoRelogio(topo, lista)
+            BoxWithConstraints(Modifier.fillMaxSize().faixaDoRelogio(topo)) {
+                val lados = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+                val lateral = maxOf((maxWidth - LarguraMaxima) / 2, lados.calculateLeftPadding(LayoutDirection.Ltr), lados.calculateRightPadding(LayoutDirection.Ltr))
                 val fixarAcao = atuais != null && elegiveis.isNotEmpty() &&
-                    maxHeight >= 360.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-                Column(Modifier.widthIn(max = LarguraMaxima).fillMaxSize()) {
-                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = Margem, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (atuais == null) item {
-                            TextButton(onClick = voltar, enabled = !ocupado) { Icon(Simbolo.Voltar, null); Spacer(Modifier.width(8.dp)); Text(if (estado.daBiblioteca) "Voltar à biblioteca" else "Voltar às configurações") }
-                            CabecalhoTela("Importar e exportar", "Adicione arquivos do aparelho ou transfira sua biblioteca.")
-                        } else item {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                IconButton(onClick = voltar, enabled = !ocupado, modifier = Modifier.size(AlvoMinimo)) {
-                                    Icon(Simbolo.Voltar, if (estado.daBiblioteca) "Voltar à biblioteca" else "Voltar às configurações")
+                    maxHeight >= 360.dp
+                Column(Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth(), state = lista,
+                        contentPadding = PaddingValues(start = lateral + Margem, end = lateral + Margem, bottom = 12.dp + if (fixarAcao) 0.dp else WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        item("topo") {
+                            CompositionLocalProvider(LocalSangria provides lateral + Margem) { Column(Modifier.fillMaxWidth().parteDoTopo(topo).sangrar { drawRect(VermelhoMarca) }) {
+                                CabecalhoDeTela(
+                                    if (atuais == null) "Importar e exportar" else "Importar mídias", Simbolo.Voltar,
+                                    if (estado.daBiblioteca) "Voltar à biblioteca" else "Voltar às configurações", habilitado = !ocupado, aoVoltar = voltar,
+                                )
+                                PainelDeAbertura(comMarca = false) {
+                                    Text(
+                                        if (atuais == null) "Adicione arquivos do aparelho ou transfira sua biblioteca." else resumoBusca ?: "Confira o que entra na biblioteca.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
                                 }
-                                Text("Importar mídias", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                            }
+                            } }
                         }
-                        if (atuais == null && operacao != OperacaoRecuperacao.Buscando && operacao != OperacaoRecuperacao.Exportando) item {
-                            manifesto?.let {
-                                Text("$fonte · ${it.midias.size} registros", style = MaterialTheme.typography.bodyMedium)
-                                TextButton(onClick = {
+                        if (atuais == null && operacao != OperacaoRecuperacao.Buscando && operacao != OperacaoRecuperacao.Exportando) parte {
+                            // Com os registros lidos, só resta um passo: mostrar onde estão as mídias deles.
+                            val lidos = manifesto?.midias?.size
+                            Secao(if (lidos == null) "Mídias do aparelho" else "Importar biblioteca", Modifier.offset(x = -Margem))
+                            Bloco {
+                                if (lidos != null) LinhaDeBloco(
+                                    if (lidos == 1) "1 registro lido" else "$lidos registros lidos", "Agora falta a pasta onde estão as mídias deles", Simbolo.Confirmado,
+                                )
+                                LinhaDeBloco(
+                                    if (lidos == null) "Escolher pasta" else "Escolher a pasta das mídias",
+                                    if (lidos == null) "Encontra arquivos movidos ou de outros apps, mesmo em Download/MediaFlow" else "A que foi criada na exportação, ou aonde os arquivos foram levados",
+                                    Simbolo.Pasta,
+                                    habilitada = !ocupado && (semManifesto || pastas.size < 16),
+                                ) {
+                                    abrirSeletor {
+                                        selecionar.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                                            if (android.os.Build.VERSION.SDK_INT >= 26 && pastas.isEmpty()) {
+                                                putExtra(DocumentsContract.EXTRA_INITIAL_URI, pastaSugerida())
+                                            }
+                                        })
+                                    }
+                                }
+                                LinhaDeBloco("Buscar na pasta do MediaFlow", "Procura só o que o próprio app salvou", Simbolo.Buscar, habilitada = !ocupado) { procurar(noProjeto = true) }
+                                if (pastas.isNotEmpty()) LinhaDeBloco(
+                                    if (pastas.size == 1) "Procurar na pasta autorizada" else "Procurar nas pastas autorizadas", null, Simbolo.Atualizar, habilitada = !ocupado,
+                                ) { procurar(noProjeto = false) }
+                                pastas.forEach { uri ->
+                                    val nome = remember(uri) { descreverArvore(contexto, uri).second }
+                                    Celula {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(nome, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                            TextButton(onClick = {
+                                                biblioteca.retirarPastaRecuperacao(sessao, uri)
+                                                pastas = pastas - uri
+                                                limparResultado()
+                                            }, enabled = !ocupado) { Text("Retirar") }
+                                        }
+                                    }
+                                }
+                                if (lidos != null) LinhaDeAcao("Deixar os registros de lado", Simbolo.Fechar, !ocupado) {
                                     semManifesto = true
                                     manifesto = null
                                     limparResultado()
                                     mensagem = null
-                                }, enabled = !ocupado) { Text("Importar somente mídias") }
-                            }
-                            Surface(shape = FormaCartao, color = MaterialTheme.colorScheme.surface) {
-                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("Mídias do aparelho", style = MaterialTheme.typography.titleMedium)
-                                    Text("A busca padrão pode não encontrar arquivos movidos ou de outros apps. Nesses casos, escolha a pasta, mesmo em Download/MediaFlow.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    BotaoPrincipal("Escolher pasta", Simbolo.Pasta, {
-                                        abrirSeletor {
-                                            selecionar.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                                                if (android.os.Build.VERSION.SDK_INT >= 26 && pastas.isEmpty()) {
-                                                    putExtra(DocumentsContract.EXTRA_INITIAL_URI, pastaSugerida())
-                                                }
-                                            })
-                                        }
-                                    }, habilitado = !ocupado && (semManifesto || pastas.size < 16))
-                                    TextButton(onClick = { procurar(noProjeto = true) }, enabled = !ocupado) {
-                                        Text("Buscar na pasta do MediaFlow")
-                                    }
-                                    if (pastas.isNotEmpty()) {
-                                        TextButton(onClick = { procurar(noProjeto = false) }, enabled = !ocupado) {
-                                            Text(if (pastas.size == 1) "Procurar na pasta autorizada" else "Procurar nas pastas autorizadas")
-                                        }
-                                    }
                                 }
                             }
                         }
-                        if (atuais == null) items(pastas, key = { it.toString() }) { uri ->
-                            val nome = remember(uri) { descreverArvore(contexto, uri).second }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(nome, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                TextButton(onClick = {
-                                    biblioteca.retirarPastaRecuperacao(sessao, uri)
-                                    pastas = pastas - uri
-                                    limparResultado()
-                                }, enabled = !ocupado) { Text("Retirar") }
-                            }
-                        }
-                        if (operacao != null) item {
+                        if (operacao != null) parte {
                             val rotulo = when (operacao) {
                                 OperacaoRecuperacao.Exportando -> "Exportando biblioteca…"
                                 OperacaoRecuperacao.Lendo -> "Lendo registros…"
                                 OperacaoRecuperacao.Buscando -> "Procurando mídias…"
                                 else -> "Conferindo arquivos e adicionando à biblioteca…"
                             }
-                            Text(rotulo, style = MaterialTheme.typography.titleMedium)
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
-                            if (operacao == OperacaoRecuperacao.Exportando) {
-                                Text("$examinados mídias copiadas e conferidas")
-                                TextButton(onClick = { job?.cancel(); mensagem = "Exportação cancelada. Pode ter ficado uma pasta incompleta; os originais foram preservados." }) { Text("Cancelar exportação") }
-                            }
-                            if (operacao == OperacaoRecuperacao.Buscando) {
-                                Text("$examinados arquivos examinados · ${tamanho(bytes)} lidos")
-                                TextButton(onClick = { job?.cancel(); limparResultado(); mensagem = "Busca cancelada. Nenhum registro alterado." }) { Text("Cancelar busca") }
-                            }
+                            Bloco { Celula {
+                                Text(rotulo, Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall)
+                                val trilha = MaterialTheme.colorScheme.surfaceContainerHighest
+                                val total = if (operacao == OperacaoRecuperacao.Exportando) bibliotecaAtual.count { it.estado == Estado.Disponivel } else 0
+                                if (total > 0) {
+                                    val feito = progressoSuave(examinados.toFloat() / total, intervaloMs = 200)
+                                    LinearProgressIndicator({ feito.value }, Modifier.fillMaxWidth().padding(vertical = 12.dp), trackColor = trilha)
+                                } else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 12.dp), trackColor = trilha)
+                                if (operacao == OperacaoRecuperacao.Exportando) {
+                                    Text("$examinados de $total copiadas e conferidas", style = MaterialTheme.typography.bodySmall)
+                                    TextButton(onClick = { job?.cancel(); mensagem = "Exportação cancelada. Pode ter ficado uma pasta incompleta; os originais foram preservados." }, Modifier.offset(x = (-12).dp)) { Text("Cancelar exportação") }
+                                }
+                                if (operacao == OperacaoRecuperacao.Buscando) {
+                                    Text("$examinados arquivos examinados · ${tamanho(bytes)} lidos", style = MaterialTheme.typography.bodySmall)
+                                    TextButton(onClick = { job?.cancel(); limparResultado(); mensagem = "Busca cancelada. Nenhum registro alterado." }, Modifier.offset(x = (-12).dp)) { Text("Cancelar busca") }
+                                }
+                            } }
                         }
-                        mensagem?.let { texto -> item { AvisoAcao(texto, grave = erro) } }
-                        if (atuais == null && operacao == null) item {
-                            Surface(shape = FormaCartao, color = MaterialTheme.colorScheme.surface) {
-                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("Biblioteca completa", style = MaterialTheme.typography.titleMedium)
-                                    OutlinedButton(onClick = { abrirSeletor { abrir.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) } },
-                                        enabled = !ocupado, modifier = Modifier.fillMaxWidth().heightIn(min = AlvoMinimo), shape = FormaBotao) { Text("Importar biblioteca") }
-                                    Text("Selecione os registros exportados e a pasta das mídias para recuperar títulos, origens e coleções.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                    OutlinedButton(onClick = { abrirSeletor {
+                        if (!respostaDaBiblioteca) mensagem?.let { texto -> parte { AvisoAcao(texto, grave = erro) } }
+                        if (atuais == null && operacao == null && manifesto == null) parte {
+                            Secao("Biblioteca completa", Modifier.offset(x = -Margem))
+                            Bloco {
+                                LinhaDeBloco(
+                                    "Importar biblioteca", "Recupera títulos, origens e coleções a partir dos registros exportados e da pasta das mídias", Simbolo.Baixar, habilitada = !ocupado,
+                                ) { abrirSeletor { abrir.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) } }
+                                LinhaDeBloco(
+                                    "Exportar biblioteca", "Copia e confere mídias e registros em uma nova pasta; os originais ficam intactos", Simbolo.Exportar, habilitada = !ocupado,
+                                ) {
+                                    abrirSeletor {
                                         exportar.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
                                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                                             if (android.os.Build.VERSION.SDK_INT >= 26) putExtra(DocumentsContract.EXTRA_INITIAL_URI, pastaSugerida())
                                         })
-                                    } }, enabled = !ocupado, modifier = Modifier.fillMaxWidth().heightIn(min = AlvoMinimo), shape = FormaBotao) { Text("Exportar biblioteca") }
-                                    Text("Copia e confere as mídias e os registros em uma nova pasta. Os originais permanecem intactos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                         }
+                        if (respostaDaBiblioteca) mensagem?.let { texto -> parte { AvisoAcao(texto, grave = erro) } }
                         if (atuais != null) {
-                            item {
+                            parte {
                                 if (projeto) {
                                     Text("Pasta do projeto · Download/MediaFlow. Se faltarem arquivos, altere a busca e escolha a pasta.", style = MaterialTheme.typography.bodyMedium)
                                 }
-                                resumoBusca?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                                TextButton(onClick = { limparResultado() }, enabled = !ocupado) { Text("Alterar busca") }
+                                TextButton(onClick = { limparResultado() }, enabled = !ocupado, modifier = Modifier.offset(x = (-12).dp)) { Text("Alterar busca") }
                                 if (atuais.inventario.ignorados > 0) Text(if (atuais.inventario.ignorados == 1) "1 arquivo ignorado: formato não suportado." else "${atuais.inventario.ignorados} arquivos ignorados: formato não suportado.", style = MaterialTheme.typography.bodySmall)
                                 if (atuais.inventario.inacessiveis > 0) Text(if (atuais.inventario.inacessiveis == 1) "1 arquivo não pôde ser validado." else "${atuais.inventario.inacessiveis} arquivos não puderam ser validados.", style = MaterialTheme.typography.bodySmall)
                                 if (atuais.inventario.problemas.isNotEmpty()) {
@@ -297,7 +353,7 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                                     }
                                 }
                             }
-                            if (novasEscolhidas > 0 && semManifesto) item {
+                            if (novasEscolhidas > 0 && semManifesto) parte {
                                 TituloSecao("Organização das novas mídias")
                                 val opcoes = ModoImportacao.entries.filter { modo ->
                                     modo != ModoImportacao.Existente || colecoes.isNotEmpty()
@@ -321,8 +377,11 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                             }
                             for ((permitido, candidatos) in listOf(true to elegiveis, false to indisponiveis)) {
                                 if (candidatos.isEmpty()) continue
-                                item {
+                                parte {
                                     TituloSecao(if (permitido) "Mídias disponíveis" else if (candidatos.first().situacao == SituacaoRecuperacao.JaRegistrada) "Já na biblioteca" else "Fora da seleção")
+                                    if (permitido && !pastaComum.isNullOrEmpty()) Text(
+                                        "Em ${pastaComum.joinToString(" › ")}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                     if (permitido && elegiveis.size > 1) {
                                         val estadoSelecao = when (escolhidos.size) {
                                             0 -> ToggleableState.Off
@@ -342,7 +401,7 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                                         }
                                     }
                                 }
-                                items(candidatos, key = { it.midia.id }) { c ->
+                                itemsIndexed(candidatos, key = { _, it -> it.midia.id }) { posicao, c ->
                                     val midia = c.anterior ?: c.midia
                                     val marcado = midia.id in escolhidos
                                     val cores = MaterialTheme.colorScheme
@@ -351,11 +410,17 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                                             escolhidos = if (selecionarMidia) escolhidos + c.midia.id else escolhidos - c.midia.id
                                         }
                                     } else Modifier
-                                    Surface(shape = FormaCartao, color = cores.surface) {
+                                    val forma = when {
+                                        candidatos.size == 1 -> FormaBloco
+                                        posicao == 0 -> InicioDeBloco
+                                        posicao == candidatos.lastIndex -> FimDeBloco
+                                        else -> RectangleShape
+                                    }
+                                    Surface(shape = forma, color = if (marcado && permitido) cores.abaEscolhida else cores.surfaceVariant) {
                                         Row(
-                                            Modifier.fillMaxWidth().then(selecao).padding(12.dp),
+                                            Modifier.fillMaxWidth().then(selecao).padding(horizontal = 14.dp, vertical = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         ) {
                                             if (permitido) Checkbox(marcado, onCheckedChange = null, enabled = !ocupado)
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -366,47 +431,63 @@ internal fun RecuperacaoTela(biblioteca: Biblioteca, sessoes: Sessoes, estado: R
                                                     Text(midia.titulo, style = MaterialTheme.typography.titleSmall)
                                                 }
                                                 val motivo = c.motivo ?: when (c.situacao) {
-                                                    SituacaoRecuperacao.Recuperavel -> if (c.relincagem) "Restaurar vínculo existente" else "Adicionar nova mídia"
+                                                    // Só vale dizer quando há dos dois tipos: repetido em toda linha, vira ruído.
+                                                    SituacaoRecuperacao.Recuperavel -> if (c.relincagem) "Restaurar vínculo existente" else "Adicionar nova mídia".takeIf { novas.size < elegiveis.size }
                                                     SituacaoRecuperacao.JaRegistrada -> "Já registrado"
                                                     SituacaoRecuperacao.Ausente -> "Sem correspondência"
                                                     SituacaoRecuperacao.Ambigua -> "Mais de uma correspondência possível"
                                                     SituacaoRecuperacao.Conflito -> "Conflito de registro ou documento"
                                                 }
-                                                Text("${midia.formatoQualidade} · $motivo", style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
+                                                Text(listOfNotNull(midia.formatoQualidade.ifBlank { null }, motivo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                                                 c.local?.let { local ->
-                                                    Text((atuais.inventario.pastas[local].orEmpty() + local.nome).joinToString(" › "), style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
+                                                    val caminho = if (pastaComum == null) atuais.inventario.pastas[local].orEmpty() else emptyList()
+                                                    val lugar = (caminho + listOfNotNull(local.nome.takeUnless { mesmoNome(it, midia.titulo) })).joinToString(" › ")
+                                                    if (lugar.isNotEmpty()) Text(lugar, style = MaterialTheme.typography.bodySmall, color = cores.onSurfaceVariant)
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                if (permitido && !fixarAcao) item { adicionar() }
+                                if (permitido && !fixarAcao) parte { adicionar() }
                             }
                         }
                     }
-                    if (fixarAcao) Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 4.dp) {
-                        Box(Modifier.fillMaxWidth().padding(horizontal = Margem, vertical = 10.dp)) {
+                    if (fixarAcao) Surface(color = MaterialTheme.colorScheme.background) {
+                        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(horizontal = lateral).padding(horizontal = Margem, vertical = 10.dp)) {
                             adicionar()
                         }
                     }
                 }
             }
         }
-        if (confirmar && atuais != null) AlertDialog(onDismissRequest = { confirmar = false }, title = { Text("Confirmar seleção?") }, text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (confirmar && atuais != null) Folha({ confirmar = false }) { sair ->
+            val cores = MaterialTheme.colorScheme
+            TituloDaFolha("Confirmar seleção?", "Os arquivos são conferidos de novo e continuam na pasta em que estão.")
+            Bloco { Celula {
                 Text(resumo, style = MaterialTheme.typography.titleSmall)
-                if (novasEscolhidas > 0) Text("Destino das novas mídias: $destino")
-                if (relincagens > 0) {
-                    Text("Os vínculos restaurados mantêm os dados e as coleções atuais. Arquivos antes gerenciados passam a ter vínculo externo.")
+                Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val estilo = MaterialTheme.typography.bodySmall
+                    if (novasEscolhidas > 0) Text(if (semManifesto) "Destino das novas mídias: $destino" else "Títulos, origens e coleções vêm dos registros.", style = estilo, color = cores.onSurfaceVariant)
+                    if (relincagens > 0) Text("Os vínculos restaurados mantêm os dados e as coleções atuais. Arquivos antes gerenciados passam a ter vínculo externo.", style = estilo, color = cores.onSurfaceVariant)
+                    Text("Remover o vínculo da biblioteca, depois, não apaga o arquivo.", style = estilo, color = cores.onSurfaceVariant)
                 }
-                Text("Os arquivos serão conferidos novamente e ficarão na pasta original. Remover o vínculo da biblioteca não apagará o arquivo.")
-            }
-        }, confirmButton = {
-            Button(shape = FormaBotao, enabled = podeAdicionar, onClick = {
-                confirmar = false
-                val ids = escolhidos.toSet()
-                executar(OperacaoRecuperacao.Aplicando) { val n = biblioteca.aplicarRecuperacao(atuais, ids, organizacaoImportacao); limparResultado(); estado.totalRecuperado.value = n }
-            }) { Text("Confirmar") }
-        }, dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } })
+            } }
+            Spacer(Modifier.height(18.dp))
+            BotaoPrincipal("Confirmar", Simbolo.Visto, {
+                sair {
+                    val ids = escolhidos.toSet()
+                    executar(OperacaoRecuperacao.Aplicando) { val n = biblioteca.aplicarRecuperacao(atuais, ids, organizacaoImportacao); limparResultado(); estado.totalRecuperado.value = n }
+                }
+            }, habilitado = podeAdicionar)
+            BotaoSecundario("Voltar") { sair {} }
+        }
     }
+}
+
+private fun LazyListScope.parte(conteudo: @Composable () -> Unit) = item { Column(Modifier.padding(top = 8.dp)) { conteudo() } }
+
+/** O arquivo tem o nome da mídia, a menos dos sinais que o Android não aceita em nomes. */
+internal fun mesmoNome(arquivo: String, titulo: String): Boolean {
+    fun letras(texto: String) = texto.filter(Char::isLetterOrDigit).lowercase()
+    return letras(arquivo.substringBeforeLast('.')) == letras(titulo)
 }

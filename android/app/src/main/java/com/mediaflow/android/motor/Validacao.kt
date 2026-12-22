@@ -91,12 +91,7 @@ internal fun lerMetadados(arquivo: File, imagem: File, audio: Boolean): Long {
         val duracao = leitor.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
         if (!audio) {
             runCatching {
-                val instante = (duracao * 100).coerceAtMost(5_000_000)
-                val quadro = if (Build.VERSION.SDK_INT >= 27) {
-                    leitor.getScaledFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 448, 252)
-                } else {
-                    leitor.getFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                }
+                val quadro = quadroRepresentativo(leitor, duracao)
                 quadro?.let {
                     imagem.outputStream().use { saida -> it.compress(Bitmap.CompressFormat.JPEG, 84, saida) }
                     it.recycle()
@@ -110,6 +105,47 @@ internal fun lerMetadados(arquivo: File, imagem: File, audio: Boolean): Long {
         runCatching { leitor.release() }
     }
 }
+
+private const val LarguraAmostra = 32
+private const val AlturaAmostra = 18
+
+/**
+ * Quadro para servir de capa. Muitos vídeos abrem em preto ou só com um
+ * letreiro: quando o do começo não tem conteúdo, tenta mais adiante e, se
+ * nenhum servir, fica com o que tem mais.
+ */
+internal fun quadroRepresentativo(leitor: MediaMetadataRetriever, duracaoMs: Long): Bitmap? {
+    var melhor: Bitmap? = null
+    var maior = -1f
+    for (instante in listOf((duracaoMs * 100).coerceAtMost(5_000_000), duracaoMs * 250, duracaoMs * 450, duracaoMs * 650).distinct()) {
+        val quadro = (if (Build.VERSION.SDK_INT >= 27) {
+            leitor.getScaledFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 448, 252)
+        } else {
+            leitor.getFrameAtTime(instante, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+        }) ?: continue
+        val amostra = Bitmap.createScaledBitmap(quadro, LarguraAmostra, AlturaAmostra, true)
+        val pontos = IntArray(LarguraAmostra * AlturaAmostra)
+        amostra.getPixels(pontos, 0, LarguraAmostra, 0, 0, LarguraAmostra, AlturaAmostra)
+        if (amostra !== quadro) amostra.recycle()
+        val conteudo = conteudoDoQuadro(pontos)
+        if (conteudo > maior) {
+            melhor?.recycle()
+            melhor = quadro
+            maior = conteudo
+        } else quadro.recycle()
+        if (conteudo >= ConteudoSuficiente) break
+    }
+    return melhor
+}
+
+/** Acima disto o quadro já conta alguma coisa; preto, branco e letreiros pequenos ficam abaixo. */
+internal const val ConteudoSuficiente = .5f
+
+/** De 0 a 1: a parte do quadro que não é quase preta nem quase branca. */
+internal fun conteudoDoQuadro(pontos: IntArray): Float = if (pontos.isEmpty()) 0f else pontos.count {
+    val luz = (.299f * (it shr 16 and 0xff) + .587f * (it shr 8 and 0xff) + .114f * (it and 0xff))
+    luz in 24f..238f
+}.toFloat() / pontos.size
 
 /** Duração real em milissegundos, lida do arquivo; 0 se não for possível ler. */
 internal fun duracaoMs(arquivo: File): Long {

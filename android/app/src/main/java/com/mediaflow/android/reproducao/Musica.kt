@@ -1,8 +1,11 @@
 package com.mediaflow.android.reproducao
 
+import android.app.Application
 import android.content.ComponentName
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -26,8 +29,22 @@ internal data class EstadoMusica(
     val aleatorio: Boolean = false,
     val repeticao: Int = Player.REPEAT_MODE_OFF,
     val erro: String? = null,
+    /** Falso enquanto a tela só lembra o que viu por último, sem conexão com o serviço. */
+    val ligada: Boolean = false,
+    /** Muda quando a posição salta (barra, faixa anterior, fone, notificação), mesmo com a música parada. */
+    val saltos: Int = 0,
 ) {
     val atual get() = fila.getOrNull(indice)
+}
+
+/** Entre uma faixa e outra o player carrega por um instante; a música não parou. */
+private val Player.emReproducao get() = playWhenReady && playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+    (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
+
+/** Guarda o [Reprodutor] quando a tela é recriada: girar o aparelho não fecha o player nem o miniplayer. */
+internal class SessaoReproducao(app: Application) : AndroidViewModel(app) {
+    val reprodutor = Reprodutor(app)
+    override fun onCleared() = reprodutor.desconectar()
 }
 
 /**
@@ -39,10 +56,15 @@ internal class Reprodutor(private val contexto: Context) {
     private var futuro: ListenableFuture<MediaController>? = null
     private var controle: MediaController? = null
     private val pendentes = mutableListOf<(MediaController) -> Unit>()
+    private var ultimaPosicao = 0L
+    private var desligadaEm = 0L
     private val estadoInterno = MutableStateFlow(EstadoMusica())
     val estado = estadoInterno.asStateFlow()
 
+    private var saltos = 0
+
     private val ouvinte = object : Player.Listener {
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) { saltos++ }
         override fun onEvents(player: Player, events: Player.Events) = atualizar(player)
     }
 
@@ -67,21 +89,39 @@ internal class Reprodutor(private val contexto: Context) {
             }
             controle = conectado
             conectado.addListener(ouvinte)
-            atualizar(conectado)
+            // Os comandos vêm antes da leitura: quem pediu para tocar não vê a fila vazia de um instante atrás.
             val comandos = pendentes.toList()
             pendentes.clear()
             comandos.forEach { it(conectado) }
+            atualizar(conectado)
         }, ContextCompat.getMainExecutor(contexto))
     }
 
+    /**
+     * A tela saiu de vista: larga a conexão, mas lembra o que mostrava. Na volta, player e miniplayer
+     * já estão no lugar, e a próxima conexão corrige o que tiver mudado.
+     */
+    fun desligar() {
+        val lembrado = estadoInterno.value
+        ultimaPosicao = posicao()
+        desligadaEm = SystemClock.elapsedRealtime()
+        largar()
+        estadoInterno.value = lembrado.copy(ligada = false)
+    }
+
+    /** Larga a conexão e esquece a música. */
     fun desconectar() {
+        largar()
+        estadoInterno.value = EstadoMusica()
+    }
+
+    private fun largar() {
         val anterior = futuro
         futuro = null
         controle?.removeListener(ouvinte)
         controle = null
         // Comandos ainda não entregues pertencem à conexão que foi encerrada.
         pendentes.clear()
-        estadoInterno.value = EstadoMusica()
         anterior?.let { MediaController.releaseFuture(it) }
     }
 
@@ -99,7 +139,7 @@ internal class Reprodutor(private val contexto: Context) {
         }
         estadoInterno.value = EstadoMusica(
             ativa = fila.isNotEmpty(),
-            tocando = player.isPlaying,
+            tocando = player.emReproducao,
             carregando = player.playbackState == Player.STATE_BUFFERING,
             fila = fila,
             indice = player.currentMediaItemIndex.coerceAtLeast(0),
@@ -107,11 +147,17 @@ internal class Reprodutor(private val contexto: Context) {
             aleatorio = player.shuffleModeEnabled,
             repeticao = player.repeatMode,
             erro = player.playerError?.let { "Não foi possível tocar esta faixa. O arquivo pode ter sido removido ou a pasta ficou sem acesso." },
+            ligada = true,
+            saltos = saltos,
         )
     }
 
-    /** Posição atual em milissegundos, lida do player a cada consulta. */
-    fun posicao(): Long = controle?.currentPosition ?: 0
+    /** Posição atual em milissegundos, lida do player a cada consulta. Sem conexão, a última conhecida, contando o tempo que passou. */
+    fun posicao(): Long = controle?.currentPosition ?: estadoInterno.value.let { lembrado ->
+        if (!lembrado.ativa) return 0
+        val passado = if (lembrado.tocando) SystemClock.elapsedRealtime() - desligadaEm else 0
+        (ultimaPosicao + passado).coerceAtMost(lembrado.duracao.coerceAtLeast(ultimaPosicao))
+    }
 
     /**
      * Toca [midias] a partir de [inicio]. Só identificadores vão ao serviço, que resolve os arquivos.
@@ -125,7 +171,8 @@ internal class Reprodutor(private val contexto: Context) {
     }
 
     fun alternar() = comando { c ->
-        if (c.isPlaying) c.pause() else {
+        // O mesmo critério do ícone: também dá para pausar enquanto carrega.
+        if (c.emReproducao) c.pause() else {
             if (c.playbackState == Player.STATE_ENDED) c.seekToDefaultPosition(0)
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
             c.play()
@@ -154,6 +201,8 @@ internal class Reprodutor(private val contexto: Context) {
 
     fun proxima() = comando { it.seekToNextMediaItem() }
     fun anterior() = comando { it.seekToPrevious() }
+    /** A faixa de trás mesmo com a atual já adiantada: é o que o arrasto para o lado promete. */
+    fun faixaAnterior() = comando { it.seekToPreviousMediaItem() }
     fun buscar(ms: Long) = comando { it.seekTo(ms) }
     fun irPara(indice: Int) = comando { it.seekToDefaultPosition(indice); it.play() }
     fun remover(indice: Int) = comando { it.removeMediaItem(indice) }

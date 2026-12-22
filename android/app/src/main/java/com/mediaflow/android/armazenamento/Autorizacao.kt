@@ -1,5 +1,14 @@
 package com.mediaflow.android.armazenamento
 
+import com.mediaflow.android.ui.FolhaDeAviso
+import com.mediaflow.android.ui.TituloDaFolha
+import com.mediaflow.android.ui.Simbolo
+import com.mediaflow.android.ui.MarcarNaFolha
+import com.mediaflow.android.ui.Folha
+import com.mediaflow.android.ui.Celula
+import com.mediaflow.android.ui.BotaoSecundario
+import com.mediaflow.android.ui.BotaoPrincipal
+import com.mediaflow.android.ui.Bloco
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -76,11 +85,13 @@ internal fun lembrarControleArmazenamento(
     biblioteca: Biblioteca,
     sessoes: Sessoes,
     antesDeTransferir: () -> Unit = {},
-    aoTerminar: (ResultadoAutorizacao) -> Unit,
+    /** Transferência que terminou inteira: basta contar. */
+    aoTransferir: (String) -> Unit = {}, aoTerminar: (ResultadoAutorizacao) -> Unit,
 ): ControleArmazenamento {
     val contexto = LocalContext.current
     val escopo = rememberCoroutineScope()
     val terminar by rememberUpdatedState(aoTerminar)
+    val informar by rememberUpdatedState(aoTransferir)
     var plano by remember { mutableStateOf<PlanoMigracao?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
@@ -141,6 +152,7 @@ internal fun lembrarControleArmazenamento(
                     try {
                         biblioteca.mudarPasta(atual.destino, transferir, remover)?.let { resultado ->
                             if (!resultado.completa || resultado.originaisMantidos > 0) aviso = resumoMigracao(resultado)
+                            else if (resultado.transferidos > 0) informar(if (resultado.transferidos == 1) "1 arquivo transferido e conferido." else "${resultado.transferidos} arquivos transferidos e conferidos.")
                         }
                         concluir()
                     } catch (erro: CancellationException) {
@@ -160,10 +172,7 @@ internal fun lembrarControleArmazenamento(
         )
     }
     aviso?.let { texto ->
-        AlertDialog(
-            onDismissRequest = { aviso = null }, text = { Text(texto) },
-            confirmButton = { TextButton(onClick = { aviso = null }) { Text("Fechar") } },
-        )
+        FolhaDeAviso(texto) { aviso = null }
     }
 
     fun planejarTransferencia() {
@@ -372,64 +381,46 @@ internal fun DialogoMudanca(plano: PlanoMigracao, aoConfirmar: (transferir: Bool
     // Apagar originais exige marcação explícita a cada transferência.
     var remover by remember { mutableStateOf(false) }
     val mesmaPasta = plano.destino == plano.atual.destino
-    AlertDialog(
-        onDismissRequest = aoCancelar,
-        title = {
-            Text(
-                when {
-                    mesmaPasta -> "Trazer os arquivos para esta pasta?"
-                    plano.destino == Destino.Projeto -> "Voltar para a pasta do MediaFlow?"
-                    else -> "Usar esta pasta para os downloads?"
-                },
-            )
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!mesmaPasta) Propriedade("Pasta atual", plano.atual.local)
-                Propriedade(if (mesmaPasta) "Pasta de downloads" else "Nova pasta", plano.nova.local)
-                if (plano.arquivos > 0) {
-                    Propriedade("Arquivos a transferir", "${plano.arquivos} · ${tamanho(plano.bytes)}")
-                    Text(
-                        "Cada arquivo é copiado, relido e conferido (tamanho e SHA-256) antes de valer na nova pasta. " +
-                            "Se já existir um arquivo com o mesmo nome, a cópia recebe outro nome; nada é substituído. " +
-                            "Os downloads esperam a transferência terminar, e a música em reprodução é encerrada.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .toggleable(value = remover, role = Role.Checkbox, onValueChange = { remover = it }),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Checkbox(checked = remover, onCheckedChange = null)
-                        Text("Apagar cada original depois que a cópia for conferida", style = MaterialTheme.typography.bodyMedium)
-                    }
-                    if (!remover) {
-                        Text(
-                            "Sem marcar, os originais ficam onde estão e ocupam espaço nas duas pastas; a biblioteca passa a usar as cópias.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+    // Desistir devolve a autorização da pasta nova; confirmar, não. Quem confirma já tira a folha.
+    Folha(aoFechar = {}, aoDesistir = aoCancelar) { sair ->
+        TituloDaFolha(
+            when {
+                mesmaPasta -> "Trazer os arquivos para esta pasta?"
+                plano.destino == Destino.Projeto -> "Voltar para a pasta do MediaFlow?"
+                else -> "Usar esta pasta para os downloads?"
+            },
+            if (plano.arquivos > 0) "Cada arquivo é copiado e conferido antes de valer na nova pasta; nada é substituído. Durante a transferência, os downloads esperam e a música para." else null,
+        )
+        Bloco {
+            Celula {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!mesmaPasta) Propriedade("Pasta atual", plano.atual.local)
+                    Propriedade(if (mesmaPasta) "Pasta" else "Nova pasta", plano.nova.local)
+                    if (plano.arquivos > 0) Propriedade("Arquivos", "${plano.arquivos}, ${tamanho(plano.bytes)}")
                 }
-                if (plano.inacessiveis > 0) {
+            }
+            if (plano.arquivos > 0) {
+                MarcarNaFolha("Apagar cada original depois que a cópia for conferida", remover) { remover = it }
+                if (!remover) Celula {
                     Text(
-                        "${plano.inacessiveis} arquivo(s) estão inacessíveis agora e ficam onde estão.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                        "Sem marcar, os originais ficam onde estão e ocupam espaço nas duas pastas; a biblioteca passa a usar as cópias.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-        },
-        // Botões empilhados: os rótulos ficam inteiros em telas estreitas e fontes grandes.
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                if (plano.arquivos > 0) {
-                    TextButton(onClick = { aoConfirmar(true, remover) }) { Text("Transferir arquivos") }
-                    if (!mesmaPasta) TextButton(onClick = { aoConfirmar(false, false) }) { Text("Usar só para novos downloads") }
-                } else {
-                    TextButton(onClick = { aoConfirmar(false, false) }) { Text("Usar esta pasta") }
-                }
-                TextButton(onClick = aoCancelar) { Text("Cancelar") }
+            if (plano.inacessiveis > 0) Celula {
+                Text(
+                    if (plano.inacessiveis == 1) "1 arquivo está inacessível agora e fica onde está." else "${plano.inacessiveis} arquivos estão inacessíveis agora e ficam onde estão.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                )
             }
-        },
-    )
+        }
+        Spacer(Modifier.height(18.dp))
+        if (plano.arquivos > 0) {
+            BotaoPrincipal("Transferir arquivos", Simbolo.Transferir, { sair { aoConfirmar(true, remover) } })
+            if (!mesmaPasta) BotaoSecundario("Usar só para novos downloads") { sair { aoConfirmar(false, false) } }
+        } else BotaoPrincipal("Usar esta pasta", Simbolo.Pasta, { sair { aoConfirmar(false, false) } })
+        BotaoSecundario("Cancelar") { sair(aoCancelar) }
+    }
 }
 

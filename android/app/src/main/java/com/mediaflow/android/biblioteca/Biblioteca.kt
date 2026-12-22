@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
-import android.os.Build
 import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
@@ -97,6 +96,7 @@ import com.mediaflow.android.motor.lerMetadados
 import com.mediaflow.android.motor.lerTrilhas
 import com.mediaflow.android.motor.pedidoHttps
 import com.mediaflow.android.motor.planoVp9
+import com.mediaflow.android.motor.quadroRepresentativo
 import com.mediaflow.android.motor.validarMidia
 import com.mediaflow.android.sistema.ApresentacaoLocal
 import com.mediaflow.android.sistema.Atualizador
@@ -640,6 +640,30 @@ internal class Biblioteca(
     private val semMiniatura = java.util.Collections.synchronizedSet(HashSet<String>())
 
     /**
+     * Copia a capa da publicação, já baixada para a tela, do cache de imagens
+     * para junto da mídia: ela passa a existir sem internet, também no áudio.
+     * Não acessa a rede; sem a imagem no cache, devolve falso.
+     */
+    private fun guardarCapaDaOrigem(midia: Midia): Boolean {
+        if (midia.miniatura.isBlank()) return false
+        val destino = miniatura(midia)
+        val temporario = File(destino.path + ".tmp")
+        return try {
+            val copiada = coil3.SingletonImageLoader.get(app).diskCache?.openSnapshot(midia.miniatura)?.use { capa ->
+                capa.data.toFile().copyTo(temporario, overwrite = true)
+                val medidas = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(temporario.path, medidas)
+                medidas.outWidth > 0 && medidas.outHeight > 0
+            } ?: false
+            copiada && temporario.renameTo(destino)
+        } catch (_: java.io.IOException) {
+            false
+        } finally {
+            temporario.delete()
+        }
+    }
+
+    /**
      * Vídeos sem imagem nenhuma (nem a extraída no download, nem o endereço da
      * origem) ganham um quadro do próprio arquivo, uma vez. Falhas não são
      * repetidas nesta sessão do app.
@@ -654,10 +678,7 @@ internal class Biblioteca(
                 try {
                     leitor.setDataSource(app, uriReproducao(midia))
                     val duracao = leitor.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
-                    val instante = (duracao * 100).coerceAtMost(5_000_000)
-                    val quadro = if (android.os.Build.VERSION.SDK_INT >= 27) {
-                        leitor.getScaledFrameAtTime(instante, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 448, 252)
-                    } else leitor.getFrameAtTime(instante, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    val quadro = quadroRepresentativo(leitor, duracao)
                     if (quadro != null) {
                         val temporario = File(destino.path + ".tmp")
                         temporario.outputStream().use { quadro.compress(android.graphics.Bitmap.CompressFormat.JPEG, 84, it) }
@@ -1604,7 +1625,8 @@ internal class Biblioteca(
             return withContext(NonCancellable) {
                 medicao.medir(EtapaMedida.Publicacao) {
                     publicar(pronta, final).also {
-                        if (imagem.isFile) imagem.renameTo(miniatura(midia))
+                        // A capa que a pessoa viu ao consultar continua a mesma; o quadro do vídeo só vale sem ela.
+                        if (!guardarCapaDaOrigem(midia) && imagem.isFile) imagem.renameTo(miniatura(midia))
                     }
                 }
             }

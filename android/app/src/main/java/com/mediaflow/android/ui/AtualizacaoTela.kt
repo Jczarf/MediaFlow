@@ -2,19 +2,17 @@ package com.mediaflow.android.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mediaflow.android.BuildConfig
 import com.mediaflow.android.sistema.EstadoAtualizacao
@@ -35,26 +33,21 @@ private val Passos = listOf(
     "Confira a assinatura e a compatibilidade do APK. Se a instalação for bloqueada, consulte o guia do Android no repositório oficial.",
 )
 
+/** Lista de leitura num bloco: com ícone, são novidades; com número, são passos em ordem. */
 @Composable
-private fun LinhaDestaque(texto: String, icone: ImageVector? = null, numero: Int? = null) {
+private fun BlocoDeLista(titulo: String, itens: List<String>, icone: ImageVector?) {
     val cores = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).clip(FormaCapsula).background(cores.primaryContainer), contentAlignment = Alignment.Center) {
-            if (icone != null) Icon(icone, null, Modifier.size(20.dp), tint = cores.onPrimaryContainer)
-            else Text("$numero", style = MaterialTheme.typography.labelLarge, color = cores.onPrimaryContainer)
-        }
-        Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun CartaoLista(titulo: String, itens: List<String>, icone: ImageVector?) {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = FormaCartao, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            itens.forEachIndexed { i, texto ->
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 50.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                LinhaDestaque(texto, icone, if (icone == null) i + 1 else null)
+    Bloco {
+        Celula { Text(titulo, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium) }
+        itens.forEachIndexed { i, texto ->
+            Celula {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (icone != null) IconeDeBloco(icone)
+                    else Box(Modifier.size(38.dp).clip(FormaCampo).background(cores.abaEscolhida), contentAlignment = Alignment.Center) {
+                        Text("${i + 1}", style = MaterialTheme.typography.titleSmall, color = cores.primary)
+                    }
+                    Text(texto, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }
@@ -72,41 +65,14 @@ internal fun TelaAtualizacao(
     val baixada = novidade?.apk != null && (situacao == SituacaoAtualizacao.Baixando || estado.baixada)
     val versao = BuildConfig.VERSION_NAME
     TelaApresentacao(
-        voltar = adiar, titulo = "Atualização", iconeVoltar = Icons.Outlined.Close,
-        rodape = {
-            if (erro != null) Text(erro, style = MaterialTheme.typography.bodySmall, color = cores.error)
-            when {
-                oferecendo -> {
-                    BotaoPrincipal(
-                        when { novidade?.apk == null -> "Abrir a página da versão"; baixada -> "Abrir link novamente"; else -> "Baixar atualização" },
-                        Simbolo.Baixar, baixar,
-                    )
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = adiar) { Text(if (baixada) "Fechar" else "Agora não", color = cores.onSurfaceVariant) }
-                        if (!baixada && !estado.ignorada) TextButton(onClick = ignorar) { Text("Ignorar esta versão", color = cores.onSurfaceVariant) }
-                        if (novidade?.apk != null) TextButton(onClick = abrirPagina) { Text("Ver no GitHub") }
-                        TextButton(onClick = tentar) { Text("Verificar agora") }
-                    }
-                }
-                situacao is SituacaoAtualizacao.Erro -> {
-                    BotaoPrincipal("Tentar novamente", Simbolo.Repetir, tentar)
-                    TextButton(onClick = adiar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Fechar", color = cores.onSurfaceVariant) }
-                }
-                else -> BotaoPrincipal(
-                    if (situacao == SituacaoAtualizacao.Verificando) "Verificando…" else "Fechar",
-                    Icons.Outlined.Close, adiar, carregando = situacao == SituacaoAtualizacao.Verificando,
-                )
-            }
-        },
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            MarcaMediaFlow(84.dp)
+        voltar = adiar, titulo = "Atualização", iconeVoltar = if (oferecendo) Simbolo.Fechar else Simbolo.Voltar,
+        abertura = {
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MarcaMediaFlow(60.dp)
+            Spacer(Modifier.height(2.dp))
             if (oferecendo) Text(
                 if (baixada) "Instalação não confirmada" else "Versão nova disponível",
-                style = MaterialTheme.typography.labelLarge, color = cores.primary,
+                style = MaterialTheme.typography.labelLarge,
             )
             val titulo = when {
                 oferecendo -> "MediaFlow ${novidade?.versao}"
@@ -115,10 +81,10 @@ internal fun TelaAtualizacao(
                 else -> "Você está em dia"
             }
             TrocaVertical(titulo, Modifier.fillMaxWidth()) { texto ->
-                Text(texto, Modifier.fillMaxWidth().semantics { heading() }, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+                Text(texto, Modifier.fillMaxWidth().semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
             }
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Pilula(if (oferecendo) "Você usa a $versao" else "Versão $versao")
@@ -127,6 +93,9 @@ internal fun TelaAtualizacao(
                     novidade?.publicada?.let { Pilula(dataPublicacao(it.take(10).replace("-", ""))) }
                 }
             }
+            if (situacao == SituacaoAtualizacao.Verificando) LinearProgressIndicator(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp), color = Color.White, trackColor = Color.White.copy(alpha = .22f),
+            )
             val descricao = when {
                 situacao == SituacaoAtualizacao.Verificando -> "Consultando a versão mais recente no GitHub."
                 situacao is SituacaoAtualizacao.Erro -> "${situacao.motivo} Você pode continuar usando a versão $versao."
@@ -135,21 +104,51 @@ internal fun TelaAtualizacao(
                 baixada -> "O link do APK foi acionado anteriormente. Você ainda está usando a $versao. Confira o download ou abra o link novamente."
                 else -> "Baixe e instale quando quiser. Até lá, o MediaFlow continua funcionando."
             }
-            TrocaVertical(descricao, Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { texto ->
-                Text(texto, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant, textAlign = TextAlign.Center)
+            TrocaVertical(descricao, Modifier.fillMaxWidth()) { texto ->
+                Text(texto, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium)
             }
         }
+        },
+        // Sem nada a decidir, o X do cabeçalho basta para sair.
+        rodape = if (!oferecendo && situacao !is SituacaoAtualizacao.Erro && erro == null) null else ({
+            if (erro != null) Text(erro, style = MaterialTheme.typography.bodySmall, color = cores.error)
+            when {
+                oferecendo -> {
+                    BotaoPrincipal(
+                        when { novidade?.apk == null -> "Abrir a página da versão"; baixada -> "Abrir link novamente"; else -> "Baixar atualização" },
+                        Simbolo.Baixar, baixar,
+                    )
+                    // Só a decisão fica no rodapé; o que serve para conferir está no fim da página.
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = adiar) { Text(if (baixada) "Fechar" else "Agora não", color = cores.onSurfaceVariant) }
+                        if (!baixada && !estado.ignorada) TextButton(onClick = ignorar) { Text("Ignorar esta versão", color = cores.onSurfaceVariant) }
+                    }
+                }
+                situacao is SituacaoAtualizacao.Erro -> {
+                    BotaoPrincipal("Tentar novamente", Simbolo.Atualizar, tentar)
+                    TextButton(onClick = adiar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Fechar", color = cores.onSurfaceVariant) }
+                }
+            }
+        }),
+    ) {
+        if (!oferecendo && situacao !is SituacaoAtualizacao.Erro && situacao != SituacaoAtualizacao.Verificando) Bloco {
+            LinhaDeAcao("Verificar de novo", Simbolo.Atualizar, aoClicar = tentar)
+        }
         if (oferecendo && novidade != null) {
-            if (novidade.destaques.isNotEmpty()) CartaoLista("O que há de novo", novidade.destaques, Simbolo.Confirmado)
-            if (novidade.apk != null) CartaoLista("Como instalar", Passos, null)
-            Surface(color = cores.primaryContainer, shape = FormaCartao, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Simbolo.Escudo, null, Modifier.size(22.dp), tint = cores.onPrimaryContainer)
+            if (novidade.destaques.isNotEmpty()) BlocoDeLista("O que há de novo", novidade.destaques, Simbolo.Confirmado)
+            if (novidade.apk != null) BlocoDeLista("Como instalar", Passos, null)
+            Bloco { Celula {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconeDeBloco(Simbolo.Escudo)
                     Text(
                         "Instale por cima, sem desinstalar, com um APK de assinatura compatível. Preserve seus dados e consulte o guia antes de atualizar.",
-                        style = MaterialTheme.typography.bodyMedium, color = cores.onPrimaryContainer,
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+            } }
+            Bloco {
+                if (novidade.apk != null) LinhaDeBloco("Página da versão", "Notas completas no GitHub", Simbolo.Codigo, externa = true, aoClicar = abrirPagina)
+                LinhaDeAcao("Verificar de novo", Simbolo.Atualizar, aoClicar = tentar)
             }
         }
     }

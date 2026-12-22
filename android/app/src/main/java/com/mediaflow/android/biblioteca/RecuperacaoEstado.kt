@@ -24,7 +24,6 @@ internal class RecuperacaoSessao(
     val id = UUID.randomUUID().toString()
     val escopo = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val manifesto = mutableStateOf<ManifestoBiblioteca?>(null)
-    val fonte = mutableStateOf("")
     val semManifesto = mutableStateOf(true)
     val pastas = mutableStateOf<List<Uri>>(emptyList())
     val projeto = mutableStateOf(false)

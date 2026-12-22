@@ -1,5 +1,6 @@
 package com.mediaflow.android.biblioteca
 
+import java.text.Normalizer
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -153,6 +154,26 @@ internal data class BuscaBiblioteca(
     val ocultarAgrupados: Boolean,
 )
 
+private val Acentos = Regex("\\p{M}+")
+
+/** O texto como as pessoas o digitam e procuram: sem acento e sem diferença de maiúsculas. Serve à busca e à ordem por nome. */
+internal fun semAcento(texto: String): String =
+    (if (texto.all { it.code < 128 }) texto else Normalizer.normalize(texto, Normalizer.Form.NFD).replace(Acentos, "")).lowercase()
+
+internal fun palavras(busca: String): List<String> = semAcento(busca).split(' ').filter { it.isNotEmpty() }
+
+/** Todas as palavras da busca aparecem no nome, em qualquer ordem. */
+internal fun corresponde(nome: String, palavras: List<String>): Boolean = semAcento(nome).let { n -> palavras.all { it in n } }
+
+/** Onde cada palavra da busca está no nome como ele foi escrito, com os acentos. */
+internal fun trechosDaBusca(nome: String, palavras: List<String>): List<IntRange> {
+    if (palavras.isEmpty()) return emptyList()
+    // Tirar o acento pode mudar a quantidade de letras: cada uma lembra de onde veio.
+    val lugares = ArrayList<Int>(nome.length)
+    val simples = buildString { nome.forEachIndexed { i, letra -> semAcento(letra.toString()).forEach { append(it); lugares += i } } }
+    return palavras.mapNotNull { palavra -> simples.indexOf(palavra).takeIf { it >= 0 }?.let { lugares[it]..lugares[it + palavra.length - 1] } }
+}
+
 /**
  * [ordenados]: contexto já ordenado. Tipo ([audio] nulo = todos) e origem valem para linhas e cartões.
  * Com busca, um cartão aparece pelo nome (resumindo os membros filtrados) ou por membros cujo título
@@ -162,9 +183,9 @@ internal fun buscarBiblioteca(
     ordenados: List<Midia>, organizacao: OrganizacaoBiblioteca, busca: String,
     audio: Boolean?, origem: String, dentroDeGrupo: Boolean,
 ): BuscaBiblioteca {
-    val termo = busca.trim()
+    val termo = palavras(busca)
     val filtrados = ordenados.filter { (audio == null || it.audio == audio) && correspondeOrigem(it, origem) }
-    val midias = if (termo.isEmpty()) filtrados else filtrados.filter { it.titulo.contains(termo, ignoreCase = true) }
+    val midias = if (termo.isEmpty()) filtrados else filtrados.filter { corresponde(it.titulo, termo) }
     if (dentroDeGrupo) return BuscaBiblioteca(midias, emptyList(), emptyMap(), false)
     val porGrupo = filtrados.filter { organizacao.grupo(it).isNotBlank() }.groupBy(organizacao::grupo)
     if (termo.isEmpty()) {
@@ -173,8 +194,8 @@ internal fun buscarBiblioteca(
     }
     val cartoes = porGrupo.values.mapNotNull { membros ->
         val c = organizacao.colecao(membros.first()) ?: return@mapNotNull null
-        val resumo = if (c.nome.contains(termo, ignoreCase = true)) membros
-            else membros.filter { it.titulo.contains(termo, ignoreCase = true) }
+        val resumo = if (corresponde(c.nome, termo)) membros
+            else membros.filter { corresponde(it.titulo, termo) }
         if (resumo.isEmpty()) null else c to resumo
     }
     return BuscaBiblioteca(midias, cartoes.map { it.first }, cartoes.associate { (c, m) -> c.id to m }, false)

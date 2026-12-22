@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.mediaflow.android.motor.Origem
 import com.mediaflow.android.armazenamento.EstadoPasta
 import com.mediaflow.android.armazenamento.diretorioDoProjeto
 import com.mediaflow.android.biblioteca.Biblioteca
@@ -99,5 +100,16 @@ internal fun compartilharMidias(contexto: Context, biblioteca: Biblioteca, itens
         contexto.startActivity(Intent.createChooser(mensagem, if (uris.size == 1) "Compartilhar mídia" else "Compartilhar ${uris.size} mídias"))
     } catch (_: Exception) {
         avisar(if (acessiveis.size == 1) "Não foi possível compartilhar este arquivo." else "Não foi possível compartilhar estes arquivos.")
+    }
+}
+
+/** Abre a rede no app dela, ou no navegador, para a pessoa achar o vídeo e voltar com o link. */
+internal fun abrirPlataforma(contexto: Context, sessoes: Sessoes, origem: Origem, avisar: (String) -> Unit) {
+    val endereco = if (origem == Origem.X) "https://x.com/" else "https://www.${origem.id}.com/"
+    try {
+        sessoes.abrindoFluxoProprio()
+        contexto.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(endereco)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        avisar("Nenhum app ou navegador abre o ${origem.nome} neste aparelho.")
     }
 }
