@@ -228,8 +228,9 @@ internal fun Modifier.surgirEmOrdem(): Modifier = composed {
     // A posição só escolhe a espera: sem ela, a peça aparece do mesmo jeito, na hora.
     val altura = remember { floatArrayOf(0f) }
     val medida = LocalWindowInfo.current.containerSize.height.coerceAtLeast(1)
-    LaunchedEffect(Unit) {
-        if (progresso.value == 1f) return@LaunchedEffect
+    val aberta = LocalAberta.current
+    LaunchedEffect(aberta) {
+        if (!aberta || progresso.value == 1f) return@LaunchedEffect
         withFrameNanos { }
         pronta = true
         val fracao = (altura[0] / medida).takeIf { it.isFinite() } ?: 0f
@@ -293,8 +294,9 @@ internal fun Modifier.marcaAoFundo(): Modifier = composed {
     val reduzido = animacoesReduzidas()
     var desenhada by rememberSaveable { mutableStateOf(false) }
     val progresso = remember { Animatable(if (desenhada || reduzido) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (progresso.value < 1f) { desenhada = true; progresso.animateTo(1f, tween(1_100, delayMillis = 120, easing = Movimento.Traco)) }
+    val aberta = LocalAberta.current
+    LaunchedEffect(aberta) {
+        if (aberta && progresso.value < 1f) { desenhada = true; progresso.animateTo(1f, tween(1_100, delayMillis = 120, easing = Movimento.Traco)) }
     }
     val marca = remember { TracoMedido() }
     drawWithCache {

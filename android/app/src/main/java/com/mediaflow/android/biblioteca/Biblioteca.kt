@@ -117,6 +117,7 @@ import com.mediaflow.android.sistema.MedicaoDesempenho
 import com.mediaflow.android.sistema.MensagemTermos
 import com.mediaflow.android.sistema.OperacaoMedida
 import com.mediaflow.android.sistema.medirOperacao
+import com.mediaflow.android.reproducao.Posicoes
 import com.mediaflow.android.transferencias.ArquivoNaoConfirmado
 import com.mediaflow.android.transferencias.ExportacaoIncompleta
 import com.mediaflow.android.transferencias.FalhaAoGravarAutorizacao
@@ -164,6 +165,8 @@ internal class Biblioteca(
     private val pastaInterna = File(raiz, "midia").apply { mkdirs() }
     private val miniaturas = File(raiz, "miniaturas").apply { mkdirs() }
     private val capas = Capas(app, miniaturas) { uriReproducao(it) }
+    /** Onde cada vídeo ou música longa parou. */
+    val posicoes = Posicoes(File(raiz, "posicoes.json"))
     private val trabalhos = File(raiz, "trabalhos").apply { mkdirs() }
     private val pendentes = File(raiz, "pendentes").apply { mkdirs() }
     private val diarioMigracao = DiarioMigracao(File(raiz, "migracao.json"))
@@ -949,6 +952,7 @@ internal class Biblioteca(
         if (midia.pendente.isNotBlank()) File(pendentes, midia.pendente).delete()
         apagarInteiro(midia.id)
         capas.esquecer(midia.id)
+        posicoes.esquecer(listOf(midia.id))
         liberarDocumento(midia)
         if (midia.vinculoRecuperado) return true
         if (midia.externa) {

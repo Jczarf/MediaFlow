@@ -128,6 +128,7 @@ internal fun Aplicativo(
     val organizacao by biblioteca.organizacao.collectAsStateWithLifecycle()
     val indisponibilidade by biblioteca.indisponibilidade.collectAsStateWithLifecycle()
     val pasta by biblioteca.pasta.collectAsStateWithLifecycle()
+    val pontos by biblioteca.posicoes.pontos.collectAsStateWithLifecycle()
     val falhaGravacao by biblioteca.falhaGravacao.collectAsStateWithLifecycle()
     val atualizacao by biblioteca.atualizador.estado.collectAsStateWithLifecycle()
     val escopo = rememberCoroutineScope()
@@ -338,8 +339,9 @@ internal fun Aplicativo(
     val notificacoesAtuais by rememberUpdatedState(notificacoes)
     val armazenamentoAtual by rememberUpdatedState(armazenamento)
     // As janelas do Android esperam a abertura sair, para não aparecerem por cima dela.
-    LaunchedEffect(sessao, inicializada, armazenamento.concedida) {
-        if (!inicializada || sessao == 0) return@LaunchedEffect
+    val aberta = LocalAberta.current
+    LaunchedEffect(sessao, inicializada, armazenamento.concedida, aberta) {
+        if (!inicializada || sessao == 0 || !aberta) return@LaunchedEffect
         biblioteca.aguardarRecuperacao()
         biblioteca.despertarFila()
         // Os últimos baixados já aparecem na primeira tela: as capas não esperam a visita à biblioteca.
@@ -576,16 +578,19 @@ internal fun Aplicativo(
 
     fun abrirExterno(item: Midia) = abrirMidiaExterna(contexto, biblioteca, item, ::avisar)
 
+    fun abrirVideo(item: Midia, fila: List<Midia> = listOf(item), sequencia: Boolean = false) =
+        com.mediaflow.android.VideoActivity.abrir(contexto, biblioteca, item, fila, sequencia, ::avisar)
+
     fun abrirLocal(item: Midia?) = abrirPastaExterna(contexto, biblioteca, sessoes, pasta, item, ::avisar)
 
     fun compartilhar(itens: List<Midia>) = compartilharMidias(contexto, biblioteca, itens, ::avisar)
 
-    /** Áudio toca no player do app; vídeo abre no player do aparelho. */
+    /** Cada um no seu player: a música segue com a tela apagada; o vídeo abre em tela cheia. */
     fun reproduzir(item: Midia) {
         if (item.audio && biblioteca.acessivel(item)) {
             reprodutor.tocar(listOf(item))
             playerAberto = true
-        } else abrirExterno(item)
+        } else abrirVideo(item)
     }
 
     // Confirmação tátil e visual de conclusão. Playlists notificam apenas ao concluir o grupo.
@@ -655,9 +660,9 @@ internal fun Aplicativo(
     val versaoMiniaturas by biblioteca.miniaturasGeradas.collectAsStateWithLifecycle()
     val imagemDe = remember(versaoMiniaturas) { { m: Midia -> biblioteca.imagem(m) } }
     // "Tocar"/"Reproduzir" na notificação de concluído.
-    LaunchedEffect(tocarPedido, inicializada) {
+    LaunchedEffect(tocarPedido, inicializada, aberta) {
         val id = tocarPedido ?: return@LaunchedEffect
-        if (!inicializada) return@LaunchedEffect
+        if (!inicializada || !aberta) return@LaunchedEffect
         tocarConsumido()
         liberarATela()
         biblioteca.midias.value.firstOrNull { it.id == id && it.estado == Estado.Disponivel }?.let(::reproduzir)
@@ -808,7 +813,7 @@ internal fun Aplicativo(
             }
                 // A outra aba fica pronta assim que a abertura termina: trocar não espera a tela ser montada.
                 var vizinhaPronta by remember { mutableStateOf(false) }
-                LaunchedEffect(inicializada) { if (inicializada) { delay(700); vizinhaPronta = true } }
+                LaunchedEffect(inicializada, aberta) { if (inicializada && aberta) { delay(500); vizinhaPronta = true } }
                 // O teclado físico entra sempre na página à vista; a outra está montada, mas escondida.
                 val focoDaPagina = remember { Destinos.map { FocusRequester() } }
                 HorizontalPager(
@@ -902,7 +907,7 @@ internal fun Aplicativo(
                         Tela.Biblioteca -> BibliotecaTela(
                             salvosVisiveis,
                             imagemDe, indisponibilidade, musica.atual?.id, musica.tocando, { tela = Tela.Consultar },
-                            ::abrirExterno,
+                            ::abrirVideo, ::abrirExterno,
                             { lista, inicio, acompanhar ->
                                 foco.clearFocus()
                                 if (lista.isNotEmpty()) {
@@ -930,7 +935,7 @@ internal fun Aplicativo(
                             filaAtiva = musica.ativa,
                             aoTocarASeguir = { lista -> if (lista.isNotEmpty()) { reprodutor.tocarASeguir(lista); avisarFila(lista.size, true) } },
                             aoAdicionarAFila = { lista -> if (lista.isNotEmpty()) { reprodutor.adicionarAFila(lista); avisarFila(lista.size, false) } },
-                            novosDesde = novosDesde,
+                            novosDesde = novosDesde, pontos = pontos,
                             organizacao = organizacao,
                             aoCriarColecao = { ids, nome -> alterarOrganizacao { biblioteca.criarColecao(ids, nome) } },
                             aoMoverColecao = { ids, destino -> alterarOrganizacao { biblioteca.moverColecao(ids, destino) } },

@@ -10,6 +10,7 @@ import com.mediaflow.android.ui.IconesDoRelogio
 import com.mediaflow.android.ui.entre
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.mediaflow.android.ui.JanelaDaLista
+import com.mediaflow.android.reproducao.Ponto
 import com.mediaflow.android.ui.LinhaDeAcao
 import com.mediaflow.android.ui.Tela
 import com.mediaflow.android.ui.Vazio
@@ -107,7 +108,9 @@ internal fun BibliotecaTela(
     reproduzindo: Boolean,
     aoConsultar: () -> Unit,
     /** Abre no app do aparelho: o player de vídeo, para vídeos. */
-    aoAbrir: (Midia) -> Unit,
+    /** O vídeo, os que estão na tela com ele e se um puxa o outro. */
+    aoAbrir: (Midia, List<Midia>, Boolean) -> Unit,
+    aoAbrirFora: (Midia) -> Unit,
     /** Toca a lista a partir do índice; com `acompanhar`, downloads novos entram no fim da fila. */
     aoTocarAudios: (List<Midia>, Int, Boolean) -> Unit,
     aoAlternarReproducao: () -> Unit,
@@ -123,6 +126,8 @@ internal fun BibliotecaTela(
     aoAdicionarAFila: (List<Midia>) -> Unit = {},
     /** Concluídos depois deste instante ganham o ponto de "novo". */
     novosDesde: Long = Long.MAX_VALUE,
+    /** Onde cada vídeo parou. */
+    pontos: Map<String, Ponto> = emptyMap(),
     organizacao: OrganizacaoBiblioteca = OrganizacaoBiblioteca(),
     aoCriarColecao: (List<String>, String) -> Boolean = { _, _ -> false },
     aoMoverColecao: (List<String>, String) -> Boolean = { _, _ -> false },
@@ -303,6 +308,8 @@ internal fun BibliotecaTela(
     val idsNaTela = remember(visiveisAgora) { visiveisAgora.map { it.id } }
     val termo = busca.trim()
 
+    fun abrir(midia: Midia) = aoAbrir(midia, videos.filter { it.id !in indisponiveis }, grupoAtual != null)
+
     /** Estado e ações de um item, iguais na grade e na lista. */
     @Composable
     fun item(midia: Midia): ItemVisivel {
@@ -310,15 +317,15 @@ internal fun BibliotecaTela(
         val atual = midia.id == tocandoId
         val tocarEste = {
             when {
-                !acessivel -> aoAbrir(midia)
+                !acessivel -> abrir(midia)
                 midia.audio && atual -> aoAlternarReproducao()
                 midia.audio -> aoTocarAudios(audios, audios.indexOfFirst { it.id == midia.id }.coerceAtLeast(0), acompanhar)
-                else -> aoAbrir(midia)
+                else -> abrir(midia)
             }
         }
         return ItemVisivel(
             midia, imagemDaLinha(midia, imagem), acessivel, atual, atual && reproduzindo,
-            selecionando, midia.id in marcadosSet, novo = midia.concluido > novosDesde, termo,
+            selecionando, midia.id in marcadosSet, novo = midia.concluido > novosDesde, termo, pontos[midia.id]?.fracao ?: 0f,
             aoTocar = tocarEste,
             aoSelecionar = { alternarSelecao(midia) },
             aoSegurar = {
@@ -329,7 +336,8 @@ internal fun BibliotecaTela(
             },
             menu = listOfNotNull(
                 (if (midia.audio) ItemMenu("Tocar", Simbolo.Reproduzir) { tocarEste() }
-                else ItemMenu("Reproduzir", Simbolo.Reproduzir) { aoAbrir(midia) }).takeIf { acessivel },
+                else ItemMenu("Reproduzir", Simbolo.Reproduzir) { abrir(midia) }).takeIf { acessivel },
+                ItemMenu("Abrir em outro app", Simbolo.AbrirFora) { aoAbrirFora(midia) }.takeIf { acessivel },
                 ItemMenu("Tocar a seguir", Simbolo.TocarASeguir) { aoTocarASeguir(listOf(midia)) }.takeIf { midia.audio && acessivel && filaAtiva && !atual },
                 ItemMenu("Adicionar à fila de reprodução", Simbolo.AdicionarFila) { aoAdicionarAFila(listOf(midia)) }.takeIf { midia.audio && acessivel && filaAtiva && !atual },
                 ItemMenu("Selecionar", Simbolo.Selecionar) { tato.segurar(); selecionados = marcados + midia.id },

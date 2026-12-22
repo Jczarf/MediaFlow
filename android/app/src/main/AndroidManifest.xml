@@ -35,6 +35,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Player de vídeo: a janela flutuante leva a atividade inteira, por isso ela é separada. -->
+        <activity
+            android:name=".VideoActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false"
+            android:label="Vídeo"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
         <!-- Menu Compartilhar: recebe só texto e repassa o link à MainActivity, sem tela própria. -->
         <activity
             android:name=".ReceberLink"

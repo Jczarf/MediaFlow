@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.semantics.contentDescription
@@ -85,6 +86,8 @@ internal fun Miniatura(
     imagem: Any?, duracao: Long, audio: Boolean, modifier: Modifier = Modifier, forma: androidx.compose.ui.graphics.Shape = FormaCapa,
     /** Onde fica o símbolo quando não há imagem: com um nome escrito por cima, ele sobe. */
     simbolo: Alignment = Alignment.Center,
+    /** Quanto já foi visto, de 0 a 1: uma linha no pé da capa. */
+    visto: Float = 0f,
 ) {
     val cores = MaterialTheme.colorScheme
     val contorno = cores.onSurface.copy(alpha = .1f)
@@ -101,13 +104,16 @@ internal fun Miniatura(
         if (imagem != null) ImagemDaCapa(imagem)
         if (duracao > 0) {
             Text(
-                duracao(duracao), Modifier.align(Alignment.BottomEnd).padding(5.dp)
+                duracao(duracao), Modifier.align(Alignment.BottomEnd).padding(start = 5.dp, end = 5.dp, top = 5.dp, bottom = if (visto > 0f) 9.dp else 5.dp)
                     .clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = .78f))
                     .padding(horizontal = 5.dp, vertical = 1.dp),
                 color = Color.White, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        if (visto > 0f) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color.Black.copy(alpha = .55f)).drawBehind {
+            drawRect(VermelhoMarca, size = size.copy(width = size.width * visto.coerceIn(.03f, 1f)))
+        })
     }
 }
 

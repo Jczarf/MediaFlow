@@ -114,7 +114,8 @@ internal fun ApresentacaoMediaFlow(
     }
 
     val etapa = when {
-        !aberta || !inicializada || sessao == 0 -> AcessoInicial.Abertura
+        // A tela se monta por trás da abertura; só as janelas esperam ela sair ([LocalAberta]).
+        !inicializada || sessao == 0 -> AcessoInicial.Abertura
         !aceita -> AcessoInicial.Termos
         !oculta && sessao != sobreConcluido && !sobreManual -> AcessoInicial.Sobre
         else -> AcessoInicial.Pronto
@@ -148,7 +149,7 @@ internal fun ApresentacaoMediaFlow(
         }
     }
     val podeApresentar = etapa == AcessoInicial.Pronto && sessoes.configuracaoApresentada == sessao &&
-        janelaEmFoco && !emFluxoProprio && leitura == null && !sobreAberto && !atualizacaoAberta
+        aberta && janelaEmFoco && !emFluxoProprio && leitura == null && !sobreAberto && !atualizacaoAberta
     LaunchedEffect(candidata, podeApresentar, atualizacao) {
         val versao = candidata ?: return@LaunchedEffect
         if (podeApresentar && !sessaoAtualizacao.apresentada &&
@@ -221,7 +222,7 @@ internal fun ApresentacaoMediaFlow(
         else -> null
     }
 
-    Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalAberta provides aberta) { Box(Modifier.fillMaxSize()) {
         if (etapa == AcessoInicial.Pronto) {
             estados.SaveableStateProvider("aplicativo") {
                 Box(Modifier.fillMaxSize().semFoco(tela != null).foraDaLeitura(coberta = tela != null)) {
@@ -295,7 +296,7 @@ internal fun ApresentacaoMediaFlow(
                 }
             }
         }
-    }
+    } }
 }
 
 /**

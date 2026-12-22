@@ -119,6 +119,8 @@ internal class ItemVisivel(
     /** Faixa atual do player (tocando ou pausada). */
     val atual: Boolean, val tocando: Boolean,
     val selecionando: Boolean, val selecionado: Boolean, val novo: Boolean, val termoBusca: String,
+    /** Quanto do vídeo já foi visto, de 0 a 1. */
+    val visto: Float,
     val aoTocar: () -> Unit, val aoSelecionar: () -> Unit, val aoSegurar: () -> Unit, val menu: List<ItemMenu>,
 )
 
@@ -211,7 +213,7 @@ internal fun ItemEmGrade(item: ItemVisivel, modifier: Modifier = Modifier) {
         Box {
             Miniatura(
                 item.imagem, item.midia.duracao, audio = false,
-                Modifier.fillMaxWidth().aspectRatio(16f / 9).alpha(if (item.acessivel) 1f else .45f),
+                Modifier.fillMaxWidth().aspectRatio(16f / 9).alpha(if (item.acessivel) 1f else .45f), visto = item.visto,
             )
             if (item.novo) PontoNovo(Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp))
             if (item.selecionando) Box(Modifier.align(Alignment.TopStart).padding(6.dp).clip(FormaCapsula).background(cores.surface)) { Marcador(item.selecionado) }
@@ -240,7 +242,7 @@ internal fun ItemEmLista(item: ItemVisivel) {
     ) {
         val capa = if (midia.audio) Modifier.size(52.dp) else Modifier.width(96.dp).aspectRatio(16f / 9)
         Box(capa.alpha(if (item.acessivel) 1f else .45f)) {
-            Miniatura(item.imagem, if (midia.audio) 0 else midia.duracao, midia.audio, Modifier.matchParentSize())
+            Miniatura(item.imagem, if (midia.audio) 0 else midia.duracao, midia.audio, Modifier.matchParentSize(), visto = if (midia.audio) 0f else item.visto)
             if (item.novo) PontoNovo(Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp), fundo)
             // Faixa atual: o equalizador sobre a capa, parado quando pausada.
             androidx.compose.animation.AnimatedVisibility(visible = item.atual, modifier = Modifier.matchParentSize(), enter = fadeIn(tween(Movimento.Media)), exit = fadeOut(tween(Movimento.Curta))) {

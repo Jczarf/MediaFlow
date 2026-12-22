@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.mediaflow.android.biblioteca.Aparencia
 
+/** A abertura do Android já saiu da tela. Antes disso, o que a tela mostra ainda está atrás dela. */
+internal val LocalAberta = androidx.compose.runtime.staticCompositionLocalOf { true }
+
 /**
  * Abertura do app: a tela de abertura do próprio Android (SplashScreen), não
  * uma atividade a mais nem um atraso artificial.
