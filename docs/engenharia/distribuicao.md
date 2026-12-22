@@ -31,7 +31,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
 | Computador (Linux e Windows) | [`mediaflow.__version__`](../../desktop/src/mediaflow/__init__.py) | 1.2.0 |
-| Android | `versionName` e `versionCode` no [Gradle do app](../../android/app/build.gradle.kts) | 1.3.0 (25) |
+| Android | `versionName` e `versionCode` no [Gradle do app](../../android/app/build.gradle.kts) | 1.4.0 (26) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
   outro componente incluído.
@@ -262,7 +262,7 @@ binários das duas versões.
 > 1.1.0 recusa sem alterar. Para voltar a uma versão anterior, restaure
 > também um banco compatível. Consulte as [migrações do SQLite](arquitetura.md#schema-e-migrações).
 
-#### 📦 Como a troca acontece
+#### Como a troca acontece
 
 1. **Preparar.** O [instalador NSIS](../../packaging/windows/instalador.nsi)
    extrai e verifica os novos componentes em `.mediaflow-preparo`.
@@ -510,7 +510,7 @@ release. No [desktop](../../desktop/src/mediaflow/services/infraestrutura/atuali
 e no [Android](../../android/app/src/main/java/com/mediaflow/android/sistema/Atualizacao.kt),
 o aviso consulta as 30 releases públicas mais recentes. Após o aceite e com
 o aviso ativo, há até uma tentativa automática por sessão de abertura no
-Android 1.3.0 e por execução do servidor local no computador 1.2.0.
+Android 1.4.0 e por execução do servidor local no computador 1.2.0.
 Uma falha consome essa tentativa. No Android, a sessão dura até o encerramento
 da atividade principal e sobrevive à rotação. A verificação manual independe
 desse limite. O desktop procura

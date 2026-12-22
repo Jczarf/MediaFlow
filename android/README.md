@@ -9,7 +9,7 @@ Chaquopy, yt-dlp, FFmpeg com LAME e QuickJS-NG.
 Veja o [fluxo da fila e da reprodução](../docs/engenharia/arquitetura.md#android).
 
 O [Gradle do aplicativo](app/build.gradle.kts) define a versão do código
-**1.3.0 (25)**, Android 8.0 como mínimo (API 26), SDK alvo 36 e
+**1.4.0 (26)**, Android 8.0 como mínimo (API 26), SDK alvo 36 e
 as ABIs `arm64-v8a` e `x86_64`.
 
 ---
@@ -18,14 +18,14 @@ as ABIs `arm64-v8a` e `x86_64`.
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `app/src/main/java/com/mediaflow/android/` | `MediaFlowApp`, `MainActivity`, `ServicoFila` e `ServicoMusica`, os componentes declarados no manifesto. Os nomes completos dessas classes não mudam entre versões |
+| `app/src/main/java/com/mediaflow/android/` | Componentes declarados no manifesto: `MediaFlowApp`, `MainActivity`, `VideoActivity`, `ReceberLink` (Compartilhar e voz), `ServicoFila`, `ServicoMusica`, `BlocoColar` e `WidgetMusica`. Não renomeie essas classes: atalhos e widgets já instalados dependem dos nomes |
 | `ui/` | Navegação, telas gerais, estilo e apresentação |
-| `biblioteca/` | Registros, biblioteca e execução da fila, agrupamentos, importação e exportação |
-| `transferencias/` | Telas de consulta, downloads, playlists e trechos; política de mídia |
-| `reproducao/` | Sessão de música (`Musica.kt`) e player (`MusicaTela.kt`) |
+| `biblioteca/` | Registros, biblioteca e execução da fila, coleções, capas, favoritas, artistas, importação e exportação |
+| `transferencias/` | Telas de consulta, downloads, playlists e trechos; regras da fila e política de mídia |
+| `reproducao/` | Players de música e vídeo, fila guardada, letras, volume igual e listas do Android Auto |
 | `armazenamento/` | Pasta de downloads, MediaStore e autorizações |
 | `motor/` | Ponte com o Python, validação de mídia, rede, origens e links compartilhados |
-| `sistema/` | Permissões, aceite dos termos, atualização, diagnóstico e desempenho |
+| `sistema/` | Permissões, aceite dos termos, atualização, novidades, diagnóstico e desempenho |
 | `app/src/main/python/motor_android.py` | Adaptador do yt-dlp |
 | `app/src/test/`, `app/src/androidTest/` | Testes JVM e instrumentados |
 | `tests/` | Testes do adaptador Python, executados com o pytest do computador |

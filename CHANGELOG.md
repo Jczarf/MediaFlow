@@ -9,6 +9,52 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Android 1.4.0 (26) — não publicada
+
+### Destaques
+
+- Visual novo. **Consultar** e **Downloads** agora são uma aba só, **Baixar**.
+- Player de vídeo no próprio app, com legendas do YouTube, velocidade e janela
+  flutuante. O vídeo continua de onde você parou. O menu ainda tem **Abrir em
+  outro app**.
+- Até três downloads ao mesmo tempo, dois por site. Se a internet cair ou o
+  site limitar os downloads, o app espera e tenta de novo.
+- Músicas com artista, capa e letra. O player tem timer para dormir,
+  velocidade e acesso ao equalizador do celular. A fila fica salva quando o
+  app fecha.
+- Favoritas, mais tocadas e artistas na Biblioteca. Dá para editar o nome e o
+  artista de cada mídia.
+- Links pelo menu **Compartilhar**, widget de música, Android Auto e comando
+  de voz.
+
+### Correções
+
+- Depois do download, a capa não é mais trocada por um quadro preto do vídeo.
+- Vídeos do Instagram, TikTok, Facebook e X usam a legenda ou o nome do perfil
+  como título.
+- Nomes de arquivo sem `_` no lugar de dois-pontos, aspas e barras.
+- A busca ignora acentos e aceita palavras fora de ordem.
+- Na ordem aleatória, a fila mostra as músicas na ordem em que vão tocar.
+- Erro ao salvar um vídeo quando outro programa tinha apagado um arquivo de
+  mesmo nome.
+- A fonte grande do Android não quebra mais as telas. No celular, o app fica
+  só na vertical.
+- O backup inclui favoritas e letras. Backups antigos ainda funcionam.
+- APK menor, de 44 MB para 36 MB.
+
+### Ao atualizar da 1.3.0
+
+- A biblioteca, as coleções, a fila e as configurações são mantidas. Não é
+  preciso aceitar os termos de novo.
+- **Volume igual entre as músicas** vem ligado e abaixa as faixas mais altas.
+  Para desligar, vá em **Configurações → Música**.
+- As capas antigas são atualizadas aos poucos, até 60 por vez que o app abre.
+- O que foi baixado até a 1.3.0 aparece sem artista. Para preencher, use
+  **Configurações → Biblioteca → Completar os artistas**. O app consulta o
+  YouTube vídeo por vídeo.
+
+---
+
 ## Computador 1.2.0 — 2026-12-21
 
 ### Destaques
