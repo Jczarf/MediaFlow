@@ -27,6 +27,8 @@ import com.mediaflow.android.ui.MosaicoDeCapas
 import com.mediaflow.android.ui.Simbolo
 import com.mediaflow.android.ui.VermelhoMarca
 import com.mediaflow.android.ui.alfaAnimado
+import com.mediaflow.android.ui.Bloco
+import com.mediaflow.android.ui.LinhaDeBloco
 import com.mediaflow.android.ui.tamanho
 
 /** Até aqui a lista cabe na tela, e buscar ou filtrar só tomaria o lugar dela. */
@@ -82,6 +84,27 @@ internal fun CabecalhoDaColecao(
         }
         if (aviso != null) Text(aviso, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
     }
+}
+
+/** A biblioteca ainda sem nada: o painel diz para que ela serve e traz os dois jeitos de começar. */
+@Composable
+internal fun ConviteDaBiblioteca(aoBaixar: () -> Unit, aoImportar: (() -> Unit)?) = Column(Modifier.fillMaxWidth().padding(horizontal = Margem)) {
+    Text(
+        "Seus vídeos e músicas ficam aqui.", Modifier.padding(top = 14.dp, end = 72.dp, bottom = 22.dp).semantics { heading() },
+        style = MaterialTheme.typography.headlineLarge,
+    )
+    Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BotaoDoPainel("Baixar um link", Simbolo.Baixar, principal = true, habilitado = true, Modifier.weight(1.25f), aoBaixar)
+        if (aoImportar != null) BotaoDoPainel("Importar", Simbolo.Importar, principal = false, habilitado = true, Modifier.weight(1f), aoImportar)
+    }
+}
+
+/** O que a biblioteca vai fazer com o que chegar, no lugar onde as listas vão estar. */
+@Composable
+internal fun OQueABibliotecaFaz() = Bloco(Modifier.padding(start = Margem, end = Margem, top = 20.dp)) {
+    LinhaDeBloco("Músicas", "Tocam com a tela apagada, com fila, letra e timer para dormir.", Simbolo.Nota)
+    LinhaDeBloco("Vídeos", "Voltam de onde você parou, com legendas e janela flutuante.", Simbolo.Filme)
+    LinhaDeBloco("Listas que se montam sozinhas", "Favoritas, mais tocadas e artistas aparecem conforme você usa.", Simbolo.Coracao)
 }
 
 @Composable

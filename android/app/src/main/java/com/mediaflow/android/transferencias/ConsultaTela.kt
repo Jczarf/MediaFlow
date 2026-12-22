@@ -99,6 +99,7 @@ import com.mediaflow.android.ui.LinhaDeBloco
 import com.mediaflow.android.ui.OpcaoDoSeletor
 import com.mediaflow.android.ui.Seletor
 import com.mediaflow.android.ui.CapaDaMidia
+import com.mediaflow.android.ui.CelularEstreito
 import com.mediaflow.android.ui.FormaBloco
 import com.mediaflow.android.ui.LinhaDeAcao
 import com.mediaflow.android.ui.FormaCampo
@@ -233,7 +234,8 @@ internal fun ConsultaTela(
                         AnimatedVisibility(convite, enter = abrir(), exit = recolher()) {
                             Text(
                                 "Cole o link de um vídeo, Short ou playlist.",
-                                Modifier.padding(start = Margem, end = 72.dp, top = 14.dp, bottom = 20.dp).semantics { heading() },
+                                // A primeira linha termina na vírgula nas larguras mais comuns, de 360 a 430 dp.
+                                Modifier.padding(start = Margem, end = if (this@BoxWithConstraints.maxWidth < CelularEstreito) 32.dp else 72.dp, top = 14.dp, bottom = 20.dp).semantics { heading() },
                                 style = MaterialTheme.typography.headlineLarge,
                             )
                         }

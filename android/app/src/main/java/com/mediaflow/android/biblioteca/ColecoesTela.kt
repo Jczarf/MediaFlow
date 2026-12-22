@@ -30,7 +30,7 @@ import com.mediaflow.android.ui.Miniatura
 import com.mediaflow.android.ui.MosaicoDeCapas
 import com.mediaflow.android.ui.Simbolo
 import com.mediaflow.android.ui.TituloDaFolha
-import com.mediaflow.android.ui.VazioCurto
+import com.mediaflow.android.ui.Vazio
 import com.mediaflow.android.ui.abaEscolhida
 import com.mediaflow.android.ui.formaSegmento
 import com.mediaflow.android.ui.imagemDaLinha
@@ -123,13 +123,13 @@ internal fun FolhaDeArquivos(nome: String, candidatos: List<Midia>, imagem: (Mid
     val cores = MaterialTheme.colorScheme
     TituloDaFolha("Adicionar a $nome")
     if (candidatos.isEmpty()) {
-        VazioCurto(Falta.Midia, "Nada mais para adicionar", "Tudo o que está na biblioteca já faz parte desta coleção.", Modifier.padding(bottom = 18.dp))
+        Vazio(Falta.Midia, "Nada mais para adicionar", "Tudo o que está na biblioteca já faz parte desta coleção.", Modifier.padding(bottom = 18.dp))
         BotaoPrincipal("Entendi", Simbolo.Visto, { sair {} })
         return@Folha
     }
     CampoDaFolha(busca, { busca = it }, "Buscar na biblioteca", icone = Simbolo.Buscar)
     Spacer(Modifier.height(12.dp))
-    if (encontrados.isEmpty()) VazioCurto(Falta.Resultado, "Nada com “${busca.trim()}”", "Confira a grafia ou use menos palavras.")
+    if (encontrados.isEmpty()) Vazio(Falta.Resultado, "Nada com “${busca.trim()}”", "Confira a grafia ou use menos palavras.")
     LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         itemsIndexed(encontrados, key = { _, midia -> midia.id }) { i, midia ->
             val marcado = midia.id in marcados

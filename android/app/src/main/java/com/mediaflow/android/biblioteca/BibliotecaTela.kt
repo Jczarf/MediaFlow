@@ -76,6 +76,7 @@ import com.mediaflow.android.ui.FormaBloco
 import com.mediaflow.android.ui.LocalLargura
 import com.mediaflow.android.ui.LocalSangria
 import com.mediaflow.android.ui.TemaDaCapa
+import com.mediaflow.android.ui.marcaAoFundo
 import com.mediaflow.android.ui.sangrar
 import com.mediaflow.android.ui.FormaBotao
 import com.mediaflow.android.ui.surgir
@@ -87,7 +88,6 @@ internal val Saida.simbolo get() = when (this) {
     Saida.LimparBusca -> Simbolo.Fechar
     Saida.BuscarEmTudo -> Simbolo.Buscar
     Saida.AdicionarArquivos -> Simbolo.Agrupar
-    Saida.Importar -> Simbolo.Pasta
     Saida.Baixar -> Simbolo.Baixar
 }
 
@@ -227,6 +227,7 @@ internal fun BibliotecaTela(
     val temGrupos = gruposApresentados.isNotEmpty()
     val resultadosPorGrupo = if (filtrando && temGrupos) resultado.membrosPorGrupo else emptyMap()
     val semResultados = encontrados.isEmpty() && gruposApresentados.isEmpty()
+    val semNada = naRaiz && salvos.isEmpty()
     val previa = !filtrando
     // Sem nada salvo, ou numa coleção curta, não há o que buscar nem filtrar.
     val comBusca = if (naRaiz) salvos.isNotEmpty() else salvosContexto.size > PoucosItens || filtrando
@@ -285,11 +286,11 @@ internal fun BibliotecaTela(
         (videos.isNotEmpty() && todosAudios.isNotEmpty()))
     val comPrateleiras = naRaiz && previa
     val comTocarTudo = naRaiz && audios.size > 1
-    val chavesOrdem = remember(comPrateleiras, comTocarTudo, listasProprias.isEmpty(), porArtista.isEmpty(), porContinuar.isEmpty(), linhasDeGrupo, mostrarContagem, semResultados, linhasDeVideo, linhasDeAudio, videosExpansiveis, audiosExpansiveis) {
+    val chavesOrdem = remember(comPrateleiras, comTocarTudo, listasProprias.isEmpty(), porArtista.isEmpty(), porContinuar.isEmpty(), linhasDeGrupo, mostrarContagem, semResultados, semNada, linhasDeVideo, linhasDeAudio, videosExpansiveis, audiosExpansiveis) {
         buildList {
             add("cabecalho")
             if (mostrarContagem) add("contagem")
-            if (semResultados) add("vazio")
+            if (semNada) add("apresentacao") else if (semResultados) add("vazio")
             if (comTocarTudo) add("tocar")
             if (comPrateleiras) {
                 if (porContinuar.isNotEmpty()) add("continuar")
@@ -496,7 +497,7 @@ internal fun BibliotecaTela(
         ) {
             item("cabecalho") {
                 // Mesma abertura das outras telas: painel vermelho com o campo branco.
-                TemaDaCapa(VermelhoMarca) { Column(Modifier.fillMaxWidth().parteDoTopo(topoDaPagina).sangrar { drawRect(VermelhoMarca) }.padding(horizontal = LocalSangria.current)) {
+                TemaDaCapa(VermelhoMarca) { Column(Modifier.fillMaxWidth().parteDoTopo(topoDaPagina).sangrar { drawRect(VermelhoMarca) }.then(if (semNada) Modifier.marcaAoFundo() else Modifier).padding(horizontal = LocalSangria.current)) {
                     // Dentro de uma coleção, quem abre a página é o nome dela.
                     if (grupoAtual == null) topo() else Spacer(Modifier.windowInsetsTopHeight(WindowInsets.safeDrawing).padding(top = 8.dp))
                     Column(Modifier.fillMaxWidth().padding(horizontal = Margem)) {
@@ -537,8 +538,9 @@ internal fun BibliotecaTela(
                         }
                     }
                     }
-                    // Sem nada salvo não há o que buscar nem filtrar.
-                    if (!comBusca) Spacer(Modifier.height(if (grupoAtual == null) 10.dp else 24.dp)) else BarraFiltros(
+                    // Sem nada salvo não há o que buscar nem filtrar: no lugar disso, por onde começar.
+                    if (semNada) ConviteDaBiblioteca(aoConsultar, aoImportar)
+                    else if (!comBusca) Spacer(Modifier.height(if (grupoAtual == null) 10.dp else 24.dp)) else BarraFiltros(
                         tema, contagens, filtro, { selecionados = emptyList(); filtro = it }, origensPresentes, origemFiltro, { selecionados = emptyList(); origemFiltro = it },
                         ordem, { selecionados = emptyList(); ordem = it },
                     )
@@ -552,11 +554,11 @@ internal fun BibliotecaTela(
                     }
                 }
             }
-            if (semResultados) {
+            if (semNada) item("apresentacao") { Box(Modifier.surgir()) { OQueABibliotecaFaz() } }
+            else if (semResultados) {
                 item("vazio") {
-                    // Outro motivo é outro aviso: a prateleira volta a entrar.
                     val motivo = remember(salvos, salvosContexto, organizacao, busca, filtro, origemFiltro) {
-                        explicarVazio(salvos, salvosContexto, organizacao, busca, filtro.audio, origemFiltro, grupoAtual != null, aoImportar != null, editavel = listaAberta == null)
+                        explicarVazio(salvos, salvosContexto, organizacao, busca, filtro.audio, origemFiltro, grupoAtual != null, editavel = listaAberta == null)
                     }
                     Box(Modifier.padding(start = Margem, end = Margem, top = 16.dp).surgir()) {
                         key(motivo.falta) {
@@ -575,7 +577,6 @@ internal fun BibliotecaTela(
                                                 abrirGrupo(null)
                                             }
                                             Saida.AdicionarArquivos -> adicionando = true
-                                            Saida.Importar -> aoImportar?.invoke()
                                             Saida.Baixar -> aoConsultar()
                                         }
                                     }
@@ -615,7 +616,7 @@ internal fun BibliotecaTela(
             }
             if (videos.isNotEmpty()) {
                 item("videos") {
-                    CabecalhoSecao(if (resultado.ocultarAgrupados) "Vídeos avulsos" else "Vídeos", Modifier.padding(start = Margem, end = 8.dp, top = 20.dp), contagem = videos.size, larguraMinima = if (!selecionando) 0.dp else if (resultado.ocultarAgrupados) 360.dp else 300.dp,
+                    CabecalhoSecao(if (resultado.ocultarAgrupados) "Vídeos avulsos" else "Vídeos", Modifier.padding(start = Margem, end = 8.dp, top = 20.dp), contagem = videos.size,
                         acao = if (selecionando) ({ SelecionarSecao("vídeos", videos, marcadosSet) { alternarSecao(videos) } }) else if (recolherVideos) ({ RecolherSecao("vídeos", ::alternarVideos) }) else null)
                 }
                 items(linhasDeVideo, key = { it.first().id }, contentType = { "videos-$colunas" }) { linha ->
@@ -637,7 +638,7 @@ internal fun BibliotecaTela(
                     CabecalhoSecao(
                         if (resultado.ocultarAgrupados) "Áudios avulsos" else "Áudios",
                         Modifier.padding(start = Margem, end = 8.dp, top = 20.dp),
-                        contagem = todosAudios.size, larguraMinima = if (!selecionando) 0.dp else if (resultado.ocultarAgrupados) 360.dp else 300.dp,
+                        contagem = todosAudios.size,
                         acao = if (selecionando) ({ SelecionarSecao("áudios", todosAudios, marcadosSet) { alternarSecao(todosAudios) } }) else if (recolherAudios) ({ RecolherSecao("áudios", ::alternarAudios) }) else null,
                     )
                 }

@@ -185,6 +185,9 @@ internal val Margem = 16.dp
 /** Entre um título e o que o explica: perto o bastante para ser um par, longe o bastante para não colar. */
 internal val EntreTextos = 4.dp
 
+/** Abaixo disto está a maioria dos celulares (360 a 393 dp): rótulos compridos ao lado de botões usam a forma curta. */
+internal val CelularEstreito = 400.dp
+
 /** Tamanho da janela do app (não da tela física): vale também em tela dividida e janela livre. */
 @Composable
 internal fun tamanhoDaJanela(): androidx.compose.ui.unit.DpSize {
@@ -302,7 +305,6 @@ internal fun CabecalhoSecao(
     icone: ImageVector? = null,
     /** Quantidade ao lado do título, numa cápsula tonal ("Áudios  150"). */
     contagem: Int? = null,
-    larguraMinima: Dp = 360.dp,
     acao: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val rotulo: @Composable RowScope.() -> Unit = {
@@ -326,19 +328,10 @@ internal fun CabecalhoSecao(
             }
         }
     }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val estreito = acao != null && maxWidth < larguraMinima
-        if (estreito) {
-            Column {
-                Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, content = rotulo)
-                Row(verticalAlignment = Alignment.CenterVertically) { acao?.invoke(this) }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().heightIn(min = AlvoMinimo), verticalAlignment = Alignment.CenterVertically) {
-                rotulo()
-                acao?.invoke(this)
-            }
-        }
+    // Numa linha só em qualquer celular: a letra tem tamanho fixo, e quebrar aqui faria a lista pular quando a ação aparece.
+    Row(modifier.fillMaxWidth().heightIn(min = AlvoMinimo), verticalAlignment = Alignment.CenterVertically) {
+        rotulo()
+        acao?.invoke(this)
     }
 }
 

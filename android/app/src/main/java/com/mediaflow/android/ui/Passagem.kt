@@ -37,7 +37,7 @@ internal class Passagem(aberta: Boolean) {
 
     /** Leva até o fim; sem [velocidade], aproveita a que a passagem já tinha. */
     suspend fun levar(abrir: Boolean, velocidade: Float? = null) {
-        valor.animateTo(if (abrir) 1f else 0f, spring(dampingRatio = .92f, stiffness = 340f, visibilityThreshold = .0005f), velocidade ?: valor.velocity)
+        valor.animateTo(if (abrir) 1f else 0f, spring(dampingRatio = .95f, stiffness = 620f, visibilityThreshold = .0005f), velocidade ?: valor.velocity)
     }
 
     /** O dedo soltou: decide pelo lugar aonde o movimento chegaria sozinho. [aberta] é de onde o gesto partiu. */

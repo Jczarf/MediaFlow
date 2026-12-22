@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -61,11 +62,11 @@ import com.mediaflow.android.ui.Margem
 import com.mediaflow.android.ui.Miniatura
 import com.mediaflow.android.ui.Movimento
 import com.mediaflow.android.ui.PinoDeslizante
+import com.mediaflow.android.ui.CelularEstreito
 import com.mediaflow.android.ui.Simbolo
 import com.mediaflow.android.ui.TrilhaDeslizante
 import com.mediaflow.android.ui.arrastoSoDaqui
 import com.mediaflow.android.ui.TemaDaCapa
-import com.mediaflow.android.ui.TrocaVertical
 import com.mediaflow.android.ui.tomDaCapa
 import com.mediaflow.android.ui.duracao
 import com.mediaflow.android.ui.lembrarTato
@@ -109,19 +110,21 @@ private fun ConteudoDoPlayer(
 
     val escopo = rememberCoroutineScope()
     val troca = rememberTrocaDeFaixa(reprodutor, estado)
+    val mostrada by remember(troca) { derivedStateOf { troca.mostrada } }
     val informacoes: @Composable ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TrocaVertical(atual?.titulo ?: "Nenhuma faixa", Modifier.fillMaxWidth()) { titulo ->
-                    Text(titulo, Modifier.fillMaxWidth().graphicsLayer { translationX = troca.desvio * .6f; alpha = troca.nitidez }, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.fillMaxWidth().then(troca.texto).animateContentSize(tween(Movimento.Media, easing = Movimento.Entrada)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val faixa = mostrada?.faixa
+                    Text(faixa?.titulo ?: "Nenhuma faixa", Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "faixa ${(mostrada?.indice ?: 0) + 1} de ${estado.fila.size}".let { lugar ->
+                            // O nome de quem canta fica como a pessoa o escreve: "deadmau5" não vira "Deadmau5".
+                            (faixa?.autor?.ifBlank { null } ?: faixa?.origem?.ifBlank { null })?.let { "$it, $lugar" } ?: lugar.replaceFirstChar(Char::uppercaseChar)
+                        },
+                        Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    "faixa ${estado.indice + 1} de ${estado.fila.size}".let { lugar ->
-                        // O nome de quem canta fica como a pessoa o escreve: "deadmau5" não vira "Deadmau5".
-                        (atual?.autor?.ifBlank { null } ?: atual?.origem?.ifBlank { null })?.let { "$it, $lugar" } ?: lugar.replaceFirstChar(Char::uppercaseChar)
-                    },
-                    Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = cores.onSurfaceVariant,
-                )
                 estado.erro?.let {
                     Text(it, Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = cores.error)
                 }
@@ -169,7 +172,7 @@ private fun ConteudoDoPlayer(
             FilledIconButton(onClick = reprodutor::alternar, Modifier.size(72.dp).pressionavel(interacao, .92f), interactionSource = interacao) {
                 IconeReproducao(estado.tocando, Modifier.size(34.dp))
             }
-            IconButton(onClick = reprodutor::proxima, Modifier.size(56.dp), enabled = estado.temProxima) { Icon(Simbolo.Proxima, "Próxima faixa", Modifier.size(32.dp)) }
+            IconButton(onClick = troca::avancar, Modifier.size(56.dp), enabled = estado.temProxima) { Icon(Simbolo.Proxima, "Próxima faixa", Modifier.size(32.dp)) }
             val repeticao = estado.repeticao != Player.REPEAT_MODE_OFF
             IconToggleButton(
                 checked = repeticao, onCheckedChange = { reprodutor.alternarRepeticao() },
@@ -196,7 +199,9 @@ private fun ConteudoDoPlayer(
             ) {
                 Icon(Simbolo.Fila, null, Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Fila de reprodução (${estado.fila.size})", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Num celular estreito o nome inteiro sairia cortado ao lado das opções.
+                val curto = with(densidade) { janela.width.toDp() } < CelularEstreito
+                Text("${if (curto) "Fila" else "Fila de reprodução"} (${estado.fila.size})", Modifier.weight(1f).semantics { contentDescription = "Fila de reprodução (${estado.fila.size})" }, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OpcoesDaMusica(estado, letraAberta, { letraAberta = !letraAberta }, { velocidadeAberta = true }, { sonoAberto = true })
         }
@@ -224,8 +229,7 @@ private fun ConteudoDoPlayer(
             // O fundo cobre o miniplayer logo no começo: o texto dele some dentro da mesma peça.
             .drawBehind { drawRect(tom, alpha = (passagem.fracao * 7f).coerceAtMost(1f)) },
     ) {
-        CapaViajante(capa, ligacao, troca)
-        if (navegacaoAtiva) PrepararVizinhas(estado, capaDaFaixa)
+        CapaViajante(ligacao, troca, capaDaFaixa, comVizinhas = navegacaoAtiva)
         CompositionLocalProvider(LocalContentColor provides Color.White) { Box(Modifier.fillMaxSize().graphicsLayer {
             val fracao = passagem.fracao
             alpha = ((fracao - .4f) / .45f).coerceIn(0f, 1f)

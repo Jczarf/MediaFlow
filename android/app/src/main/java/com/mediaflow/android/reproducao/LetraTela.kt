@@ -131,8 +131,8 @@ private fun Linhas(letra: Letra, reprodutor: Reprodutor, estado: EstadoMusica, t
             Modifier.fillMaxSize().semantics { contentDescription = "Letra da música" }.drawWithContent {
                 drawContent()
                 // As linhas nascem e somem no tom, longe do cabeçalho e dos controles.
-                val cima = size.height * .26f
-                drawRect(Brush.verticalGradient(0f to tom, .55f to tom, 1f to tom.copy(alpha = 0f), endY = cima), size = size.copy(height = cima))
+                val cima = size.height * .3f
+                drawRect(Brush.verticalGradient(0f to tom, .66f to tom, 1f to tom.copy(alpha = 0f), endY = cima), size = size.copy(height = cima))
             },
             state = lista,
             // A linha cantada para um pouco acima do meio.

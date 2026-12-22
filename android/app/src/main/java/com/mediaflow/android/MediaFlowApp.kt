@@ -33,6 +33,6 @@ class MediaFlowApp : Application(), SingletonImageLoader.Factory {
                 add(Capa.Leitor.Fabrica)
             }
             // A capa aparece aos poucos no lugar dela; as que já estão na memória, na hora.
-            .crossfade(220)
+            .crossfade(140)
             .build()
 }

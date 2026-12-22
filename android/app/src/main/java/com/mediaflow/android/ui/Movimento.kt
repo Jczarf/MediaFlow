@@ -78,8 +78,9 @@ import kotlinx.coroutines.launch
 /**
  * Movimento do MediaFlow: curto, com propósito e sempre opcional.
  *
- * - Durações: 150 ms (estado de um controle), 250 ms (conteúdo que entra ou
- *   troca) e 350 ms (tela inteira, como o player).
+ * - Durações: 120 ms (estado de um controle), 200 ms (conteúdo que entra ou
+ *   troca) e 280 ms (tela inteira, como o player). Medido num aparelho de
+ *   120 Hz: acima disto a tela responde na hora e ainda assim parece lenta.
  * - Curvas: entrada desacelerada (o elemento chega e assenta) e saída
  *   acelerada (some sem disputar atenção); molas sem quique para o toque.
  * - Nada é animado só por decoração: cada animação mostra de onde algo veio,
@@ -92,9 +93,9 @@ import kotlinx.coroutines.launch
  * contínuo, como a luz na marca, fica parado nesse caso ([animacoesReduzidas]).
  */
 internal object Movimento {
-    const val Curta = 150
-    const val Media = 250
-    const val Longa = 350
+    const val Curta = 120
+    const val Media = 200
+    const val Longa = 280
 
     /** Entrada: desacelera e assenta (Material "emphasized decelerate"). */
     val Entrada = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -103,11 +104,13 @@ internal object Movimento {
     /** Um traço à mão: sai devagar, corre e pousa. */
     val Traco = CubicBezierEasing(0.45f, 0.05f, 0.2f, 1f)
 
-    fun <T> mola() = spring<T>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    fun <T> mola() = spring<T>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f)
     /** Peças que deslizam até a escolhida: passam um fio do ponto e assentam. */
-    fun <T> molaViva() = spring<T>(dampingRatio = .72f, stiffness = 420f)
+    fun <T> molaViva() = spring<T>(dampingRatio = .78f, stiffness = 650f)
     /** Página que acompanha o dedo: assenta rápido, com um fio de vida no fim. */
-    fun pagina() = spring(dampingRatio = .88f, stiffness = 380f, visibilityThreshold = .5f)
+    fun pagina() = spring(dampingRatio = .92f, stiffness = 650f, visibilityThreshold = .5f)
+    /** A capa que toma o lugar da outra: chega sem passar do ponto. */
+    fun troca() = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 700f, visibilityThreshold = 1f)
     fun <T> molaToque() = spring<T>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
 }
 
@@ -120,7 +123,7 @@ internal fun animacoesReduzidas(): Boolean {
     }
 }
 
-private fun deslize() = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 620f, visibilityThreshold = IntOffset.VisibilityThreshold)
+private fun deslize() = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 900f, visibilityThreshold = IntOffset.VisibilityThreshold)
 
 /** Tela que se abre por cima (Sobre, Termos, Atualização): entra pela direita, cobrindo a anterior, e sai pelo mesmo lado. */
 internal fun <T> AnimatedContentTransitionScope<T>.trocaProfunda(abrindo: Boolean): ContentTransform =
@@ -209,8 +212,8 @@ internal val LocalLugaresFirmes = compositionLocalOf { true }
 /** A linha que entra, sai ou muda de posição na lista anda até o lugar novo, em vez de saltar. */
 @Composable
 internal fun LazyItemScope.lugarNaLista(
-    entrada: FiniteAnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
-    saida: FiniteAnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
+    entrada: FiniteAnimationSpec<Float>? = Movimento.mola(),
+    saida: FiniteAnimationSpec<Float>? = Movimento.mola(),
 ): Modifier = if (LocalLugaresFirmes.current) Modifier.animateItem(fadeInSpec = entrada, fadeOutSpec = saida) else Modifier
 
 /** Falso dentro de uma tela que já chega deslizando. */
@@ -234,8 +237,8 @@ internal fun Modifier.surgirEmOrdem(): Modifier = composed {
         withFrameNanos { }
         pronta = true
         val fracao = (altura[0] / medida).takeIf { it.isFinite() } ?: 0f
-        delay((fracao.coerceIn(0f, 1f) * 110).toLong())
-        progresso.animateTo(1f, spring(dampingRatio = .82f, stiffness = 380f))
+        delay((fracao.coerceIn(0f, 1f) * 60).toLong())
+        progresso.animateTo(1f, spring(dampingRatio = .88f, stiffness = 650f))
     }
     val salto = with(LocalDensity.current) { 28.dp.toPx() }
     onPlaced { altura[0] = it.positionInWindow().y }.graphicsLayer {

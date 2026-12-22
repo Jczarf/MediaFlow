@@ -41,7 +41,7 @@ internal object Abertura {
     const val EsperaMaxima = 2_000L
 
     /** Duração da animação da marca (`drawable-v31/abertura_icone`, `windowSplashScreenAnimationDuration`). */
-    const val DuracaoMarca = 880L
+    const val DuracaoMarca = 600L
 
     /** Tempo da transição de saída que o Android faz ao tirar a abertura. */
     private const val SaidaDoSistema = 300L

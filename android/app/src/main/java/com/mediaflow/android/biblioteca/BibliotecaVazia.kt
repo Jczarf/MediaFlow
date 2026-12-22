@@ -4,7 +4,7 @@ import com.mediaflow.android.motor.Origem
 import com.mediaflow.android.ui.Falta
 
 /** Para onde ir quando a Biblioteca não tem o que mostrar. */
-internal enum class Saida { TirarFiltros, LimparBusca, BuscarEmTudo, AdicionarArquivos, Importar, Baixar }
+internal enum class Saida { TirarFiltros, LimparBusca, BuscarEmTudo, AdicionarArquivos, Baixar }
 
 internal data class MotivoDoVazio(val falta: Falta, val titulo: String, val texto: String, val saidas: List<Pair<Saida, String>>)
 
@@ -12,18 +12,15 @@ private fun quantos(n: Int, um: String, varios: String) = if (n == 1) "1 $um" el
 
 /**
  * Por que a lista ficou vazia e o que ajuda dali. A resposta depende do que a
- * própria pessoa escolheu: filtro, origem, busca ou nada disso.
+ * própria pessoa escolheu: filtro, origem ou busca. A biblioteca sem nenhum
+ * arquivo não passa por aqui: ela abre com um convite ([ConviteDaBiblioteca]).
  */
 internal fun explicarVazio(
     salvos: List<Midia>, contexto: List<Midia>, organizacao: OrganizacaoBiblioteca,
-    busca: String, audio: Boolean?, origem: String, emColecao: Boolean, podeImportar: Boolean = true,
+    busca: String, audio: Boolean?, origem: String, emColecao: Boolean,
     /** Favoritas e artistas abrem como coleções, mas ninguém adiciona nada a elas por aqui. */
     editavel: Boolean = true,
 ): MotivoDoVazio {
-    if (salvos.isEmpty()) return MotivoDoVazio(
-        Falta.Midia, "A biblioteca está vazia", "O que você baixar ou importar aparece aqui, com capa, nome e artista.",
-        listOfNotNull(Saida.Baixar to "Baixar por um link", (Saida.Importar to "Importar do aparelho").takeIf { podeImportar }),
-    )
     val tipo = when (audio) { null -> null; true -> "áudio"; false -> "vídeo" }
     val deOnde = if (origem == OrigemLocal) " importado do aparelho" else daOrigem(origem)
     val falta = when (audio) { null -> Falta.Midia; true -> Falta.Musica; false -> Falta.Video }

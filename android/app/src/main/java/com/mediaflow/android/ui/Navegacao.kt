@@ -90,9 +90,10 @@ internal fun TopoDeBaixar(comMarca: Boolean, aoAbrirConfiguracoes: () -> Unit) =
 
 /** Primeira linha da Biblioteca: o que se traz, onde fica e os ajustes. */
 @Composable
-internal fun TopoDaBiblioteca(aoImportar: () -> Unit, aoAbrirPasta: () -> Unit, aoAbrirConfiguracoes: () -> Unit) = LinhaDoTopo {
+internal fun TopoDaBiblioteca(aoImportar: (() -> Unit)?, aoAbrirPasta: () -> Unit, aoAbrirConfiguracoes: () -> Unit) = LinhaDoTopo {
     Text("Biblioteca", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-    IconButton(onClick = aoImportar) { Icon(Simbolo.Importar, "Importar mídias") }
+    // Com a biblioteca vazia, importar é um dos botões do convite, logo abaixo.
+    if (aoImportar != null) IconButton(onClick = aoImportar) { Icon(Simbolo.Importar, "Importar mídias") }
     IconButton(onClick = aoAbrirPasta) { Icon(Simbolo.Pasta, "Abrir pasta de downloads") }
     IconButton(onClick = aoAbrirConfiguracoes) { Icon(Simbolo.Ajustes, "Configurações") }
 }

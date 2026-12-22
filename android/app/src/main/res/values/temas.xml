@@ -8,7 +8,7 @@
         <item name="windowSplashScreenBackground">@color/abertura_fundo</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/abertura_marca</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/abertura_icone</item>
-        <item name="windowSplashScreenAnimationDuration">880</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
         <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>
     </style>
 </resources>

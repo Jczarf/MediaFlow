@@ -11,7 +11,6 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.clickable
@@ -36,7 +35,6 @@ import com.mediaflow.android.ui.Miniatura
 import com.mediaflow.android.ui.Movimento
 import com.mediaflow.android.ui.Simbolo
 import com.mediaflow.android.ui.TemaDaCapa
-import com.mediaflow.android.ui.TrocaVertical
 import com.mediaflow.android.ui.tomDaCapa
 import com.mediaflow.android.ui.duracao
 
@@ -74,6 +72,7 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?
         val largura = with(densidade) { LocalWindowInfo.current.containerSize.width.toDp() }
         val compacto = largura < 360.dp
         val troca = rememberTrocaDeFaixa(reprodutor, estado)
+        val mostrada by remember(troca) { derivedStateOf { troca.mostrada?.faixa } }
         Column(Modifier.fillMaxWidth().onGloballyPositioned { ligacao.mini = it.boundsInRoot() }.drawBehind { drawRect(tom) }) {
             Row(
                 // Para cima, abre o player preso ao dedo; para os lados, troca a faixa.
@@ -86,10 +85,8 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?
                     Miniatura(capa, 0, audio = true, Modifier.size(44.dp).onGloballyPositioned { ligacao.capaMini = it.boundsInRoot() })
                     Spacer(Modifier.width(12.dp))
                 } else SideEffect { ligacao.capaMini = Rect.Zero }
-                Column(Modifier.weight(1f).clipToBounds().graphicsLayer { translationX = troca.desvio; alpha = troca.nitidez }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    TrocaVertical(atual.titulo) { titulo ->
-                        Text(titulo, Modifier.basicMarquee(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                    }
+                Column(Modifier.weight(1f).clipToBounds().then(troca.texto), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text((mostrada ?: atual).titulo, Modifier.basicMarquee(), style = MaterialTheme.typography.titleSmall, maxLines = 1)
                     // Usa o estado do controlador de mídia.
                     val situacao = when {
                         estado.erro != null -> "Falha na reprodução"
@@ -105,7 +102,7 @@ internal fun Miniplayer(reprodutor: Reprodutor, estado: EstadoMusica, capa: Any?
                     )
                 }
                 IconButton(onClick = reprodutor::alternar) { IconeReproducao(estado.tocando) }
-                IconButton(onClick = reprodutor::proxima, enabled = estado.temProxima) {
+                IconButton(onClick = troca::avancar, enabled = estado.temProxima) {
                     Icon(Simbolo.Proxima, "Próxima faixa")
                 }
                 // Encerra a música e fecha o miniplayer (a fila de música esvazia; nenhum arquivo é apagado).

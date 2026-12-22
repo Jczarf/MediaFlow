@@ -31,7 +31,9 @@ import com.mediaflow.android.ui.MenuAcoes
 import com.mediaflow.android.ui.Movimento
 import com.mediaflow.android.ui.Simbolo
 import com.mediaflow.android.ui.alfaAnimado
+import com.mediaflow.android.ui.CelularEstreito
 import com.mediaflow.android.ui.doca
+import com.mediaflow.android.ui.tamanhoDaJanela
 
 internal fun rotuloExclusao(itens: List<Midia>): String = when {
     itens.all { it.vinculoRecuperado } -> "Remover vínculos da biblioteca"
@@ -72,6 +74,7 @@ internal fun BarraSelecao(
     modifier: Modifier = Modifier,
 ) {
     val cores = MaterialTheme.colorScheme
+    val estreito = tamanhoDaJanela().width < CelularEstreito
     Surface(
         modifier.widthIn(max = 560.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp),
         color = cores.doca, contentColor = cores.onSurface, shadowElevation = 10.dp, border = BorderStroke(1.dp, cores.outlineVariant),
@@ -87,7 +90,8 @@ internal fun BarraSelecao(
                 },
             ) { n ->
                 Text(
-                    if (n == 1) "1 selecionado" else "$n selecionados", maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    (if (n == 1) "1 selecionado" else "$n selecionados").let { inteiro -> if (estreito) "$n" else inteiro },
+                    Modifier.semantics { contentDescription = if (n == 1) "1 selecionado" else "$n selecionados" }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                 )
             }

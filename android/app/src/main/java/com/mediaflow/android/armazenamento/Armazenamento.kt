@@ -285,7 +285,9 @@ internal fun recuperarMigracao(
  */
 internal fun nomeDocumento(titulo: String, formato: String, sufixo: String = ""): String {
     val base = titulo.removeSuffix(".$formato")
-        .replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "_")
+        // O que um nome de arquivo não aceita vira o que uma pessoa escreveria no lugar, e não um traço baixo.
+        .replace(Regex("""\s*:\s+"""), " - ").replace(Regex("""[/\\|:]"""), "-").replace('"', '\'')
+        .replace(Regex("""[*?<>]"""), "").replace(Regex("""\p{Cntrl}"""), " ")
         .replace(Regex("""\s+"""), " ")
         .trim().trimStart('.').take(120 - if (sufixo.isEmpty()) 0 else sufixo.length + 1).trim()
         // "título....mp3": os pontos do fim se confundem com a extensão.

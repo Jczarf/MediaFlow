@@ -858,7 +858,7 @@ internal fun Aplicativo(
             val topoDeBaixar: @Composable () -> Unit = { TopoDeBaixar(comMarca = !largo, abrirConfiguracoes); avisosGerais(Tela.Consultar) }
             val topoDaBiblioteca: @Composable () -> Unit = {
                 TopoDaBiblioteca(
-                    aoImportar = { configuracoes = true; estadoRecuperacao.abrir(biblioteca, sessoes, daBiblioteca = true) },
+                    aoImportar = if (salvosVisiveis.isEmpty()) null else ({ configuracoes = true; estadoRecuperacao.abrir(biblioteca, sessoes, daBiblioteca = true) }),
                     aoAbrirPasta = { abrirLocal(null) }, abrirConfiguracoes,
                 )
                 avisosGerais(Tela.Biblioteca)

@@ -2,7 +2,7 @@
     xmlns:aapt="http://schemas.android.com/aapt">
     <!--
       Abertura (Android 12+): o "m" se desenha num traço só (o fluxo), a perna
-      do meio entra em seguida e a seta de download cai no lugar. 880 ms no
+      do meio entra em seguida e a seta de download cai no lugar. 600 ms no
       total, abaixo do limite de 1 s recomendado pelo Android; com "Remover
       animações" o sistema mostra o quadro final.
     -->
@@ -47,7 +47,7 @@
     <target android:name="fluxo">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="560"
+                android:duration="380"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="trimPathEnd"
                 android:valueFrom="0"
@@ -58,10 +58,10 @@
     <target android:name="perna">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="300"
+                android:duration="200"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="trimPathEnd"
-                android:startOffset="260"
+                android:startOffset="180"
                 android:valueFrom="0"
                 android:valueTo="1"
                 android:valueType="floatType" />
@@ -70,9 +70,9 @@
     <target android:name="seta">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="120"
+                android:duration="80"
                 android:propertyName="strokeAlpha"
-                android:startOffset="520"
+                android:startOffset="350"
                 android:valueFrom="0"
                 android:valueTo="1"
                 android:valueType="floatType" />
@@ -81,10 +81,10 @@
     <target android:name="queda">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="360"
+                android:duration="240"
                 android:interpolator="@android:interpolator/decelerate_cubic"
                 android:propertyName="translateY"
-                android:startOffset="520"
+                android:startOffset="350"
                 android:valueFrom="-23.53"
                 android:valueTo="0"
                 android:valueType="floatType" />

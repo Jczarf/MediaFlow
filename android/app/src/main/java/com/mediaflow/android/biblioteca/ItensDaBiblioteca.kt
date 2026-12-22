@@ -220,13 +220,14 @@ internal fun ItemEmGrade(item: ItemVisivel, modifier: Modifier = Modifier) {
             if (item.novo) PontoNovo(Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp))
             if (item.selecionando) Box(Modifier.align(Alignment.TopStart).padding(6.dp).clip(FormaCapsula).background(cores.surface)) { Marcador(item.selecionado) }
         }
-        Row(Modifier.padding(top = 7.dp)) {
-            Column(Modifier.weight(1f).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                TituloDoItem(item)
+        Box(Modifier.padding(top = 7.dp)) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                // O recuo dos três pontos fica também na seleção: o título não muda de linha quando eles somem.
+                Box(Modifier.padding(end = 26.dp)) { TituloDoItem(item) }
                 DetalhesDoItem(item, naGrade = true)
             }
-            // O alvo de 48 dp invade o respiro do item, para o título ficar com a largura.
-            if (!item.selecionando) AcoesDoItem(item, Modifier.offset(x = 10.dp, y = (-12).dp))
+            // O alvo de 48 dp invade o respiro do item, para o texto ficar com a largura.
+            if (!item.selecionando) AcoesDoItem(item, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-12).dp))
         }
     }
 }

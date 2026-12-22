@@ -95,8 +95,8 @@ internal fun AtalhosDaBiblioteca(listas: List<ListaPropria>, modifier: Modifier,
         val interacao = remember { MutableInteractionSource() }
         Row(
             Modifier.weight(1f).onGloballyPositioned { aoMedir(lista.id, it) }.pressionavel(interacao, .97f).clip(FormaBloco).background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(interacao, ripple(), role = Role.Button) { aoAbrir(lista.id) }.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .clickable(interacao, ripple(), role = Role.Button) { aoAbrir(lista.id) }.heightIn(min = 72.dp).padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             IconeDeBloco(lista.simbolo)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EntreTextos)) {

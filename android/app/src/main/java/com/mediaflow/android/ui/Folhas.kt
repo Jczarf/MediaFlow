@@ -153,6 +153,8 @@ internal fun FolhaDeConfirmacao(
 @Composable
 internal fun FolhaDeAcoes(opcoes: List<ItemMenu>, aoFechar: () -> Unit, cabecalho: @Composable RowScope.() -> Unit) = Folha(aoFechar) { sair ->
     val cores = MaterialTheme.colorScheme
+    // Num celular mais baixo as linhas encolhem um pouco: sem isso o bloco do que apaga ficaria todo abaixo da dobra, sem nenhum sinal dele.
+    val altura = if (tamanhoDaJanela().height < 830.dp) AlvoMinimo else 52.dp
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), content = cabecalho)
     opcoes.partition { !it.destrutivo }.toList().filter { it.isNotEmpty() }.forEach { grupo ->
         Spacer(Modifier.height(10.dp))
@@ -160,7 +162,7 @@ internal fun FolhaDeAcoes(opcoes: List<ItemMenu>, aoFechar: () -> Unit, cabecalh
             grupo.forEach { item ->
                 Row(
                     Modifier.fillMaxWidth().background(cores.surfaceVariant).clickable(role = Role.Button) { sair(item.acao) }
-                        .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                        .heightIn(min = altura).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     if (item.icone != null) Icon(item.icone, null, Modifier.size(22.dp), tint = if (item.destrutivo) cores.error else cores.primary)
