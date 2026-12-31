@@ -62,6 +62,8 @@ Se o problema é na instalação, veja o guia de
 | "Espaço insuficiente" | Libere espaço e use **Tentar novamente**. No computador, também é possível trocar a pasta de downloads. |
 | "Sem resposta do …. Nova tentativa às …" | A internet caiu ou a origem está fora do ar. A fila tenta de novo na hora mostrada; no computador, **Tentar agora** dispensa a espera. |
 | "O … limitou a conexão. Nova tentativa às …" | A plataforma recusou os pedidos por enquanto. A fila espera e tenta de novo, um download dela por vez. |
+| "O … recusou o pedido. Nova tentativa …" | A plataforma recusou o arquivo. A fila consulta o link de novo e tenta mais duas vezes. |
+| "O … recusou o pedido. Tente de novo mais tarde…" | As tentativas acabaram. Espere um minuto e use **Tentar novamente**. Acontece bastante com o X. Se continuar, procure uma versão mais nova do MediaFlow. |
 | "O … limitou temporariamente esta conexão" | As tentativas acabaram e o limite continua. Aguarde antes de repetir; a duração do bloqueio depende da plataforma. |
 | Download interrompido | Abra **Não concluídos** no computador ou **Baixar** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
 

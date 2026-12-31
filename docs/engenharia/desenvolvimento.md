@@ -294,8 +294,7 @@ vídeos já baixados pulados e cancelamento coletivo sem afetar uma tarefa avuls
 salva, o M4A da fila ao player e a playlist na maior qualidade.
 `test_navegador_historico.py` cobre Voltar e Avançar nos grupos (busca, filtros,
 páginas, rolagem e player preservados; botão, Esc, diálogo aberto, recarga e grupo
-desfeito) e a reprodução contínua do recorte exibido. `test_navegador_fluxos.py`
-cobre a fila de músicas, os vídeos em sequência, a tela cheia e a retomada.
+desfeito) e a reprodução contínua do recorte exibido.
 `test_navegador_recuperacao.py`
 percorre a busca de arquivos movidos em 1280 e 360 px; `test_navegador_transferencia.py`,
 a transferência da biblioteca (prévia, dupla confirmação para apagar originais,
@@ -304,7 +303,7 @@ um backup (prévia, Esc, confirmação, fila ocupada e arquivo inválido).
 `test_navegador_mesa.py` cobre as duas metades da janela: rolagem, botão de colar,
 player na mesa e na barra, prévia com o ponteiro e coleções. `test_navegador_fluxos.py`
 clica em todos os controles visíveis de cada tela e percorre exclusão com `Ctrl+Z`,
-tela cheia, reprodução até o fim da lista, retomada do vídeo, link repetido e vários
+tela cheia, fila de músicas, vídeos em sequência, retomada do vídeo, link repetido e vários
 links colados. `test_navegador_colecoes.py` cobre as coleções. Outro
 cenário verifica o encerramento pela interface. Todos registram violações da
 Content-Security-Policy.
@@ -399,7 +398,7 @@ funcionou.
 | Interface não abre no computador | `mediaflow --relatorio`; `mediaflow --diagnostico`; `<dados>/logs/aviso.html`; no Windows, `<dados>/logs/abertura.log`; `<dados>/logs/mediaflow.log` | Dependência ausente, outra instância que não pôde ser encerrada, portas ocupadas, banco de versão mais nova. |
 | Consulta falha numa origem | Log do servidor (terminal com `--sem-navegador`) | Mensagem `ERROR: [extrator]` do yt-dlp; `falhas.py` decide a mensagem. Login exigido, bloqueio de IP e extrator desatualizado são os casos comuns. |
 | Origem só oferece MP3 | Rode `sondagem.inspecionar` sobre os formatos (ver abaixo) | Se o fluxo for VP9 é esperado; se a inspeção falhar, a CDN pode ter mudado cabeçalhos ou recusado `Range`. |
-| Download falha no meio | `mediaflow.log` (transições e código de falha) | Código `REDE`, `DISCO`, `CODEC`, `LIMITE`, `LOGIN`, `BLOQUEIO`. Revise o registro antes de compartilhá-lo. |
+| Download falha no meio | `mediaflow.log` (transições e código de falha) | Código `REDE`, `DISCO`, `CODEC`, `LIMITE`, `RECUSA`, `LOGIN`, `BLOQUEIO`. Revise o registro antes de compartilhá-lo. |
 | Android: falha numa tarefa | Configurações → Diagnóstico (compartilhável) | O diagnóstico limita o registro de URLs a hosts; revise o arquivo antes de compartilhá-lo. |
 | "Endereços da rede local não são aceitos" | Diagnóstico | Esperado para IP privado ou nome que resolve para a rede local. |
 

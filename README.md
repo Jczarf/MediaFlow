@@ -9,15 +9,15 @@
 
 ## Baixar
 
-Computador **1.2.0** (21 de dezembro de 2026) e Android **1.4.0** (22 de dezembro de 2026).
+Computador **1.3.0** (31 de dezembro de 2026) e Android **1.4.0** (22 de dezembro de 2026).
 
-[![Baixar para Windows (instalador EXE, 64 bits)](docs/assets/marca/botoes/windows.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.2.0/MediaFlow-1.2.0-windows-x86_64-Setup.exe)
-[![Baixar para Fedora (pacote RPM, x86_64)](docs/assets/marca/botoes/fedora.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.2.0/mediaflow-1.2.0-1.x86_64.rpm)
-[![Baixar para Ubuntu e Debian (pacote DEB, x86_64)](docs/assets/marca/botoes/ubuntu-debian.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.2.0/mediaflow_1.2.0-1_amd64.deb)
-[![Baixar para Linux (AppImage, x86_64)](docs/assets/marca/botoes/appimage.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.2.0/MediaFlow-1.2.0-linux-x86_64.AppImage)
+[![Baixar para Windows (instalador EXE, 64 bits)](docs/assets/marca/botoes/windows.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/MediaFlow-1.3.0-windows-x86_64-Setup.exe)
+[![Baixar para Fedora (pacote RPM, x86_64)](docs/assets/marca/botoes/fedora.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/mediaflow-1.3.0-1.x86_64.rpm)
+[![Baixar para Ubuntu e Debian (pacote DEB, x86_64)](docs/assets/marca/botoes/ubuntu-debian.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/mediaflow_1.3.0-1_amd64.deb)
+[![Baixar para Linux (AppImage, x86_64)](docs/assets/marca/botoes/appimage.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/MediaFlow-1.3.0-linux-x86_64.AppImage)
 [![Baixar para Android (APK, Android 8 ou superior)](docs/assets/marca/botoes/android.svg)](https://github.com/Jczarf/MediaFlow/releases/download/android-v1.4.0/MediaFlow-1.4.0-android.apk)
 
-[![Computador 1.2.0](docs/assets/marca/botoes/notas-computador.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.2.0)
+[![Computador 1.3.0](docs/assets/marca/botoes/notas-computador.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.3.0)
 [![Android 1.4.0](docs/assets/marca/botoes/notas-android.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.4.0)
 
 Os pacotes incluem o motor de mídia. Confira o SHA-256 da release antes de instalar.
@@ -82,7 +82,8 @@ Os guias abaixo explicam os avisos do Windows e do Android.
 
 - MP4 até 2160p, MP3 a 320 kbps e M4A, conforme a origem
 - Recorte de trechos e playlists do YouTube
-- Fila com progresso, cancelamento e nova tentativa
+- Até três downloads ao mesmo tempo, com progresso, cancelamento e nova tentativa
+- Player de vídeo com legendas e janela flutuante
 - Biblioteca com busca, filtros e coleções
 
 Só no computador:
@@ -92,8 +93,6 @@ Só no computador:
 
 Só no Android:
 
-- Até três downloads ao mesmo tempo
-- Player de vídeo com legendas e janela flutuante
 - Player de música com letra, timer e widget
 - Android Auto
 - Links HTTPS diretos para arquivos de mídia

@@ -36,7 +36,7 @@ Confira os [ambientes testados](compatibilidade.md#windows).
 <img src="../assets/capturas/windows/instalador-inicio.webp" width="340" alt="Tela do instalador com o botão Instalar">
 <img src="../assets/capturas/windows/instalador-fim.webp" width="340" alt="Tela final com Abrir o MediaFlow marcado e o botão Concluir">
 
-<sub>Instalador da versão 0.8.1.</sub>
+<sub>Instalador da versão 1.3.0.</sub>
 
 O ícone perto do relógio dá acesso a **Abrir o MediaFlow** e **Encerrar o MediaFlow**.
 Se ele estiver oculto, clique na seta da área de notificação.
@@ -116,16 +116,16 @@ Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 <details>
 <summary><strong>Conferir o arquivo e instalar sem janelas</strong></summary>
 
-Exemplo com a versão 1.2.0. Substitua o nome pelo arquivo que você baixou, rode na pasta do download e compare com o .sha256 da mesma release:
+Exemplo com a versão 1.3.0. Substitua o nome pelo arquivo que você baixou, rode na pasta do download e compare com o .sha256 da mesma release:
 
 ```powershell
-Get-FileHash .\MediaFlow-1.2.0-windows-x86_64-Setup.exe -Algorithm SHA256
+Get-FileHash .\MediaFlow-1.3.0-windows-x86_64-Setup.exe -Algorithm SHA256
 ```
 
 Instalação silenciosa e comando do aplicativo:
 
 ```powershell
-Start-Process .\MediaFlow-1.2.0-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
+Start-Process .\MediaFlow-1.3.0-windows-x86_64-Setup.exe -ArgumentList '/S' -Wait
 $mediaflow = Join-Path $env:LOCALAPPDATA 'Programs\MediaFlow\mediaflow.cmd'
 & $mediaflow --diagnostico
 & $mediaflow --sem-navegador

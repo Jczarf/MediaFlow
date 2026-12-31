@@ -9,7 +9,7 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
-## Computador 1.3.0 — não publicada
+## Computador 1.3.0 — 2026-12-31
 
 ### Destaques
 

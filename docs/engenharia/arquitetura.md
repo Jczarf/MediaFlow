@@ -76,9 +76,9 @@ controla a fila e o motor prepara a mídia.
 | `schemas/` | Contratos Pydantic de mídia, formatos e downloads. |
 | `domain/tarefas.py`, `eventos.py` | Identidade, invariantes e estados da tarefa, trecho escolhido, eventos e agregação local de progresso. |
 | `repositories/tarefas.py` | Persistência, reserva por ordem de chegada e recuperação transacional. |
-| `services/motor/` | Origens em `origens.py`, consulta em `media.py`, título e autor antes da consulta completa em `previa.py`, cancelamento da consulta em `cancelamento.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py` e classificação em `falhas.py`. |
+| `services/motor/` | Origens em `origens.py`, consulta em `media.py`, título e autor antes da consulta completa em `previa.py`, cancelamento da consulta em `cancelamento.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py`, legendas em `legendas.py` e classificação em `falhas.py`. |
 | `services/execucao/` | `supervisor.py` reserva, cancela, publica e recupera tarefas. `esperas.py` decide quantas tarefas correm juntas e quando tentar de novo. `worker.py` roda o motor em processo isolado. `runtime.py` integra o loop à API. `processos_windows.py` gerencia o bloqueio de arquivo, os Job Objects e o pipe no Windows. |
-| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos; `recuperacao.py` refaz vínculos de arquivos movidos e `transferencia.py` leva os arquivos da biblioteca à pasta atual; `backup.py` exporta e restaura a biblioteca. `capas.py` guarda as capas e `ondas.py`, o desenho do som das músicas. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
+| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos; `recuperacao.py` refaz vínculos de arquivos movidos e `transferencia.py` leva os arquivos da biblioteca à pasta atual; `backup.py` exporta e restaura a biblioteca. `capas.py` guarda as capas, `legendas.py`, as legendas e `ondas.py`, o desenho do som das músicas. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
 | `static/` | HTML, folhas CSS e módulos JavaScript nativos para origens, consulta, trecho, playlists, fila, Biblioteca, notificações, configurações e player. |
 
 </details>
@@ -798,7 +798,7 @@ autorizado), [música](#música) (serviço exportado) e
   dependências e do destino. A aplicação foi projetada para uso local.
 
 Revisar essas decisões se a aplicação passar a atender vários usuários,
-operar em rede ou executar downloads em paralelo.
+operar em rede ou passar de três downloads ao mesmo tempo.
 
 ---
 

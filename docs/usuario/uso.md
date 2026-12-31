@@ -153,8 +153,8 @@ arquivo. **Abrir** leva até ele. Você ainda pode baixar em outra qualidade.
 ## Downloads e fila
 
 Até três downloads andam juntos, no máximo dois da mesma plataforma. No
-computador, a fila aparece no alto da Biblioteca. No Android, fica na aba
-**Baixar**, abaixo do campo do link, e enquanto uma mídia termina de ser
+computador, a fila aparece no painel vermelho, embaixo das plataformas. No
+Android, fica na aba **Baixar**, abaixo do campo do link, e enquanto uma mídia termina de ser
 processada, a próxima já pode começar a baixar.
 
 <img src="../assets/capturas/android/fila.webp" width="260" alt="Android: dois downloads em andamento, com progresso, velocidade e tempo restante">
@@ -193,8 +193,7 @@ endereço novo e tenta mais duas vezes antes de desistir.
 ### Conclusão e problemas no computador
 
 - **Concluído.** Fica por 5 s na fila, com um botão para reproduzir, e segue na
-  Biblioteca.
-  A aba mostra quantos downloads faltam. Com a janela minimizada ou em
+  Biblioteca. Durante o download, o título da janela mostra a porcentagem. Com a janela minimizada ou em
   outra aba, o sistema avisa se você tiver permitido notificações.
 - **Não concluídos.** Reúne o que falhou, foi interrompido ou você cancelou.
   O menu do item permite tentar de novo ou remover da
@@ -432,7 +431,7 @@ funcionam. **Encerrar reprodução** libera o arquivo.
    plataforma e mudar a ordem. O que você já marcou continua marcado quando o filtro muda.
 
 A caixa do alto marca tudo o que o filtro mostra. Com **Shift**, um clique marca
-todos entre a última linha marcada e a atual. **Ver os selecionados** mostra só os
+todos entre a última linha marcada e a atual. **Ver os … selecionados** mostra só os
 escolhidos, para conferir antes de criar.
 
 Para juntar arquivos a uma coleção que já existe, use **Pôr em coleção** no
@@ -835,8 +834,8 @@ navegador. Siga o procedimento de instalação do seu sistema.
   abrir o link, antes de o navegador concluir o download.
 - Uma falha na verificação não bloqueia o uso. Se um download de mídia falhar
   porque a versão ficou antiga, a mensagem oferece a atualização.
-- Em **Configurações → Atualizações**, use **Verificar agora** ou desative
-  o aviso. No Android, se aparecer **Ver novidades**, abra essa tela para
+- Use **Verificar agora** ou desative o aviso em **Configurações → Programa**,
+  no computador, ou em **Configurações → Atualizações**, no Android. Se aparecer **Ver novidades**, abra essa tela para
   verificar de novo.
 
 Como atualizar e desinstalar em cada sistema, e o que fica guardado:
