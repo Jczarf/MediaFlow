@@ -2,15 +2,18 @@
 
 import asyncio
 import logging
+from dataclasses import asdict
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from mediaflow.api.dependencias import protecao_docs, termos_vigentes
 from mediaflow.exceptions import ConsultaCancelada, ErroExtracao, URLInvalidaError
-from mediaflow.schemas.media import ConsultaMedia, EscolhaMedia, MetadadosMedia, PlaylistMedia
+from mediaflow.schemas.media import ConsultaMedia, EscolhaMedia, MetadadosMedia, PlaylistMedia, PreviaMedia
+from mediaflow.services.infraestrutura.capas import TIPOS, buscar, tipo_da_imagem
 from mediaflow.services.motor.cancelamento import Cancelamento
 from mediaflow.services.motor.origens import ORIGENS, OrigemDivergente
 from mediaflow.services.motor.media import extrair_metadados
+from mediaflow.services.motor.previa import buscar_previa
 
 logger = logging.getLogger("mediaflow.api")
 router = APIRouter()
@@ -84,3 +87,23 @@ def listar_origens():
         {"id": o.id, "nome": o.nome, "instrucao": o.instrucao, "exemplo": o.exemplo, "playlists": o.playlists}
         for o in ORIGENS.values()
     ]
+
+
+@router.get("/api/media/previa", response_model=PreviaMedia, dependencies=[termos_vigentes],
+            responses={404: {"description": "Origem sem prévia ou publicação indisponível"}})
+def previa_da_consulta(url: str = Query(max_length=2048)):
+    """Título e autor em cerca de um segundo, enquanto a consulta completa não responde."""
+    encontrada = buscar_previa(url)
+    if encontrada is None:
+        raise HTTPException(404, "Sem prévia para este endereço.")
+    return PreviaMedia(**asdict(encontrada))
+
+
+@router.get("/api/media/capa", response_class=Response,
+            responses={404: {"description": "Imagem indisponível ou fora dos domínios da origem"}})
+def capa_da_consulta(origem: str = Query(max_length=20), endereco: str = Query(max_length=2048)) -> Response:
+    """Imagem da publicação consultada, só dos domínios de imagem da origem."""
+    dados = buscar(ORIGENS[origem], endereco) if origem in ORIGENS else None
+    if dados is None:
+        raise HTTPException(404, "Imagem indisponível.")
+    return Response(dados, media_type=TIPOS[tipo_da_imagem(dados)])

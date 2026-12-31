@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mediaflow import __version__
 from mediaflow.api.dependencias import protecao_docs
+from mediaflow.services.infraestrutura import janela
 from mediaflow.services.infraestrutura.apresentacao import DOCUMENTOS, DocumentoDesatualizado, links_oficiais
 
 router = APIRouter()
@@ -19,6 +20,11 @@ class Aceite(BaseModel):
     versao: str
     sha256: str
     confirmado: bool
+
+
+class PreferenciaJanela(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    janela: bool
 
 
 class PreferenciaSobre(BaseModel):
@@ -42,6 +48,22 @@ def aceitar(dados: Aceite, request: Request):
         raise HTTPException(409, str(erro)) from erro
     except (OSError, ValueError) as erro:
         raise HTTPException(503, "Não foi possível salvar o aceite neste dispositivo. Tente novamente.") from erro
+    return Response(status_code=204)
+
+
+@router.get("/api/janela")
+def abertura(request: Request):
+    """Como a interface abre e se o navegador padrão tem janela própria."""
+    return {"janela": janela.janela_preferida(request.app.state.dados),
+            "disponivel": janela.comando_do_navegador() is not None}
+
+
+@router.post("/api/janela", status_code=204, dependencies=[protecao_docs])
+def escolher_abertura(dados: PreferenciaJanela, request: Request):
+    try:
+        janela.salvar_preferencia(request.app.state.dados, dados.janela)
+    except (OSError, ValueError) as erro:
+        raise HTTPException(503, "Não foi possível salvar a preferência neste dispositivo.") from erro
     return Response(status_code=204)
 
 

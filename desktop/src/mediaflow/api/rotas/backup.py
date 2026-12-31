@@ -60,7 +60,7 @@ async def _corpo(request: Request) -> backup.Backup:
 
 
 def _titulos(plano):
-    return [ConflitoBackup(id=i.registro.tarefa.id, titulo=i.registro.titulo, motivo=backup.MOTIVOS[m])
+    return [ConflitoBackup(id=i.registro.tarefa.id, titulo=i.registro.exibido, motivo=backup.MOTIVOS[m])
             for i, m in plano.conflitos[:LIMITE_CONFLITOS]]
 
 

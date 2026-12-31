@@ -15,7 +15,7 @@ from mediaflow.repositories.biblioteca import (
 )
 from mediaflow.repositories.tarefas import LIMITE_PAGINA
 from mediaflow.schemas.biblioteca import (
-    AndamentoTransferencia, AplicarRecuperacao, ChaveGrupo, CriarColecaoBiblioteca, FaixaBiblioteca, GrupoBibliotecaPublico,
+    AndamentoTransferencia, AplicarRecuperacao, ChaveGrupo, CriarColecaoBiblioteca, EditarNomes, FaixaBiblioteca, GrupoBibliotecaPublico,
     IgnoradoRecuperacao, IniciarTransferencia, ItemRecuperacao, ItemTransferencia, NomeGrupoBiblioteca,
     OcorrenciaTransferencia, PaginaGruposBiblioteca, PaginaMembrosBiblioteca,
     PaginaReproducaoBiblioteca, PreviaRecuperacao, PreviaTransferencia, ResultadoRecuperacao, SelecaoOrganizacao,
@@ -65,6 +65,13 @@ def renomear_grupo(grupo: ChaveGrupo, dados: NomeGrupoBiblioteca, request: Reque
         repo.renomear(grupo, dados.titulo)
 
 
+@router.post("/nomes", status_code=204, response_class=Response, dependencies=[protecao_docs])
+def editar_nomes(dados: EditarNomes, request: Request) -> None:
+    """Muda como os arquivos aparecem no programa e nas cópias salvas; o arquivo na pasta não muda."""
+    with _organizacao(request) as repo:
+        repo.editar_nomes({i.id: (i.nome, i.artista) if i.nome is not None else None for i in dados.itens})
+
+
 @router.post("/grupos/{grupo}/mover", status_code=204, response_class=Response, dependencies=[protecao_docs])
 def mover_para_grupo(grupo: ChaveGrupo, dados: SelecaoOrganizacao, request: Request) -> None:
     with _organizacao(request) as repo:
@@ -95,9 +102,17 @@ def membros(
 
 
 @router.get("/composicao")
-def composicao(request: Request, grupo: ChaveGrupo | None = None) -> dict[str, int | str | None]:
+def composicao(
+    request: Request, grupo: ChaveGrupo | None = None, origem: str = Query("", max_length=20),
+) -> dict[str, int | str | list[str] | None]:
+    """Totais do escopo; com `origem`, só os dela. `origens` lista sempre todas as que têm arquivo."""
+    if origem and origem not in PREFIXOS_CANONICOS:
+        raise HTTPException(422, "Origem não reconhecida.")
+    prefixos = PREFIXOS_CANONICOS.get(origem)
     with _organizacao(request) as repo:
-        return repo.composicao(grupo)
+        if grupo is not None:
+            return repo.composicao(grupo, prefixos)
+        return {**repo.composicao(prefixos=prefixos), "origens": repo.origens(PREFIXOS_CANONICOS)}
 
 
 def _codificar_posicao(ordem: str, posicao: tuple[str | int, int] | None) -> str | None:
@@ -124,10 +139,11 @@ def reproducao(
     request: Request, grupo: ChaveGrupo | None = None, apos: str | None = Query(None, max_length=2048),
     limite: int = Query(LIMITE_PAGINA, ge=1, le=LIMITE_PAGINA),
     busca: str = Query("", max_length=200), origem: str = Query("", max_length=20),
-    ordem: str | None = Query(None, pattern="^(?:recentes|nome|tamanho)$"),
+    ordem: str | None = Query(None, pattern="^(?:recentes|nome|tamanho|colecao)$"),
+    tipo: str = Query("audio", pattern="^(?:video|audio)$"),
 ) -> PaginaReproducaoBiblioteca:
     """
-    Áudios disponíveis do escopo. Sem `ordem`, `busca` e `origem`, percorre por
+    Áudios ou vídeos disponíveis do escopo. Sem `ordem`, `busca` e `origem`, percorre por
     id e `apos` é o UUID do último item. Com eles, segue os filtros e a ordem
     da listagem da biblioteca, e `apos`/`proximo` são posições opacas.
     """
@@ -140,13 +156,13 @@ def reproducao(
         except ValueError as erro:
             raise HTTPException(422, "Posição de reprodução inválida.") from erro
         registros, ultimo = repositorio.percorrer_biblioteca(
-            apos=anterior, limite=limite, grupo=grupo, somente_audio=True,
+            apos=anterior, limite=limite, grupo=grupo, tipo=tipo,
         )
         proximo = str(ultimo) if ultimo else None
     else:
         ordem = ordem or "recentes"
-        registros, posicao = repositorio.percorrer_audios(
-            ordem=ordem, apos=_ler_posicao(ordem, apos) if apos is not None else None, limite=limite,
+        registros, posicao = repositorio.percorrer_midias(
+            tipo=tipo, ordem=ordem, apos=_ler_posicao(ordem, apos) if apos is not None else None, limite=limite,
             grupo=grupo, busca=busca, prefixos=PREFIXOS_CANONICOS.get(origem),
         )
         proximo = _codificar_posicao(ordem, posicao)
@@ -155,8 +171,10 @@ def reproducao(
         tarefa = registro.tarefa
         arquivo = arquivo_publicado(registro)
         if arquivo is not None:
-            itens.append(FaixaBiblioteca(id=tarefa.id, titulo=registro.titulo, nome_arquivo=arquivo.name,
-                                        formato_id=tarefa.formato_id, arquivo_url=f"/api/downloads/{tarefa.id}/arquivo"))
+            itens.append(FaixaBiblioteca(id=tarefa.id, titulo=registro.titulo, nome=registro.nome,
+                                        artista=registro.artista, nome_arquivo=arquivo.name,
+                                        formato_id=tarefa.formato_id, duracao=registro.duracao,
+                                        arquivo_url=f"/api/downloads/{tarefa.id}/arquivo"))
     return PaginaReproducaoBiblioteca(itens=itens, proximo=proximo)
 
 
@@ -187,7 +205,7 @@ def previa_recuperacao(request: Request) -> PreviaRecuperacao:
     for vinculo in previa.vinculos:
         totais[vinculo.categoria] += 1
     itens = [ItemRecuperacao(
-        id=v.registro.tarefa.id, titulo=v.registro.titulo, categoria=v.categoria,
+        id=v.registro.tarefa.id, titulo=v.registro.exibido, categoria=v.categoria,
         motivo=recuperacao.MOTIVOS.get(v.motivo), caminho=recuperacao.relativo(previa, v),
     ) for v in previa.vinculos[:LIMITE_PREVIA]]
     return PreviaRecuperacao(destino=str(destino), disponiveis=len(previa.disponiveis), totais=totais,
@@ -239,7 +257,7 @@ def previa_transferencia(request: Request) -> PreviaTransferencia:
         totais[item.categoria] += 1
     descritos = [i for i in previa.itens if i.categoria in ("transferivel", "conflito")]
     itens = [ItemTransferencia(
-        id=i.registro.tarefa.id, titulo=i.registro.titulo, categoria=i.categoria,
+        id=i.registro.tarefa.id, titulo=i.registro.exibido, categoria=i.categoria,
         tamanho_bytes=i.registro.tarefa.tamanho_bytes, motivo=transferencia.MOTIVOS.get(i.motivo), modo=i.modo,
     ) for i in descritos[:LIMITE_PREVIA]]
     return PreviaTransferencia(
@@ -258,7 +276,7 @@ def _andamento(runtime) -> AndamentoTransferencia:
     def titulo(tarefa_id):
         if tarefa_id not in titulos:
             try:
-                titulos[tarefa_id] = runtime.repositorio.obter(tarefa_id).titulo
+                titulos[tarefa_id] = runtime.repositorio.obter(tarefa_id).exibido
             except TarefaNaoEncontrada:
                 titulos[tarefa_id] = None
         return titulos[tarefa_id]

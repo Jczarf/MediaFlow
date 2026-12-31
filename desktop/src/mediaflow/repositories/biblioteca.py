@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from mediaflow.repositories.tarefas import RepositorioTarefas
 
 AVULSOS = "avulsos"
+CAPAS_POR_GRUPO = 4
 _ORDENS_GRUPOS = {
     "recentes": "recente DESC, id",
     "nome": "mf_chave_nome(titulo), id",
@@ -24,6 +25,9 @@ class GrupoBiblioteca:
     total: int
     audios: int
     videos: int
+    # Itens mais recentes que têm capa, sem repetir imagem.
+    capas: tuple[UUID, ...] = ()
+    segundos: int = 0
 
 
 class GrupoBibliotecaInexistente(Exception):
@@ -113,6 +117,7 @@ class RepositorioBiblioteca:
                     count(*) AS total, sum(tamanho_bytes) AS tamanho,
                     sum(CASE WHEN t.formato_id LIKE 'mp4-%' THEN 0 ELSE 1 END) AS audios,
                     sum(CASE WHEN t.formato_id LIKE 'mp4-%' THEN 1 ELSE 0 END) AS videos,
+                    CAST(coalesce(sum(coalesce(t.trecho_fim - t.trecho_inicio, t.duracao)), 0) AS INTEGER) AS segundos,
                     max(coalesce(finalizado_em, criado_em)) AS recente,
                     max(CASE WHEN ({filtro}) AND ({filtro_midia}) THEN 1 ELSE 0 END) AS corresponde,
                     max(CASE WHEN ({filtro}) THEN 1 ELSE 0 END) AS tipo_origem
@@ -121,8 +126,8 @@ class RepositorioBiblioteca:
                 LEFT JOIN biblioteca_grupos g ON g.id = o.grupo
                 WHERE o.grupo IS NOT NULL GROUP BY o.grupo
             )
-            SELECT id, titulo, total, audios, videos, recente, tamanho FROM grupos_visiveis
-            WHERE corresponde OR (tipo_origem AND instr(mf_dobrar(titulo), ?) > 0)
+            SELECT id, titulo, total, audios, videos, segundos, recente, tamanho FROM grupos_visiveis
+            WHERE corresponde OR (tipo_origem AND mf_contem(titulo, NULL, ?))
         """
         parametros = [*args, *args_midia, *args, termo]
         with self._tarefas._conexao(instantaneo=True) as c:
@@ -132,21 +137,48 @@ class RepositorioBiblioteca:
                 [*parametros, limite, pagina * limite],
             )
             itens = [GrupoBiblioteca(l["id"], l["titulo"],
-                                    "playlist" if l["id"].startswith("playlist:") else "colecao", l["total"], l["audios"], l["videos"])
-                     for l in linhas]
+                                    "playlist" if l["id"].startswith("playlist:") else "colecao", l["total"], l["audios"], l["videos"],
+                                    self._capas(c, l["id"]), l["segundos"])
+                     for l in linhas.fetchall()]
             return itens, total
 
-    def composicao(self, grupo: str | None = None) -> dict[str, int | str | None]:
+    @staticmethod
+    def _capas(c: sqlite3.Connection, grupo: str) -> tuple[UUID, ...]:
+        linhas = c.execute("""
+            SELECT t.id, max(coalesce(t.finalizado_em, t.criado_em)) AS recente
+            FROM biblioteca_organizacao o JOIN tarefas t ON t.id = o.id
+            WHERE o.grupo = ? AND t.miniatura IS NOT NULL
+            GROUP BY t.miniatura ORDER BY recente DESC, t.id LIMIT ?
+        """, (grupo, CAPAS_POR_GRUPO))
+        return tuple(UUID(l["id"]) for l in linhas)
+
+    def origens(self, prefixos: dict[str, tuple[str, ...]]) -> list[str]:
+        """Origens que têm ao menos um arquivo na biblioteca, na ordem recebida."""
+        with self._tarefas._conexao() as c:
+            return [origem for origem, enderecos in prefixos.items() if any(
+                c.execute("SELECT 1 FROM tarefas WHERE estado = 'concluido' AND substr(url, 1, ?) = ? LIMIT 1", (len(e), e)).fetchone()
+                for e in enderecos
+            )]
+
+    def composicao(self, grupo: str | None = None, prefixos: tuple[str, ...] | None = None) -> dict[str, int | str | None]:
         where = "t.estado = 'concluido'"
         args = []
         if grupo is not None:
             where += " AND o.grupo = ?"
             args.append(grupo)
+        if prefixos:
+            where += " AND (" + " OR ".join("substr(t.url, 1, ?) = ?" for _ in prefixos) + ")"
+            for prefixo in prefixos:
+                args += [len(prefixo), prefixo]
         with self._tarefas._conexao() as c:
             linha = c.execute(f"""
                 SELECT count(*) AS total,
                     count(CASE WHEN t.formato_id NOT LIKE 'mp4-%' THEN 1 END) AS audios,
                     count(CASE WHEN t.formato_id LIKE 'mp4-%' THEN 1 END) AS videos,
+                    coalesce(sum(t.tamanho_bytes), 0) AS bytes,
+                    CAST(coalesce(sum(CASE WHEN t.formato_id NOT LIKE 'mp4-%'
+                        THEN coalesce(t.trecho_fim - t.trecho_inicio, t.duracao) END), 0) AS INTEGER) AS segundos_audio,
+                    CAST(coalesce(sum(coalesce(t.trecho_fim - t.trecho_inicio, t.duracao)), 0) AS INTEGER) AS segundos,
                     coalesce(max(g.titulo), min(o.titulo_origem)) AS titulo
                 FROM tarefas t JOIN biblioteca_organizacao o ON o.id = t.id
                 LEFT JOIN biblioteca_grupos g ON g.id = o.grupo
@@ -168,6 +200,17 @@ class RepositorioBiblioteca:
         with self._tarefas._conexao(escrita=True) as c:
             self._grupo(c, grupo)
             self._nomear(c, grupo, titulo)
+
+    def editar_nomes(self, nomes: dict[UUID, tuple[str, str] | None]) -> None:
+        """Grava nome e artista de cada arquivo; None volta ao nome da origem. Ou todos mudam, ou nenhum."""
+        with self._tarefas._conexao(escrita=True) as c:
+            for id_, par in nomes.items():
+                nome, artista = par or (None, None)
+                if c.execute(
+                    "UPDATE tarefas SET nome = ?, artista = ? WHERE id = ? AND estado = 'concluido'",
+                    (nome, artista, id_.hex),
+                ).rowcount != 1:
+                    raise SelecaoBibliotecaDesatualizada("A seleção mudou. Atualize a biblioteca e tente novamente.")
 
     def organizar(
         self, ids: list[UUID], *, destino: str | None = None, titulo: str | None = None,

@@ -21,7 +21,7 @@ T = TypeVar("T")
 
 COLUNAS_TAREFA = ("id", "url", "formato_id", "formato_efetivo", "titulo", "duracao", "tamanho_bytes", "criado_em",
                   "atualizado_em", "iniciado_em", "finalizado_em", "arquivado", "grupo_id", "posicao",
-                  "trecho_inicio", "trecho_fim", "arquivo")
+                  "trecho_inicio", "trecho_fim", "arquivo", "nome", "artista")
 COLUNAS_PLAYLIST = ("id", "origem", "id_externo", "url", "titulo", "autor", "total_origem", "formato_id", "criado_em")
 _LOTE = 500
 
@@ -59,7 +59,8 @@ class RepositorioBackup:
 
     def tarefas(self, c, ids: list[str]) -> dict[str, sqlite3.Row]:
         return {l["id"]: l for l in self._por_ids(
-            c, "SELECT id, url, formato_id, estado, tamanho_bytes, trecho_inicio, trecho_fim, titulo, arquivado"
+            c, "SELECT id, url, formato_id, estado, tamanho_bytes, trecho_inicio, trecho_fim, titulo, arquivado,"
+               " nome, artista"
                " FROM tarefas WHERE id IN ({marcas})", ids)}
 
     def organizacao(self, c, ids: list[str]) -> dict[str, str | None]:

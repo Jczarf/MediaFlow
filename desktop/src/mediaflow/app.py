@@ -18,6 +18,9 @@ from mediaflow.services.infraestrutura import registro as logs
 from mediaflow.services.infraestrutura import sessao
 from mediaflow.services.infraestrutura.apresentacao import ApresentacaoLocal
 from mediaflow.services.infraestrutura.atualizacao import Atualizacoes
+from mediaflow.services.infraestrutura.capas import Capas
+from mediaflow.services.infraestrutura.legendas import Legendas
+from mediaflow.services.infraestrutura.ondas import Ondas
 from mediaflow.services.infraestrutura.privado import preparar_diretorio
 from mediaflow.services.infraestrutura.prontidao import versao_ytdlp
 
@@ -47,6 +50,9 @@ def criar_app(dados: Path | None = None, *, fabrica=SupervisorDownloads, token: 
         apresentacao_local = ApresentacaoLocal(diretorio)
         aplicacao.state.apresentacao = apresentacao_local
         aplicacao.state.atualizacoes = Atualizacoes(diretorio)
+        aplicacao.state.capas = Capas(diretorio)
+        aplicacao.state.ondas = Ondas(diretorio)
+        aplicacao.state.legendas = Legendas(diretorio)
         handler = logs.configurar(diretorio)
         aplicacao.state.registro = logs.caminho_registro(diretorio)
         aplicacao.state.dados = diretorio

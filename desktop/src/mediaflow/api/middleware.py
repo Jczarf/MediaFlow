@@ -95,7 +95,10 @@ def _cabecalhos(request, resposta):
     resposta.headers["X-Frame-Options"] = "DENY"
     resposta.headers["Referrer-Policy"] = "no-referrer"
     resposta.headers["Content-Security-Policy"] = POLITICA_CONTEUDO
-    if request.url.path.startswith("/api/") or resposta.status_code in (303, 401):
+    if request.url.path.endswith(("/capa", "/onda")) and resposta.status_code == 200:
+        # A capa e o som de uma mídia não mudam: sem pedir de novo a cada volta à biblioteca.
+        resposta.headers["Cache-Control"] = "private, max-age=86400"
+    elif request.url.path.startswith("/api/") or resposta.status_code in (303, 401):
         resposta.headers["Cache-Control"] = "no-store"
     else:
         # Revalidar sempre: após atualizar, o navegador não mistura JS antigo com a API nova.

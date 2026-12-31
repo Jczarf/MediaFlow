@@ -21,8 +21,8 @@ NOME_BANCO = "tarefas.sqlite3"
 def _do_mediaflow(nome: str) -> bool:
     return (nome.startswith(NOME_BANCO) or nome.startswith(".configuracao-")
             or nome.startswith(".apresentacao-")
-            or nome in {"configuracao.json", "sessao.token", "logs", "downloads",
-                        "aceite-termos.json", "preferencia-sobre.json", "atualizacao.json",
+            or nome in {"configuracao.json", "sessao.token", "logs", "downloads", "capas", "ondas", "legendas",
+                        "aceite-termos.json", "preferencia-sobre.json", "preferencia-janela.json", "atualizacao.json",
                         # Gravado na raiz pela 0.6.1; hoje os avisos ficam em logs/.
                         "aviso.html"})
 

@@ -9,7 +9,8 @@ from fastapi.responses import PlainTextResponse
 
 from mediaflow import __version__
 from mediaflow.api.dependencias import obter_runtime, protecao_docs
-from mediaflow.schemas.downloads import ConfigurarDestino, EstadoConfiguracoes, Versoes
+from mediaflow.repositories.biblioteca import RepositorioBiblioteca
+from mediaflow.schemas.downloads import ConfigurarDestino, EspacoEmDisco, EstadoConfiguracoes, Versoes
 from mediaflow.services.execucao.supervisor import ErroSupervisor
 from mediaflow.services.infraestrutura.prontidao import versao_ytdlp
 from mediaflow.services.infraestrutura.transferencia import TransferenciaRecusada, limpar_temporarios
@@ -57,12 +58,21 @@ def motor(request: Request):
             "versoes": {"mediaflow": __version__, "yt_dlp": versao_ytdlp()}}
 
 
+def _espaco_em_disco(runtime) -> EspacoEmDisco | None:
+    try:
+        disco = shutil.disk_usage(runtime.supervisor.destino)
+    except OSError:
+        return None
+    ocupado = RepositorioBiblioteca(runtime.repositorio).composicao()["bytes"]
+    return EspacoEmDisco(biblioteca=ocupado, livre=disco.free, total=disco.total)
+
+
 def _estado_configuracoes(request):
     runtime = obter_runtime(request)
     return EstadoConfiguracoes(
         destino=str(runtime.supervisor.destino), problemas=runtime.problemas(),
         avisos=runtime.avisos(), registro=str(request.app.state.registro),
-        versoes=Versoes(mediaflow=__version__, yt_dlp=versao_ytdlp()),
+        versoes=Versoes(mediaflow=__version__, yt_dlp=versao_ytdlp()), espaco=_espaco_em_disco(runtime),
     )
 
 

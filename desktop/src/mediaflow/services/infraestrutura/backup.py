@@ -28,7 +28,7 @@ from uuid import UUID
 
 from mediaflow import __version__
 from mediaflow.domain.formatos import formato_valido
-from mediaflow.domain.tarefas import EstadoTarefa, TarefaDownload, trecho_do_registro
+from mediaflow.domain.tarefas import LIMITE_NOME, EstadoTarefa, TarefaDownload, trecho_do_registro
 from mediaflow.exceptions import URLInvalidaError
 from mediaflow.repositories.backup import RepositorioBackup
 from mediaflow.repositories.tarefas import RegistroTarefa
@@ -36,7 +36,8 @@ from mediaflow.services.infraestrutura.arquivos import arquivo_publicado, nome_s
 from mediaflow.services.motor.origens import ORIGENS, identificar
 
 TIPO = "mediaflow-biblioteca-computador"
-VERSAO = 1
+# A versão 2 leva o nome e o artista editados.
+VERSAO = 2
 LIMITE_BYTES = 32 * 1024**2
 LIMITE_REGISTROS = 50_000
 SUFIXO_COPIA = ".antes-da-restauracao"
@@ -47,6 +48,7 @@ _CHAVES = {"tipo", "versao", "exportado_em", "aplicativo", "inclui_midias", "reg
 _CHAVES_REGISTRO = {"id", "url", "formato_id", "formato_efetivo", "titulo", "duracao", "tamanho_bytes", "criado_em",
                     "atualizado_em", "iniciado_em", "finalizado_em", "arquivado", "playlist", "posicao", "trecho",
                     "caminho", "nome"}
+_CHAVES_REGISTRO_V2 = _CHAVES_REGISTRO | {"editado"}
 _CHAVES_PLAYLIST = {"id", "origem", "id_externo", "url", "titulo", "autor", "total_origem", "formato_id", "criado_em"}
 MOTIVOS = {
     "outro_conteudo": "Já existe um registro com o mesmo identificador e outro conteúdo.",
@@ -109,6 +111,7 @@ def exportar(repositorio, destino: Path | None) -> tuple[bytes, int, int]:
             "posicao": t["posicao"],
             "trecho": [t["trecho_inicio"], t["trecho_fim"]] if t["trecho_inicio"] is not None else None,
             "caminho": caminho, "nome": nome,
+            "editado": [t["nome"], t["artista"]] if t["nome"] is not None else None,
         })
     ids = {r["id"] for r in registros}
     usadas = {r["playlist"] for r in registros if r["playlist"]}
@@ -200,8 +203,8 @@ def _partes(caminho) -> tuple[str, ...] | None:
     return partes
 
 
-def _registro(dados) -> ItemBackup:
-    _exigir(isinstance(dados, dict) and set(dados) == _CHAVES_REGISTRO)
+def _registro(dados, versao: int = VERSAO) -> ItemBackup:
+    _exigir(isinstance(dados, dict) and set(dados) == (_CHAVES_REGISTRO if versao == 1 else _CHAVES_REGISTRO_V2))
     _exigir(isinstance(dados["id"], str) and _HEX.fullmatch(dados["id"]))
     _exigir(_url_aceita(dados["url"]))
     _exigir(formato_valido(dados["formato_id"]))
@@ -221,6 +224,10 @@ def _registro(dados) -> ItemBackup:
         _inteiro(trecho[0], 0, 359_999)
         _inteiro(trecho[1], trecho[0] + 1, 360_000)
     nome = _texto(dados["nome"], 255)
+    editado = dados.get("editado")
+    if editado is not None:
+        _exigir(isinstance(editado, list) and len(editado) == 2)
+        _exigir(bool(_texto(editado[0], LIMITE_NOME).strip()) and isinstance(editado[1], str) and len(editado[1]) <= LIMITE_NOME)
     extensao = dados["formato_id"].split("-")[0]
     try:
         tarefa = TarefaDownload(
@@ -235,6 +242,7 @@ def _registro(dados) -> ItemBackup:
         tarefa=tarefa, versao=0, titulo=titulo, arquivado=dados["arquivado"], duracao=duracao,
         grupo_id=UUID(hex=playlist) if playlist else None, posicao=posicao, formato_efetivo=dados["formato_efetivo"],
         trecho_inicio=trecho[0] if trecho else None, trecho_fim=trecho[1] if trecho else None,
+        nome=editado[0] if editado else None, artista=editado[1] if editado else None,
     )
     return ItemBackup(registro, _partes(dados["caminho"]), nome)
 
@@ -273,7 +281,7 @@ def ler(conteudo: bytes) -> Backup:
     for chave in ("registros", "playlists", "grupos", "organizacao"):
         _exigir(isinstance(dados[chave], list) and len(dados[chave]) <= LIMITE_REGISTROS, "O backup excede o limite de itens.")
 
-    registros = [_registro(r) for r in dados["registros"]]
+    registros = [_registro(r, versao) for r in dados["registros"]]
     ids = {i.registro.tarefa.id.hex for i in registros}
     _exigir(len(ids) == len(registros))
     playlists = {}
@@ -364,8 +372,9 @@ def planejar(c, backup: Backup, destino: Path) -> Plano:
             plano.conflitos.append((item, "outro_conteudo"))
         else:
             plano.existentes.append(r.tarefa.id.hex)
-            if (atual["titulo"], bool(atual["arquivado"]), organizacao_atual.get(r.tarefa.id.hex)) != (
-                    r.titulo, r.arquivado, _grupo_efetivo(item, backup)):
+            if (atual["titulo"], atual["nome"], atual["artista"], bool(atual["arquivado"]),
+                    organizacao_atual.get(r.tarefa.id.hex)) != (
+                    r.titulo, r.nome, r.artista, r.arquivado, _grupo_efetivo(item, backup)):
                 plano.divergentes.append(r.tarefa.id.hex)
 
     novos = [i for i in backup.registros if i.registro.tarefa.id.hex not in atuais]
@@ -414,7 +423,8 @@ def _linha(r: RegistroTarefa) -> tuple:
     return (t.id.hex, t.url, t.formato_id, r.formato_efetivo, r.titulo,
             float(r.duracao) if r.duracao is not None else None, t.tamanho_bytes, _texto_data(t.criado_em),
             _texto_data(t.atualizado_em), _texto_data(t.iniciado_em), _texto_data(t.finalizado_em), int(r.arquivado),
-            r.grupo_id.hex if r.grupo_id else None, r.posicao, r.trecho_inicio, r.trecho_fim, str(t.arquivo))
+            r.grupo_id.hex if r.grupo_id else None, r.posicao, r.trecho_inicio, r.trecho_fim, str(t.arquivo),
+            r.nome, r.artista)
 
 
 def previa(repositorio, backup: Backup, destino: Path) -> Plano:

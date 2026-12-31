@@ -1,7 +1,7 @@
-"""Comando `mediaflow`: inicia o servidor local e abre o navegador.
+"""Comando `mediaflow`: inicia o servidor local e abre a interface.
 
 Escuta somente em 127.0.0.1. Uma segunda execução com o mesmo MediaFlow já
-ativo apenas abre o navegador nele, sem disputar o banco. Uma versão
+ativo apenas abre a interface dele, sem disputar o banco. Uma versão
 diferente, ou uma instância que não responde direito, é encerrada e a versão
 instalada assume; uma porta ocupada por outro programa é contornada (até 20
 portas seguintes, quando a porta não foi escolhida pela pessoa). Quem abre
@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from mediaflow import __version__
+from mediaflow.services.infraestrutura import janela
 from mediaflow.services.infraestrutura.instancias import (
     HOST, baixando, encerrar, porta_livre, saudavel, versao_em,
 )
@@ -47,7 +48,7 @@ def analisar(argv=None):
     dados_padrao = "%%LOCALAPPDATA%%\\MediaFlow" if sys.platform == "win32" else "~/.local/share/mediaflow"
     parser.add_argument("--dados", type=Path, default=None,
                         help=f"diretório de dados (padrão: MEDIAFLOW_DATA_DIR ou {dados_padrao})")
-    parser.add_argument("--sem-navegador", action="store_true", help="não abrir o navegador")
+    parser.add_argument("--sem-navegador", action="store_true", help="não abrir a interface; mostra o endereço")
     parser.add_argument("--diagnostico", action="store_true", help="verifica FFmpeg, FFprobe e Node.js sem iniciar o servidor")
     parser.add_argument("--relatorio", action="store_true",
                         help="mostra o relatório de problema (versão, sistema, dependências e registro, sem dados pessoais)")
@@ -103,16 +104,16 @@ def _abrir_quando_pronto(servidor, app, endereco):
         if servidor.should_exit or time.monotonic() > prazo:
             return
         time.sleep(0.05)
-    webbrowser.open(endereco_autorizado(endereco, app.state.token))
+    janela.abrir(endereco_autorizado(endereco, app.state.token), app.state.dados)
 
 
-def _abrir_existente(endereco, token, args):
-    # Instância do mesmo usuário: o token do diretório de dados autoriza a aba.
+def _abrir_existente(endereco, token, args, dados):
+    # Instância do mesmo usuário: o token do diretório de dados autoriza a janela.
     autorizado = endereco_autorizado(endereco, token)
     if args.sem_navegador:
         print(f"Abra: {autorizado}")
     else:
-        webbrowser.open(autorizado)
+        janela.abrir(autorizado, dados)
     return 0
 
 
@@ -156,12 +157,12 @@ def main(argv=None, *, executar_servidor=None):
         mesma = versao == __version__
         if mesma and saudavel(porta):
             print(f"MediaFlow {versao} já está em execução em {endereco}.")
-            return _abrir_existente(endereco, token, args)
+            return _abrir_existente(endereco, token, args, dados)
         if saudavel(porta) and baixando(porta, token):
             # Não interrompe um download: abre a instância ativa e explica como trocar de versão.
             avisar(f"O MediaFlow {versao} está aberto e baixando. Ele continua até terminar; "
                    f"depois, feche-o e abra de novo para usar a versão {__version__}.", dados, abrir_pagina=abrir_pagina)
-            return _abrir_existente(endereco, token, args)
+            return _abrir_existente(endereco, token, args, dados)
         motivo = f"a versão {versao}" if not mesma else f"um MediaFlow {versao} que não respondia corretamente"
         print(f"Encerrando {motivo} em {endereco} para abrir a {__version__}…", flush=True)
         if not encerrar(porta, token):

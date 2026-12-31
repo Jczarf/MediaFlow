@@ -324,7 +324,7 @@ class Transferencia:
             for item in itens:
                 if self.sinal.is_set():
                     raise _Cancelada
-                self._atualizar(atual=item.registro.titulo)
+                self._atualizar(atual=item.registro.exibido)
                 self._item(item)
                 with self.trava:
                     self.andamento.feitos += 1

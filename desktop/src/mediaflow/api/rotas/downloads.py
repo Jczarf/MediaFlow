@@ -16,10 +16,11 @@ from mediaflow.exceptions import URLInvalidaError
 from mediaflow.repositories.tarefas import LIMITE_PAGINA, LIMITE_SECAO, ConflitoTarefa, OperacaoRemovida, TarefaNaoEncontrada
 from mediaflow.schemas.biblioteca import ChaveGrupo, EscopoBiblioteca, ExcluirDaBiblioteca
 from mediaflow.schemas.downloads import (
-    AtividadeRecente, CriarDownload, DownloadPublico, FilaDownloads, LoteTarefas, PaginaDownloads,
-    RemoverProblemas, SecoesDaFila,
+    AtividadeRecente, CriarDownload, DownloadPublico, FilaDownloads, LoteTarefas, OndaAudio, PaginaDownloads,
+    OrigemParada, RemoverProblemas, SecoesDaFila,
 )
 from mediaflow.services.execucao.supervisor import ErroSupervisor
+from mediaflow.services.infraestrutura.capas import TIPOS
 from mediaflow.services.infraestrutura.arquivos import apagar_publicado, arquivo_publicado, nome_saida
 from mediaflow.services.motor.download import MARGEM_DISCO_BYTES
 from mediaflow.services.motor.falhas import MENSAGENS, PERIODO_FALHAS, CodigoFalha, falha_do_link
@@ -135,12 +136,23 @@ def secoes_da_fila(request: Request, fila: int = Query(20, ge=1, le=LIMITE_SECAO
         falhas_recentes=lista(s.falhas_recentes),
         grupos=[publicar_grupo(*resumos[g]) for g in s.grupos if g in resumos],
         itens_grupos={g: lista(itens) for g, itens in s.itens_grupos.items()}, totais=s.totais,
+        paradas=[
+            OrigemParada(origem=e.origem, motivo=e.motivo.value, proxima_tentativa=quando)
+            for e, quando in runtime.supervisor.paradas() if repositorio.ha_pendentes(PREFIXOS_CANONICOS.get(e.origem, ()))
+        ],
     )
+
+
+@router.post("/api/fila/tentar-agora", status_code=204, dependencies=[protecao_docs])
+def tentar_agora(request: Request):
+    """Sem esperar a hora marcada depois de uma queda. O limite imposto por uma origem continua valendo."""
+    obter_runtime(request).supervisor.tentar_agora()
+    return Response(status_code=204)
 
 
 @router.post("/api/fila/problemas/remover", dependencies=[protecao_docs])
 def remover_problemas(dados: RemoverProblemas, request: Request):
-    """Limpa a seção "Com problema": só tira da fila, e só o encerrado até o instante pedido."""
+    """Limpa a seção "Não concluídos": só tira da fila, e só o encerrado até o instante pedido."""
     return {"removidos": obter_runtime(request).repositorio.remover_problemas(dados.ate.astimezone(UTC))}
 
 
@@ -164,7 +176,7 @@ def biblioteca(request: Request, busca: str = Query("", max_length=200),
                pagina: int = Query(0, ge=0, le=10**9), limite: int = Query(20, ge=1, le=LIMITE_PAGINA),
                origem: str = Query("", max_length=20),
                tipo: str = Query("", pattern="^(?:video|audio)?$"),
-               ordem: str = Query("recentes", pattern="^(?:recentes|nome|tamanho)$"),
+               ordem: str = Query("recentes", pattern="^(?:recentes|nome|tamanho|colecao)$"),
                grupo: EscopoBiblioteca | None = None, fora_grupo: ChaveGrupo | None = None):
     """Concluídos, inclusive arquivados; opcionalmente de uma origem ou de um tipo, na ordem pedida."""
     runtime = obter_runtime(request)
@@ -180,6 +192,21 @@ def biblioteca(request: Request, busca: str = Query("", max_length=200),
     )
 
 
+@router.get("/api/biblioteca/do-link", response_model=list[DownloadPublico],
+            responses={400: {"description": "Endereço inválido ou não suportado"}})
+def ja_baixados_do_link(request: Request, url: str = Query(min_length=1, max_length=2048)):
+    """O que já se tem deste endereço: os arquivos ainda no disco e o que está na fila. Responde sem consultar a origem."""
+    runtime = obter_runtime(request)
+    try:
+        endereco = identificar(url)
+    except URLInvalidaError as erro:
+        raise HTTPException(400, str(erro)) from erro
+    if endereco.tipo == "playlist" or endereco.compartilhamento:
+        return []
+    publicos = [publicar(runtime, r) for r in runtime.repositorio.do_link(endereco.url)]
+    return [p for p in publicos if p.estado != EstadoTarefa.CONCLUIDO or p.arquivo_url is not None]
+
+
 @router.post("/api/biblioteca/excluir", dependencies=[protecao_docs])
 def excluir_da_biblioteca(dados: ExcluirDaBiblioteca, request: Request):
     """
@@ -189,6 +216,10 @@ def excluir_da_biblioteca(dados: ExcluirDaBiblioteca, request: Request):
     """
     removidos = obter_runtime(request).repositorio.excluir_concluidas(dados.ids, grupo_biblioteca=dados.grupo)
     falhas = sum(1 for registro in removidos if not apagar_publicado(registro))
+    apagados = [registro.tarefa.id for registro in removidos]
+    request.app.state.capas.apagar(apagados)
+    request.app.state.ondas.apagar(apagados)
+    request.app.state.legendas.apagar(apagados)
     return {"excluidos": len(removidos), "falhas": falhas}
 
 
@@ -290,8 +321,49 @@ def arquivo_download(tarefa_id: UUID, request: Request, reproduzir: bool = False
     if arquivo is None:
         raise HTTPException(404, "Arquivo não encontrado ou alterado.")
     if reproduzir:
-        return FileResponse(arquivo, filename=nome_saida(registro.titulo, t.formato_id, trecho_do_registro(registro)),
+        return FileResponse(arquivo, filename=nome_saida(registro.exibido, t.formato_id, trecho_do_registro(registro)),
                             media_type=TIPOS_MIDIA[t.formato_id.split("-")[0]],
                             content_disposition_type="inline")
-    return FileResponse(arquivo, filename=nome_saida(registro.titulo, t.formato_id, trecho_do_registro(registro)),
+    return FileResponse(arquivo, filename=nome_saida(registro.exibido, t.formato_id, trecho_do_registro(registro)),
                         media_type="application/octet-stream")
+
+
+@router.get("/api/downloads/{tarefa_id}/capa", response_class=FileResponse,
+            responses={404: {"description": "Mídia sem capa"}})
+def capa_download(tarefa_id: UUID, request: Request):
+    """Capa guardada de uma mídia concluída; na primeira vez, é buscada na origem."""
+    registro = obter_tarefa(obter_runtime(request), tarefa_id)
+    capa = request.app.state.capas.obter(registro) if registro.tarefa.estado == EstadoTarefa.CONCLUIDO else None
+    if capa is None:
+        raise HTTPException(404, "Mídia sem capa.")
+    return FileResponse(capa, media_type=TIPOS[capa.suffix[1:]])
+
+
+@router.get("/api/downloads/{tarefa_id}/onda", response_model=OndaAudio,
+            responses={404: {"description": "Mídia sem desenho do som"}})
+def onda_download(tarefa_id: UUID, request: Request):
+    """Volume de cada pedaço de um áudio concluído; na primeira vez, é medido no arquivo."""
+    registro = obter_tarefa(obter_runtime(request), tarefa_id)
+    audio = registro.tarefa.formato_id.startswith(("mp3-", "m4a-"))
+    concluido = registro.tarefa.estado == EstadoTarefa.CONCLUIDO
+    picos = request.app.state.ondas.obter(registro) if audio and concluido else None
+    if picos is None:
+        raise HTTPException(404, "Mídia sem desenho do som.")
+    return OndaAudio(picos=picos)
+
+
+@router.get("/api/downloads/{tarefa_id}/legendas", response_model=list[str])
+def legendas_download(tarefa_id: UUID, request: Request):
+    """Idiomas das legendas guardadas com o vídeo, português primeiro."""
+    obter_tarefa(obter_runtime(request), tarefa_id)
+    return request.app.state.legendas.idiomas(tarefa_id)
+
+
+@router.get("/api/downloads/{tarefa_id}/legendas/{idioma}", response_class=FileResponse,
+            responses={404: {"description": "Vídeo sem legenda neste idioma"}})
+def legenda_download(tarefa_id: UUID, idioma: str, request: Request):
+    obter_tarefa(obter_runtime(request), tarefa_id)
+    legenda = request.app.state.legendas.arquivo(tarefa_id, idioma)
+    if legenda is None:
+        raise HTTPException(404, "Vídeo sem legenda neste idioma.")
+    return FileResponse(legenda, media_type="text/vtt; charset=utf-8")

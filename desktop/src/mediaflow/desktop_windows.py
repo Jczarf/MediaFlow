@@ -7,7 +7,6 @@ from pathlib import Path
 import sys
 import traceback
 from threading import Thread
-import webbrowser
 
 import win32api
 import win32con
@@ -15,13 +14,14 @@ import win32gui
 
 from mediaflow.__main__ import endereco_autorizado, main
 from mediaflow.abertura_windows import FALHA_JA_EXPLICADA, mostrar, registrar_falha, resumir
+from mediaflow.services.infraestrutura import janela
 
 CLASSE = "MediaFlow.Tray"
 AVISO_BANDEJA = win32con.WM_APP + 1
 ABRIR = 1
 ENCERRAR = 2
 # O mesmo texto de Configurações → Encerrar o MediaFlow.
-AVISO_ANDAMENTO = "Há um download em andamento. Ele será interrompido; depois, use “Tentar novamente” na fila."
+AVISO_ANDAMENTO = "O que está baixando agora será interrompido. Depois, use “Tentar novamente” na fila."
 
 
 class Bandeja:
@@ -54,12 +54,14 @@ class Bandeja:
 
     def _abrir(self):
         if self.servidor.started and not self.servidor.should_exit:
-            webbrowser.open(endereco_autorizado(self.endereco, self.app.state.token))
+            # Fora do laço de mensagens: a abertura espera a resposta do navegador.
+            Thread(target=janela.abrir, daemon=True,
+                   args=(endereco_autorizado(self.endereco, self.app.state.token), self.app.state.dados)).start()
 
     def _menu(self):
         menu = win32gui.CreatePopupMenu()
         try:
-            win32gui.AppendMenu(menu, win32con.MF_STRING, ABRIR, "Abrir no navegador")
+            win32gui.AppendMenu(menu, win32con.MF_STRING, ABRIR, "Abrir o MediaFlow")
             win32gui.AppendMenu(menu, win32con.MF_STRING, ENCERRAR, "Encerrar o MediaFlow")
             x, y = win32gui.GetCursorPos()
             win32gui.SetForegroundWindow(self.janela)

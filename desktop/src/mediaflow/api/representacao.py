@@ -40,10 +40,11 @@ def publicar(runtime, registro, falhas: int = 0):
         ) if p else None,
         arquivo_url=f"/api/downloads/{t.id}/arquivo" if arquivo is not None else None,
         nome_arquivo=t.arquivo.name if t.arquivo else None, arquivado=registro.arquivado,
-        duracao=registro.duracao,
+        nome=registro.nome, artista=registro.artista, duracao=registro.duracao,
         origem=origem.id if (origem := origem_da_tarefa(t.url)) else None,
         grupo_id=registro.grupo_id, grupo_titulo=registro.grupo_titulo, posicao=registro.posicao, formato_efetivo=registro.formato_efetivo,
         trecho_inicio=registro.trecho_inicio, trecho_fim=registro.trecho_fim, falhas=falhas,
+        tentativas=runtime.supervisor.tentativas(t.id) if t.estado == EstadoTarefa.PENDENTE else 0,
     )
 
 
