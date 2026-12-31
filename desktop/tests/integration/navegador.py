@@ -131,6 +131,8 @@ def servidor_e_navegador(app, tmp_path, largura=1536, altura=1024, *, encerramen
         f"--user-data-dir={perfil}",
         # Porta 0: o próprio Chromium reserva a porta e a publica no perfil.
         "--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1",
+        # Um servidor não tem mouse, e sem ele a interface não mostra o que depende do ponteiro.
+        "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
         f"--window-size={largura},{altura}", "about:blank",
     ], stdout=subprocess.DEVNULL, stderr=saida, start_new_session=True)
 

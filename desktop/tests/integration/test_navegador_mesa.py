@@ -45,8 +45,12 @@ def test_so_a_biblioteca_rola(tmp_path):
         p.esperar("return document.querySelectorAll('#biblioteca-lista > li').length > 24")
 
         # Com a roda sobre a mesa, nada anda. A rolagem de antes ainda desliza por um instante.
-        p.esperar("""const c = document.querySelector('#conteudo'), antes = c.scrollTop;
-            return new Promise(r => setTimeout(() => r(c.scrollTop === antes), 200))""")
+        # Conta quadros desenhados, e não só tempo: numa máquina lenta, uma pausa passa por fim.
+        p.esperar("""const c = document.querySelector('#conteudo'); let antes = c.scrollTop, quadros = 0, desde = performance.now();
+            return new Promise(r => requestAnimationFrame(function olhar() {
+                if (c.scrollTop !== antes) { antes = c.scrollTop; quadros = 0; desde = performance.now(); }
+                if (++quadros > 30 && performance.now() - desde > 500) r(true); else requestAnimationFrame(olhar);
+            }))""")
         parada = p.js(MEDIDAS)["biblioteca"]
         rodar(p, 300, 600, -900)
         p.js("return new Promise(r => setTimeout(r, 250))")

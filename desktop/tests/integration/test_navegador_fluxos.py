@@ -60,7 +60,8 @@ def clicar_em(p, seletor):
         clicar(p, *p.js(MEIO, seletor))
         if p.js("return window.acertou"):
             return
-    pytest.fail(f"O clique não chega a {seletor}.")
+    ponteiro = p.js("return ['hover: hover', 'hover: none', 'pointer: fine', 'pointer: coarse', 'pointer: none'].filter(m => matchMedia(`(${m})`).matches)")
+    pytest.fail(f"O clique não chega a {seletor}. O navegador informa {ponteiro}.")
 
 
 # O centro de cada controle visível tem de ser dele: área ampliada de um vizinho não pode ficar por cima.
@@ -295,6 +296,8 @@ def test_ctrl_z_desfaz_a_exclusao_logo_depois_de_confirmar(tmp_path):
         p.js("document.querySelector('#biblioteca-tipos [data-tipo=video]').click()")
         quantos = "return document.querySelectorAll('.biblioteca-lista .item').length === arguments[0] && " + PRONTA[7:]
         p.esperar(quantos, 3)
+        # Pelo botão, o círculo aparece também onde não há mouse, e continua à vista depois de excluir.
+        clicar_em(p, "#biblioteca-selecionar")
         for pelo_teclado in (True, False):
             clicar_em(p, ".biblioteca-lista .item-marcar")
             p.esperar("return Boolean(document.querySelector('#selecao-excluir').closest('[data-visivel]'))")
