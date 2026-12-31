@@ -21,6 +21,10 @@
   O MediaFlow chama os executáveis como processos separados. A compilação
   usa bibliotecas compartilhadas.
 
+A interface usa a fonte [Roboto](https://github.com/googlefonts/roboto-classic),
+sob a [SIL Open Font License 1.1](https://openfontlicense.org). O texto da
+licença está em `mediaflow/documentos/Roboto-OFL-1.1.txt`, no pacote Python.
+
 Os símbolos de YouTube, Instagram, TikTok, Facebook e X são do
 [Simple Icons 16.39.0](https://github.com/simple-icons/simple-icons/tree/16.39.0)
 ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).

@@ -9,6 +9,77 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Computador 1.3.0 — 2026-12-31
+
+### Destaques
+
+- Interface nova. A mídia aberta fica à esquerda e a biblioteca, à direita, com
+  coleções, áudios e vídeos nessa ordem. As cores e a fonte são as mesmas do
+  Android.
+- Janela própria, sem abas nem barra de endereço, quando o navegador padrão é o
+  Chrome, o Edge, o Brave ou outro da mesma família. Com o Firefox, continua
+  numa aba. Dá para mudar em **Configurações → Programa**.
+
+**Downloads**
+
+- Eles aparecem no painel vermelho, embaixo das plataformas, com capa,
+  progresso, velocidade e tempo restante. Até três ao mesmo tempo, dois por
+  plataforma.
+- Se a internet cair ou a plataforma limitar ou recusar o pedido, o download
+  espera e tenta de novo sozinho.
+- Vários links colados de uma vez, até 30.
+- Aviso quando o link já está na biblioteca, com o formato que você tem.
+- O trecho é marcado numa fita com as cenas do vídeo.
+- Legendas nos vídeos do YouTube, quando o autor publicou: em português, no
+  idioma do vídeo e em inglês.
+- **Qualidade** e **Salvar em**, no pé do painel vermelho, abrem cada um a própria
+  escolha. A qualidade padrão também está em Configurações.
+
+**Player**
+
+- Cenas do vídeo ou desenho do som da música, janela flutuante, tela cheia e
+  velocidade. A fila aparece inteira embaixo.
+- Os vídeos e os áudios longos continuam de onde você parou.
+- As músicas tocam até o fim da lista, com ordem aleatória e repetição.
+- Dentro de uma coleção, os vídeos tocam em sequência, e a ordem é a da playlist.
+
+**Biblioteca**
+
+- Filtro por plataforma, que muda também os totais. **Vídeos** abre em grade, e
+  as músicas viram uma lista numerada.
+- Dá para editar o nome e o artista de um arquivo, ou o artista de vários de uma
+  vez. O arquivo na pasta continua com o nome antigo.
+- A janela de escolher arquivos para uma coleção tem capas, filtros e seleção com
+  Shift.
+- Antes do primeiro download, a tela já tem as coleções, os áudios e os vídeos no
+  lugar, com cartões que mostram o que dá para fazer. Cada parte troca os
+  cartões pelos seus arquivos quando chega o primeiro.
+- A busca ignora acentos e aceita palavras fora de ordem.
+- Prévia sem som ao passar o ponteiro sobre um vídeo.
+- As capas ficam guardadas no computador e aparecem sem internet.
+
+### Correções
+
+- O yt-dlp passa à versão 2026.12.12, que acompanha as mudanças do YouTube.
+- O que falhou ou foi cancelado fica em **Não concluídos**.
+- Quando vários arquivos saem da pasta de downloads, aparece um aviso só, com
+  **Procurar arquivos**.
+- <kbd>Ctrl</kbd>+<kbd>Z</kbd> desfaz a exclusão logo depois de confirmar.
+- Filmes em tela larga mostram a qualidade pelo nome conhecido, como 1080p em
+  vez de 804p.
+
+### Ao atualizar da 1.2.0
+
+- A biblioteca, as coleções, a fila e as configurações são mantidas. Não é
+  preciso aceitar os termos de novo.
+- O banco passa ao schema 10 na primeira abertura. A 1.2.0 não abre o banco
+  atualizado.
+- O backup da biblioteca leva os nomes editados. Os backups antigos continuam
+  valendo, mas a 1.2.0 não restaura os novos.
+- As capas do que você já baixou são buscadas na primeira vez que aparecem.
+
+---
+
 ## Android 1.4.0 (26) — 2026-12-22
 
 ### Destaques

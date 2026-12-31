@@ -46,6 +46,16 @@ if ($Etapa -eq 'Interface') {
 
     $token = (Get-Content (Join-Path $dados 'sessao.token') -Raw).Trim()
     $cab = @{ Authorization = "Bearer $token"; 'X-MediaFlow' = '1' }
+    # Este perfil descartável segue o aceite exigido pelo aplicativo.
+    $termos = Invoke-RestMethod "$base/api/termos" -Headers $cab
+    if (!$termos.aceito) {
+        if ((Invoke-RestMethod "$base/api/motor" -Headers $cab).pronto) {
+            throw 'O motor ficou pronto antes do aceite dos termos.'
+        }
+        $aceite = @{ versao = $termos.versao; sha256 = $termos.sha256; confirmado = $true } | ConvertTo-Json
+        Invoke-RestMethod "$base/api/termos" -Method Post -Headers $cab `
+            -ContentType 'application/json' -Body $aceite | Out-Null
+    }
     $estado = Invoke-RestMethod "$base/api/motor" -Headers $cab
     if (!$estado.pronto) { throw 'O motor instalado não ficou pronto.' }
     $destino = Join-Path $dados 'downloads'

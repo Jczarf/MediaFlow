@@ -64,7 +64,7 @@ Os guias abaixo explicam os avisos do Windows e do Android.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/capturas/desktop/principal-escuro.webp">
-  <img src="docs/assets/capturas/desktop/principal-claro.webp" width="820" alt="MediaFlow no computador: campo de consulta, biblioteca em grade e fila de downloads">
+  <img src="docs/assets/capturas/desktop/principal-claro.webp" width="820" alt="MediaFlow no computador: vídeo tocando à esquerda e biblioteca com coleções, áudios e vídeos à direita">
 </picture>
 
 ### No Android
@@ -84,6 +84,11 @@ Os guias abaixo explicam os avisos do Windows e do Android.
 - Recorte de trechos e playlists do YouTube
 - Fila com progresso, cancelamento e nova tentativa
 - Biblioteca com busca, filtros e coleções
+
+Só no computador:
+
+- Até 30 links colados de uma vez
+- Cenas do vídeo e desenho do som para escolher onde começar
 
 Só no Android:
 

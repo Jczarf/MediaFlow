@@ -26,6 +26,7 @@ def gerar(raiz: Path, conferir: bool) -> None:
     arquivos = {
         pasta / "termos.json": (json.dumps(documento, ensure_ascii=False, indent=2) + "\n").encode(),
         pasta / "MediaFlow-MIT.txt": (raiz / "LICENSE").read_bytes(),
+        pasta / "Roboto-OFL-1.1.txt": (raiz / "android/app/src/main/assets/licencas/Roboto-OFL-1.1.txt").read_bytes(),
     }
     for plataforma in ("linux", "windows"):
         avisos = raiz / "packaging" / plataforma / "terceiros.md"
