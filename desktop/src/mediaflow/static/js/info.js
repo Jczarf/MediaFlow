@@ -43,11 +43,13 @@ export function inicializarInfo() {
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 10_000);
-            estado.textContent = "Relatório salvo na pasta de downloads do navegador. Envie o arquivo ao suporte.";
+            estado.textContent = "Relatório salvo na pasta de downloads do navegador. Leia e anexe a um relato no GitHub.";
         } catch (erro) {
             estado.textContent = `Não foi possível gerar o relatório: ${erro.message}. No terminal: mediaflow --relatorio`;
         } finally {
             gerar.disabled = false;
+            // A resposta fica no fim da Ajuda, em geral abaixo do que aparece na tela.
+            estado.scrollIntoView({block: "nearest"});
         }
     });
 }

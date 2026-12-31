@@ -1,16 +1,14 @@
-// Painéis flutuantes ancorados nos ícones do cabeçalho (popover nativo).
+// Telas (Configurações e Ajuda) e painéis ancorados no ícone que os abre, com popover nativo.
 // O usuário permanece na página: Esc e clique fora fecham; o foco volta ao ícone.
 
 export function criarPainel(botao, painel, {aoAbrir = () => {}, aoFechar = () => {}} = {}) {
+    // As telas ocupam a janela; só o painel solto acompanha o ícone.
+    const ancorado = painel.classList.contains("painel-flutuante");
     function posicionar() {
+        if (!ancorado) return;
         const r = botao.getBoundingClientRect();
-        const largura = painel.offsetWidth;
-        const esquerda = Math.max(12, Math.min(r.right - largura, innerWidth - largura - 12));
-        painel.style.left = `${esquerda}px`;
-        // Com o cabeçalho fora da tela (rolado, em janelas estreitas), o painel não vai junto.
-        const topo = Math.max(12, r.bottom + 8);
-        painel.style.top = `${topo}px`;
-        painel.style.maxHeight = `${Math.max(240, innerHeight - topo - 12)}px`;
+        painel.style.left = `${Math.max(12, Math.min(r.right - painel.offsetWidth + 10, document.documentElement.clientWidth - painel.offsetWidth - 12))}px`;
+        painel.style.top = `${Math.max(12, r.bottom + 8)}px`;
     }
 
     function abrir() {
@@ -38,6 +36,10 @@ export function criarPainel(botao, painel, {aoAbrir = () => {}, aoFechar = () =>
         const aberto = evento.newState === "open";
         botao.setAttribute("aria-expanded", String(aberto));
         if (!aberto) {
+            // Um diálogo aberto daqui fechou o painel: ao sair dele, o foco não tem para onde voltar.
+            document.querySelector("dialog[open]")?.addEventListener("close", () => {
+                if (document.activeElement === document.body) botao.focus();
+            }, {once: true});
             if (painel.contains(document.activeElement) || document.activeElement === document.body) botao.focus();
             aoFechar();
         }

@@ -1,7 +1,7 @@
 // Central operacional: falhas, recuperações, avisos (yt-dlp, espaço) e dependências.
 // O indicador vermelho aparece somente com notificações ainda não vistas.
 import { obterAtividade } from "./api.js";
-import { formatarRelativo } from "./formatacao.js";
+import { formatarRelativo, nomeDaMidia } from "./formatacao.js";
 import { icone } from "./menu.js";
 import { criarPainel } from "./paineis.js";
 
@@ -13,8 +13,8 @@ const TITULOS_AVISO = {
     espaco_baixo: "Espaço em disco baixo",
 };
 
-/** Monta as notificações a partir do estado do motor e da atividade recente. */
-export function montarNotificacoes({problemas = [], avisos = [], atividade = [], versao = null}, agora = Date.now()) {
+/** Monta as notificações a partir do estado do motor e da atividade recente. `consultar(url)`: tentar outra vez o que falhou. */
+export function montarNotificacoes({problemas = [], avisos = [], atividade = [], versao = null, consultar = null}, agora = Date.now()) {
     const lista = [];
     if (versao) {
         lista.push({chave: `atualizacao:${versao.versao}`, tipo: "atualizacao", titulo: `MediaFlow ${versao.versao} disponível`,
@@ -30,13 +30,14 @@ export function montarNotificacoes({problemas = [], avisos = [], atividade = [],
     // Concluídos não são notificados: o arquivo já aparece na biblioteca.
     for (const tarefa of atividade) {
         if (tarefa.estado !== "falhou" && tarefa.estado !== "interrompido") continue;
-        const nome = tarefa.titulo || tarefa.url;
+        const nome = nomeDaMidia(tarefa).completo;
         lista.push({
             chave: `tarefa:${tarefa.id}:${tarefa.estado}`, tipo: tarefa.estado,
             titulo: tarefa.estado === "falhou" ? "Falha no download" : "Download interrompido",
             detalhe: tarefa.estado === "falhou" ? `${nome}: ${tarefa.erro}`
                 : `${nome}. O MediaFlow foi encerrado durante o download; use “Tentar novamente” na fila.`,
             quando: tarefa.finalizado_em ? formatarRelativo(tarefa.finalizado_em, agora) : "",
+            ...(consultar && tarefa.estado === "falhou" && tarefa.url ? {acao: {rotulo: "Consultar de novo", aoEscolher: () => consultar(tarefa.url)}} : {}),
         });
     }
     return lista;
@@ -52,7 +53,7 @@ function gravarLidas(chaves) {
     catch { /* sem armazenamento: o indicador volta a cada recarga */ }
 }
 
-export function inicializarNotificacoes() {
+export function inicializarNotificacoes({consultar = null} = {}) {
     const $ = id => document.getElementById(id);
     const lista = $("notificacoes-lista");
     const vazio = $("notificacoes-vazio");
@@ -65,7 +66,7 @@ export function inicializarNotificacoes() {
     let novasNaAbertura = new Set();
 
     function renderizar() {
-        atuais = montarNotificacoes({...estadoMotor, atividade, versao});
+        atuais = montarNotificacoes({...estadoMotor, atividade, versao, consultar});
         const lidas = lerLidas();
         const naoLidas = atuais.filter(n => !lidas.has(n.chave));
         indicador.hidden = naoLidas.length === 0;
@@ -94,10 +95,9 @@ export function inicializarNotificacoes() {
                 corpo.append(code);
             }
             if (n.quando) {
-                const quando = document.createElement("p");
-                quando.className = "notificacao-detalhe";
+                const quando = document.createElement("time");
                 quando.textContent = n.quando;
-                corpo.append(quando);
+                titulo.append(quando);
             }
             if (n.acao) {
                 const botao = document.createElement("button");

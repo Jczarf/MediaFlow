@@ -1,7 +1,7 @@
 // Fila de downloads: itens com miniatura, progresso e menu de ações; polling sem concorrência.
 import {
-    obterSecoesDaFila, obterMotor, obterDownload, cancelarDownload, repetirDownload, abrirDestino, cancelarGrupo, repetirGrupo,
-    removerDaFila, removerProblemas, repetirProblemas, removerGrupoDaFila,
+    obterSecoesDaFila, obterMotor, obterDownload, cancelarDownload, repetirDownload, cancelarGrupo, repetirGrupo,
+    removerDaFila, removerProblemas, repetirProblemas, removerGrupoDaFila, tentarAgora,
 } from "./api.js";
 import {
     avisarComDesfazer, avisarPeloSistema, avisosDoSistemaDisponiveis, avisosDoSistemaPermitidos, marcarIconeDaAba,
@@ -9,13 +9,13 @@ import {
 import { acaoAtualizar } from "./atualizacao.js";
 import { fecharMensagem, mensagemAberta, mostrarErro, mostrarMensagem } from "./mensagens.js";
 import { criarIconeOrigem } from "./origens.js";
-import { descreverFormatoId, formatarBytes, formatarContagem } from "./formatacao.js";
+import { descreverFormatoId, formatarBytes, formatarContagem, nomeDaMidia } from "./formatacao.js";
 import { criarMenu, icone } from "./menu.js";
 import { dialogoBiblioteca } from "./biblioteca-grupos.js";
 import { rotuloTrecho } from "./trecho.js";
 import { criarMiniatura } from "./miniatura.js";
 import { ATIVOS, ANDAMENTO, rotulosDaFila, apresentarProgresso, resumirFila,
-    perguntaRemocao, detalharEstado, tituloDocumento, rotuloAviso, resumirGrupo, itensRestantesGrupo } from "./fila-apresentacao.js";
+    perguntaRemocao, detalharEstado, medirTransferencia, tituloDocumento, rotuloAviso, resumirGrupo, itensRestantesGrupo, descreverParada } from "./fila-apresentacao.js";
 
 // Limites iniciais e incrementos da paginação.
 const POR_SECAO = {fila: 20, problemas: 20, playlist: 50};
@@ -37,7 +37,7 @@ function elemento(tag, classe) {
     return el;
 }
 
-export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, tocar = () => {}} = {}) {
+export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, aoMostrar = () => {}, tocar = () => {}} = {}) {
     const $ = id => document.getElementById(id);
     const secoes = Object.fromEntries(["andamento", "fila", "playlists", "problemas"].map(nome => [nome, {
         caixa: $(`fila-secao-${nome}`), titulo: $(`fila-titulo-${nome}`), lista: $(`fila-lista-${nome}`),
@@ -59,6 +59,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     let pronto = false;
     let ativo = false;
     let ocupada = false;
+    let baixando = false;
     let novamente = false;
     let focoPendente = null;
     let haAndamento = false;
@@ -127,7 +128,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         mostrarMensagem({
             chave: "removidos", tipo: "aviso",
             titulo: removidosAvisados > 1 ? `${formatarContagem(removidosAvisados)} links removidos da fila` : "Link removido da fila",
-            texto: `${removidosAvisados > 1 ? "O último: " : ""}${tarefa.titulo || tarefa.url}. Falhou ${formatarContagem(tarefa.falhas)} vezes. ${tarefa.erro ?? ""}`.trim(),
+            texto: `${removidosAvisados > 1 ? "O último: " : ""}${nomeDaMidia(tarefa).completo}. Falhou ${formatarContagem(tarefa.falhas)} vezes. ${tarefa.erro ?? ""}`.trim(),
         });
     }
 
@@ -140,7 +141,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         if (!mensagemAberta("falha")) falhasAvisadas = [];
         falhasAvisadas = [...falhasAvisadas.filter(id => id !== tarefa.id), tarefa.id];
         const varias = falhasAvisadas.length > 1;
-        const nome = tarefa.titulo || tarefa.url;
+        const nome = nomeDaMidia(tarefa).completo;
         mostrarMensagem({
             chave: "falha", titulo: varias ? `${formatarContagem(falhasAvisadas.length)} downloads falharam` : "Falha no download",
             texto: [`${varias ? "O último: " : ""}${nome}.`, tarefa.erro ?? "",
@@ -154,6 +155,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     }
 
     function verNaFila() {
+        aoMostrar();
         const destino = [secoes.problemas, secoes.playlists].find(s => !s.caixa.hidden)?.caixa ?? $("fila-downloads");
         destino.scrollIntoView({block: "start", behavior: "instant"});
         destino.querySelector("button")?.focus({preventScroll: true});
@@ -173,7 +175,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     }
 
     function avisarConclusao(tarefa) {
-        avisarPeloSistema(tarefa.titulo || "Download concluído",
+        avisarPeloSistema(nomeDaMidia(tarefa).completo,
             ["Download concluído", tarefa.tamanho_bytes ? formatarBytes(tarefa.tamanho_bytes) : ""].filter(Boolean).join(" · "));
     }
 
@@ -183,15 +185,10 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         campo.scrollIntoView({block: "center", behavior: "instant"});
     });
 
-    const menuFila = criarMenu({rotulo: "Ações da fila", itens: [
-        {id: "pasta", rotulo: "Abrir pasta de downloads", icone: "pasta", aoEscolher: () => { abrirPasta(); }},
-    ]});
-    $("fila-acoes").append(menuFila.botao);
-
-    async function abrirPasta() {
-        try { await abrirDestino(); }
-        catch (erro) { mostrarErro("Não foi possível abrir a pasta", erro); }
-    }
+    // Recebe o foco de quem saiu da fila: a leitura de tela continua dali.
+    const tituloFila = $("titulo-fila");
+    const voltar = $("abrir-fila");
+    voltar.addEventListener("click", () => { aoMostrar(); tituloFila.focus({preventScroll: true}); });
 
     /** Adia a operação no servidor até expirar o prazo de desfazer. */
     function removerItem(tarefa) {
@@ -215,7 +212,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         const ate = problemaMaisRecente;
         if (!ate) return;
         const desfazer = () => { if (limpoAte === ate) limpoAte = null; };
-        avisarComDesfazer("Itens com problema removidos da fila", {
+        avisarComDesfazer("Itens não concluídos removidos da fila", {
             aoDesfazer: () => { desfazer(); atualizar(); },
             aoConfirmar: async () => {
                 try { await removerProblemas(ate, {keepalive: true}); }
@@ -254,8 +251,12 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         barra.setAttribute("aria-valuemax", "100");
         const valor = elemento("span", "progresso-valor");
         barra.append(valor);
-        const percentual = elemento("span", "item-percentual");
-        progresso.append(barra, percentual);
+        const andamento = elemento("span");
+        const velocidade = elemento("span", "item-velocidade");
+        const recebido = elemento("span");
+        const medidas = elemento("p", "item-medidas");
+        medidas.append(andamento, velocidade, recebido);
+        progresso.append(barra, medidas);
         const linhaEstado = elemento("p", "item-estado");
         const iconeEstado = elemento("span");
         const estado = elemento("span", "fila-estado");
@@ -274,43 +275,47 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         manter.addEventListener("click", () => {
             mantidos.add(id);
             pergunta.hidden = true;
-            linha.menu.botao.focus();
+            botaoDaLinha(linha).focus();
         });
         pergunta.append(perguntaTexto, remover, manter);
-        info.append(titulo, meta, progresso, linhaEstado, pergunta);
+        info.append(titulo, meta, linhaEstado, pergunta);
 
-        const linha = {li, miniatura, titulo, meta, metaTexto, origem, progresso, barra, valor, percentual, iconeEstado, estado, detalhe, pergunta, perguntaTexto,
+        const linha = {li, miniatura, titulo, meta, metaTexto, origem, progresso, barra, valor, medidas, andamento, velocidade, recebido, iconeEstado, estado, detalhe, pergunta, perguntaTexto,
             tarefa: null, enviando: false, confirmacao: null, saida: null};
 
         function desarmar() {
             clearTimeout(linha.confirmacao);
             linha.confirmacao = null;
-            const item = linha.menu.item("cancelar");
-            delete item.dataset.confirmar;
-            item.lastChild.textContent = "Cancelar download";
+            delete rapida.dataset.confirmar;
+            rotularRapida(linha);
         }
 
+        // A ação de cada momento, sem abrir menu: cancelar enquanto baixa ou espera, tocar quando chega.
+        const rapida = elemento("button", "botao-icone item-rapida");
+        rapida.type = "button";
+        rapida.append(icone("x"), elemento("span"));
+        linha.rapida = rapida;
+        rapida.addEventListener("click", () => {
+            if (linha.tarefa.estado === "concluido") { tocar(linha.tarefa); return; }
+            if (linha.enviando || filaDesatualizada) return;
+            // Em execução, cancelar descarta o progresso: o primeiro clique só pede confirmação.
+            if (ATIVOS.has(linha.tarefa.estado) && !linha.confirmacao) {
+                rapida.dataset.confirmar = "";
+                linha.confirmacao = setTimeout(desarmar, CONFIRMACAO_MS);
+                rotularRapida(linha);
+                return;
+            }
+            desarmar();
+            cancelar();
+        });
+
         linha.menu = criarMenu({rotulo: "Ações do download", itens: [
-            {id: "tocar", rotulo: "Reproduzir", icone: "tocar", aoEscolher: () => { tocar(linha.tarefa); }},
             {id: "repetir", rotulo: "Tentar novamente", icone: "repetir", aoEscolher: () => { repetir(); }},
             {id: "remover", rotulo: "Remover da fila", icone: "lixeira", perigo: true, aoEscolher: () => { removerItem(linha.tarefa); }},
-            {id: "cancelar", rotulo: "Cancelar download", icone: "x", perigo: true, aoEscolher: item => {
-                if (linha.enviando || filaDesatualizada) return;
-                // Em execução, cancelar descarta o progresso: a primeira escolha só pede confirmação.
-                if (ATIVOS.has(linha.tarefa.estado) && !linha.confirmacao) {
-                    item.dataset.confirmar = "";
-                    item.lastChild.textContent = "Confirmar cancelamento";
-                    linha.confirmacao = setTimeout(desarmar, CONFIRMACAO_MS);
-                    return false;
-                }
-                desarmar();
-                cancelar();
-            }},
         ]});
-        linha.menu.menu.addEventListener("menu-fechado", () => { if (linha.confirmacao) desarmar(); });
         const acoes = elemento("div", "item-acoes");
-        acoes.append(linha.menu.botao);
-        li.append(miniatura.caixa, info, acoes);
+        acoes.append(rapida, linha.menu.botao);
+        li.append(miniatura.caixa, info, acoes, progresso);
 
         async function cancelar() {
             linha.enviando = true;
@@ -331,10 +336,26 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         if (el.textContent !== valor) el.textContent = valor;
     }
 
-    function atualizarLinha(l, tarefa) {
+    /** O botão que está à vista na linha: o da ação do momento ou o do menu. */
+    const botaoDaLinha = l => (l.rapida.hidden ? l.menu.botao : l.rapida);
+
+    function rotularRapida(l) {
+        const concluida = l.tarefa.estado === "concluido";
+        const nome = nomeDaMidia(l.tarefa).completo;
+        const simbolo = concluida ? "tocar" : "x";
+        if (l.rapida.dataset.icone !== simbolo) {
+            l.rapida.dataset.icone = simbolo;
+            l.rapida.firstChild.replaceWith(icone(simbolo));
+        }
+        texto(l.rapida.lastChild, l.confirmacao ? "Cancelar?" : "");
+        l.rapida.setAttribute("aria-label", `${concluida ? "Reproduzir" : l.confirmacao ? "Confirmar cancelamento de" : "Cancelar"} ${nome}`);
+        l.rapida.title = concluida ? "Reproduzir" : "Cancelar download";
+    }
+
+    function atualizarLinha(l, tarefa, lugar = 0) {
         l.tarefa = tarefa;
         const p = apresentarProgresso(tarefa);
-        const titulo = tarefa.titulo || tarefa.url;
+        const titulo = nomeDaMidia(tarefa).completo;
         l.li.dataset.estado = tarefa.estado;
         texto(l.titulo, titulo);
         l.titulo.title = titulo;
@@ -355,14 +376,14 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             l.barra.dataset.indeterminado = "";
             l.barra.removeAttribute("aria-valuenow");
             l.valor.style.transform = "scaleX(1)";
-            texto(l.percentual, "");
         } else {
             delete l.barra.dataset.indeterminado;
             l.barra.setAttribute("aria-valuenow", String(p.percentual));
             l.valor.style.transform = `scaleX(${p.percentual / 100})`;
-            // Concluído já diz "Concluído"; o percentual só informa durante a transferência.
-            texto(l.percentual, tarefa.estado === "baixando" ? p.texto : "");
         }
+        const medidas = medirTransferencia(tarefa);
+        for (const nome of ["andamento", "velocidade", "recebido"]) texto(l[nome], medidas[nome]);
+        l.medidas.hidden = !Object.values(medidas).some(Boolean);
         l.barra.setAttribute("aria-label", `Progresso de ${titulo}`);
 
         const nomeIcone = tarefa.estado === "concluido" ? "ok" : tarefa.estado === "falhou" ? "erro" : "";
@@ -370,20 +391,21 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             l.iconeEstado.dataset.nome = nomeIcone;
             l.iconeEstado.replaceChildren(...(nomeIcone ? [icone(nomeIcone)] : []));
         }
-        texto(l.estado, rotulosDaFila[tarefa.estado] ?? "Estado desconhecido");
+        texto(l.estado, lugar ? `${formatarContagem(lugar)}º da fila` : rotulosDaFila[tarefa.estado] ?? "Estado desconhecido");
         const detalhe = detalharEstado(tarefa);
-        texto(l.detalhe, detalhe ? ` · ${detalhe}` : "");
+        texto(l.detalhe, detalhe);
 
         const concluido = tarefa.estado === "concluido" && tarefa.arquivo_url === `/api/downloads/${tarefa.id}/arquivo`;
-        l.menu.mostrar("tocar", concluido);
-        l.menu.mostrar("repetir", p.repetivel);
-        l.menu.mostrar("remover", p.repetivel);
-        l.menu.mostrar("cancelar", p.cancelavel);
+        // Terminou enquanto pedia confirmação: não há mais o que cancelar.
+        if (l.confirmacao && !p.cancelavel) { clearTimeout(l.confirmacao); l.confirmacao = null; delete l.rapida.dataset.confirmar; }
+        l.rapida.hidden = !concluido && !p.cancelavel;
+        l.rapida.disabled = !concluido && (l.enviando || !ativo || filaDesatualizada);
+        rotularRapida(l);
+        l.menu.botao.hidden = !p.repetivel;
         const pergunta = mantidos.has(tarefa.id) ? "" : perguntaRemocao(tarefa);
         l.pergunta.hidden = !pergunta;
         texto(l.perguntaTexto, pergunta);
         l.menu.item("repetir").disabled = l.enviando || !pronto || filaDesatualizada;
-        l.menu.item("cancelar").disabled = l.enviando || !ativo || filaDesatualizada;
         l.menu.item("remover").disabled = filaDesatualizada;
         l.pergunta.querySelectorAll("button").forEach(b => { b.disabled = filaDesatualizada; });
         l.menu.botao.setAttribute("aria-label", `Ações de ${titulo}`);
@@ -440,9 +462,9 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
                 const n = acao === "cancelar" ? r.canceladas : r.repetidas;
                 mostrarMensagem({
                     chave: `grupo-${id}`, tipo: "ok",
-                    titulo: acao === "cancelar" ? "Cancelamento da playlist" : "Nova tentativa da playlist",
+                    titulo: acao === "cancelar" ? "Playlist cancelada" : "Playlist de volta à fila",
                     texto: n === 0 ? "Nenhum item precisou de alteração."
-                        : `${formatarContagem(n)} ${n === 1 ? "item" : "itens"} ${acao === "cancelar" ? "com cancelamento solicitado" : n === 1 ? "enfileirado novamente" : "enfileirados novamente"}.`,
+                        : `${formatarContagem(n)} ${n === 1 ? "item" : "itens"} ${acao !== "cancelar" ? "para baixar de novo" : n === 1 ? "cancelado" : "cancelados"}.`,
                 });
             } catch (erro) {
                 mostrarErro(acao === "cancelar" ? "Não foi possível cancelar a playlist" : "Não foi possível tentar de novo", erro);
@@ -502,6 +524,22 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         atualizar();
     }
 
+    const paradas = $("fila-paradas");
+    const jaTentar = $("fila-tentar-agora");
+    /** Origens sem conexão ou que limitaram os pedidos. O limite não se apressa: aí só resta a hora. */
+    function mostrarParadas(origens) {
+        paradas.hidden = origens.length === 0;
+        texto(paradas.querySelector("p"), origens.map(o => descreverParada(o)).join(" "));
+        jaTentar.hidden = !origens.some(o => o.motivo === "rede");
+    }
+    jaTentar.addEventListener("click", async () => {
+        jaTentar.disabled = true;
+        try { await tentarAgora(); await atualizar(); }
+        catch (erro) { mostrarErro("Não foi possível tentar agora", erro); }
+        finally { jaTentar.disabled = false; }
+        if (paradas.hidden) tituloFila.focus({preventScroll: true});
+    });
+
     function rotularMais(botao, caixa, faltam, limite) {
         caixa.hidden = faltam <= 0 || limite >= LIMITE_SECAO;
         texto(botao, `Mostrar mais (${formatarContagem(Math.max(0, faltam))})`);
@@ -522,13 +560,15 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         const total = Math.max(0, totais.total - recebidas.filter(t => !visivel(t)).length);
         const totalProblemas = totais.problemas - (resposta.problemas.length - problemas.length);
         const ativa = andamento.find(t => ANDAMENTO.has(t.estado)) ?? null;
+        baixando = ativa !== null;
         problemaMaisRecente = resposta.problemas[0]?.finalizado_em ?? null;
-        document.title = tituloDocumento(ativa);
+        document.title = tituloDocumento(andamento);
+        mostrarParadas(resposta.paradas ?? []);
         // Vazia: mensagem com o próximo passo, em vez de uma lista sem itens.
         vazia.hidden = total > 0;
         lista.hidden = total === 0;
         contagem.hidden = total === 0;
-        texto($("fila-resumo"), total > 0 ? resumirFila({...totais, problemas: totalProblemas}) : "O que está baixando e o que falta.");
+        texto($("fila-resumo"), total > 0 ? resumirFila({...totais, problemas: totalProblemas}) : "");
         const foco = document.activeElement;
         const ids = new Set();
         const gruposVistos = new Set();
@@ -544,7 +584,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             secao.caixa.hidden = indice === 0;
         }
 
-        function colocarTarefa(colocar, tarefa, noGrupo = false) {
+        function colocarTarefa(colocar, tarefa, {noGrupo = false, lugar = 0} = {}) {
             ids.add(tarefa.id);
             let l = linhas.get(tarefa.id);
             if (!l) { l = criarLinha(tarefa.id); linhas.set(tarefa.id, l); }
@@ -555,12 +595,14 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             else if (tarefa.estado === "concluido" && l.saida === null) programarSaida(l, tarefa.id);
             colocar(l.li);
             l.li.classList.toggle("item-grupo", noGrupo);
-            atualizarLinha(l, tarefa);
+            atualizarLinha(l, tarefa, lugar);
         }
 
         preencher(secoes.andamento, colocar => { for (const t of andamento) colocarTarefa(colocar, t); });
         texto(secoes.andamento.titulo, ativa ? "Em andamento" : "Concluído");
-        preencher(secoes.fila, colocar => { for (const t of resposta.fila) colocarTarefa(colocar, t); });
+        // Quem já tentou e voltou fica para depois dos outros: não tem lugar marcado.
+        let lugar = 0;
+        preencher(secoes.fila, colocar => { for (const t of resposta.fila) colocarTarefa(colocar, t, {lugar: t.tentativas ? 0 : ++lugar}); });
         preencher(secoes.playlists, colocar => {
             for (const grupo of grupos) {
                 const aberto = expandidos.has(grupo.id);
@@ -570,7 +612,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
                 atualizarCabecalho(cab, grupo, aberto);
                 colocar(cab.li);
                 const itens = aberto ? resposta.itens_grupos[grupo.id] ?? [] : [];
-                for (const t of itens.filter(visivel)) colocarTarefa(colocar, t, true);
+                for (const t of itens.filter(visivel)) colocarTarefa(colocar, t, {noGrupo: true});
                 const c = grupo.contagem;
                 const faltam = itensRestantesGrupo(c, itens.length);
                 rotularMais(cab.botaoMais, cab.maisItens, aberto && itens.length ? faltam : 0, limites.playlist);
@@ -594,7 +636,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         for (const [id, l] of linhas) {
             if (ids.has(id)) continue;
             const atual = document.activeElement;
-            if (l.li.contains(atual) || l.menu.menu.contains(atual)) menuFila.botao.focus();
+            if (l.li.contains(atual) || l.menu.menu.contains(atual)) tituloFila.focus({preventScroll: true});
             clearTimeout(l.saida);
             l.menu.remover();
             l.li.remove();
@@ -603,14 +645,14 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         if (focoPendente) {
             // Nova tentativa além do que a seção mostra: sem pendência futura.
             const l = linhas.get(focoPendente);
-            if (l) l.menu.botao.focus();
+            if (l) botaoDaLinha(l).focus();
             focoPendente = null;
         } else if (foco instanceof HTMLElement && lista.contains(foco) && foco !== document.activeElement) {
             // Mudar de seção move o elemento, e o navegador tira o foco dele.
             foco.focus({preventScroll: true});
         }
         // Restaura o foco quando a seção é ocultada.
-        if (foco instanceof HTMLElement && foco.closest(".fila-secao[hidden]")) menuFila.botao.focus({preventScroll: true});
+        if (foco instanceof HTMLElement && foco.closest(".fila-secao[hidden]")) tituloFila.focus({preventScroll: true});
         for (const [id, estado] of estadosAnteriores) {
             if (ids.has(id)) continue;
             estadosAnteriores.delete(id);
@@ -630,6 +672,12 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
         const emCurso = totais.ativas + totais.pendentes;
         haAndamento = emCurso > 0;
         marcarIconeDaAba(emCurso);
+        // O que falhou também precisa de um caminho até a fila, mesmo sem mais nada baixando.
+        const quantos = emCurso || totalProblemas;
+        voltar.hidden = quantos === 0;
+        voltar.toggleAttribute("data-problema", emCurso === 0 && totalProblemas > 0);
+        texto($("abrir-fila-total"), quantos ? formatarContagem(quantos) : "");
+        voltar.setAttribute("aria-label", `Ver downloads: ${formatarContagem(quantos)} ${emCurso ? "em curso" : totalProblemas === 1 ? "não concluído" : "não concluídos"}`);
         atualizarConvite();
         if (document.hidden) ajustarConsultaOculta();
         aoTarefas(resposta);
@@ -670,7 +718,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
             }
             texto(status, "Fila desatualizada. Tentando reconectar ao motor…");
             for (const l of linhas.values()) {
-                l.menu.item("cancelar").disabled = true;
+                if (l.tarefa.estado !== "concluido") l.rapida.disabled = true;
                 l.menu.item("repetir").disabled = true;
                 l.menu.item("remover").disabled = true;
                 l.pergunta.querySelectorAll("button").forEach(b => { b.disabled = true; });
@@ -718,7 +766,7 @@ export function inicializarDownloads({aoMotor = () => {}, aoTarefas = () => {}, 
     if (document.hidden) atualizar();
     retomar();
     return {
-        atualizar, pronto: () => pronto,
+        atualizar, pronto: () => pronto, ocupada: () => baixando,
         encerrar: () => {
             for (const l of linhas.values()) clearTimeout(l.saida);
             clearInterval(intervaloAbaVisivel); clearInterval(intervaloAbaOculta); intervaloAbaVisivel = intervaloAbaOculta = null;

@@ -1,5 +1,5 @@
 // Seletor de formatos: abas Vídeo/Áudio, qualidades com rótulo e preferência salva.
-import { codecRestrito, escalarBytes, rotuloQualidade } from "./formatacao.js";
+import { classeDeQualidade, codecRestrito, escalarBytes, rotuloQualidade } from "./formatacao.js";
 
 const numero = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
 const CHAVE_PADRAO = "mediaflow.formatoPadrao";
@@ -38,6 +38,7 @@ export function descreverFormato(opcao) {
             id: opcao.id, aba: "video", tipo: "mp4", altura: qualidade, codec,
             qualidade: rotulo.texto, selo: rotulo.selo,
             resolucao: [`${opcao.largura} × ${opcao.altura}`, ...notas].join(" · "),
+            curta: `${classeDeQualidade(qualidade)}p`,
             descricao: `MP4 ${rotulo.texto}${opcao.tipo === "video" ? " sem áudio" : ""}${codec ? ` em ${codec}, menos compatível` : ""}`,
             tamanho: formatarTamanho(opcao.tamanho_estimado_bytes),
         };
@@ -48,6 +49,7 @@ export function descreverFormato(opcao) {
         return {
             id: opcao.id, aba: "audio", tipo: "mp3", altura: null, codec: null,
             qualidade: `MP3 ${bitrate}`, selo: null, resolucao: "Somente áudio",
+            curta: "MP3",
             descricao: `MP3 ${bitrate}`,
             tamanho: formatarTamanho(opcao.tamanho_estimado_bytes),
         };
@@ -56,6 +58,7 @@ export function descreverFormato(opcao) {
         return {
             id: opcao.id, aba: "audio", tipo: "m4a", altura: null, codec: null,
             qualidade: "M4A original", selo: null, resolucao: "Somente áudio, sem conversão",
+            curta: "M4A",
             descricao: "M4A com o áudio original",
             tamanho: formatarTamanho(opcao.tamanho_estimado_bytes),
         };
@@ -94,6 +97,15 @@ export function gravarPadrao(valor) {
         if (valor) globalThis.localStorage?.setItem(CHAVE_PADRAO, JSON.stringify(valor));
         else globalThis.localStorage?.removeItem(CHAVE_PADRAO);
     } catch { /* armazenamento indisponível: a preferência vale só nesta sessão */ }
+}
+
+/** A preferência como valor de uma lista ("mp4-1080", "mp3") e de volta. Sem preferência, vale a sugerida. */
+export const valorDoPadrao = padrao => (!padrao ? "mp4-1080" : padrao.tipo === "mp4" ? `mp4-${padrao.altura}` : padrao.tipo);
+export function padraoDoValor(valor) {
+    const [tipo, altura] = valor.split("-");
+    if (tipo !== "mp4") return {tipo, altura: null};
+    // Acima de 1080p quase nunca há H.264.
+    return {tipo, altura: Number(altura), ...(Number(altura) > 1080 ? {prioridade: "qualidade"} : {})};
 }
 
 /** "MP4 1080p (Full HD)" ou "MP3 320 kbps" para exibir a preferência salva. */
@@ -153,8 +165,15 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
         aoMudar();
     }
 
+    /** Pontos de 8 a 20 px, pela ordem das qualidades. */
+    function tamanhoDoPonto(opcao) {
+        const alturas = [...new Set(opcoes.filter(o => o.aba === opcao.aba).map(o => o.altura))].sort((a, b) => a - b);
+        return alturas.length < 2 ? 18 : Math.round(8 + 12 * alturas.indexOf(opcao.altura) / (alturas.length - 1));
+    }
+
     function criarLinha(opcao) {
         const linha = document.createElement("tr");
+        linha.style?.setProperty("--ponto", `${tamanhoDoPonto(opcao)}px`);
         const celulaSelecao = document.createElement("td");
         const radio = document.createElement("input");
         radio.type = "radio";
@@ -180,8 +199,15 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
             rotulo.append(selo);
         }
         const texto = document.createElement("span");
-        texto.textContent = opcao.qualidade;
+        const [altura, nome] = opcao.qualidade.split(/ (?=\()/);
+        texto.textContent = altura;
         rotulo.append(texto);
+        if (nome) {
+            const complemento = document.createElement("span");
+            complemento.className = "formato-nome";
+            complemento.textContent = nome;
+            rotulo.append(complemento);
+        }
         if (opcao.codec) {
             const codec = document.createElement("span");
             codec.className = "formato-codec";
@@ -203,7 +229,11 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
     }
 
     function renderizar() {
-        corpo.replaceChildren(...opcoes.filter(o => o.aba === abaAtiva).map(criarLinha));
+        // Da menor para a maior: na escala, a direita é sempre mais qualidade.
+        const daAba = opcoes.filter(o => o.aba === abaAtiva);
+        if (abaAtiva === "video") daAba.sort((a, b) => a.altura - b.altura || Number(b.codec === null) - Number(a.codec === null));
+        corpo.replaceChildren(...daAba.map(criarLinha));
+        if (tabela.dataset) { tabela.dataset.aba = abaAtiva; tabela.dataset.muitas = String(daAba.length > 4); }
         for (const [aba, botao] of Object.entries(botoesAba)) {
             if (!botao) continue;
             const ativa = aba === abaAtiva;
@@ -272,5 +302,6 @@ export function criarSeletorFormatos({aoMudar = () => {}} = {}) {
         limpar,
         apresentar,
         obterSelecionado: () => atual()?.id ?? null,
+        obterOpcao: atual,
     };
 }

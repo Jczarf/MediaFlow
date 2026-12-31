@@ -1,79 +1,134 @@
-/* Tokens, reset, tipografia e utilitários. Única fonte de cores e medidas. */
+/* Tokens, letras, reset e utilitários. Única fonte de cores e medidas.
+   Cores e letras são as do MediaFlow para Android. */
+@font-face { font-family: "Roboto"; src: url("/static/fonts/roboto-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Roboto"; src: url("/static/fonts/roboto-media.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Roboto Condensed"; src: url("/static/fonts/roboto-condensada-media.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+/* Registrado como número, para o traço da logo se encher aos poucos. */
+@property --andamento { syntax: "<number>"; inherits: true; initial-value: 100; }
+
 :root {
-    /* Tipografia */
-    --fonte-principal: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Tipografia: títulos na condensada, o resto na largura normal. Só dois pesos: normal e médio. */
+    --fonte-principal: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --fonte-titulo: "Roboto Condensed", "Roboto", system-ui, sans-serif;
     --fonte-mono: ui-monospace, "SF Mono", "Cascadia Code", monospace;
-    --fonte-tamanho-xs: 0.75rem;
-    --fonte-tamanho-sm: 0.875rem;
-    --fonte-tamanho-md: 1rem;
-    --fonte-tamanho-lg: 1.125rem;
-    --fonte-tamanho-xl: 1.375rem;
-    --fonte-tamanho-2xl: 1.625rem;
+    /* Escala única, igual em qualquer janela: três tamanhos de texto e quatro de título.
+       Tela nova usa um destes; test_estilos.py recusa medida solta. */
+    --fonte-tamanho-xs: 12px;
+    --fonte-tamanho-sm: 13px;
+    --fonte-tamanho-md: 14px;
+    --fonte-tamanho-lg: 16px;
+    --fonte-tamanho-xl: 20px;
+    --fonte-tamanho-2xl: 24px;
+    --fonte-tamanho-3xl: 32px;
     --fonte-peso-normal: 400;
     --fonte-peso-medio: 500;
-    --fonte-peso-semibold: 600;
-    --fonte-peso-bold: 700;
     --linha-compacta: 1.25;
-    --linha-normal: 1.5;
+    --linha-normal: 1.45;
 
     /* Cores */
     --cor-primaria: #b4232c;
-    /* Vermelho como texto/ícone sobre superfícies; no escuro, mais claro que o de fundo de botão. */
+    /* Vermelho como texto e ícone; no escuro, mais claro que o de fundo de botão. */
     --cor-primaria-texto: #b4232c;
-    --cor-primaria-hover: #961d25;
-    --cor-primaria-active: #7c1820;
-    --cor-primaria-suave: #fbeeee;
-    --cor-primaria-borda: #eab9bc;
+    --cor-primaria-hover: #a31f27;
+    --cor-primaria-active: #961d25;
+    --cor-primaria-suave: #fbe6e7;
+    --cor-primaria-borda: #f0c5c8;
     --cor-texto-sobre-primaria: #ffffff;
-    --cor-fundo: #f6f6f4;
-    --cor-superficie: #ffffff;
-    --cor-superficie-elevada: #fafaf9;
-    --cor-texto: #20201e;
-    --cor-texto-secundario: #5c5c57;
-    --cor-borda: #e4e4e0;
-    --cor-borda-forte: #cfcfca;
-    --cor-borda-campo: #83837c;
+    /* A biblioteca é um painel branco sobre a moldura; blocos e controles têm um toque do vermelho da marca. */
+    --cor-moldura: #f4f0f0;
+    --cor-fundo: #ffffff;
+    --cor-superficie: #f8f5f5;
+    --cor-superficie-elevada: #ffffff;
+    --cor-superficie-hover: #f0e8e8;
+    --cor-texto: #1f1819;
+    --cor-texto-secundario: #6a5d5f;
+    /* O contorno fino que separa as peças no lugar de caixas cheias. */
+    --cor-linha: rgb(43 24 26 / 10%);
+    --cor-borda: #ede3e3;
+    --cor-borda-forte: #d6c8c9;
+    --cor-borda-campo: #918384;
     --cor-foco: #b4232c;
-    --cor-sucesso: #27633c;
+    --cor-sucesso: #1d7a4b;
+    --cor-sucesso-fundo: #dcf2e4;
     --cor-progresso: #b4232c;
-    --cor-progresso-concluido: #287c42;
-    --cor-trilho: #ebebe7;
-    --cor-erro: #b4232c;
+    --cor-progresso-concluido: #1d7a4b;
+    --cor-trilho: #ebe1e1;
+    --cor-erro: #9c1c28;
     --cor-aviso: #8a5a00;
-    --cor-aviso-fundo: #fbf3e2;
-    --cor-veu: rgb(32 32 30 / 35%);
-    --cor-selo-fundo: rgb(0 0 0 / 78%);
-    --cor-selo-texto: #ffffff;
-    --cor-tocar-fundo: rgb(20 20 18 / 62%);
-    --cor-esqueleto: #ecece8;
-    /* Listas segmentadas dentro dos cartões, confirmação de concluído e barras flutuantes. */
-    --cor-segmento: #f3f3f1;
-    --cor-segmento-hover: #ebebe8;
-    --cor-sucesso-fundo: #e5f3e9;
+    --cor-aviso-fundo: #fbf1de;
+    --cor-veu: rgb(31 24 25 / 45%);
     --cor-realce: rgb(180 35 44 / 16%);
-    --cor-flutuante-fundo: #262624;
-    --cor-flutuante-texto: #f6f6f4;
-    --cor-flutuante-acao: #ff9aa0;
+    --cor-flutuante-fundo: #ffffff;
     --cor-perigo: #b4232c;
     --cor-perigo-hover: #961d25;
-    --cor-audio-fundo: #b4232c;
-    --cor-audio-icone: #ffffff;
+    /* Fio neutro na borda de toda capa: escuro sobre a folha clara, claro sobre a escura. */
+    --cor-contorno-capa: rgb(0 0 0 / 10%);
+    --cor-onda: #cfc3c4;
+    --sombra-flutuante: 0 1px 3px rgb(58 20 24 / 10%), 0 12px 32px rgb(58 20 24 / 16%);
+    --sombra-escolhido: 0 1px 2px rgb(58 20 24 / 12%);
 
-    /* Sombras em camadas (ambiente + direta), tingidas pelo fundo. */
-    --sombra-cartao: 0 1px 2px rgb(32 32 30 / 5%), 0 6px 20px rgb(32 32 30 / 5%);
-    --sombra-flutuante: 0 2px 6px rgb(32 32 30 / 8%), 0 16px 40px rgb(32 32 30 / 14%);
-    --sombra-botao: 0 1px 2px rgb(124 24 32 / 25%);
+    /* Iguais nos dois temas: painel da marca, faixa da mídia e player. */
+    --cor-painel: #b4232c;
+    --cor-painel-luz: #aa2933;
+    --cor-painel-alto: #7c1a24;
+    --cor-painel-meio: #581620;
+    --cor-painel-pe: #3d1118;
+    --cor-painel-brilho: rgb(190 44 56 / 38%);
+    --cor-painel-caixa: rgb(0 0 0 / 14%);
+    --cor-painel-suave: rgb(255 255 255 / 86%);
+    --cor-painel-faixa: rgb(0 0 0 / 20%);
+    /* Superfícies cheias do painel: as caixas e os botões dentro delas. */
+    --cor-painel-bloco: #571620;
+    --cor-painel-botao: #7a2530;
+    --cor-painel-sucesso: #9be3b8;
+    --cor-painel-erro: #ffc4c6;
+    --cor-vinho: #4a171d;
+    --cor-vinho-texto: #ffffff;
+    --cor-inicio-azul: #1b3a5a;
+    --cor-vinho-suave: rgb(255 255 255 / 74%);
+    --cor-vinho-hover: rgb(255 255 255 / 12%);
+    --cor-vinho-trilho: rgb(255 255 255 / 24%);
+    --cor-exemplo-claro: #ffffff;
+    --cor-exemplo-escuro: #171011;
+    --cor-exemplo-bloco: #e4d6d7;
+    --cor-exemplo-bloco-escuro: #3b2a2d;
+    --cor-contorno-traco: rgb(255 255 255 / 34%);
+    --cor-vinho-traco: rgb(255 255 255 / 16%);
+    --sombra-na-mesa: inset 0 1px 0 rgb(255 255 255 / 20%), 0 10px 26px rgb(0 0 0 / 22%);
+    --sombra-folha: 0 0 0 1px rgb(0 0 0 / 6%), 0 10px 40px rgb(0 0 0 / 22%);
+    /* O campo do link e a plataforma marcada, em branco: iguais nos dois temas, como o painel da marca. */
+    --cor-link: #ffffff;
+    --cor-link-texto: #1f1819;
+    --cor-link-suave: #6a5d5f;
+    --cor-link-realce: #f6eded;
+    --cor-link-trilho: #f1dcde;
+    --cor-link-sucesso: #1d7a4b;
+    --cor-link-linha: rgb(43 24 26 / 10%);
+    --sombra-link: 0 1px 2px rgb(0 0 0 / 16%), 0 3px 9px rgb(0 0 0 / 12%);
+    --sombra-botao: 0 2px 16px rgb(0 0 0 / 34%);
+    --sombra-ponta: 0 0 0 1.5px rgb(0 0 0 / 28%);
+    --cor-selo-fundo: rgb(20 12 13 / 80%);
+    --cor-selo-texto: #ffffff;
+    --cor-capa-veu: rgb(20 12 13 / 45%);
+    --cor-tela: #000000;
+    --cor-audio-fundo: #4a171d;
+    --cor-audio-icone: rgb(255 255 255 / 70%);
 
-    /* Raios: filhos menores que o contêiner. */
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --radius-lg: 14px;
+    /* Raios: quanto maior a peça, mais redonda; botões, campos e filtros são pílulas. Sobem de 4 em 4,
+       como os espaços: peça dentro de peça usa o raio de fora menos a folga (16 com folga 8 leva 8). */
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
     --radius-xl: 20px;
+    --radius-painel: 24px;
     /* Cantos internos de itens vizinhos numa lista segmentada. */
-    --radius-segmento: 4px;
+    --radius-segmento: 3px;
     --radius-pilula: 999px;
 
-    /* Espaçamentos (base 8 px) */
+    /* Espaçamentos: dentro da peça e entre peças, 16; do título ao conteúdo, 12; entre seções, 32;
+       do nome aos dados, 4; do ícone ao texto, 8. */
     --espacamento-2xs: 4px;
     --espacamento-xs: 8px;
     --espacamento-sm: 12px;
@@ -82,12 +137,45 @@
     --espacamento-xl: 32px;
     --espacamento-2xl: 48px;
 
-    /* Dimensões */
-    --largura-pagina: 1680px;
-    --margem-pagina: 24px;
-    --altura-controle: 48px;
+    /* Tom e endereço da capa, realce das abas, pontas da fita e parte tocada: o JavaScript troca os valores. */
+    --tom: var(--cor-vinho);
+    --capa: none;
+    --fundo-mesa: var(--cor-vinho);
+    --realce-x: 0px;
+    --realce-l: 0px;
+    --ponto: 16px;
+    --inicio: 0%;
+    --fim: 100%;
+    --tocado: 0%;
+    --baixado: 0%;
+    --andamento: 100;
+    /* Parte percorrida dos controles deslizantes; player.js troca o valor em cada um. */
+    --valor: 0%;
+    /* Largura por altura do vídeo que toca ou da capa em foco. */
+    --proporcao: 1.7778;
+    /* Parte da altura da capa coberta por tarja preta, de cada lado (tarja.js). */
+    --tarja: 0;
 
-    /* Movimento: curva forte, pressão lenta e retorno rápido. */
+    /* Dimensões */
+    --respiro: 8px;
+    --largura-mesa: clamp(400px, 31vw, 620px);
+    --margem-mesa: 24px;
+    --margem-pagina: 24px;
+    --barra-rolagem: 12px;
+    /* Três alturas para botões, campos e linhas, e duas para ícones. */
+    --controle-p: 30px;
+    --controle: 40px;
+    --controle-g: 44px;
+    /* Botão dentro de uma barra de 44, com 3 de folga; o alvo dele é a barra inteira. */
+    --controle-dentro: 38px;
+    /* Menor alvo de clique, mesmo quando o desenho é menor. */
+    --alvo: 40px;
+    --icone: 20px;
+    --icone-g: 24px;
+
+    /* Movimento: curva forte, pressão lenta e retorno rápido. Peça larga afunda menos que botão. */
+    --pressao: scale(.96);
+    --pressao-larga: scale(.985);
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --duracao-pressao: 160ms;
     --duracao-retorno: 100ms;
@@ -100,108 +188,121 @@
     --duracao-conteudo: 220ms;
     /* Confirmação de download concluído: o visto se desenha e o fundo verde volta ao normal. */
     --duracao-comemoracao: 300ms;
+    /* A luz da janela muda junto com a mídia em foco. */
+    --duracao-cena: 420ms;
 
     font-family: var(--fonte-principal);
     font-size: 100%;
     font-weight: var(--fonte-peso-normal);
     line-height: var(--linha-normal);
     color: var(--cor-texto);
-    background-color: var(--cor-fundo);
+    background-color: var(--cor-moldura);
+    text-rendering: geometricPrecision;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
+@media (max-width: 1500px), (max-height: 760px) {
+    :root { --margem-pagina: 16px; --margem-mesa: 16px; }
+}
 @media (max-width: 760px) {
-    :root { --margem-pagina: 16px; }
+    :root { --margem-pagina: 12px; --margem-mesa: 12px; --respiro: 8px; --radius-painel: 24px; }
+}
+
+/* Na ponta do dedo, o alvo é maior. */
+@media (max-width: 760px), (pointer: coarse) {
+    :root { --controle: 44px; --alvo: 44px; }
 }
 
 /* Tema escuro: escolha explícita em Configurações ou preferência do sistema. */
 :root[data-tema="escuro"] {
     color-scheme: dark;
-    --cor-primaria: #c52c35;
-    --cor-primaria-texto: #ef5a60;
-    --cor-primaria-hover: #c22c35;
-    --cor-primaria-active: #a8242c;
-    --cor-primaria-suave: #3a1a1c;
-    --cor-primaria-borda: #6e2a2f;
-    --cor-fundo: #141413;
-    --cor-superficie: #1d1d1b;
-    --cor-superficie-elevada: #242422;
-    --cor-texto: #ededea;
-    --cor-texto-secundario: #a9a9a3;
-    --cor-borda: #30302d;
-    --cor-borda-forte: #45453f;
-    --cor-borda-campo: #6b6b65;
-    --cor-foco: #ef5a60;
-    --cor-sucesso: #4cc07a;
-    --cor-progresso: #d6343d;
-    --cor-progresso-concluido: #3fa865;
-    --cor-trilho: #2c2c29;
-    --cor-erro: #ff8a8f;
-    --cor-aviso: #e0a33a;
-    --cor-aviso-fundo: #33280f;
-    --cor-veu: rgb(0 0 0 / 55%);
-    --cor-esqueleto: #2a2a27;
-    --cor-segmento: #242422;
-    --cor-segmento-hover: #2c2c29;
-    --cor-sucesso-fundo: #17301f;
-    --cor-realce: rgb(239 90 96 / 26%);
-    --cor-flutuante-fundo: #ededea;
-    --cor-flutuante-texto: #1d1d1b;
-    --cor-flutuante-acao: #b4232c;
-    --cor-perigo: #c52c35;
-    --cor-perigo-hover: #c22c35;
-    --sombra-cartao: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 25%);
-    --sombra-flutuante: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 45%);
-    --sombra-botao: 0 1px 2px rgb(0 0 0 / 40%);
+    --cor-primaria: #c22a34;
+    --cor-primaria-texto: #ff7f84;
+    --cor-primaria-hover: #cf3640;
+    --cor-primaria-active: #a8222b;
+    --cor-primaria-suave: #47272b;
+    --cor-primaria-borda: #6b3439;
+    --cor-moldura: #0c0707;
+    --cor-fundo: #171011;
+    --cor-superficie: #241a1b;
+    --cor-superficie-elevada: #342729;
+    --cor-superficie-hover: #2e2123;
+    --cor-texto: #f5efef;
+    --cor-texto-secundario: #c4b7b8;
+    --cor-linha: rgb(255 255 255 / 10%);
+    --cor-contorno-capa: rgb(255 255 255 / 10%);
+    --cor-borda: #3b3233;
+    --cor-borda-forte: #54494a;
+    --cor-borda-campo: #9a8d8e;
+    --cor-foco: #ff7f84;
+    --cor-sucesso: #86d9a8;
+    --cor-sucesso-fundo: #1f3a2b;
+    --cor-progresso: #ff7378;
+    --cor-progresso-concluido: #86d9a8;
+    --cor-trilho: #443a3b;
+    --cor-erro: #ffb3b7;
+    --cor-aviso: #f0bd6a;
+    --cor-aviso-fundo: #3a2d14;
+    --cor-veu: rgb(0 0 0 / 60%);
+    --cor-realce: rgb(255 127 132 / 28%);
+    --cor-flutuante-fundo: #312a2b;
+    --cor-perigo: #c22a34;
+    --cor-perigo-hover: #a8222b;
+    --cor-onda: #5a4a4c;
+    --sombra-flutuante: 0 1px 3px rgb(0 0 0 / 40%), 0 14px 36px rgb(0 0 0 / 50%);
+    --sombra-escolhido: 0 1px 2px rgb(0 0 0 / 35%);
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-tema="claro"]) {
         color-scheme: dark;
-        --cor-primaria: #c52c35;
-        --cor-primaria-texto: #ef5a60;
-        --cor-primaria-hover: #c22c35;
-        --cor-primaria-active: #a8242c;
-        --cor-primaria-suave: #3a1a1c;
-        --cor-primaria-borda: #6e2a2f;
-        --cor-fundo: #141413;
-        --cor-superficie: #1d1d1b;
-        --cor-superficie-elevada: #242422;
-        --cor-texto: #ededea;
-        --cor-texto-secundario: #a9a9a3;
-        --cor-borda: #30302d;
-        --cor-borda-forte: #45453f;
-        --cor-borda-campo: #6b6b65;
-        --cor-foco: #ef5a60;
-        --cor-sucesso: #4cc07a;
-        --cor-progresso: #d6343d;
-        --cor-progresso-concluido: #3fa865;
-        --cor-trilho: #2c2c29;
-        --cor-erro: #ff8a8f;
-        --cor-aviso: #e0a33a;
-        --cor-aviso-fundo: #33280f;
-        --cor-veu: rgb(0 0 0 / 55%);
-        --cor-esqueleto: #2a2a27;
-        --cor-segmento: #242422;
-        --cor-segmento-hover: #2c2c29;
-        --cor-sucesso-fundo: #17301f;
-        --cor-realce: rgb(239 90 96 / 26%);
-        --cor-flutuante-fundo: #ededea;
-        --cor-flutuante-texto: #1d1d1b;
-        --cor-flutuante-acao: #b4232c;
-        --cor-perigo: #c52c35;
-        --cor-perigo-hover: #c22c35;
-        --sombra-cartao: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 25%);
-        --sombra-flutuante: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 45%);
-        --sombra-botao: 0 1px 2px rgb(0 0 0 / 40%);
+        --cor-primaria: #c22a34;
+        --cor-primaria-texto: #ff7f84;
+        --cor-primaria-hover: #cf3640;
+        --cor-primaria-active: #a8222b;
+        --cor-primaria-suave: #47272b;
+        --cor-primaria-borda: #6b3439;
+        --cor-moldura: #0c0707;
+        --cor-fundo: #171011;
+        --cor-superficie: #241a1b;
+        --cor-superficie-elevada: #342729;
+        --cor-superficie-hover: #2e2123;
+        --cor-texto: #f5efef;
+        --cor-texto-secundario: #c4b7b8;
+        --cor-linha: rgb(255 255 255 / 10%);
+        --cor-contorno-capa: rgb(255 255 255 / 10%);
+        --cor-borda: #3b3233;
+        --cor-borda-forte: #54494a;
+        --cor-borda-campo: #9a8d8e;
+        --cor-foco: #ff7f84;
+        --cor-sucesso: #86d9a8;
+        --cor-sucesso-fundo: #1f3a2b;
+        --cor-progresso: #ff7378;
+        --cor-progresso-concluido: #86d9a8;
+        --cor-trilho: #443a3b;
+        --cor-erro: #ffb3b7;
+        --cor-aviso: #f0bd6a;
+        --cor-aviso-fundo: #3a2d14;
+        --cor-veu: rgb(0 0 0 / 60%);
+        --cor-realce: rgb(255 127 132 / 28%);
+        --cor-flutuante-fundo: #312a2b;
+        --cor-perigo: #c22a34;
+        --cor-perigo-hover: #a8222b;
+        --cor-onda: #5a4a4c;
+        --sombra-flutuante: 0 1px 3px rgb(0 0 0 / 40%), 0 14px 36px rgb(0 0 0 / 50%);
+        --sombra-escolhido: 0 1px 2px rgb(0 0 0 / 35%);
     }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh; }
-button, input, select, textarea { font: inherit; color: inherit; }
+body { margin: 0; min-height: 100dvh; font-size: var(--fonte-tamanho-md); }
+/* Sem herdar o desenho do texto, o navegador arredonda o espaço das letras nos controles, e elas se afastam. */
+button, input, select, textarea { font: inherit; color: inherit; text-rendering: inherit; letter-spacing: inherit; }
 img { max-width: 100%; }
-h1, h2, h3 { margin: 0; line-height: var(--linha-compacta); letter-spacing: -0.015em; text-wrap: balance; }
+h1, h2, h3 { margin: 0; font-family: var(--fonte-titulo); font-weight: var(--fonte-peso-medio); line-height: 1.15; text-wrap: balance; }
+b, strong, th { font-weight: var(--fonte-peso-medio); }
 p { text-wrap: pretty; }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--cor-primaria); }
+input[type="radio"] { accent-color: var(--cor-primaria); }
 [id] { scroll-margin-top: var(--espacamento-lg); }
 [hidden] { display: none !important; }
 a, button, input, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -215,12 +316,12 @@ code { font-family: var(--fonte-mono); font-size: 0.9em; overflow-wrap: anywhere
     position: absolute;
     inset-inline-start: var(--espacamento-md);
     top: var(--espacamento-md);
-    z-index: 20;
+    z-index: 40;
     padding: var(--espacamento-xs) var(--espacamento-md);
-    background: var(--cor-superficie);
+    background: var(--cor-fundo);
     color: var(--cor-texto);
     border: 2px solid var(--cor-foco);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     transform: translateY(-200%);
 }
 .pular-conteudo:focus-visible { transform: none; outline: none; }

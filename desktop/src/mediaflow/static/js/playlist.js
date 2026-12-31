@@ -1,9 +1,14 @@
 // Playlist do YouTube consultada: seleção dos vídeos, formato, confirmação e envio em lote.
 import { criarPlaylist, verificarExistentes } from "./api.js";
 import { formatarContagem, formatarRelogio } from "./formatacao.js";
+import { lerPadrao } from "./formatos.js";
+import { capaDaConsulta } from "./miniatura.js";
+import { icone } from "./menu.js";
 
 // Itens desenhados por vez: listas longas crescem sob demanda.
 const LOTE = 100;
+// O mesmo limite do servidor.
+const LIMITE_CONFERENCIA = 1000;
 const QUALIDADES = {
     "mp4-max-2160": "MP4, maior qualidade até 2160p (pode vir em VP9 ou AV1)",
     "mp4-max-1440": "MP4, maior qualidade até 1440p (pode vir em VP9 ou AV1)",
@@ -16,9 +21,9 @@ const QUALIDADES = {
     "m4a-original": "M4A, áudio original sem conversão",
 };
 const NOTAS = {
-    ate: "Cada vídeo sai em H.264, na maior qualidade até o limite escolhido; um vídeo sem essa qualidade não é ampliado.",
-    max: "Cada vídeo sai na maior qualidade até o limite, sem ampliar. Se o H.264 não chegar lá, vem em VP9 ou AV1, que alguns aparelhos, TVs, players e editores não abrem.",
-    audio: "O MP3 é convertido a 320 kbps. O M4A guarda a faixa AAC da origem, sem conversão; um vídeo sem ela falha e não vira outro formato.",
+    ate: "Em H.264, que abre em quase todo aparelho. Quem não tem essa qualidade vem na maior que tiver.",
+    max: "Acima de 1080p o vídeo pode vir em VP9 ou AV1, que alguns aparelhos, TVs e editores não abrem.",
+    audio: "O MP3 é convertido a 320 kbps. O M4A guarda o áudio da origem; um vídeo sem ele falha.",
 };
 
 function plural(n, singular, plural) {
@@ -33,6 +38,25 @@ export function marcarRepetidos(itens) {
         if (anterior === undefined) primeira.set(item.id, item.posicao);
         return {...item, repetidoDe: anterior ?? null};
     });
+}
+
+/** O plano de playlist que corresponde à qualidade padrão; null quando nenhuma foi escolhida. */
+export function planoDoPadrao(padrao) {
+    if (!padrao) return null;
+    if (padrao.tipo === "mp3") return "mp3-320";
+    if (padrao.tipo === "m4a") return "m4a-original";
+    const altura = [360, 480, 720, 1080, 1440, 2160].find(degrau => degrau >= padrao.altura) ?? 2160;
+    // Acima de 1080p, ou para quem aceita VP9 e AV1, vale a maior qualidade que houver.
+    return altura > 1080 || (altura === 1080 && padrao.prioridade === "qualidade") ? `mp4-max-${altura}` : `mp4-ate-${altura}`;
+}
+
+/** O que o botão de baixar diz: quantos, do quê e em que qualidade. */
+export function rotuloDaPlaylist(plano, n) {
+    const emAudio = !plano.startsWith("mp4-");
+    return {
+        acao: n ? `Baixar ${emAudio ? plural(n, "áudio", "áudios") : plural(n, "vídeo", "vídeos")}` : "Baixar",
+        resumo: emAudio ? plano.split("-")[0].toUpperCase() : `até ${plano.split("-")[2]}p`,
+    };
 }
 
 export function resumirPlaylist(dados, selecionados) {
@@ -67,6 +91,12 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
     let audio = false;
     let enviando = false;
     const selecionados = new Set();
+    const escolhaVideos = $("playlist-escolha");
+    // Vídeos que a biblioteca já tem no formato escolhido.
+    let existentes = new Set();
+    let conferencia = 0;
+    // Conta as marcações feitas pela pessoa: uma resposta atrasada não desfaz a escolha dela.
+    let marcacoes = 0;
 
     if (!painel) {
         return {apresentar() {}, mostrar() {}, limpar() {}};
@@ -80,6 +110,12 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         return itens.filter(i => i.disponivel && i.repetidoDe === null);
     }
 
+    function rotularBotao() {
+        const {acao, resumo} = rotuloDaPlaylist(formatoEscolhido(), selecionados.size);
+        adicionar.querySelector("span").textContent = acao;
+        adicionar.querySelector("small").textContent = resumo;
+    }
+
     function atualizarSelecao() {
         const n = selecionados.size;
         const resumo = resumirPlaylist(dados, n);
@@ -87,7 +123,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         const principais = disponiveisPrincipais();
         todos.checked = principais.length > 0 && principais.every(i => selecionados.has(i.posicao));
         todos.indeterminate = n > 0 && !todos.checked;
-        adicionar.textContent = n === 1 ? "Adicionar 1 vídeo à fila" : `Adicionar ${formatarContagem(n)} vídeos à fila`;
+        rotularBotao();
         adicionar.disabled = n === 0 || enviando || !motorPronto();
         adicionar.setAttribute("aria-busy", String(enviando));
     }
@@ -102,12 +138,22 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         caixa.disabled = !item.disponivel;
         caixa.checked = selecionados.has(item.posicao);
         caixa.addEventListener("change", () => {
+            marcacoes += 1;
             if (caixa.checked) selecionados.add(item.posicao); else selecionados.delete(item.posicao);
             atualizarSelecao();
         });
         const posicao = document.createElement("span");
         posicao.className = "playlist-posicao";
         posicao.textContent = String(item.posicao);
+        const capa = document.createElement("span");
+        capa.className = "playlist-item-capa";
+        capa.append(icone("filme"));
+        if (item.miniatura) {
+            const img = document.createElement("img");
+            img.alt = ""; img.loading = "lazy"; img.src = capaDaConsulta("youtube", item.miniatura);
+            img.addEventListener("error", () => img.remove());
+            capa.append(img);
+        }
         const titulo = document.createElement("span");
         titulo.className = "playlist-item-titulo";
         titulo.dir = "auto";
@@ -115,10 +161,15 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         titulo.title = item.titulo;
         const meta = document.createElement("span");
         meta.className = "playlist-item-meta";
-        meta.textContent = !item.disponivel ? "Indisponível"
+        const jaTem = existentes.has(item.id);
+        li.toggleAttribute("data-ja-tem", jaTem);
+        const aviso = document.createElement("small");
+        aviso.textContent = !item.disponivel ? "Indisponível"
             : item.repetidoDe !== null ? `Repetido (posição ${item.repetidoDe})`
-            : formatarRelogio(item.duracao) ?? "";
-        rotulo.append(caixa, posicao, titulo, meta);
+            : jaTem ? "Já está na biblioteca" : "";
+        titulo.append(aviso);
+        meta.textContent = formatarRelogio(item.duracao) ?? "";
+        rotulo.append(caixa, posicao, capa, titulo, meta);
         li.append(rotulo);
         return li;
     }
@@ -141,15 +192,39 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
 
     function escolherTipo(eAudio) {
         audio = eAudio;
-        abaVideo.setAttribute("aria-selected", String(!audio));
-        abaAudio.setAttribute("aria-selected", String(audio));
-        qualidade.parentElement.hidden = audio;
-        formatoAudio.parentElement.hidden = !audio;
+        for (const [aba, ativa] of [[abaVideo, !audio], [abaAudio, audio]]) {
+            aba.setAttribute("aria-selected", String(ativa));
+            aba.tabIndex = ativa ? 0 : -1;
+        }
+        $("playlist-escala").parentElement.hidden = audio;
+        formatoAudio.closest("label").hidden = !audio;
         explicar();
+        conferirExistentes();
+    }
+
+    /** O que já foi baixado neste formato aparece apagado e desmarcado; quem quiser de novo, marca. */
+    async function conferirExistentes() {
+        const consultados = dados;
+        const minha = ++conferencia;
+        const marcacoesAntes = marcacoes;
+        if (!consultados) return;
+        let ids = [];
+        try { ({ids} = await verificarExistentes([...new Set(disponiveisPrincipais().map(i => i.id))].slice(0, LIMITE_CONFERENCIA), formatoEscolhido())); }
+        catch { /* Sem a resposta, ninguém é marcado; a confirmação confere de novo. */ }
+        if (minha !== conferencia || dados !== consultados) return;
+        const antes = existentes;
+        existentes = new Set(ids);
+        if (marcacoes === marcacoesAntes) for (const item of disponiveisPrincipais()) {
+            if (existentes.has(item.id)) selecionados.delete(item.posicao);
+            else if (antes.has(item.id)) selecionados.add(item.posicao);
+        }
+        redesenhar();
+        atualizarSelecao();
     }
 
     function explicar() {
         nota.textContent = NOTAS[audio ? "audio" : qualidade.value.startsWith("mp4-max-") ? "max" : "ate"];
+        rotularBotao();
     }
 
     function apresentar(novos) {
@@ -162,15 +237,20 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         $("playlist-resumo").textContent = resumirPlaylist(novos, 0).cabecalho
             + (novos.parcial ? ". A consulta não trouxe todos os itens da playlist." : "");
         const img = $("playlist-miniatura");
-        if (novos.miniatura) { img.src = novos.miniatura; img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
+        if (novos.miniatura) { img.src = capaDaConsulta("youtube", novos.miniatura); img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
         aviso.textContent = "";
-        escolherTipo(false);
+        const plano = planoDoPadrao(lerPadrao());
+        const emAudio = Boolean(plano) && !plano.startsWith("mp4-");
+        if (plano) (emAudio ? formatoAudio : qualidade).value = plano;
+        marcarEscala();
+        escolherTipo(emAudio);
         redesenhar();
         atualizarSelecao();
     }
 
     function limpar() {
         dados = null;
+        existentes = new Set();
         itens = [];
         selecionados.clear();
         lista.replaceChildren();
@@ -188,7 +268,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
                 ["Playlist", dados.titulo],
                 ["Vídeos na playlist", Number.isSafeInteger(dados.total) ? formatarContagem(dados.total) : "Não informado"],
                 ["Selecionados", formatarContagem(ids.length)],
-                ["Indisponíveis", formatarContagem(resumo.indisponiveis)],
+                ...(resumo.indisponiveis ? [["Indisponíveis", formatarContagem(resumo.indisponiveis)]] : []),
                 ["Formato", QUALIDADES[formato]],
                 ["Tamanho estimado", "Só se sabe durante o download, vídeo por vídeo"],
             ];
@@ -243,14 +323,14 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         aviso.textContent = "Conferindo arquivos existentes…";
         atualizarSelecao();
         try {
-            let existentes = null;
+            let jaBaixados = null;
             try {
                 const ids = new Set((await verificarExistentes([...new Set(escolhidos.map(i => i.id))], formato)).ids);
-                existentes = escolhidos.filter(i => ids.has(i.id)).length;
+                jaBaixados = escolhidos.filter(i => ids.has(i.id)).length;
             } catch { /* A criação reconfirma os arquivos existentes; a interface informa a incerteza. */ }
             if (!mesmaSelecao()) return;
             aviso.textContent = "";
-            const resposta = await confirmar(escolhidos, existentes, formato);
+            const resposta = await confirmar(escolhidos, jaBaixados, formato);
             if (resposta === null || !mesmaSelecao()) return;
             aviso.textContent = "Adicionando…";
             const r = await criarPlaylist({
@@ -285,6 +365,7 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
     }
 
     todos.addEventListener("change", () => {
+        marcacoes += 1;
         for (const item of disponiveisPrincipais()) {
             if (todos.checked) selecionados.add(item.posicao); else selecionados.delete(item.posicao);
         }
@@ -296,14 +377,34 @@ export function criarPainelPlaylist({aoAdicionar = () => {}, motorPronto = () =>
         atualizarSelecao();
     });
     mais.addEventListener("click", desenharMais);
-    qualidade.addEventListener("change", explicar);
+    // A escala e a lista dizem a mesma coisa: mudar uma acerta a outra.
+    const escala = $("playlist-escala");
+    escala.addEventListener("change", evento => { qualidade.value = evento.target.value; explicar(); conferirExistentes(); });
+    function marcarEscala() {
+        const altura = qualidade.value.split("-").at(-1);
+        const ponto = escala.querySelector(`[value$="-${altura}"]`);
+        if (ponto) ponto.checked = true;
+    }
+    qualidade.addEventListener("change", () => {
+        marcarEscala();
+        explicar();
+        conferirExistentes();
+    });
+    formatoAudio.addEventListener("change", conferirExistentes);
     abaVideo.addEventListener("click", () => escolherTipo(false));
     abaAudio.addEventListener("click", () => escolherTipo(true));
+    // Padrão de abas: setas alternam entre Vídeo e Áudio.
+    abaVideo.parentElement.addEventListener("keydown", evento => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(evento.key)) return;
+        evento.preventDefault();
+        escolherTipo(!audio);
+        (audio ? abaAudio : abaVideo).focus();
+    });
     adicionar.addEventListener("click", enviar);
 
     return {
         apresentar,
         limpar,
-        mostrar(visivel) { painel.hidden = !visivel; },
+        mostrar(visivel) { painel.hidden = escolhaVideos.hidden = !visivel; },
     };
 }

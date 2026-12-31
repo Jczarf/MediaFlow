@@ -26,14 +26,13 @@ export async function requisitar(caminho, opcoes = {}) {
     }
 
     if (!resposta.ok) {
-        // 409 da consulta traz {mensagem, origem}: o link é de outra origem suportada.
+        // Alguns erros trazem {mensagem, …} no lugar do texto.
         const detalhe = dados?.detail;
         const mensagem = typeof detalhe === "string" ? detalhe
             : typeof detalhe?.mensagem === "string" ? detalhe.mensagem
             : `Erro HTTP: ${resposta.status}`;
         const erro = new Error(mensagem);
         erro.status = resposta.status;
-        if (typeof detalhe?.origem === "string") erro.origem = detalhe.origem;
         throw erro;
     }
 
@@ -70,6 +69,11 @@ export function obterMetadados(url, {origem = null, modo = null, sinal = null, l
         },
         body: JSON.stringify({ url, ...(origem ? {origem} : {}), ...(modo ? {modo} : {}) })
     });
+}
+
+/** Título e autor em cerca de um segundo; null quando a origem não oferece. */
+export function obterPrevia(url, sinal) {
+    return requisitar(`/api/media/previa?${new URLSearchParams({url})}`, {signal: sinal}).catch(() => null);
 }
 
 export function enviar(caminho, corpo = {}, {limiteMs = null} = {}) {
@@ -138,11 +142,18 @@ export function obterSecoesDaFila({fila = 20, problemas = 20, playlist = 50, abe
     return requisitar(`/api/fila/secoes?${parametros}`);
 }
 
-/** Limpa a seção "Com problema" até o instante dado; `keepalive` deixa o pedido seguir se a página fechar. */
+/** Limpa a seção "Não concluídos" até o instante dado; `keepalive` deixa o pedido seguir se a página fechar. */
 export function removerProblemas(ate, {keepalive = false} = {}) {
     return requisitar("/api/fila/problemas/remover", {
         method: "POST", headers: {"Content-Type": "application/json", "X-MediaFlow": "1"},
         body: JSON.stringify({ate}), keepalive,
+    });
+}
+
+/** Dispensa a espera de quem ficou sem conexão. */
+export function tentarAgora() {
+    return requisitar("/api/fila/tentar-agora", {
+        method: "POST", headers: {"Content-Type": "application/json", "X-MediaFlow": "1"}, body: "{}",
     });
 }
 
@@ -173,6 +184,11 @@ export function criarColecaoBiblioteca(titulo, ids) {
     return enviar(GRUPOS_BIBLIOTECA, {titulo, ids}, {limiteMs: 15_000});
 }
 
+/** `itens`: {id, nome, artista}; sem nome, o arquivo volta ao da origem. */
+export function editarNomes(itens) {
+    return enviar("/api/biblioteca/nomes", {itens}, {limiteMs: 15_000});
+}
+
 export function alterarGrupoBiblioteca(grupo, acao, dados = {}) {
     return enviar(`${GRUPOS_BIBLIOTECA}/${encodeURIComponent(grupo)}/${acao}`, dados, {limiteMs: 15_000});
 }
@@ -183,16 +199,17 @@ export function obterMembrosBiblioteca(grupo, apos) {
         {signal: AbortSignal.timeout(15_000)});
 }
 
-export function obterComposicaoBiblioteca(grupo = null, sinal) {
-    const parametros = new URLSearchParams(grupo ? {grupo} : {});
+export function obterComposicaoBiblioteca(grupo = null, sinal, origem = "") {
+    const parametros = new URLSearchParams({...(grupo ? {grupo} : {}), ...(origem ? {origem} : {})});
     return requisitar(`/api/biblioteca/composicao?${parametros}`,
         {signal: sinal ? AbortSignal.any([sinal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000)});
 }
 
 /** Áudios do escopo. Com `ordem` (e busca ou origem), segue o recorte e a ordem da listagem. */
-export function obterReproducaoBiblioteca(grupo, apos, sinal, {busca = "", origem = "", ordem = ""} = {}) {
+export function obterReproducaoBiblioteca(grupo, apos, sinal, {busca = "", origem = "", ordem = "", tipo = ""} = {}) {
     const parametros = new URLSearchParams();
     if (grupo) parametros.set("grupo", grupo);
+    if (tipo) parametros.set("tipo", tipo);
     if (apos) parametros.set("apos", apos);
     if (busca) parametros.set("busca", busca);
     if (origem) parametros.set("origem", origem);
@@ -278,6 +295,25 @@ export function obterDownload(id) {
     return requisitar(`/api/downloads/${encodeURIComponent(id)}`);
 }
 
+/** O que já se tem deste endereço, na biblioteca ou na fila; vazio se não der para saber. */
+export function obterDoLink(url, sinal) {
+    return requisitar(`/api/biblioteca/do-link?${new URLSearchParams({url})}`, {signal: sinal}).catch(() => []);
+}
+
+/** Idiomas das legendas de um vídeo, português primeiro. */
+export function obterLegendas(id) {
+    return requisitar(`/api/downloads/${encodeURIComponent(id)}/legendas`);
+}
+
+export function urlLegenda(id, idioma) {
+    return `/api/downloads/${encodeURIComponent(id)}/legendas/${encodeURIComponent(idioma)}`;
+}
+
+/** Volume de cada pedaço de um áudio, de 0 a 100. */
+export function obterOnda(id) {
+    return requisitar(`/api/downloads/${encodeURIComponent(id)}/onda`);
+}
+
 export function cancelarDownload(id) {
     return requisitar(`/api/downloads/${encodeURIComponent(id)}/cancelar`, {
         method: "POST",
@@ -296,6 +332,15 @@ export function repetirDownload(id) {
 
 export function obterConfiguracoes() {
     return requisitar("/api/configuracoes");
+}
+export function obterAbertura() {
+    return requisitar("/api/janela");
+}
+export function salvarAbertura(janela) {
+    return requisitar("/api/janela", {
+        method: "POST", headers: {"Content-Type": "application/json", "X-MediaFlow": "1"},
+        body: JSON.stringify({janela}),
+    });
 }
 export function salvarConfiguracoes(destino) {
     return requisitar("/api/configuracoes", {

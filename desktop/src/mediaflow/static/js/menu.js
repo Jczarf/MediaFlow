@@ -58,7 +58,18 @@ export function criarMenu({rotulo, itens}) {
 
     const visiveis = () => [...menu.querySelectorAll(".menu-item:not([hidden])")];
 
+    // Aberto com o botão direito, o menu nasce no ponteiro.
+    let ponto = null;
+
     function posicionar() {
+        if (ponto) {
+            const esquerda = Math.min(ponto.x, innerWidth - menu.offsetWidth - 8);
+            const topo = Math.min(ponto.y, innerHeight - menu.offsetHeight - 8);
+            menu.style.left = `${Math.max(8, esquerda)}px`;
+            menu.style.top = `${Math.max(8, topo)}px`;
+            menu.style.transformOrigin = "top left";
+            return;
+        }
         // Abaixo do botão, alinhado à direita; sobe se não couber na janela.
         const r = botao.getBoundingClientRect();
         const largura = menu.offsetWidth, altura = menu.offsetHeight;
@@ -69,8 +80,10 @@ export function criarMenu({rotulo, itens}) {
         menu.style.transformOrigin = topo < r.top ? "bottom right" : "top right";
     }
 
-    function abrir() {
+    function abrir(em = null) {
         if (visiveis().length === 0) return;
+        ponto = em;
+        if (menu.matches(":popover-open")) menu.hidePopover();
         menu.showPopover();
         posicionar();
         visiveis()[0]?.focus();
@@ -109,6 +122,15 @@ export function criarMenu({rotulo, itens}) {
 
     return {
         botao, menu,
+        /** Abre no ponteiro e troca o menu do navegador pelo do item. */
+        ligarBotaoDireito(alvo) {
+            alvo.addEventListener("contextmenu", evento => {
+                // Com texto selecionado ou Shift, vale o menu do navegador.
+                if (evento.shiftKey || visiveis().length === 0) return;
+                evento.preventDefault();
+                abrir({x: evento.clientX, y: evento.clientY});
+            });
+        },
         item: acao => porId.get(acao),
         mostrar(acao, visivel) {
             porId.get(acao).hidden = !visivel;

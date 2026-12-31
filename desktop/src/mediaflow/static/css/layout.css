@@ -1,89 +1,272 @@
-/* Estrutura: cabeçalho, grade de duas colunas e cartões. */
+/* Uma cena só: a janela inteira tem a luz da mídia em foco. À esquerda fica essa mídia, direto sobre a
+   luz; à direita, a biblioteca, uma folha apoiada nela. A janela não rola: só a biblioteca. */
 
-.cabecalho {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: var(--cor-superficie);
-    border-bottom: 1px solid var(--cor-borda);
+.casca { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--respiro); padding: var(--respiro); background-color: var(--fundo-mesa); }
+@media (min-width: 1000px) {
+    .casca { grid-template: minmax(0, 1fr) / var(--largura-mesa) minmax(0, 1fr); gap: 0; height: 100dvh; padding-inline-start: 0; }
+    :is(.casca > .pagina, .tela) { scrollbar-gutter: stable; }
+    .casca > .pagina { overflow: hidden auto; overscroll-behavior: contain; padding-bottom: calc(var(--espacamento-md) + var(--altura-player)); scroll-padding-block: 84px calc(24px + var(--altura-player)); }
+    /* A barra de rolagem não encosta nos cantos redondos da folha. */
+    @supports selector(::-webkit-scrollbar) {
+        /* A barra ocupa parte da margem: os dois lados do conteúdo ficam iguais. */
+        :is(.casca > .pagina, .tela) { --margem-fim: calc(var(--margem-pagina) - var(--barra-rolagem)); }
+        .casca > .pagina::-webkit-scrollbar, .tela::-webkit-scrollbar { width: var(--barra-rolagem); }
+        .casca > .pagina::-webkit-scrollbar-track, .tela::-webkit-scrollbar-track { margin-block: 26px; }
+        .casca > .pagina::-webkit-scrollbar-thumb, .tela::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: var(--radius-xs); background: var(--cor-borda-forte) content-box; }
+    }
+    @supports not selector(::-webkit-scrollbar) {
+        :is(.casca > .pagina, .tela) { scrollbar-width: thin; scrollbar-color: var(--cor-borda-forte) transparent; }
+    }
 }
-.cabecalho-conteudo {
-    width: min(100% - 2 * var(--margem-pagina), var(--largura-pagina));
-    margin-inline: auto;
-    min-height: 76px;
-    padding-block: var(--espacamento-sm);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--espacamento-lg);
+
+/* ---------- A luz ---------- */
+/* A própria capa, muito desfocada, por baixo do tom dela. */
+.ambiente { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.ambiente::before { content: ""; position: absolute; inset: -120px; background: var(--capa) center / cover; filter: blur(80px) saturate(1.5) brightness(.6); }
+/* Um grão fino, por cima de tudo: sem ele o degradê fica chapado e mostra as faixas de cor. */
+.ambiente::after { content: ""; position: absolute; inset: 0; background: url("/static/img/grao.png") 0 0 / 160px, linear-gradient(to bottom, color-mix(in srgb, var(--fundo-mesa) 60%, transparent), color-mix(in srgb, var(--fundo-mesa) 82%, transparent) 46%, var(--fundo-mesa) 88%); }
+/* Sem mídia, o vermelho da marca é uma luz: entra pelo alto, se desfaz no vinho e volta, fraca, atrás do m. */
+.casca[data-vazia] { --fundo-mesa: var(--cor-painel); }
+.ambiente:is([data-vazia] > :not([data-saindo]), [data-saindo="vazia"])::before { display: none; }
+.ambiente:is([data-vazia] > :not([data-saindo]), [data-saindo="vazia"])::after { background: url("/static/img/grao.png") 0 0 / 160px, url("/static/img/relevo.webp") 0 0 / var(--largura-mesa) 100% no-repeat, radial-gradient(66% 52% at 4% 0%, var(--cor-painel-luz), transparent), radial-gradient(22% 34% at calc(var(--largura-mesa) / 2) 56%, var(--cor-painel-brilho), transparent), linear-gradient(to bottom, var(--cor-painel-alto), var(--cor-painel-meio) 52%, var(--cor-painel-pe)); }
+
+/* ---------- Metade da mídia ---------- */
+/* Superfícies cheias na cor da mesa, que é a da capa: a caixa e, dentro dela, os botões. */
+.mesa { --mesa-bloco: color-mix(in srgb, var(--fundo-mesa) 74%, black); --mesa-botao: color-mix(in srgb, var(--fundo-mesa) 84%, white); position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: var(--espacamento-lg) var(--margem-mesa) 0; color: var(--cor-vinho-texto); }
+.mesa :focus-visible { outline-color: var(--cor-vinho-texto); }
+
+.mesa-topo { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: var(--espacamento-md); min-height: var(--controle); margin-bottom: var(--espacamento-md); }
+.marca { display: flex; align-items: center; gap: var(--espacamento-sm); color: inherit; text-decoration: none; }
+.marca:focus-visible { outline: 2px solid; outline-offset: 6px; border-radius: var(--radius-sm); }
+.marca-simbolo { width: var(--controle); height: var(--controle); flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.marca-nome { font-family: var(--fonte-titulo); font-size: var(--fonte-tamanho-3xl); letter-spacing: -.01em; font-weight: var(--fonte-peso-medio); line-height: 1; }
+.consulta { position: relative; z-index: 2; flex-shrink: 0; }
+
+/* Rola por dentro só quando a janela é baixa demais. */
+.mesa-corpo { display: flex; flex: 1; flex-direction: column; min-height: 0; margin-inline: calc(-1 * var(--margem-mesa)); padding: var(--espacamento-lg) var(--margem-mesa) var(--espacamento-lg); overflow: hidden auto; scrollbar-width: none; }
+.mesa[data-foco="player"] :is(.mesa-consulta, .detalhes-foco, .mesa-vazia),
+.mesa[data-foco="consulta"] :is(.detalhes, .mesa-vazia),
+.mesa[data-foco="detalhes"] .mesa-vazia { display: none; }
+
+/* A imagem é um objeto inteiro, no mesmo lugar em consulta, detalhes, player e coleção, com o brilho
+   dela em volta. Quando falta altura, ela cede e mostra um recorte mais largo. */
+.moldura, .player:not([data-minimizado]) .player-visual { position: relative; flex: 0 1 auto; width: 100%; min-height: 120px; aspect-ratio: var(--proporcao); }
+.moldura::before, .player:not([data-minimizado]) .player-visual::before { content: ""; position: absolute; z-index: -1; inset: 10% 4% -7%; border-radius: var(--radius-xl); background: var(--capa) center / cover; filter: blur(34px) saturate(1.5); opacity: .7; }
+.moldura > *, .player:not([data-minimizado]) .player-visual > * { position: absolute; inset: 0; }
+
+/* O que é e de quem é. */
+.foco-titulo { flex-shrink: 0; margin-top: var(--espacamento-lg); font-size: var(--fonte-tamanho-3xl); line-height: 1.12; letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.foco-titulo:focus { outline: none; }
+.foco-autoria .icone-origem { width: 16px; height: 16px; margin-inline-end: var(--espacamento-xs); vertical-align: -3px; --cor-marca: currentColor; --cor-marca-sombra: transparent; }
+.foco-autoria { flex-shrink: 0; overflow: hidden; margin: var(--espacamento-2xs) 0 0; color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-md); text-overflow: ellipsis; white-space: nowrap; }
+.foco-autoria:empty { display: none; }
+.foco-meta { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: baseline; gap: 2px var(--espacamento-md); margin: var(--espacamento-xs) 0 0; color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-sm); }
+.foco-meta:empty { display: none; }
+.opcoes-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--espacamento-sm); }
+.opcoes-linha :is(h3, strong) { font-family: var(--fonte-principal); font-size: var(--fonte-tamanho-md); font-weight: var(--fonte-peso-medio); }
+
+/* De quem é, com a marca de onde veio, e quanto dura. */
+.foco-linha { display: flex; flex-shrink: 0; align-items: center; gap: var(--espacamento-md); margin-top: var(--espacamento-xs); }
+.foco-linha .foco-autoria { flex: 1; margin: 0; }
+.foco-tempo { color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-md); font-variant-numeric: tabular-nums; }
+.foco-tempo:empty { display: none; }
+/* Onde parou: o ponto na linha do tempo, o que falta e a saída para começar de novo. */
+.retomada:not([hidden]) { display: grid; flex-shrink: 0; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacamento-sm) var(--espacamento-md); margin-top: var(--espacamento-md); font-variant-numeric: tabular-nums; }
+/* Rótulo em cima e tempo embaixo, como na ficha do rodapé. */
+.retomada p { display: grid; gap: 1px; margin: 0; line-height: 1.3; }
+.retomada p + p { padding-inline-start: var(--espacamento-md); border-inline-start: 1px solid var(--cor-vinho-traco); }
+.retomada small { color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-xs); }
+.retomada strong { font-size: var(--fonte-tamanho-lg); font-weight: var(--fonte-peso-medio); }
+.retomada p + p strong { color: var(--cor-vinho-suave); font-weight: var(--fonte-peso-normal); }
+/* Voltar ao começo: aqui e no aviso sobre o vídeo. */
+.botao-inicio.botao-texto { display: inline-flex; align-items: center; gap: var(--espacamento-2xs); min-height: var(--controle-p); padding: 0 var(--espacamento-sm) 0 var(--espacamento-xs); border-radius: var(--radius-pilula); background: var(--mesa-botao); color: var(--cor-vinho-texto); font-size: var(--fonte-tamanho-sm); text-decoration: none; }
+.retomada i { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--cor-vinho-texto) var(--tocado), var(--cor-vinho-trilho) 0); }
+
+/* Rodapé: a ficha do arquivo e o que dá para fazer com ele, numa caixa só. */
+.mesa-rodape { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; margin-top: auto; padding: 3px; border-radius: var(--radius-lg); background: var(--mesa-bloco); container: rodape / inline-size; }
+.ficha { display: flex; flex: 1; min-width: 0; margin: 0; }
+.ficha > div { position: relative; display: grid; flex: 1 1 auto; min-width: 0; padding: var(--espacamento-xs) var(--espacamento-sm); text-align: center; }
+:is(.ficha > div + div, .ficha:not(:empty) + .mesa-acoes)::before { content: ""; position: absolute; inset: 14px auto 14px 0; width: 1px; background: var(--cor-vinho-traco); }
+.ficha dt { color: var(--cor-painel-suave); font-size: var(--fonte-tamanho-xs); line-height: 1.25; }
+.ficha dd { overflow: hidden; margin: 0; font-weight: var(--fonte-peso-medio); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+/* Falta largura: a data é a primeira a sair. */
+@container rodape (max-width: 540px) { .ficha > div:nth-child(n + 3) { display: none; } }
+@container rodape (max-width: 400px) {
+    .ficha > div { padding-inline: var(--espacamento-xs); }
+    .mesa-acoes .botao-icone { width: 36px; min-width: 0; }
 }
+@container rodape (max-width: 350px) { .ficha > div:nth-child(n + 2) { display: none; } }
+.mesa-acoes { position: relative; display: flex; flex-shrink: 0; padding-inline-start: var(--espacamento-2xs); }
+.mesa-acoes .botao-icone { color: var(--cor-painel-suave); }
 
-.marca { display: flex; align-items: center; gap: var(--espacamento-sm); color: var(--cor-texto); text-decoration: none; }
-.marca-simbolo { width: 34px; height: 34px; flex-shrink: 0; color: var(--cor-primaria-texto); }
-.marca-texto { display: grid; }
-.marca-nome { font-size: var(--fonte-tamanho-xl); font-weight: var(--fonte-peso-bold); letter-spacing: -0.03em; line-height: 1.1; }
-.marca-descricao { font-size: var(--fonte-tamanho-sm); color: var(--cor-texto-secundario); }
-.marca:focus-visible { outline: 2px solid var(--cor-foco); outline-offset: 4px; border-radius: var(--radius-sm); }
 
-.utilitarios { display: flex; align-items: center; gap: var(--espacamento-2xs); }
+/* Divisória: um traço entre a mídia e a folha, que se arrasta. */
+/* Os botões da ponta da linha ganham dela: ali, quem clica quer o botão. */
+:is(.mesa-acoes, .player-extras) { position: relative; z-index: 4; }
+.divisoria { position: fixed; z-index: 3; inset: 0 auto 0 calc(var(--largura-mesa) - 12px); width: 12px; cursor: col-resize; touch-action: none; }
+.divisoria::before { content: ""; position: absolute; top: 50%; right: 4px; width: 3px; height: var(--controle-p); margin-top: -14px; border-radius: 2px; background: var(--cor-vinho-trilho); }
+.divisoria:focus-visible { outline: none; }
+.divisoria:focus-visible::before { outline: 2px solid var(--cor-vinho-texto); outline-offset: 2px; }
+:root[data-dividindo] { cursor: col-resize; user-select: none; }
+
+/* Sem mídia na mesa: o contorno do m da logo, em linha fina. Com um download, outra linha corre por dentro dele até a seta. */
+.mesa-vazia { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+/* O m ocupa o que a fila deixar livre; quando sobra pouco, ele sai. */
+.mesa-traco { display: grid; flex: 1; min-height: 0; container-type: size; }
+@container (max-height: 180px) { .mesa-marca { display: none; } }
+.mesa-marca { position: relative; place-self: center; width: min(88cqw, 436px, (100cqh - var(--espacamento-2xl)) * 1.3214); aspect-ratio: 22.2 / 16.8; }
+.mesa-marca svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--cor-vinho-texto); stroke-width: .14; stroke-linecap: round; stroke-linejoin: round; }
+.mesa-marca .contorno { fill: var(--cor-contorno-traco); stroke: none; }
+/* O tronco leva 90 partes do caminho; a perna do meio acende quando a luz passa por ela, e a seta, no fim. */
+.mesa-marca .caminho { stroke-dasharray: 100 200; opacity: 0; }
+.mesa-traco:is([data-baixando], [data-chegou]) .caminho { opacity: 1; }
+.mesa-marca .tronco { stroke-dashoffset: calc(104 - min(104, var(--andamento) * 1.16)); }
+.mesa-marca .ramo { stroke-dashoffset: clamp(0, 104 - (var(--andamento) - 44) * 7, 104); }
+.mesa-marca .seta { stroke-dashoffset: clamp(0, 104 - (var(--andamento) - 89) * 9.5, 104); }
+.mesa-marca .luz { stroke-dasharray: 14 200; stroke-dashoffset: 18; opacity: 0; }
+.mesa-traco[data-sem-medida] .luz { opacity: 1; animation: percorrer 1.5s linear infinite; }
+@keyframes percorrer { from { stroke-dashoffset: 18; } to { stroke-dashoffset: -104; } }
+/* Como o próximo arquivo vai ser salvo, na mesma caixa das plataformas. */
+/* A consulta espera enquanto a fila está à vista. */
+.mesa[data-na-fila] .mesa-consulta, .mesa:not([data-na-fila]) .voltar-consulta { display: none; }
+.voltar-consulta { display: flex; flex-shrink: 0; align-items: center; gap: var(--espacamento-xs); min-height: var(--controle-g); margin-bottom: var(--espacamento-md); padding: 0 var(--espacamento-md) 0 var(--espacamento-sm); border: 0; border-radius: var(--radius-lg); background: var(--cor-painel-bloco); color: var(--cor-vinho-texto); text-align: start; cursor: pointer; }
+.voltar-consulta span { flex-shrink: 0; font-weight: var(--fonte-peso-medio); }
+.voltar-consulta strong { overflow: hidden; min-width: 0; margin-inline-start: auto; color: var(--cor-painel-suave); font-size: var(--fonte-tamanho-sm); font-weight: var(--fonte-peso-normal); text-overflow: ellipsis; white-space: nowrap; }
+.voltar-consulta:focus-visible { outline: 2px solid var(--cor-vinho-texto); outline-offset: 2px; }
+.padroes { display: flex; flex-shrink: 0; margin-top: var(--espacamento-md); padding: 3px; border-radius: var(--radius-lg); background: var(--cor-painel-bloco); }
+.padrao { position: relative; display: grid; flex: 1 1 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 var(--espacamento-sm); min-width: 0; padding: var(--espacamento-xs) var(--espacamento-sm); border: 0; border-radius: calc(var(--radius-lg) - 3px); background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.padrao + .padrao::before { content: ""; position: absolute; inset: 14px auto 14px 0; width: 1px; background: var(--cor-vinho-traco); }
+.padroes :is(.icone, span) { pointer-events: none; }
+.padroes .icone { grid-row: 1 / span 2; color: var(--cor-painel-suave); }
+.padroes span { align-self: end; color: var(--cor-painel-suave); font-size: var(--fonte-tamanho-xs); line-height: 1.25; }
+/* A lista ocupa a peça inteira: qualquer ponto dela abre as qualidades. */
+.padrao select { position: absolute; inset: 0; width: 100%; padding: var(--espacamento-lg) var(--espacamento-sm) var(--espacamento-xs) calc(var(--espacamento-sm) + var(--icone) + var(--espacamento-sm)); appearance: none; border: 0; background: transparent; color: inherit; font: inherit; font-weight: var(--fonte-peso-medio); text-overflow: ellipsis; cursor: pointer; }
+.padrao select { outline: none; border-radius: inherit; }
+.padrao select:focus-visible:not([data-pelo-mouse]) { outline: 2px solid var(--cor-vinho-texto); outline-offset: -2px; }
+.padrao option { color: var(--cor-texto); background: var(--cor-superficie-elevada); }
+.padrao:has(select) span { grid-area: 1 / 2; align-self: start; }
+.padroes strong { align-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- A folha: biblioteca ---------- */
+/* As peças em movimento passam da borda por um instante: sem o corte, a barra de rolagem piscaria. */
+/* Posicionada: os textos só para leitores de tela rolam com ela, e não esticam a janela. */
+.pagina { --margem-fim: var(--margem-pagina); position: relative; min-width: 0; padding: 0 var(--margem-fim) var(--espacamento-xl) var(--margem-pagina); overflow-x: clip; border-radius: var(--radius-painel); background: var(--cor-fundo); box-shadow: var(--sombra-folha); }
+/* As vistas e a busca ficam à mão; a biblioteca passa por baixo. */
+.topo { position: sticky; z-index: 6; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacamento-sm); margin: 0 calc(-1 * var(--margem-fim)) 0 calc(-1 * var(--margem-pagina)); padding: var(--espacamento-md) var(--margem-fim) var(--espacamento-md) var(--margem-pagina); background: linear-gradient(to top, transparent, var(--cor-fundo) 18px); container: topo / inline-size; }
+.topo-lugar { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: var(--espacamento-xs) var(--espacamento-md); min-width: 0; }
+/* Busca e atalhos: uma barra só, com o mesmo corpo da barra das vistas. */
+.topo-acoes { display: flex; flex: 1 1 280px; align-items: center; min-width: 0; height: var(--controle-g); padding-inline-end: 3px; border-radius: var(--radius-pilula); background: var(--cor-superficie); box-shadow: inset 0 0 0 1px var(--cor-linha); max-width: 430px; }
+.topo-acoes:has(> .campo-busca .campo:focus-visible) { box-shadow: inset 0 0 0 1.5px var(--cor-foco); }
+/* Sem a busca, a barra fica só do tamanho dos atalhos. */
+.pagina:has(.playlist-escolha:not([hidden])) .topo-acoes { flex: 0 0 auto; margin-inline-start: auto; }
+.pagina:has(.playlist-escolha:not([hidden])) .utilitarios::before { width: 0; }
+.utilitarios { display: flex; flex-shrink: 0; align-items: center; gap: 2px; }
+.utilitarios::before { content: ""; width: 1px; height: 18px; margin-inline-end: 3px; background: var(--cor-linha); }
+.utilitarios .botao-icone { width: var(--controle-dentro); height: var(--controle-dentro); }
+/* Só aparece quando a mesa mostra outra coisa e há downloads em curso. */
+.casca:has(.mesa[data-foco="vazia"]) #abrir-fila { display: none; }
+.utilitarios #abrir-fila:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: var(--espacamento-2xs); width: auto; padding-inline: var(--espacamento-sm); border-radius: var(--radius-pilula); background: var(--cor-primaria-suave); color: var(--cor-primaria-texto); font-size: var(--fonte-tamanho-sm); font-weight: var(--fonte-peso-medio); font-variant-numeric: tabular-nums; }
+.utilitarios #abrir-fila[data-problema] > svg:first-child, .utilitarios #abrir-fila:not([data-problema]) > svg:nth-child(2) { display: none; }
+/* Janela estreita: a busca precisa do espaço, e a pasta também se abre pelas Configurações. */
+@container topo (max-width: 560px) { .casca:not(:has(.mesa[data-foco="vazia"])) #abrir-fila:not([hidden]) + #abrir-pasta { display: none; } }
+.utilitarios .botao-icone[aria-expanded="true"] { background: transparent; color: var(--cor-primaria-texto); }
+.apresentacao-bloqueada.pagina { margin-inline: auto; box-shadow: none; }
 
 /* Estado do motor: aviso visível só quando o motor não pode baixar.
    Pronto ou com aviso não bloqueante (central de notificações), fica só para leitores de tela. */
-.estado-motor {
-    width: min(100% - 2 * var(--margem-pagina), var(--largura-pagina));
-    margin: var(--espacamento-md) auto 0;
-    padding: var(--espacamento-sm) var(--espacamento-md);
-    border: 1px solid var(--cor-primaria-borda); border-radius: var(--radius-md);
-    background: var(--cor-primaria-suave); color: var(--cor-erro); font-weight: var(--fonte-peso-medio);
-}
+.estado-motor { margin: 0 0 var(--espacamento-lg); padding: var(--espacamento-md); border-radius: var(--radius-lg); background: var(--cor-primaria-suave); color: var(--cor-erro); font-weight: var(--fonte-peso-medio); }
 .estado-motor:not([data-estado="indisponivel"]) {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-.pagina {
-    width: min(100% - 2 * var(--margem-pagina), var(--largura-pagina));
-    margin: var(--espacamento-lg) auto var(--espacamento-2xl);
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    align-items: start;
-    gap: var(--espacamento-lg);
+/* Os cartões de uma parte ainda sem arquivos. As medidas são as dos cartões de verdade (downloads.css). */
+.biblioteca[data-so-exemplos] .biblioteca-ferramentas { display: none; }
+#inicio-colecoes:not([hidden]) { margin-bottom: var(--espacamento-lg); }
+.inicio-parte { min-width: 0; }
+.inicio-parte > .secao-cabecalho { flex-wrap: wrap; }
+.inicio-parte > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacamento-md); margin: 0; padding: 0; list-style: none; }
+.inicio-parte li { position: relative; min-width: 0; overflow: hidden; border-radius: var(--radius-lg); }
+.inicio-parte img { display: block; }
+.inicio-parte li > div { display: grid; min-width: 0; }
+.inicio-parte :is(strong, li span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inicio-parte strong { font-weight: var(--fonte-peso-medio); line-height: 1.3; }
+.inicio-parte li span { color: var(--cor-texto-secundario); font-size: var(--fonte-tamanho-sm); line-height: 1.35; }
+.inicio-colecoes li { display: flex; align-items: flex-end; height: 148px; background: var(--cor-vinho); color: var(--cor-vinho-texto); }
+.inicio-colecoes li:nth-child(2) { background: var(--cor-inicio-azul); }
+.inicio-colecoes img { position: absolute; inset: auto 0 0 auto; width: auto; max-width: 100%; height: auto; max-height: 100%; }
+@container biblioteca (min-width: 700px) { .inicio-colecoes img { height: 100%; } }
+.inicio-colecoes li > div { position: relative; max-width: 52%; padding: var(--espacamento-sm) 0 var(--espacamento-sm) var(--espacamento-md); }
+.inicio-colecoes strong { font-size: var(--fonte-tamanho-lg); }
+.inicio-colecoes :is(strong, li span) { white-space: normal; }
+.inicio-colecoes li span { color: var(--cor-painel-suave); }
+.inicio-audios li { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: var(--espacamento-sm); min-height: 64px; padding: var(--espacamento-xs); background: var(--cor-superficie); box-shadow: inset 0 0 0 1px var(--cor-linha); }
+.inicio-audios img { width: 48px; height: auto; aspect-ratio: 1; border-radius: var(--radius-sm); }
+.inicio-videos li { background: var(--cor-superficie-elevada); box-shadow: inset 0 0 0 1px var(--cor-linha); }
+.inicio-videos img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.inicio-videos li > div { align-content: center; min-height: 56px; padding: var(--espacamento-xs) var(--espacamento-sm); }
+@container biblioteca (min-width: 700px) {
+    .inicio-audios > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .inicio-videos > ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .inicio-colecoes li { height: clamp(148px, 14.5cqw, 188px); }
 }
-.coluna-principal, .coluna-lateral { display: grid; gap: var(--espacamento-md); min-width: 0; }
-#resultado-media:not([hidden]) { display: grid; gap: var(--espacamento-md); }
-
-.cartao {
-    background: var(--cor-superficie);
-    border: 1px solid var(--cor-borda);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--sombra-cartao);
-    padding: var(--espacamento-lg);
-    min-width: 0;
+/* Sem lugar ao lado do título, os dois botões dividem a linha de baixo. */
+@container biblioteca (max-width: 460px) {
+    .inicio-colecoes .secao-titulo { flex: 1 0 100%; }
+    .inicio-colecoes .botao-secundario { flex: 1 1 0; padding-inline: var(--espacamento-xs); white-space: nowrap; }
+    .inicio-colecoes .botao-secundario .icone { display: none; }
 }
-.cartao-cabecalho { display: flex; align-items: flex-start; gap: var(--espacamento-sm); margin-bottom: var(--espacamento-md); }
-.cartao-cabecalho > div:not(.cartao-acoes) { flex: 1; min-width: 0; }
-.cartao-cabecalho h2 { display: flex; align-items: center; gap: var(--espacamento-xs); font-size: var(--fonte-tamanho-xl); }
-.cartao-subtitulo { margin: 2px 0 0; color: var(--cor-texto-secundario); font-size: var(--fonte-tamanho-sm); }
-.cartao-icone { width: 30px; height: 30px; color: var(--cor-primaria-texto); stroke-width: 2; }
-.cartao-icone-neutro { color: var(--cor-texto); }
-.cartao-acoes { display: flex; align-items: center; gap: var(--espacamento-xs); margin-inline-start: auto; }
-
-@media (max-width: 1100px) {
-    .pagina { grid-template-columns: minmax(0, 1fr); }
-    /* Uma coluna: o que está baixando vem antes do que já foi baixado. */
-    .coluna-principal, .coluna-lateral { display: contents; }
-    .coluna-lateral > * { order: 1; }
-    .biblioteca { order: 2; }
+@container biblioteca (max-width: 560px) {
+    .inicio-parte:not(.inicio-videos) > ul { grid-template-columns: minmax(0, 1fr); }
+    .inicio-videos li span { white-space: normal; }
+    .inicio-videos li > div { align-content: start; }
 }
 
+/* A luz corre pelo traço da logo enquanto algo é consultado ou baixado. */
+.marca-simbolo .luz { stroke: var(--fundo-mesa); stroke-dasharray: 16 84; opacity: 0; }
+.casca:has(.resultado[data-fase], #fila-lista-andamento > .item) .marca-simbolo .luz { opacity: .75; animation: fluir 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .casca:has(.resultado[data-fase], #fila-lista-andamento > .item) .marca-simbolo .luz { animation: none; }
+    .mesa-traco[data-sem-medida] .luz { animation: none; }
+}
+
+.casca { transition: background-color var(--duracao-cena) ease; }
+.mesa-traco:is([data-baixando], [data-chegou]) { transition: --andamento var(--duracao-progresso) linear; }
+.divisoria::before { transition: background-color var(--duracao-cor) ease; }
+@media (hover: hover) and (pointer: fine) {
+    .divisoria:hover::before { background: var(--cor-vinho-texto); }
+    .padrao:hover, .mesa-acoes .botao-icone:hover { background: var(--cor-vinho-hover); color: var(--cor-vinho-texto); }
+}
+
+/* Janela baixa: o nome fica em uma linha, e a imagem continua à vista. */
+@media (min-width: 1000px) and (max-height: 760px) {
+    .foco-titulo { margin-top: var(--espacamento-md); -webkit-line-clamp: 1; font-size: var(--fonte-tamanho-2xl); }
+    .mesa-corpo { padding-block: var(--espacamento-md); }
+}
+
+/* Sem largura para dividir: a mídia vem em cima, e a folha, embaixo. */
+/* Mesa estreita: a marca cabe ao lado das cinco plataformas. */
+@media (max-width: 1500px), (max-height: 760px) {
+    .marca { gap: var(--espacamento-xs); }
+    .marca-simbolo { width: var(--controle-dentro); height: var(--controle-dentro); }
+    .marca-nome { font-size: var(--fonte-tamanho-2xl); }
+}
+@media (max-width: 420px) {
+    .marca-simbolo { width: 28px; height: 28px; }
+    .marca-nome { font-size: var(--fonte-tamanho-xl); }
+}
+@media (max-width: 999px) {
+    .casca { min-height: 100dvh; align-content: start; }
+    .mesa-corpo { overflow: visible; }
+    .mesa-rodape { margin-top: var(--espacamento-md); }
+    .divisoria, .mesa-traco { display: none; }
+    .fila { max-height: 50vh; }
+    .topo { position: static; background: none; }
+    .topo-acoes { flex: 1 1 260px; }
+    .pagina { padding-bottom: calc(var(--espacamento-lg) + var(--altura-player)); }
+}
 @media (max-width: 760px) {
-    .cabecalho { position: static; }
-    .cabecalho-conteudo { grid-template-columns: minmax(0, 1fr) auto; gap: var(--espacamento-sm); }
-    .consulta { grid-column: 1 / -1; grid-row: 2; }
-    .marca-descricao { display: none; }
-    /* Campo com espaço para o link: o botão mostra só a lupa (o nome segue para leitores de tela). */
-    .consulta .botao { padding-inline: var(--espacamento-md); }
-    .consulta .botao > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .cartao { padding: var(--espacamento-md); }
-    .pagina { margin-top: var(--espacamento-md); gap: var(--espacamento-md); }
-    .coluna-principal, .coluna-lateral { gap: var(--espacamento-md); }
+    .mesa { padding-top: var(--espacamento-md); }
+    .mesa-topo { margin-bottom: var(--espacamento-sm); }
+    .mesa-corpo { padding-block: var(--espacamento-md); }
+    .topo { padding-top: var(--espacamento-md); }
 }

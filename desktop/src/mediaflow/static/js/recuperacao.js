@@ -67,7 +67,7 @@ function abrirDialogo(aoConcluir) {
         const pedido = new AbortController();
         const fechar = () => { pedido.abort(); dialogo.close(); dialogo.remove(); resolver(); };
         voltar.addEventListener("click", fechar);
-        dialogo.addEventListener("cancel", evento => { evento.preventDefault(); if (!confirmar.ariaBusy) fechar(); });
+        dialogo.addEventListener("cancel", evento => { evento.preventDefault(); if (confirmar.ariaBusy !== "true") fechar(); });
         document.body.append(dialogo);
         dialogo.showModal();
         voltar.focus();

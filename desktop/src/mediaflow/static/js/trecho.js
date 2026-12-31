@@ -1,6 +1,7 @@
-// Trecho de uma mídia: máscara de tempo, validação e o controle do cartão de opções.
+// Trecho de uma mídia: máscara de tempo, validação e o controle com a fita e os dois tempos.
 // As regras são as mesmas do servidor (schemas/downloads.py e services/motor/recorte.py):
 // segundos inteiros, início antes do fim, fim dentro da duração informada.
+import { criarFita, criarPontas } from "./fita.js";
 
 export const DIGITOS_MAXIMOS = 6; // até 99:59:59
 
@@ -75,6 +76,9 @@ export function avaliarTrecho(inicio, fim, duracao) {
     return {trecho: null, erroInicio, erroFim};
 }
 
+/** Segundos do arquivo: num trecho, só a parte baixada. */
+export const segundosBaixados = tarefa => (tarefa.trecho_fim != null ? tarefa.trecho_fim - (tarefa.trecho_inicio ?? 0) : tarefa.duracao);
+
 /** "trecho 2:30–9:00" para a fila e a biblioteca; vazio para a mídia inteira. */
 export function rotuloTrecho(tarefa) {
     const {trecho_inicio: inicio, trecho_fim: fim} = tarefa ?? {};
@@ -82,14 +86,15 @@ export function rotuloTrecho(tarefa) {
 }
 
 /**
- * Controle "O que baixar": mídia inteira ou trecho, com campos de início e fim.
- * `obter()` devolve {valido, trecho} — trecho null é a mídia inteira.
+ * Controle "O que baixar": mídia inteira ou trecho, marcado nas pontas da fita ou digitado.
+ * `obter()` devolve {valido, trecho}; trecho null é a mídia inteira. `aoPonta(segundos, ponta)`
+ * acompanha a ponta que anda, e recebe null quando não há trecho.
  */
-export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
+export function criarSeletorTrecho({aoMudar = () => {}, aoPonta = () => {}} = {}) {
     const $ = id => document.getElementById(id);
     const grupo = $("trecho");
     // Página sem o cartão de trecho: tudo vira mídia inteira.
-    if (!grupo) return {apresentar() {}, definirFormato() {}, limpar() {}, valido: () => true, obter: () => ({valido: true, trecho: null})};
+    if (!grupo) return {apresentar() {}, mostrarQuadros() {}, estimar: () => null, obterModo: () => "inteiro", definirFormato() {}, limpar() {}, valido: () => true, obter: () => ({valido: true, trecho: null})};
     const campos = $("trecho-campos");
     const indisponivel = $("trecho-indisponivel");
     const inicio = $("trecho-inicio");
@@ -103,6 +108,18 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
     let video = true;
     let tamanho = null;
     let tocados = {inicio: false, fim: false};
+    const caixaFita = $("trecho-fita");
+    const fita = criarFita(caixaFita);
+    const pontas = criarPontas(caixaFita, {aoMover: ({inicio: de, fim: ate, ponta}) => {
+        inicio.value = mascararTempo(digitosDe(de));
+        fim.value = mascararTempo(digitosDe(ate));
+        tocados = {inicio: true, fim: true};
+        // As duas pontas de volta aos extremos: é a mídia inteira outra vez.
+        const inteiro = de === 0 && ate >= Math.ceil(duracao);
+        modos.forEach(m => { m.checked = m.value === (inteiro ? "inteiro" : "trecho"); });
+        atualizar();
+        aoPonta(inteiro ? null : ponta === "inicio" ? de : ate, ponta);
+    }});
 
     const ativo = () => modos.find(m => m.checked)?.value === "trecho" && duracao !== null;
 
@@ -118,7 +135,12 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
 
     function atualizar() {
         campos.hidden = !ativo();
+        $("trecho-dica").hidden = ativo() || duracao === null;
+        $("trecho-inteiro").textContent = video ? "Vídeo inteiro" : "Áudio inteiro";
+        nota.hidden = !ativo();
         const a = avaliacao();
+        if (!ativo()) pontas.definir(0, duracao ?? 0, duracao ?? 0);
+        else if (a.trecho) pontas.definir(a.trecho.inicio, a.trecho.fim, duracao);
         mostrarErro(inicio, erroInicio, a.erroInicio, tocados.inicio);
         mostrarErro(fim, erroFim, a.erroFim, tocados.fim);
         if (a.trecho && !a.inteiro) {
@@ -128,8 +150,8 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
         } else {
             resumo.textContent = a.inteiro ? "É a mídia inteira; ela será baixada sem recorte." : "";
         }
-        nota.textContent = "A mídia inteira é baixada, recortada no computador e apagada em seguida; fica só o trecho."
-            + (video ? " O vídeo pode começar alguns segundos antes do início, no quadro-chave anterior." : "");
+        nota.textContent = video ? "O vídeo é baixado inteiro e cortado. O início pode sair um pouco antes."
+            : "O áudio é baixado inteiro e cortado no ponto marcado.";
         aoMudar();
     }
 
@@ -140,15 +162,14 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
         atualizar();
     }
 
-    inicio?.addEventListener("input", () => editar(inicio, "inicio"));
-    fim?.addEventListener("input", () => editar(fim, "fim"));
-    modos.forEach(m => m.addEventListener("change", atualizar));
-    $("trecho-do-inicio")?.addEventListener("click", () => { inicio.value = "0:00"; tocados.inicio = true; atualizar(); });
-    $("trecho-ate-o-fim")?.addEventListener("click", () => {
-        fim.value = mascararTempo(digitosDe(Math.ceil(duracao ?? 0)));
-        tocados.fim = true;
-        atualizar();
-    });
+    /** O tempo digitado também mostra o quadro correspondente. */
+    function mostrarPonta(chave) {
+        const {trecho} = avaliacao();
+        aoPonta(ativo() && trecho ? trecho[chave] : null, chave);
+    }
+    inicio.addEventListener("input", () => { editar(inicio, "inicio"); mostrarPonta("inicio"); });
+    fim.addEventListener("input", () => { editar(fim, "fim"); mostrarPonta("fim"); });
+    modos.forEach(m => m.addEventListener("change", () => { atualizar(); mostrarPonta("inicio"); if (ativo()) inicio.select(); }));
 
     return {
         /** Nova consulta: volta para a mídia inteira, com o fim na duração informada. */
@@ -161,7 +182,7 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
             indisponivel.hidden = duracao !== null;
             inicio.value = "0:00";
             fim.value = duracao === null ? "" : mascararTempo(digitosDe(Math.ceil(duracao)));
-            $("trecho-ate-o-fim").textContent = duracao === null ? "Até o fim" : `Até o fim (${relogio(Math.ceil(duracao))})`;
+            caixaFita.hidden = duracao === null;
             grupo.hidden = false;
             atualizar();
         },
@@ -171,10 +192,19 @@ export function criarSeletorTrecho({aoMudar = () => {}} = {}) {
             tamanho = bytes;
             atualizar();
         },
+        /** Quadros da origem na fita; sem eles, ela é só a barra de tempo. */
+        mostrarQuadros(fonte) { if (duracao !== null) fita.mostrar(fonte, duracao); },
+        /** Bytes esperados do trecho; null sem trecho ou sem estimativa. */
+        estimar() {
+            const {trecho, inteiro} = ativo() ? avaliacao() : {};
+            return trecho && !inteiro && tamanho > 0 ? Math.round(tamanho * (trecho.fim - trecho.inicio) / duracao) : null;
+        },
         limpar() {
             grupo.hidden = true;
             duracao = null;
+            fita.limpar();
         },
+        obterModo: () => (ativo() ? "trecho" : "inteiro"),
         /** Sem efeitos na tela: só diz se o pedido atual pode ir para a fila. */
         valido: () => !ativo() || avaliacao().trecho !== null,
         obter() {

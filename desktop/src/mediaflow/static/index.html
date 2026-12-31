@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
-    <meta name="theme-color" content="#f6f6f4">
+    <meta name="theme-color" content="#b4232c">
     <title>MediaFlow</title>
 
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/static/favicon.ico">
@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/static/css/componentes.css">
     <link rel="stylesheet" href="/static/css/media.css">
     <link rel="stylesheet" href="/static/css/downloads.css">
+    <link rel="stylesheet" href="/static/css/player.css">
     <link rel="stylesheet" href="/static/css/dialogos.css">
     <link rel="stylesheet" href="/static/css/origens.css">
 
@@ -28,53 +29,78 @@
     <noscript><p class="aviso-navegador">O MediaFlow precisa de JavaScript. Ative-o para este endereço e recarregue a página.</p></noscript>
     <!-- Ícones reutilizados pelo HTML e pelo JavaScript (<use href="#i-…">). -->
     <svg class="sprite" aria-hidden="true" focusable="false">
-        <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2"/><path d="M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/></symbol>
-        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-        <symbol id="i-tesoura" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
-        <symbol id="i-baixar-inteiro" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/></symbol>
-        <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
-        <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 16 6 10"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
-        <symbol id="i-ajuda" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.6"/><path d="M12 17h.01"/></symbol>
-        <symbol id="i-config" viewBox="0 0 24 24"><path d="M10 2h4l.7 3.2 2 .9 2.8-1.6 2 3.5-2.2 2.4v2.3l2.2 2.4-2 3.5-2.8-1.6-2 .9L14 22h-4l-.7-3.2-2-.9-2.8 1.6-2-3.5 2.2-2.4v-2.3L2.5 8l2-3.5 2.8 1.6 2-.9z"/><circle cx="12" cy="12" r="3"/></symbol>
-        <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
-        <symbol id="i-filme" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
-        <symbol id="i-musica" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
-        <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-        <symbol id="i-menu" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></symbol>
-        <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></symbol>
-        <symbol id="i-biblioteca" viewBox="0 0 24 24"><path d="M6.5 3.5h11M4.5 7h15"/><rect x="3" y="10.5" width="18" height="10.5" rx="2.5"/><path d="m10.4 13.2 4 2.55-4 2.55z"/></symbol>
-        <symbol id="i-tocar" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
-        <symbol id="i-pausar" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol>
-        <symbol id="i-recolher" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-        <symbol id="i-expandir" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
-        <symbol id="i-repetir-player" viewBox="0 0 24 24"><path d="M20 8V3m0 5h-5M20 8a8 8 0 1 0 .5 7"/></symbol>
-        <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></symbol>
-        <symbol id="i-erro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+        <symbol id="i-link" viewBox="0 0 24 24"><path d="M10,14a4.2,4.2 0 0 0,6 .4l3,-3a4.2,4.2 0 0 0,-6 -6l-1.2,1.2M14,10a4.2,4.2 0 0 0,-6 -.4l-3,3a4.2,4.2 0 0 0,6 6l1.2,-1.2"/></symbol>
+        <symbol id="i-colar" viewBox="0 0 24 24"><path d="M8.3,5H7.8a3.2,3.2 0 0 0 -3.2,3.2v9a3.2,3.2 0 0 0 3.2,3.2h8.4a3.2,3.2 0 0 0 3.2,-3.2v-9A3.2,3.2 0 0 0 16.2,5h-.5M12,9.8v6.4M9.2,13.5l2.8,2.8 2.8,-2.8"/><path d="M10.3,2.7h3.4a1.5,1.5 0 0 1 1.5,1.5v1.2a1.5,1.5 0 0 1 -1.5,1.5h-3.4a1.5,1.5 0 0 1 -1.5,-1.5V4.2a1.5,1.5 0 0 1 1.5,-1.5z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5,6.5l11,11M17.5,6.5l-11,11"/></symbol>
+        <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M5,12.4V9.5a4.7,4.7 0 0 1 9.4,0V19.2M9.7,14.7l4.7,4.7 4.7,-4.7"/></symbol>
+        <symbol id="i-busca" viewBox="0 0 24 24"><path d="M17.2,9.2a6.5,6.5 0 1 1 -2.4,-3.5M15.6,15.6l4.6,4.6"/></symbol>
+        <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6.8,16V10a5.2,5.2 0 0 1 9.4,-3.1M17.2,10.6V16M4.4,16h15.2"/><path d="M9.3,18.6h5.4a2.7,2.7 0 0 1 -5.4,0z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-config" viewBox="0 0 24 24"><path d="M4,8h5.2M16.8,8H20M4,16h1.2M12.8,16H20"/><path d="M13,5a3,3 0 1 0 3,3 3,3 0 0 0 -3,-3zM9,13a3,3 0 1 0 3,3 3,3 0 0 0 -3,-3z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-filme" viewBox="0 0 24 24"><path d="M20.6,11.6v3.6a3.6,3.6 0 0 1 -3.6,3.6H7a3.6,3.6 0 0 1 -3.6,-3.6V8.8A3.6,3.6 0 0 1 7,5.2h9.6"/><path d="M10.6,9.6v4.8l3.8,-2.4z" fill="currentColor" stroke-width="1.8"/></symbol>
+        <symbol id="i-musica" viewBox="0 0 24 24"><path d="M8.9,16.6V9.3a5.1,5.1 0 0 1 10.2,0V14.8"/><path d="M6.3,13.9a2.7,2.7 0 1 0 2.7,2.7 2.7,2.7 0 0 0 -2.7,-2.7zM16.5,12.1a2.7,2.7 0 1 0 2.7,2.7 2.7,2.7 0 0 0 -2.7,-2.7z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12,5v14M5,12h14"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M12,5.6v.01M12,12v.01M12,18.4v.01" stroke-width="3.2"/></symbol>
+        <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3.6,12.2V7.6a3.1,3.1 0 0 1 3.1,-3.1h2.2a3,3 0 0 1 2.5,1.3l.9,1.3h5a3.1,3.1 0 0 1 3.1,3.1v6.2a3.1,3.1 0 0 1 -3.1,3.1H6.7a3.1,3.1 0 0 1 -3.1,-3.1"/></symbol>
+        <symbol id="i-biblioteca" viewBox="0 0 24 24"><path d="M11.4,9V6.9a2.5,2.5 0 0 0 -2.5,-2.5H6.5A2.5,2.5 0 0 0 4,6.9v10.2a2.5,2.5 0 0 0 2.5,2.5h2.4a2.5,2.5 0 0 0 2.5,-2.5V13M17,13.6h1a2.3,2.3 0 0 1 2.3,2.3v1.4a2.3,2.3 0 0 1 -2.3,2.3h-1a2.3,2.3 0 0 1 -2.3,-2.3v-1.4A2.3,2.3 0 0 1 17,13.6z"/><path d="M16.4,3.4h2.2a2.7,2.7 0 0 1 2.7,2.7v2.2a2.7,2.7 0 0 1 -2.7,2.7h-2.2a2.7,2.7 0 0 1 -2.7,-2.7V6.1a2.7,2.7 0 0 1 2.7,-2.7z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="janela-exemplo" viewBox="0 0 176 88"><path class="chao" d="M0,0h176v88H0z"/><rect class="traco" x="7" y="9" width="42" height="7" rx="3.5"/><rect class="capa" x="7" y="22" width="42" height="24" rx="4"/><path class="linha" d="M9,54h24M9,61h15"/><path class="folha" d="M66,4h98a8,8 0 0 1 8,8v64a8,8 0 0 1 -8,8h-98a8,8 0 0 1 -8,-8v-64a8,8 0 0 1 8,-8z"/><rect class="marca-viva" x="66" y="11" width="22" height="8" rx="4"/><path class="peca" d="M96,11h67a4,4 0 0 1 0,8h-67a4,4 0 0 1 0,-8z" opacity=".6"/><rect class="peca" x="66" y="27" width="31" height="18" rx="3.5"/><rect class="peca" x="101" y="27" width="31" height="18" rx="3.5"/><rect class="peca" x="136" y="27" width="31" height="18" rx="3.5"/><rect class="peca" x="66" y="50" width="31" height="18" rx="3.5"/><rect class="peca" x="101" y="50" width="31" height="18" rx="3.5"/><rect class="peca" x="136" y="50" width="31" height="18" rx="3.5"/><path class="peca" d="M66,73h101v11h-101z" opacity=".5"/></symbol>
+        <symbol id="i-tocar" viewBox="0 0 24 24"><path d="M9.2,7.3v9.4l7.5,-4.7z" fill="currentColor" stroke-width="3.2"/></symbol>
+        <symbol id="i-pausar" viewBox="0 0 24 24"><path d="M8.3,7v10M15.7,7v10" stroke-width="3.8"/></symbol>
+        <symbol id="i-recolher" viewBox="0 0 24 24"><path d="M6.5,9.5l5.5,5.5 5.5,-5.5"/></symbol>
+        <symbol id="i-relogio" viewBox="0 0 24 24"><path d="M19.4,8.4A8.2,8.2 0 1 1 15.6,4.6"/><path d="M12,7.8V12l2.9,1.9"/></symbol>
+        <symbol id="i-disco" viewBox="0 0 24 24"><path d="M20.6,13.2v1.6a3.6,3.6 0 0 1 -3.6,3.6H7a3.6,3.6 0 0 1 -3.6,-3.6v-1.6l2.2,-5.2A3.6,3.6 0 0 1 8.9,5.8h6.2a3.6,3.6 0 0 1 3.3,2.2"/><path d="M3.6,13.2h17M16.8,15.8h.01"/></symbol>
+        <symbol id="i-expandir" viewBox="0 0 24 24"><path d="M6.5,14.5L12,9l5.5,5.5"/></symbol>
+        <symbol id="i-erro" viewBox="0 0 24 24"><path d="M10.2,4.9L3.6,16.5a2.1,2.1 0 0 0,1.8 3.1h13.2a2.1,2.1 0 0 0,1.8 -3.1L13.8,4.9a2.1,2.1 0 0 0,-3.6 0zM12,9.6v3.6M12,16.3v.01"/></symbol>
+        <symbol id="i-seta" viewBox="0 0 24 24"><path d="M9.5,6.5L15,12l-5.5,5.5"/></symbol>
+        <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M4.4,7.2h15.2M9.2,7V6a2.4,2.4 0 0 1 2.4,-2.4h.8A2.4,2.4 0 0 1 14.8,6v1M17.9,10.4l-.5,7.2a3,3 0 0 1 -3,2.8H9.6a3,3 0 0 1 -3,-2.8L6,10.4"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5,12.8l4.4,4.4L19,7.4" stroke-width="2.2"/></symbol>
+        <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M18.8,9.4v1.7c0,4.3 -2.8,7.8 -6.8,9.5 -4,-1.7 -6.8,-5.2 -6.8,-9.5V6L12,3.5l4.6,1.7"/><path d="M9,11.9l2.2,2.2 3.9,-4.2"/></symbol>
+        <symbol id="i-curto" viewBox="0 0 24 24"><path d="M17.8,9.6V17a3.6,3.6 0 0 1 -3.6,3.6H9.8A3.6,3.6 0 0 1 6.2,17V7A3.6,3.6 0 0 1 9.8,3.4h4.6"/><path d="M10.6,9.8v4.4l3.4,-2.2z" fill="currentColor" stroke-width="1.8"/></symbol>
+        <symbol id="i-publicacao" viewBox="0 0 24 24"><path d="M20,10.4V16.4A3.6,3.6 0 0 1 16.4,20H7.6A3.6,3.6 0 0 1 4,16.4V7.6A3.6,3.6 0 0 1 7.6,4h8"/><path d="M10.4,9.6v4.8l3.8,-2.4z" fill="currentColor" stroke-width="1.8"/></symbol>
+        <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4.2,7.2h15.6M7.2,12h9.6M10.2,16.8h3.6"/></symbol>
+        <symbol id="i-documento" viewBox="0 0 24 24"><path d="M12.8,3.7H8.2A3.2,3.2 0 0 0 5,6.9v10.2a3.2,3.2 0 0 0 3.2,3.2h7.6a3.2,3.2 0 0 0 3.2,-3.2V12.6M8.8,12.6h4.8M8.8,16.4h3"/><path d="M14.6,3.9L18.8,8.2h-2.7a1.5,1.5 0 0 1 -1.5,-1.5z" fill="currentColor"/></symbol>
+        <symbol id="i-codigo" viewBox="0 0 24 24"><path d="M8.4,7l-4.8,5 4.8,5M15.6,7l4.8,5 -4.8,5M13.5,4.8l-3,14.4"/></symbol>
+        <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M19.2,13.6A7.4,7.4 0 1 1 16.9,6.5l2.5,2.3M19.6,4.6v4.3h-4.3"/></symbol>
+        <symbol id="i-aleatorio" viewBox="0 0 24 24"><path d="M3.8,7h2.3c1.7,0 3.3,.9 4.1,2.4l2.9,5.2A4.7,4.7 0 0 0 17.2,17H20M17.2,14.2L20,17l-2.8,2.8M3.8,17h2.3c1.3,0 2.5,-.5 3.4,-1.4M13.9,8.4A4.7,4.7 0 0 1 17.2,7H20M17.2,4.2L20,7l-2.8,2.8"/></symbol>
+        <symbol id="i-repeticao" viewBox="0 0 24 24"><path d="M4.4,11.4V10.2A3.6,3.6 0 0 1 8,6.6h11.2M16.4,3.8l2.8,2.8 -2.8,2.8M19.6,12.6v1.2a3.6,3.6 0 0 1 -3.6,3.6H4.8M7.6,14.6l-2.8,2.8 2.8,2.8"/></symbol>
+        <symbol id="i-repeticao-uma" viewBox="0 0 24 24"><path d="M4.4,11.4V10.2A3.6,3.6 0 0 1 8,6.6h11.2M16.4,3.8l2.8,2.8 -2.8,2.8M19.6,12.6v1.2a3.6,3.6 0 0 1 -3.6,3.6H4.8M7.6,14.6l-2.8,2.8 2.8,2.8M11.2,10.8l1.3,-.9v4.2"/></symbol>
+        <symbol id="i-legendas" viewBox="0 0 24 24"><path d="M20.4,12v3.4a3.4,3.4 0 0 1 -3.4,3.4H7a3.4,3.4 0 0 1 -3.4,-3.4V8.6A3.4,3.4 0 0 1 7,5.2h10a3.4,3.4 0 0 1 3.4,3.4M7.4,11.6h4.2M14.6,11.6h2M7.4,15h2M12.4,15h4.2"/></symbol>
+        <symbol id="i-anterior" viewBox="0 0 24 24"><path d="M17.2,7.8v8.4l-6.3,-4.2z" fill="currentColor" stroke-width="2.8"/><path d="M5.8,6.8v10.4" stroke-width="2.4"/></symbol>
+        <symbol id="i-proxima" viewBox="0 0 24 24"><path d="M6.8,7.8v8.4l6.3,-4.2z" fill="currentColor" stroke-width="2.8"/><path d="M18.2,6.8v10.4" stroke-width="2.4"/></symbol>
+        <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M5.6,6.4v11.2M18.8,12H9.8M13.6,7.8L9.4,12l4.2,4.2"/></symbol>
+        <symbol id="i-recuar" viewBox="0 0 24 24"><path d="M4.8,13.4a7.4,7.4 0 1 0 2.3,-6.9L4.6,8.8M4.4,4.6v4.3h4.3"/></symbol>
+        <symbol id="i-adiantar" viewBox="0 0 24 24"><path d="M19.2,13.4a7.4,7.4 0 1 1 -2.3,-6.9l2.5,2.3M19.6,4.6v4.3h-4.3"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M15.6,9.3a3.9,3.9 0 0 1 0,5.4M18.2,6.7a7.6,7.6 0 0 1 0,10.6"/><path d="M11.5,6.2v11.6l-3.7,-3H5.9a1.5,1.5 0 0 1 -1.5,-1.5v-2.6a1.5,1.5 0 0 1 1.5,-1.5h1.9z" fill="currentColor"/></symbol>
+        <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M15.8,9.8l4.4,4.4M20.2,9.8l-4.4,4.4"/><path d="M11.5,6.2v11.6l-3.7,-3H5.9a1.5,1.5 0 0 1 -1.5,-1.5v-2.6a1.5,1.5 0 0 1 1.5,-1.5h1.9z" fill="currentColor"/></symbol>
+        <symbol id="i-janela" viewBox="0 0 24 24"><path d="M14.4 13.6h5.4a1.4 1.4 0 0 1 1.4 1.4v3.4a1.4 1.4 0 0 1-1.4 1.4h-5.4a1.4 1.4 0 0 1-1.4-1.4v-3.4a1.4 1.4 0 0 1 1.4-1.4z" fill="currentColor" stroke="none"/><path d="M11 18.6H7a3.2 3.2 0 0 1-3.2-3.2V8.4A3.2 3.2 0 0 1 7 5.2h10a3.2 3.2 0 0 1 3.2 3.2v2.4"/></symbol>
+        <symbol id="i-tela-cheia" viewBox="0 0 24 24"><path d="M14.4 4.6h2A3 3 0 0 1 19.4 7.6v2M9.6 19.4h-2a3 3 0 0 1-3-3v-2M19 5l-5.4 5.4M5 19l5.4-5.4"/></symbol>
+        <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M19.5 12H4.8M10.6 6.2 4.8 12l5.8 5.8"/></symbol>
+        <symbol id="i-transferir" viewBox="0 0 24 24"><path d="M8 19.5V5M4.3 8.7 8 5l3.7 3.7M16 4.5V19M12.3 15.3 16 19l3.7-3.7"/></symbol>
+        <symbol id="i-abrir-fora" viewBox="0 0 24 24"><path d="M13.6 4.4h6v6M19.4 4.6l-8 8M9.8 5.4H7.6a3.2 3.2 0 0 0-3.2 3.2v7.8a3.2 3.2 0 0 0 3.2 3.2h7.8a3.2 3.2 0 0 0 3.2-3.2v-2.2"/></symbol>
+        <symbol id="i-renomear" viewBox="0 0 24 24"><path d="m4.6 19.4.9-4.1L15.6 5.2a2.25 2.25 0 0 1 3.2 3.2L8.7 18.5zM13.2 7.6l3.2 3.2"/></symbol>
+        <symbol id="i-separar" viewBox="0 0 24 24"><path d="M10.8 20H7.2a2.8 2.8 0 0 1-2.8-2.8v-3.6a2.8 2.8 0 0 1 2.8-2.8h9.6a2.8 2.8 0 0 1 2.6 1.8M6.6 7.3h10.8M8.9 3.9h6.2M14.4 17.6h6"/></symbol>
+        <symbol id="i-colecao" viewBox="0 0 24 24"><path d="M15.2,10.2H7.4a3,3 0 0 0 -3,3v3.8a3,3 0 0 0 3,3h9.2a3,3 0 0 0 3,-3V13.6M6.8,6.7h10.4M9.2,3.3h5.6"/><path d="M12,15.1v.01" stroke-width="3.6"/></symbol>
+        <symbol id="i-ajuda" viewBox="0 0 24 24"><path d="M12 3.7a8.3 8.3 0 1 1-6.4 3M9.7 9.7a2.4 2.4 0 1 1 3.6 2.1c-.8.5-1.3 1-1.3 1.9M12 16.7v.01"/></symbol>
+        <symbol id="i-ok" viewBox="0 0 24 24"><path d="M12 3.7a8.3 8.3 0 1 1-6.4 3M8.2 12.4l2.7 2.7 5-5.4"/></symbol>
+        <symbol id="i-lista" viewBox="0 0 24 24"><path d="M13.2,7.2H20M13.2,16.8H20"/><path d="M5.8,4.4h2.6a1.8,1.8 0 0 1 1.8,1.8v2a1.8,1.8 0 0 1 -1.8,1.8H5.8A1.8,1.8 0 0 1 4,8.2v-2a1.8,1.8 0 0 1 1.8,-1.8zM5.8,14h2.6a1.8,1.8 0 0 1 1.8,1.8v2a1.8,1.8 0 0 1 -1.8,1.8H5.8A1.8,1.8 0 0 1 4,17.8v-2A1.8,1.8 0 0 1 5.8,14z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-grade" viewBox="0 0 24 24"><path d="M6,4h2.8a2,2 0 0 1 2,2v2.8a2,2 0 0 1 -2,2H6a2,2 0 0 1 -2,-2V6a2,2 0 0 1 2,-2zM15.2,4H18a2,2 0 0 1 2,2v2.8a2,2 0 0 1 -2,2h-2.8a2,2 0 0 1 -2,-2V6a2,2 0 0 1 2,-2zM6,13.2h2.8a2,2 0 0 1 2,2V18a2,2 0 0 1 -2,2H6a2,2 0 0 1 -2,-2v-2.8a2,2 0 0 1 2,-2zM15.2,13.2H18a2,2 0 0 1 2,2V18a2,2 0 0 1 -2,2h-2.8a2,2 0 0 1 -2,-2v-2.8a2,2 0 0 1 2,-2z" fill="currentColor" stroke="none"/></symbol>
         <!-- Símbolos das origens: Simple Icons 16.39.0 (CC0 1.0), cores das marcas.
              As marcas pertencem aos seus titulares; o uso indica compatibilidade, não afiliação. -->
         <linearGradient id="g-instagram" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stop-color="#FEDA75"/><stop offset=".3" stop-color="#FA7E1E"/>
             <stop offset=".55" stop-color="#D62976"/><stop offset=".8" stop-color="#962FBF"/><stop offset="1" stop-color="#4F5BD5"/>
         </linearGradient>
-        <symbol id="o-youtube" viewBox="0 0 24 24"><path fill="#FF0000" stroke="none" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
-        <symbol id="o-instagram" viewBox="0 0 24 24"><path fill="url(#g-instagram)" stroke="none" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
-        <symbol id="o-tiktok" viewBox="0 0 24 24"><path fill="#25F4EE" stroke="none" transform="translate(-.6 -.6)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="#FE2C55" stroke="none" transform="translate(.6 .6)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="currentColor" stroke="none" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
-        <symbol id="o-facebook" viewBox="0 0 24 24"><path fill="#0866FF" stroke="none" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></symbol>
+        <symbol id="o-youtube" viewBox="0 0 24 24"><path fill="var(--cor-marca, #FF0000)" stroke="none" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
+        <symbol id="o-instagram" viewBox="0 0 24 24"><path fill="var(--cor-marca, url(#g-instagram))" stroke="none" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
+        <symbol id="o-tiktok" viewBox="0 0 24 24"><path fill="var(--cor-marca-sombra, #25F4EE)" stroke="none" transform="translate(-.6 -.6)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="var(--cor-marca-sombra, #FE2C55)" stroke="none" transform="translate(.6 .6)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="currentColor" stroke="none" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
+        <symbol id="o-facebook" viewBox="0 0 24 24"><path fill="var(--cor-marca, #0866FF)" stroke="none" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></symbol>
         <symbol id="o-twitter" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></symbol>
-        <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
-        <symbol id="i-plataforma" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
-        <symbol id="i-visualizacoes" viewBox="0 0 24 24"><path d="M5 20v-6M10 20V9M15 20v-9M20 20V4"/></symbol>
-        <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
-        <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
-        <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
-        <symbol id="i-grade" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
-        <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5A1.5 1.5 0 0 0 8 21h8a1.5 1.5 0 0 0 1.5-1.5L18.5 7M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></symbol>
-        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-        <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
-        <symbol id="i-documento" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
-        <symbol id="i-codigo" viewBox="0 0 24 24"><path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/></symbol>
-        <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
-        <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
+        <!-- Os ícones dos aplicativos: cada marca com o fundo dela. -->
+        <radialGradient id="g-instagram-app" gradientUnits="userSpaceOnUse" cx="14.4" cy="51.7" r="47.6"><stop offset=".05" stop-color="#FDF497"/><stop offset=".45" stop-color="#FD5949"/><stop offset=".6" stop-color="#D6249F"/><stop offset=".9" stop-color="#285AEB"/></radialGradient>
+        <symbol id="a-youtube" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#FFFFFF" stroke="none"/><path fill="#FF0000" stroke="none" transform="translate(7.8 7.8) scale(1.35)" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
+        <symbol id="a-instagram" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="url(#g-instagram-app)" stroke="none"/><path fill="#FFFFFF" stroke="none" transform="translate(9.6 9.6) scale(1.2)" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
+        <symbol id="a-tiktok" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#010101" stroke="none"/><g stroke="none" transform="translate(10.2 9.6) scale(1.18)"><path fill="#25F4EE" transform="translate(-.6 -.6)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="#FE2C55" transform="translate(.6 .6)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><path fill="#FFFFFF" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></g></symbol>
+        <symbol id="a-facebook" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#0866FF" stroke="none"/><path fill="#FFFFFF" stroke="none" transform="translate(4 5.2) scale(1.806)" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245Z"/></symbol>
+        <symbol id="a-twitter" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#000000" stroke="none"/><path fill="#FFFFFF" stroke="none" transform="translate(12 12)" d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></symbol>
     </svg>
 
     <section id="acesso-local" class="pagina apresentacao-bloqueada" aria-labelledby="titulo-acesso">
@@ -95,235 +121,184 @@
             </div>
         </section>
     </section>
-    <div id="interface-mediaflow" hidden inert>
-    <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+    <div id="interface-mediaflow" class="casca" hidden inert data-vazia>
+    <a class="pular-conteudo" href="#conteudo">Pular para a biblioteca</a>
 
-    <header class="cabecalho">
-        <div class="cabecalho-conteudo">
+    <!-- A luz da mídia em foco, atrás da janela inteira. -->
+    <div id="ambiente" class="ambiente" aria-hidden="true"></div>
+
+    <!-- Metade da mídia: o que foi consultado, escolhido ou está tocando, na cor da própria capa. -->
+    <aside id="mesa" class="mesa" aria-label="Mídia" data-foco="vazia">
+        <header class="mesa-topo">
             <a class="marca" href="/" aria-label="MediaFlow, início">
-                <svg class="marca-simbolo" viewBox="0 0 32 32" aria-hidden="true">
-                    <path d="M4.0,24.118 V12.353 A4.941,4.941 0 0 1 13.882,12.353 V21.294 M13.882,12.353 A4.941,4.941 0 0 1 23.765,12.353 V24.588 M19.529,20.353 L23.765,24.588 L28.0,20.353" fill="none" stroke="currentColor" stroke-width="3.76" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span class="marca-texto">
-                    <span class="marca-nome" translate="no">MediaFlow</span>
-                    <span class="marca-descricao">Gerenciador de mídia local</span>
-                </span>
-            </a>
-
-            <form id="form-media" class="consulta" role="search" aria-label="Consultar mídia">
-                <label for="url-media" class="sr-only">Endereço do vídeo</label>
-                <div class="campo-url">
-                    <svg class="icone campo-url-icone" aria-hidden="true"><use href="#i-link"/></svg>
-                    <input id="url-media" name="url" class="campo" type="url" aria-describedby="origem-instrucao"
-                           placeholder="https://www.youtube.com/watch?v=…" maxlength="2048"
-                           autocomplete="off" autocapitalize="off" spellcheck="false" required>
-                    <button id="limpar-url" class="campo-limpar" type="button" aria-label="Limpar endereço" hidden>
-                        <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg>
-                    </button>
-                </div>
-                <button id="consultar-media" class="botao" type="submit">
-                    <svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>
-                    <span>Consultar</span>
+            <svg class="marca-simbolo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 V16.191 M10.324,9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799 M14.794,15.446 L18.147,18.799 L21.5,15.446"/><path class="luz" d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 V16.191 V9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799" pathLength="100"/></svg>
+            <span class="marca-nome" translate="no">MediaFlow</span>
+        </a>
+        </header>
+        <form id="form-media" class="consulta" role="search" aria-label="Consultar mídia" novalidate>
+            <label for="url-media" class="sr-only">Endereço do vídeo</label>
+            <div class="campo-url">
+                <svg class="icone campo-url-icone campo-url-livre" aria-hidden="true"><use href="#i-link"/></svg>
+                <svg class="icone-origem origem-app campo-url-icone" aria-hidden="true"><use href="#a-youtube"/></svg>
+                <svg class="icone-origem origem-simbolo campo-url-icone" aria-hidden="true"><use href="#o-youtube"/></svg>
+                <input id="url-media" name="url" class="campo" type="url" aria-describedby="origem-instrucao"
+                       placeholder="Link de vídeo ou playlist" maxlength="2048"
+                       autocomplete="off" autocapitalize="off" spellcheck="false" required>
+                <button id="limpar-url" class="campo-limpar" type="button" aria-label="Limpar endereço" hidden>
+                    <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg>
                 </button>
-            </form>
-
-            <div class="utilitarios">
-                <button id="abrir-notificacoes" class="botao-icone" type="button" aria-label="Notificações"
-                        aria-haspopup="dialog" aria-expanded="false" aria-controls="notificacoes">
-                    <svg class="icone" aria-hidden="true"><use href="#i-sino"/></svg>
-                    <span id="notificacoes-indicador" class="indicador" hidden></span>
-                </button>
-                <button id="abrir-ajuda" class="botao-icone" type="button" aria-label="Ajuda" aria-haspopup="dialog" aria-expanded="false" aria-controls="ajuda">
-                    <svg class="icone" aria-hidden="true"><use href="#i-ajuda"/></svg>
-                </button>
-                <button id="abrir-configuracoes" class="botao-icone" type="button" aria-label="Configurações" aria-haspopup="dialog" aria-expanded="false" aria-controls="configuracoes">
-                    <svg class="icone" aria-hidden="true"><use href="#i-config"/></svg>
-                </button>
+                <button id="colar-url" class="botao" type="button"><svg class="icone" aria-hidden="true"><use href="#i-colar"/></svg>Colar</button>
+                <button id="consultar-media" class="botao" type="submit"><span>Consultar</span></button>
             </div>
-        </div>
-    </header>
-
-    <nav class="barra-origens" aria-label="Origem do link">
-        <div class="barra-origens-conteudo">
-            <div id="origens" class="origens" role="radiogroup" aria-label="Origem do link"></div>
-            <p id="origem-instrucao" class="origem-instrucao">Cole o link de um vídeo, Short ou playlist.</p>
-        </div>
-    </nav>
-
-    <!-- Visível somente quando o motor não pode baixar; com tudo pronto, fica só para leitores de tela. -->
-    <p id="estado-motor" class="estado-motor" role="status">Verificando motor local…</p>
-
-    <main id="conteudo" class="pagina" tabindex="-1">
-        <div class="coluna-principal">
-            <div class="consulta-estado">
-                <p id="status-media" class="status-media" aria-live="polite"></p>
-                <button id="cancelar-consulta" class="botao-secundario botao-compacto consulta-cancelar" type="button" hidden>
-                    <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg>Cancelar consulta
-                </button>
+            <p id="origem-instrucao" class="sr-only">Cole o link de um vídeo, Short ou playlist.</p>
+        </form>
+        <!-- Plataformas aceitas, cada uma um link para o site dela: em bloco enquanto a mesa está vazia, em ícones ao lado da marca com uma mídia nela. -->
+        <nav class="plataformas" aria-label="Abrir uma plataforma">
+            <div id="origens" class="origens"></div>
+            <div class="origens-pe">
+                <ul id="origens-aceita" class="origens-aceita" aria-label="O que a plataforma aceita"></ul>
+                <a id="origens-abrir" class="origens-abrir" target="_blank" rel="noopener noreferrer" hidden><span>Abrir<span class="origens-abrir-nome"></span></span><svg class="icone" aria-hidden="true"><use href="#i-abrir-fora"/></svg></a>
             </div>
-            <div id="divergencia" class="aviso-acao" role="alert" hidden>
-                <p id="divergencia-texto"></p>
-                <button id="divergencia-trocar" class="botao-secundario botao-compacto" type="button"></button>
-            </div>
+        </nav>
 
-            <section id="escolha-playlist" class="cartao escolha" aria-labelledby="titulo-escolha" hidden>
-                <h2 id="titulo-escolha">Este link tem um vídeo e uma playlist</h2>
-                <p class="texto-auxiliar">Escolha o que consultar. Nada é baixado até você confirmar.</p>
-                <p class="acoes-linha">
+        <div class="mesa-corpo">
+            <div class="mesa-consulta">
+                <section id="escolha-playlist" class="escolha" aria-labelledby="titulo-escolha" hidden>
+                    <h2 id="titulo-escolha">Este link tem um vídeo e uma playlist</h2>
                     <button id="escolher-video" class="botao" type="button">Consultar somente este vídeo</button>
                     <button id="escolher-playlist" class="botao-secundario" type="button">Consultar a playlist completa</button>
-                </p>
-            </section>
-
-            <section id="media-inicio" class="cartao inicio" aria-labelledby="titulo-inicio">
-                <svg class="inicio-icone" aria-hidden="true"><use href="#i-link"/></svg>
-                <h1 id="titulo-inicio">Cole o link de um vídeo para começar</h1>
-                <p id="inicio-texto" class="texto-auxiliar">Use o campo lá em cima, aperte Ctrl+V ou arraste o link para esta janela.</p>
-                <ol class="inicio-passos">
-                    <li><span class="inicio-numero" aria-hidden="true">1</span><span><strong>Cole o link</strong><small>De uma origem suportada.</small></span></li>
-                    <li><span class="inicio-numero" aria-hidden="true">2</span><span><strong>Consulte a mídia</strong><small>Escolha vídeo ou áudio.</small></span></li>
-                    <li><span class="inicio-numero" aria-hidden="true">3</span><span><strong>Adicione à fila</strong><small>Encontre o arquivo na biblioteca.</small></span></li>
-                </ol>
-            </section>
-
-            <div id="media-carregando" class="cartao media-cartao esqueleto" aria-hidden="true" hidden>
-                <div class="media-visual"></div>
-                <div class="media-detalhes"><span></span><span></span><span></span><span></span></div>
-            </div>
-
-            <div id="resultado-media" hidden>
-                <article class="cartao media-cartao" aria-labelledby="media-titulo">
-                    <div class="media-visual">
-                        <span class="media-placeholder" aria-hidden="true">Miniatura indisponível</span>
-                        <img id="media-miniatura" class="media-miniatura" alt="" referrerpolicy="no-referrer" hidden>
-                        <a id="media-link" class="media-tocar" href="#" target="_blank" rel="noopener noreferrer"
-                           aria-label="Assistir no YouTube (abre em nova aba)" hidden>
-                            <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg>
-                        </a>
-                        <span id="media-tempo" class="selo-duracao" aria-hidden="true" hidden></span>
-                    </div>
-
-                    <div class="media-detalhes">
-                        <h2 id="media-titulo" dir="auto"></h2>
-                        <div class="media-canal">
-                            <span id="media-avatar" class="avatar" aria-hidden="true"></span>
-                            <span class="media-canal-texto">
-                                <span class="sr-only">Canal: </span>
-                                <strong id="media-autor"></strong>
-                                <span id="media-inscritos" hidden></span>
-                            </span>
-                        </div>
-                        <ul class="media-metadados">
-                            <li><svg class="icone icone-plataforma" aria-hidden="true"><use href="#i-plataforma"/></svg><span class="sr-only">Plataforma: </span><span id="media-plataforma"></span></li>
-                            <li><svg class="icone" aria-hidden="true"><use href="#i-visualizacoes"/></svg><span id="media-visualizacoes"></span></li>
-                            <li><svg class="icone" aria-hidden="true"><use href="#i-calendario"/></svg><span class="sr-only">Publicado em </span><span id="media-publicacao"></span></li>
-                            <li><svg class="icone" aria-hidden="true"><use href="#i-relogio"/></svg><span class="sr-only">Duração: </span><span id="media-duracao"></span></li>
-                        </ul>
-                    </div>
-                </article>
-
-                <section class="cartao opcoes" aria-labelledby="titulo-formatos">
-                    <header class="cartao-cabecalho">
-                        <svg class="icone cartao-icone" aria-hidden="true"><use href="#i-baixar"/></svg>
-                        <div>
-                            <h2 id="titulo-formatos">Opções de download</h2>
-                            <p class="cartao-subtitulo">Escolha o formato, a qualidade e adicione à fila de downloads.</p>
-                        </div>
-                    </header>
-
-                    <div id="formatos-abas" class="abas" role="tablist" aria-label="Tipo de arquivo">
-                        <button id="aba-video" class="aba" type="button" role="tab" aria-selected="true" aria-controls="formatos-tabela" data-tipo="video">
-                            <svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg>Vídeo (MP4)
-                        </button>
-                        <button id="aba-audio" class="aba" type="button" role="tab" aria-selected="false" aria-controls="formatos-tabela" data-tipo="audio" tabindex="-1">
-                            <svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg>Áudio (MP3 ou M4A)
-                        </button>
-                    </div>
-
-                    <p id="formatos-vazios" class="texto-auxiliar" hidden>Nenhum formato compatível encontrado.</p>
-
-                    <div id="formatos-tabela" class="formatos-tabela" role="tabpanel" aria-labelledby="aba-video" hidden>
-                        <table>
-                            <caption class="sr-only">Qualidades disponíveis</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col"><span class="sr-only">Seleção</span></th>
-                                    <th scope="col">Qualidade</th>
-                                    <th scope="col">Resolução</th>
-                                    <th scope="col">Tamanho estimado</th>
-                                </tr>
-                            </thead>
-                            <tbody id="formatos-corpo"></tbody>
-                        </table>
-                    </div>
-
-                    <p id="formatos-compatibilidade" class="formatos-compatibilidade" hidden></p>
-                    <p id="formatos-selecao" class="sr-only" aria-live="polite"></p>
-
-                    <fieldset id="trecho" class="trecho" hidden>
-                        <legend class="trecho-legenda">O que baixar</legend>
-                        <div class="abas" role="radiogroup" aria-label="O que baixar">
-                            <label class="aba aba-opcao">
-                                <input type="radio" name="trecho-modo" value="inteiro" checked>
-                                <svg class="icone" aria-hidden="true"><use href="#i-baixar-inteiro"/></svg>Mídia inteira
-                            </label>
-                            <label class="aba aba-opcao">
-                                <input type="radio" name="trecho-modo" value="trecho">
-                                <svg class="icone" aria-hidden="true"><use href="#i-tesoura"/></svg>Trecho
-                            </label>
-                        </div>
-                        <p id="trecho-indisponivel" class="texto-auxiliar" hidden>Trecho indisponível: a origem não informou a duração.</p>
-                        <div id="trecho-campos" class="trecho-campos" hidden>
-                            <div class="trecho-campo">
-                                <label for="trecho-inicio">Início</label>
-                                <input id="trecho-inicio" class="campo campo-tempo" inputmode="numeric" autocomplete="off" spellcheck="false"
-                                       placeholder="0:00" maxlength="8" aria-describedby="trecho-inicio-erro trecho-formato">
-                                <p id="trecho-inicio-erro" class="campo-erro" aria-live="polite"></p>
-                                <button id="trecho-do-inicio" class="botao-secundario botao-compacto" type="button">Do início</button>
-                            </div>
-                            <div class="trecho-campo">
-                                <label for="trecho-fim">Fim</label>
-                                <input id="trecho-fim" class="campo campo-tempo" inputmode="numeric" autocomplete="off" spellcheck="false"
-                                       placeholder="0:00" maxlength="8" aria-describedby="trecho-fim-erro trecho-formato">
-                                <p id="trecho-fim-erro" class="campo-erro" aria-live="polite"></p>
-                                <button id="trecho-ate-o-fim" class="botao-secundario botao-compacto" type="button">Até o fim</button>
-                            </div>
-                            <p id="trecho-formato" class="sr-only">Digite os números do tempo; 230 vira 2:30.</p>
-                            <p id="trecho-resumo" class="trecho-resumo" aria-live="polite"></p>
-                            <p id="trecho-nota" class="texto-auxiliar"></p>
-                        </div>
-                    </fieldset>
-
-                    <footer class="opcoes-rodape">
-                        <label class="caixa">
-                            <input id="formato-padrao" type="checkbox">
-                            <span>Salvar como padrão</span>
-                        </label>
-                        <p id="formatos-aviso" class="opcoes-aviso" role="status"></p>
-                        <button id="adicionar-fila" class="botao" type="button" aria-describedby="formatos-aviso" disabled>
-                            <svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>
-                            <span>Adicionar à fila</span>
-                        </button>
-                    </footer>
                 </section>
-            </div>
-            <section id="resultado-playlist" class="cartao playlist" aria-labelledby="playlist-titulo" hidden>
-                <header class="playlist-cabecalho">
-                    <img id="playlist-miniatura" class="playlist-miniatura" alt="" referrerpolicy="no-referrer" hidden>
-                    <div>
-                        <p class="playlist-tipo"><svg class="icone-origem" aria-hidden="true"><use href="#o-youtube"/></svg> Playlist do YouTube</p>
-                        <h2 id="playlist-titulo" dir="auto"></h2>
-                        <p id="playlist-resumo" class="texto-auxiliar"></p>
+                <div id="resultado-media" class="resultado" hidden>
+                    <article class="media-cartao" aria-labelledby="media-titulo">
+                        <div class="moldura">
+                                <div class="media-visual">
+                                <span class="media-placeholder" aria-hidden="true">Miniatura indisponível</span>
+                                <svg class="marca-fluindo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 V16.191 M10.324,9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799 M14.794,15.446 L18.147,18.799 L21.5,15.446"/><path class="luz" d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 V16.191 V9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799" pathLength="100"/></svg>
+                                <img id="media-miniatura" class="media-miniatura" alt="" referrerpolicy="no-referrer" hidden>
+                                <a id="media-link" class="media-tocar" href="#" target="_blank" rel="noopener noreferrer"
+                                   aria-label="Assistir no YouTube (abre em nova aba)" hidden>
+                                    <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg>
+                                </a>
+                                <canvas id="media-quadro" class="media-quadro" aria-hidden="true" hidden></canvas>
+                                <p id="media-quadro-legenda" class="media-quadro-legenda" aria-hidden="true" hidden><span></span><strong></strong></p>
+                            </div>
+                        </div>
+                        <div class="media-detalhes">
+                            <h2 id="media-titulo" class="foco-titulo" dir="auto"></h2>
+                            <div class="foco-meta">
+                                <p class="media-canal">
+                                    <span class="sr-only">Canal: </span>
+                                    <strong id="media-autor"></strong>
+                                    <span id="media-inscritos" class="sr-only" hidden></span>
+                                </p>
+                                <ul class="media-metadados">
+                                    <li class="sr-only"><svg class="icone icone-plataforma" aria-hidden="true"><use href="#i-link"/></svg>Plataforma: <span id="media-plataforma"></span></li>
+                                    <li><span id="media-visualizacoes"></span></li>
+                                    <li><span class="sr-only">Publicado em </span><span id="media-publicacao"></span></li>
+                                    <li><span class="sr-only">Duração: </span><span id="media-duracao"></span></li>
+                                </ul>
+                            </div>
+                            <p id="media-ja-tem" class="ja-tem" role="status" hidden><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span></span><button class="botao-texto" type="button">Abrir</button></p>
+                        </div>
+                    </article>
+
+                    <section class="opcoes" aria-labelledby="titulo-formatos">
+                        <h2 id="titulo-formatos" class="sr-only">Opções de download</h2>
+                        <div class="opcoes-bloco">
+                        <div id="formatos-abas" class="abas-linha" role="tablist" aria-label="Tipo de arquivo">
+                            <button id="aba-video" class="aba-linha" type="button" role="tab" aria-selected="true" aria-controls="formatos-tabela" data-tipo="video">
+                                <svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg>Vídeo
+                            </button>
+                            <button id="aba-audio" class="aba-linha" type="button" role="tab" aria-selected="false" aria-controls="formatos-tabela" data-tipo="audio" tabindex="-1">
+                                <svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg>Áudio
+                            </button>
+                        </div>
+                        <p id="formatos-vazios" class="texto-auxiliar" hidden>Nenhum formato compatível encontrado.</p>
+
+                        <div class="qualidade">
+                            <div class="opcoes-linha">
+                                <h3>Qualidade</h3>
+                                <label class="caixa caixa-discreta">
+                                    <input id="formato-padrao" type="checkbox">
+                                    <span>Salvar como padrão</span>
+                                </label>
+                            </div>
+                            <!-- Uma escala: o ponto cresce com o arquivo. A tabela continua inteira para leitores de tela. -->
+                            <div id="formatos-tabela" class="escala" role="tabpanel" aria-labelledby="aba-video" hidden>
+                                <table>
+                                    <caption class="sr-only">Qualidades disponíveis</caption>
+                                    <thead class="sr-only">
+                                        <tr>
+                                            <th scope="col">Seleção</th>
+                                            <th scope="col">Qualidade</th>
+                                            <th scope="col">Resolução</th>
+                                            <th scope="col">Tamanho estimado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="formatos-corpo"></tbody>
+                                </table>
+                            </div>
+                            <p id="formatos-compatibilidade" class="formatos-compatibilidade" hidden></p>
+                            <p id="formatos-selecao" class="sr-only" aria-live="polite"></p>
+                        </div>
+
+                        <fieldset id="trecho" class="trecho" hidden>
+                            <legend class="sr-only">O que baixar</legend>
+                            <div class="opcoes-linha">
+                                <div class="trecho-modos" role="radiogroup" aria-label="O que baixar">
+                                    <label><input type="radio" name="trecho-modo" value="inteiro" checked><span id="trecho-inteiro">Vídeo inteiro</span></label>
+                                    <label><input type="radio" name="trecho-modo" value="trecho"><span>Trecho</span></label>
+                                </div>
+                                <p id="trecho-dica" class="trecho-dica">Puxe as pontas para cortar</p>
+                                <div id="trecho-campos" class="trecho-campos" hidden>
+                                    <label for="trecho-inicio" class="sr-only">Início</label>
+                                    <input id="trecho-inicio" class="campo-tempo" inputmode="numeric" autocomplete="off" spellcheck="false"
+                                           placeholder="0:00" maxlength="8" aria-describedby="trecho-inicio-erro trecho-formato">
+                                    <span aria-hidden="true">a</span>
+                                    <label for="trecho-fim" class="sr-only">Fim</label>
+                                    <input id="trecho-fim" class="campo-tempo" inputmode="numeric" autocomplete="off" spellcheck="false"
+                                           placeholder="0:00" maxlength="8" aria-describedby="trecho-fim-erro trecho-formato">
+                                </div>
+                            </div>
+                            <div id="trecho-fita" class="fita"><canvas class="fita-quadros" width="1088" height="112" aria-hidden="true"></canvas><span class="fita-fora" data-lado="antes"></span><span class="fita-fora" data-lado="depois"></span><span class="fita-janela"></span><button id="trecho-alca-inicio" class="fita-alca" type="button" role="slider" aria-label="Início do trecho"></button><button id="trecho-alca-fim" class="fita-alca" type="button" role="slider" aria-label="Fim do trecho"></button></div>
+                            <p id="trecho-inicio-erro" class="campo-erro" aria-live="polite"></p>
+                            <p id="trecho-fim-erro" class="campo-erro" aria-live="polite"></p>
+                            <p id="trecho-indisponivel" class="texto-auxiliar" hidden>Trecho indisponível: a origem não informou a duração.</p>
+                            <p id="trecho-formato" class="sr-only">Digite os números do tempo; 230 vira 2:30.</p>
+                            <p id="trecho-resumo" class="sr-only" aria-live="polite"></p>
+                            <p id="trecho-nota" class="trecho-nota"></p>
+                        </fieldset>
+
+                        </div>
+                        <footer class="opcoes-rodape">
+                            <p id="formatos-aviso" class="opcoes-aviso" role="status"></p>
+                            <button id="adicionar-fila" class="botao botao-baixar" type="button" aria-describedby="formatos-aviso" disabled>
+                                <svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>
+                                <span id="adicionar-rotulo">Baixar vídeo</span>
+                                <small id="adicionar-resumo"></small>
+                            </button>
+                        </footer>
+                    </section>
+                </div>
+                <section id="resultado-playlist" class="playlist" aria-labelledby="playlist-titulo" hidden>
+                    <div class="moldura">
+                        <div class="media-visual"><span class="media-placeholder" aria-hidden="true">Miniatura indisponível</span><img id="playlist-miniatura" class="media-miniatura" alt="" referrerpolicy="no-referrer" hidden></div>
                     </div>
-                </header>
-                <div class="playlist-controles">
-                    <label class="selecionar-todos"><input id="playlist-todos" type="checkbox"> <span>Selecionar disponíveis (sem repetições)</span></label>
-                    <div class="abas playlist-tipo-saida" role="tablist" aria-label="Tipo de arquivo">
-                        <button id="playlist-video" class="aba" type="button" role="tab" aria-selected="true">Vídeo (MP4)</button>
-                        <button id="playlist-audio" class="aba" type="button" role="tab" aria-selected="false">Áudio (MP3 ou M4A)</button>
+                    <div class="media-detalhes">
+                        <p class="sr-only">Playlist do YouTube</p>
+                        <h2 id="playlist-titulo" class="foco-titulo" dir="auto"></h2>
+                        <p id="playlist-resumo" class="foco-meta"></p>
                     </div>
-                    <label class="playlist-qualidade" for="playlist-qualidade">Qualidade
-                        <select id="playlist-qualidade" class="campo">
+                    <div class="opcoes">
+                        <div class="opcoes-bloco">
+                        <div class="abas-linha playlist-tipo-saida" role="tablist" aria-label="Tipo de arquivo">
+                            <button id="playlist-video" class="aba-linha" type="button" role="tab" aria-selected="true"><svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg>Vídeo</button>
+                            <button id="playlist-audio" class="aba-linha" type="button" role="tab" aria-selected="false" tabindex="-1"><svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg>Áudio</button>
+                        </div>
+                        <div class="qualidade">
+                            <div class="opcoes-linha"><h3>Qualidade máxima</h3></div>
+                            <div id="playlist-escala" class="escala escala-simples" role="radiogroup" aria-label="Qualidade máxima"><label class="escala-8"><input type="radio" name="playlist-escala" value="mp4-ate-360"><span>360p</span></label><label class="escala-10"><input type="radio" name="playlist-escala" value="mp4-ate-480"><span>480p</span></label><label class="escala-13"><input type="radio" name="playlist-escala" value="mp4-ate-720"><span>720p</span></label><label class="escala-16"><input type="radio" name="playlist-escala" value="mp4-ate-1080" checked><span>1080p</span></label><label class="escala-18"><input type="radio" name="playlist-escala" value="mp4-max-1440"><span>1440p</span></label><label class="escala-20"><input type="radio" name="playlist-escala" value="mp4-max-2160"><span>2160p</span></label></div>
+                            <select id="playlist-qualidade" class="sr-only" tabindex="-1" aria-hidden="true">
                             <optgroup label="Maior compatibilidade (H.264)">
                                 <option value="mp4-ate-1080" selected>Melhor até 1080p</option>
                                 <option value="mp4-ate-720">Melhor até 720p</option>
@@ -336,179 +311,425 @@
                                 <option value="mp4-max-1080">Máxima até 1080p</option>
                             </optgroup>
                         </select>
-                    </label>
+                        </div>
                     <label class="playlist-qualidade" for="playlist-formato-audio" hidden>Formato
-                        <select id="playlist-formato-audio" class="campo">
+                        <span class="seletor"><select id="playlist-formato-audio" class="campo">
                             <option value="mp3-320">MP3, 320 kbps</option>
                             <option value="m4a-original">M4A, áudio original</option>
-                        </select>
+                        </select></span>
                     </label>
+                        <p id="playlist-nota" class="trecho-nota playlist-nota" aria-live="polite"></p>
+                        </div>
+                        <footer class="opcoes-rodape">
+                            <p id="playlist-aviso" class="opcoes-aviso" aria-live="polite"></p>
+                            <button id="playlist-adicionar" class="botao botao-baixar" type="button" disabled><svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg><span>Baixar</span><small></small></button>
+                        </footer>
+                    </div>
+                </section>
+                <div class="consulta-estado">
+                    <p id="status-media" class="status-media" aria-live="polite"></p>
+                    <button id="cancelar-consulta" class="botao-secundario botao-compacto consulta-cancelar" type="button" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg>Cancelar consulta
+                    </button>
                 </div>
-                <p id="playlist-nota" class="texto-auxiliar playlist-nota" aria-live="polite"></p>
-                <ol id="playlist-itens" class="playlist-itens"></ol>
-                <p class="acoes-linha"><button id="playlist-mais" class="botao-secundario botao-compacto" type="button" hidden>Mostrar mais vídeos</button></p>
-                <footer class="playlist-rodape">
-                    <p id="playlist-selecao" class="texto-auxiliar" aria-live="polite"></p>
-                    <button id="playlist-adicionar" class="botao" type="button" disabled>Adicionar à fila</button>
-                </footer>
-                <p id="playlist-aviso" class="texto-auxiliar" aria-live="polite"></p>
+            </div>
+
+            <!-- Toca aqui, no lugar da capa. Quando outra mídia toma a mesa, vira uma barra no pé da biblioteca. -->
+            <section id="player" class="player" aria-labelledby="titulo-player" hidden>
+                <div class="player-visual">
+                    <div class="player-capa" aria-hidden="true">
+                        <img id="player-capa" alt="" referrerpolicy="no-referrer" hidden>
+                        <svg class="icone player-simbolo-audio" aria-hidden="true"><use href="#i-musica"/></svg>
+                        <svg class="icone player-simbolo-video" aria-hidden="true"><use href="#i-filme"/></svg>
+                    </div>
+                    <div id="player-midia" class="player-midia"></div>
+                    <p id="player-retomada" class="player-retomada" role="status" hidden><span></span><button class="botao-texto botao-inicio" type="button"><svg class="icone" aria-hidden="true"><use href="#i-inicio"/></svg>Ver do início</button></p>
+                    <div id="player-contagem" class="player-contagem" role="group" aria-label="Próximo vídeo" hidden>
+                        <img alt="">
+                        <p aria-hidden="true"></p>
+                        <strong dir="auto"></strong>
+                        <div><button class="botao botao-compacto" type="button">Assistir agora</button><button class="botao-texto" type="button">Cancelar</button></div>
+                    </div>
+                </div>
+                <div class="player-identidade">
+                    <h2 id="titulo-player" class="foco-titulo" dir="auto"></h2>
+                    <p id="player-autoria" class="foco-autoria" dir="auto"></p>
+                    <p id="player-estado" role="status"></p>
+                    <p id="player-erro" class="player-erro" hidden>Verifique se o arquivo está disponível e tente novamente.</p>
+                </div>
+                <div class="player-tempo">
+                    <span id="player-atual" aria-hidden="true">0:00</span>
+                    <div id="player-fita" class="fita player-fita"><canvas class="fita-quadros" width="1088" height="112" aria-hidden="true"></canvas><div class="onda" hidden></div><span class="fita-fora" data-lado="depois"></span><input id="player-posicao" class="fita-posicao" type="range" min="0" max="1000" value="0" step="1" aria-label="Posição" disabled></div>
+                    <span id="player-total" aria-hidden="true">0:00</span>
+                </div>
+                <div class="player-comandos">
+                <div id="player-ajustes" class="player-ajustes">
+                    <button id="player-velocidade" class="botao-icone player-velocidade" type="button" aria-label="Velocidade: 1×" title="Velocidade">1×</button>
+                </div>
+                <div class="player-acoes">
+                    <button id="player-aleatorio" class="botao-icone player-modo" type="button" aria-label="Ordem aleatória" title="Ordem aleatória (S)" aria-pressed="false" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-aleatorio"/></svg></button>
+                    <button id="player-anterior" class="botao-icone" type="button" aria-label="Faixa anterior" title="Faixa anterior" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-anterior"/></svg></button>
+                    <button id="player-recuar" class="botao-icone" type="button" aria-label="Voltar 5 segundos" title="Voltar 5 segundos (←)">
+                        <svg class="icone" aria-hidden="true"><use href="#i-recuar"/></svg></button>
+                    <button id="player-alternar" class="botao-icone player-comando player-principal" type="button" aria-label="Reproduzir" title="Reproduzir">
+                        <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg><span>Reproduzir</span></button>
+                    <button id="player-repetir" class="botao-icone player-comando player-principal" type="button" aria-label="Tentar novamente" title="Tentar novamente" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-repetir"/></svg><span>Tentar novamente</span></button>
+                    <button id="player-adiantar" class="botao-icone" type="button" aria-label="Avançar 5 segundos" title="Avançar 5 segundos (→)">
+                        <svg class="icone" aria-hidden="true"><use href="#i-adiantar"/></svg></button>
+                    <button id="player-proxima" class="botao-icone" type="button" aria-label="Próxima faixa" title="Próxima faixa" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-proxima"/></svg></button>
+                    <button id="player-repeticao" class="botao-icone player-modo" type="button" aria-label="Repetição desligada" title="Repetição desligada (R)" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-repeticao"/></svg></button>
+                </div>
+                <div class="player-extras">
+                    <div class="player-volume">
+                        <input id="player-volume" class="deslizante" type="range" min="0" max="100" value="100" step="1" aria-label="Volume">
+                        <button id="player-mudo" class="botao-icone" type="button" aria-label="Silenciar" title="Silenciar (M)" aria-pressed="false">
+                            <svg class="icone" aria-hidden="true"><use href="#i-volume"/></svg></button>
+                    </div>
+                    <button id="player-janela" class="botao-icone so-video" type="button" aria-label="Abrir em janela flutuante" title="Janela flutuante (I)">
+                        <svg class="icone" aria-hidden="true"><use href="#i-janela"/></svg></button>
+                    <button id="player-tela-cheia" class="botao-icone so-video" type="button" aria-label="Tela cheia" title="Tela cheia (F)">
+                        <svg class="icone" aria-hidden="true"><use href="#i-tela-cheia"/></svg></button>
+                </div>
+                </div>
+                <div id="player-seguir" class="player-seguir" hidden>
+                    <div class="fila-topo">
+                        <h3 id="player-seguir-titulo">Fila</h3>
+                        <button class="fila-posicao" type="button" title="Ir para a que está tocando" hidden></button>
+                        <button id="player-ampliar-fila" class="botao-icone" type="button" aria-label="Ampliar a fila" title="Ampliar a fila" aria-expanded="false" aria-controls="player-seguir">
+                            <svg class="icone" aria-hidden="true"><use href="#i-expandir"/></svg></button>
+                    </div>
+                    <div class="rolo"><ol aria-labelledby="player-seguir-titulo"></ol></div>
+                </div>
+                <div class="player-fechos">
+                    <button id="player-minimizar" class="botao-icone player-comando" type="button" aria-label="Minimizar" title="Minimizar" aria-expanded="true" aria-controls="player-midia">
+                        <svg class="icone" aria-hidden="true"><use href="#i-recolher"/></svg><span>Minimizar</span></button>
+                    <button class="botao-icone fechar-dialogo" type="button" aria-label="Encerrar reprodução" title="Encerrar reprodução">
+                        <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
+                </div>
             </section>
 
-            <section id="biblioteca" class="cartao biblioteca" aria-labelledby="titulo-biblioteca">
-                <header class="cartao-cabecalho">
-                    <svg class="icone cartao-icone cartao-icone-neutro" aria-hidden="true"><use href="#i-biblioteca"/></svg>
-                    <div>
-                        <h2 id="titulo-biblioteca">Biblioteca <span id="biblioteca-contagem" class="contador contador-neutro" hidden>0</span></h2>
-                        <p id="biblioteca-resumo" class="cartao-subtitulo">O que você já baixou, guardado neste computador.</p>
-                    </div>
-                    <div class="cartao-acoes">
-                        <div class="alternador" role="group" aria-label="Exibição da biblioteca">
-                            <button id="biblioteca-modo-lista" class="botao-icone botao-icone-compacto" type="button" aria-pressed="true" aria-label="Exibir em lista" title="Lista">
-                                <svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg>
-                            </button>
-                            <button id="biblioteca-modo-grade" class="botao-icone botao-icone-compacto" type="button" aria-pressed="false" aria-label="Exibir em grade" title="Grade">
-                                <svg class="icone" aria-hidden="true"><use href="#i-grade"/></svg>
-                            </button>
+            <section id="detalhes" class="detalhes" aria-labelledby="detalhes-titulo" hidden>
+                <div class="detalhes-foco">
+                    <div class="moldura">
+                        <div class="detalhes-capa">
+                            <img id="detalhes-imagem" alt="" hidden>
+                            <svg class="icone" aria-hidden="true"><use id="detalhes-simbolo" href="#i-filme"/></svg>
                         </div>
-                        <button id="abrir-pasta" class="botao-secundario botao-compacto" type="button">
-                            <svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg>Abrir pasta
-                        </button>
+                            <button id="detalhes-tocar" class="detalhes-tocar" type="button"><svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg><span class="sr-only">Reproduzir</span></button>
+                            <button id="detalhes-fechar" class="botao-icone detalhes-fechar" type="button" aria-label="Fechar detalhes (Esc)" title="Fechar detalhes (Esc)"><svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
                     </div>
-                </header>
-                <div class="biblioteca-contexto">
-                    <nav id="biblioteca-caminho" class="biblioteca-caminho" aria-label="Localização na biblioteca" hidden>
-                        <button id="biblioteca-voltar" class="botao-secundario botao-compacto" type="button" aria-label="Voltar à biblioteca" title="Voltar à biblioteca" hidden>
-                            <svg class="icone biblioteca-seta-voltar" aria-hidden="true"><use href="#i-seta"/></svg>Biblioteca
-                        </button>
-                        <svg class="icone biblioteca-caminho-separador" aria-hidden="true"><use href="#i-seta"/></svg>
-                        <h3 id="biblioteca-grupo-titulo" dir="auto" tabindex="-1" hidden></h3>
-                    </nav>
-                    <div id="biblioteca-grupo-menu" hidden></div>
-                    <button id="biblioteca-tocar-tudo" class="botao-secundario botao-compacto" type="button">
-                        <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg>Reproduzir todos os áudios
-                    </button>
-                    <button id="biblioteca-tocar-grupo" class="botao-secundario botao-compacto" type="button" hidden>
-                        <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg>Reproduzir áudios do grupo
-                    </button>
-                    <p id="biblioteca-reproducao-dica" class="texto-auxiliar biblioteca-reproducao-dica" hidden></p>
+                    <h2 id="detalhes-titulo" class="foco-titulo" dir="auto" tabindex="-1"></h2>
+                    <div class="foco-linha"><p id="detalhes-autoria" class="foco-autoria" dir="auto"></p><span id="detalhes-tempo" class="foco-tempo"></span></div>
+                    <p id="detalhes-resumo" class="foco-meta"></p>
+                    <div id="detalhes-retomada" class="retomada" hidden>
+                        <p><small>Parou em</small><strong></strong></p>
+                        <p><small>Faltam</small><strong></strong></p>
+                        <button class="botao-texto botao-inicio" type="button"><svg class="icone" aria-hidden="true"><use href="#i-inicio"/></svg>Ver do início</button>
+                        <i aria-hidden="true"></i>
+                    </div>
+                    <ol id="detalhes-cenas" class="cenas" aria-label="Cenas do vídeo" hidden></ol>
+                    <div id="detalhes-linha" class="detalhes-linha" hidden>
+                        <div id="detalhes-fita" class="fita"><div class="onda" hidden></div><span class="fita-ponteiro" hidden></span></div>
+                        <div class="opcoes-linha"><span aria-hidden="true">0:00</span><strong id="detalhes-duracao"></strong></div>
+                    </div>
+                    <div id="detalhes-seguir" class="player-seguir" hidden>
+                        <h3 id="detalhes-seguir-titulo">A seguir</h3>
+                        <div class="rolo"><ol aria-labelledby="detalhes-seguir-titulo"></ol></div>
+                    </div>
                 </div>
-                <div id="biblioteca-ferramentas" class="biblioteca-ferramentas">
-                    <div class="campo-busca">
-                        <svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>
-                        <label for="buscar-biblioteca" class="sr-only">Buscar na biblioteca</label>
-                        <input id="buscar-biblioteca" class="campo" type="search" placeholder="Buscar…" autocomplete="off" maxlength="200">
+                <footer class="mesa-rodape">
+                    <dl id="detalhes-dados" class="ficha"></dl>
+                    <div class="mesa-acoes">
+                        <button id="detalhes-editar" class="botao-icone" type="button" aria-label="Editar nome e artista (F2)" title="Editar nome e artista (F2)"><svg class="icone" aria-hidden="true"><use href="#i-renomear"/></svg></button>
+                        <button id="detalhes-pasta" class="botao-icone" type="button" aria-label="Abrir a pasta do arquivo" title="Abrir a pasta do arquivo"><svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg></button>
+                        <button id="detalhes-colecao" class="botao-icone" type="button" aria-label="Pôr em coleção" title="Pôr em coleção"><svg class="icone" aria-hidden="true"><use href="#i-colecao"/></svg></button>
+                        <a id="detalhes-origem" class="botao-icone" target="_blank" rel="noopener noreferrer" hidden aria-label="Ver na origem" title="Ver na origem"><svg class="icone" aria-hidden="true"><use href="#i-abrir-fora"/></svg></a>
+                        <button id="detalhes-excluir" class="botao-icone" type="button" aria-label="Excluir" title="Excluir"><svg class="icone" aria-hidden="true"><use href="#i-lixeira"/></svg></button>
                     </div>
-                    <div id="biblioteca-tipos" class="segmentado" role="group" aria-label="Tipo de mídia">
-                        <button type="button" data-tipo="" aria-pressed="true">Todos</button>
-                        <button type="button" data-tipo="video" aria-pressed="false"><svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg>Vídeos</button>
-                        <button type="button" data-tipo="audio" aria-pressed="false"><svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg>Áudios</button>
+                </footer>
+            </section>
+
+            <!-- Coleção aberta na biblioteca, enquanto nada dela foi escolhido. -->
+            <!-- Sem mídia na mesa: o m da logo em duas fitas, a segunda por cima da primeira. Num download, elas se apagam e
+                 acendem conforme a porcentagem, do começo do traço até a seta. Embaixo, como o próximo arquivo vai ser salvo. -->
+            <section id="mesa-vazia" class="mesa-vazia" aria-label="Próximo download">
+                <!-- Só quando a fila foi aberta por cima de uma consulta: ela continua lá. -->
+                <button id="voltar-consulta" class="voltar-consulta" type="button"><svg class="icone" aria-hidden="true"><use href="#i-voltar"/></svg><span>Voltar à consulta</span><strong dir="auto"></strong></button>
+                <!-- A fila fica aqui, embaixo do link e das plataformas: a biblioteca não sai do lugar quando um download começa. -->
+                <section id="fila-downloads" class="fila" aria-labelledby="titulo-fila">
+                    <header class="fila-cabecalho">
+                        <div>
+                            <h2 id="titulo-fila" tabindex="-1">Downloads <span id="fila-contagem" class="contador">0</span></h2>
+                            <p id="fila-resumo" class="texto-auxiliar"></p>
+                        </div>
+                    </header>
+                    <p id="fila-status" class="fila-status" role="status">Consultando fila…</p>
+                    <div id="fila-avisos-sistema" class="convite" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-sino"/></svg>
+                        <p>Avisar pelo sistema quando um download terminar com o MediaFlow em segundo plano?</p>
+                        <button id="ativar-avisos-sistema" class="botao-secundario botao-compacto" type="button">Ativar</button>
+                        <button id="dispensar-avisos-sistema" class="botao-texto" type="button">Agora não</button>
                     </div>
-                    <label class="seletor">
-                        <span class="sr-only">Origem</span>
-                        <select id="biblioteca-origem"><option value="">Todas as origens</option></select>
-                    </label>
-                    <label class="seletor">
-                        <span class="sr-only">Ordem</span>
-                        <select id="biblioteca-ordem">
-                            <option value="recentes">Mais recentes</option>
-                            <option value="nome">Nome (A–Z)</option>
-                            <option value="tamanho">Maior tamanho</option>
-                        </select>
-                    </label>
-                </div>
-                <section id="biblioteca-grupos" class="biblioteca-secao" aria-labelledby="biblioteca-titulo-grupos" hidden>
-                    <h3 id="biblioteca-titulo-grupos" class="secao-titulo">Grupos</h3>
-                    <ul id="biblioteca-lista-grupos" class="lista-itens"></ul>
-                    <button id="biblioteca-mais-grupos" class="botao-texto secao-mais" type="button" hidden>Carregar mais grupos</button>
+                    <div id="fila-vazia" class="vazio" hidden>
+                        <p class="vazio-titulo">Nenhum download na fila</p>
+                        <p class="texto-auxiliar">O progresso de cada download aparece aqui.</p>
+                        <button id="fila-comecar" class="botao-secundario" type="button">Inserir um link</button>
+                    </div>
+                    <div id="fila-paradas" class="convite" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-repetir"/></svg>
+                        <p role="status"></p>
+                        <button id="fila-tentar-agora" class="botao-secundario botao-compacto" type="button">Tentar agora</button>
+                    </div>
+                    <div id="fila-tabela" class="fila-secoes" hidden>
+                        <section id="fila-secao-andamento" class="fila-secao" aria-labelledby="fila-titulo-andamento" hidden>
+                            <header class="secao-cabecalho">
+                                <h3 class="secao-titulo"><span id="fila-titulo-andamento">Em andamento</span></h3>
+                            </header>
+                            <ul id="fila-lista-andamento" class="lista-itens" aria-labelledby="fila-titulo-andamento"></ul>
+                        </section>
+                        <section id="fila-secao-fila" class="fila-secao" aria-labelledby="fila-titulo-fila" hidden>
+                            <header class="secao-cabecalho">
+                                <h3 class="secao-titulo"><span id="fila-titulo-fila">Na fila</span> <span id="fila-contagem-fila" class="contador contador-neutro">0</span></h3>
+                            </header>
+                            <ul id="fila-lista-fila" class="lista-itens" aria-labelledby="fila-titulo-fila"></ul>
+                            <button id="fila-mais-fila" class="botao-texto secao-mais" type="button" hidden>Mostrar mais</button>
+                        </section>
+                        <section id="fila-secao-playlists" class="fila-secao" aria-labelledby="fila-titulo-playlists" hidden>
+                            <header class="secao-cabecalho">
+                                <h3 class="secao-titulo"><span id="fila-titulo-playlists">Playlists</span> <span id="fila-contagem-playlists" class="contador contador-neutro">0</span></h3>
+                            </header>
+                            <ul id="fila-lista-playlists" class="lista-itens" aria-labelledby="fila-titulo-playlists"></ul>
+                        </section>
+                        <section id="fila-secao-problemas" class="fila-secao" aria-labelledby="fila-titulo-problemas" hidden>
+                            <header class="secao-cabecalho">
+                                <h3 class="secao-titulo"><span id="fila-titulo-problemas">Não concluídos</span> <span id="fila-contagem-problemas" class="contador contador-neutro">0</span></h3>
+                                <button id="fila-repetir-todos" class="botao-secundario botao-compacto" type="button" hidden>Tentar todos</button>
+                                <button id="fila-limpar" class="botao-texto" type="button">Limpar</button>
+                            </header>
+                            <ul id="fila-lista-problemas" class="lista-itens" aria-labelledby="fila-titulo-problemas"></ul>
+                            <button id="fila-mais-problemas" class="botao-texto secao-mais" type="button" hidden>Mostrar mais</button>
+                        </section>
+                    </div>
                 </section>
-                <h3 id="biblioteca-titulo-avulsos" class="secao-titulo biblioteca-titulo-avulsos" hidden>Avulsos</h3>
-                <p id="biblioteca-status" class="fila-status" role="status"></p>
-                <button id="biblioteca-recarregar" class="botao-secundario botao-compacto" type="button" hidden>Tentar novamente</button>
-                <div class="vazio biblioteca-vazia">
-                    <svg class="icone" aria-hidden="true"><use href="#i-biblioteca"/></svg>
-                    <p class="vazio-titulo">Sua biblioteca começa aqui</p>
-                    <p class="texto-auxiliar">Cada download pronto aparece nesta lista, para assistir, ouvir ou abrir na pasta.</p>
+                <div id="mesa-traco" class="mesa-traco">
+                    <div class="mesa-marca">
+                        <svg viewBox="0.9 3.6 22.2 16.8" aria-hidden="true">
+                            <mask id="recorte-traco" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 V16.191 M10.324,9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799 M14.794,15.446 L18.147,18.799 L21.5,15.446" stroke="white" stroke-width="2.9"/><path d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 V16.191 M10.324,9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799 M14.794,15.446 L18.147,18.799 L21.5,15.446" stroke="black" stroke-width="2.8"/></mask>
+                            <rect class="contorno" width="24" height="24" mask="url(#recorte-traco)"/>
+                            <g class="caminho"><path class="tronco" d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799" pathLength="100"/><path class="ramo" d="M10.324,9.113 V16.191" pathLength="100"/><path class="seta" d="M18.147,18.799 L14.794,15.446" pathLength="100"/><path class="seta" d="M18.147,18.799 L21.5,15.446" pathLength="100"/></g>
+                            <path class="luz" d="M2.5,18.426 V9.113 A3.912,3.912 0 0 1 10.324,9.113 A3.912,3.912 0 0 1 18.147,9.113 V18.799" pathLength="100"/>
+                        </svg>
+                    </div>
                 </div>
-                <div id="biblioteca-secoes" hidden>
-                    <section id="biblioteca-secao-video" class="biblioteca-secao" aria-labelledby="biblioteca-titulo-video">
-                        <header class="secao-cabecalho">
-                            <h3 class="secao-titulo"><svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg><span id="biblioteca-titulo-video">Vídeos</span> <span id="biblioteca-contagem-video" class="contador contador-neutro">0</span></h3>
-                        </header>
-                        <ul id="biblioteca-lista-video" class="lista-itens biblioteca-lista" data-modo="lista" aria-labelledby="biblioteca-titulo-video"></ul>
-                        <button id="biblioteca-todos-video" class="botao-texto secao-mais" type="button" hidden>Ver todos</button>
-                    </section>
-                    <section id="biblioteca-secao-audio" class="biblioteca-secao" aria-labelledby="biblioteca-titulo-audio">
-                        <header class="secao-cabecalho">
-                            <h3 class="secao-titulo"><svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg><span id="biblioteca-titulo-audio">Áudios</span> <span id="biblioteca-contagem-audio" class="contador contador-neutro">0</span></h3>
-                        </header>
-                        <ul id="biblioteca-lista-audio" class="lista-itens biblioteca-lista" data-modo="lista" aria-labelledby="biblioteca-titulo-audio"></ul>
-                        <button id="biblioteca-todos-audio" class="botao-texto secao-mais" type="button" hidden>Ver todos</button>
-                    </section>
+                <div class="padroes">
+                    <label class="padrao"><svg class="icone" aria-hidden="true"><use href="#i-config"/></svg><span>Qualidade</span><select id="mesa-formato"><option value="mp4-2160">até 2160p (4K)</option><option value="mp4-1440">até 1440p (2K)</option><option value="mp4-1080">até 1080p, MP4</option><option value="mp4-720">até 720p, MP4</option><option value="mp4-480">até 480p, MP4</option><option value="mp4-360">até 360p, MP4</option><option value="mp3">MP3, 320 kbps</option><option value="m4a">M4A, áudio original</option></select></label>
+                    <button id="mesa-pasta" class="padrao" type="button" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg><span>Salvar em</span><strong id="mesa-destino" dir="auto" translate="no"></strong></button>
                 </div>
-                <ul id="biblioteca-lista" class="lista-itens biblioteca-lista" data-modo="lista" aria-labelledby="titulo-biblioteca"></ul>
-                <p class="biblioteca-rodape">
-                    <button id="biblioteca-mais" class="botao-secundario" type="button" hidden>Carregar mais</button>
-                    <span class="texto-auxiliar biblioteca-dica">Dica: Ctrl+clique ou Shift+clique seleciona vários; Delete exclui.</span>
-                </p>
             </section>
         </div>
+    </aside>
+    <div id="divisoria" class="divisoria" role="separator" aria-orientation="vertical" aria-label="Largura da metade da mídia" tabindex="0"></div>
 
-        <aside class="coluna-lateral" aria-label="Downloads">
-            <section id="fila-downloads" class="cartao fila" aria-labelledby="titulo-fila">
-                <header class="cartao-cabecalho">
-                    <svg class="icone cartao-icone" aria-hidden="true"><use href="#i-baixar"/></svg>
-                    <div>
-                        <h2 id="titulo-fila">Fila de downloads <span id="fila-contagem" class="contador">0</span></h2>
-                        <p id="fila-resumo" class="cartao-subtitulo">O que está baixando e o que falta.</p>
-                    </div>
-                    <div id="fila-acoes" class="cartao-acoes"></div>
+    <main id="conteudo" class="pagina" tabindex="-1">
+        <header class="topo">
+            <h2 id="titulo-playlist-escolha" class="topo-titulo">Escolha os vídeos</h2>
+            <div class="topo-lugar">
+                <nav id="biblioteca-caminho" class="biblioteca-caminho" aria-label="Localização na biblioteca" hidden>
+                    <button id="biblioteca-voltar" class="botao-secundario" type="button" aria-label="Voltar à biblioteca" title="Voltar à biblioteca" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-voltar"/></svg><span aria-hidden="true">Biblioteca</span>
+                    </button>
+                </nav>
+                <div id="biblioteca-tipos" class="vistas" role="group" aria-label="Tipo de mídia">
+                    <button type="button" data-tipo="" aria-pressed="true"><svg class="icone" aria-hidden="true"><use href="#i-biblioteca"/></svg><span>Todos</span> <span class="vistas-total" data-total="total"></span></button>
+                    <button type="button" data-tipo="colecoes" aria-pressed="false"><svg class="icone" aria-hidden="true"><use href="#i-colecao"/></svg><span>Coleções</span> <span class="vistas-total" data-total="colecoes"></span></button>
+                    <button type="button" data-tipo="audio" aria-pressed="false"><svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg><span>Áudios</span> <span class="vistas-total" data-total="audios"></span></button>
+                    <button type="button" data-tipo="video" aria-pressed="false"><svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg><span>Vídeos</span> <span class="vistas-total" data-total="videos"></span></button>
+                </div>
+            </div>
+            <div class="topo-acoes">
+                <div class="campo-busca">
+                    <svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>
+                    <label for="buscar-biblioteca" class="sr-only">Buscar na biblioteca</label>
+                    <input id="buscar-biblioteca" class="campo" type="search" placeholder="Buscar" autocomplete="off" maxlength="200">
+                </div>
+                <div class="utilitarios">
+                    <!-- Com uma mídia na mesa, o caminho de volta para a fila. -->
+                    <button id="abrir-fila" class="botao-icone" type="button" title="Ver downloads" hidden>
+                        <svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg><svg class="icone" aria-hidden="true"><use href="#i-erro"/></svg><span id="abrir-fila-total" aria-hidden="true"></span>
+                    </button>
+                    <button id="abrir-pasta" class="botao-icone" type="button" aria-label="Abrir pasta de downloads" title="Abrir pasta de downloads">
+                        <svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg>
+                    </button>
+                    <button id="abrir-notificacoes" class="botao-icone" type="button" aria-label="Notificações" title="Notificações"
+                            aria-haspopup="dialog" aria-expanded="false" aria-controls="notificacoes">
+                        <svg class="icone" aria-hidden="true"><use href="#i-sino"/></svg>
+                        <span id="notificacoes-indicador" class="indicador" hidden></span>
+                    </button>
+                    <button id="abrir-ajuda" class="botao-icone" type="button" aria-label="Ajuda" title="Ajuda" aria-haspopup="dialog" aria-expanded="false" aria-controls="ajuda">
+                        <svg class="icone" aria-hidden="true"><use href="#i-ajuda"/></svg>
+                    </button>
+                    <button id="abrir-configuracoes" class="botao-icone" type="button" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false" aria-controls="configuracoes">
+                        <svg class="icone" aria-hidden="true"><use href="#i-config"/></svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Visível somente quando o motor não pode baixar; com tudo pronto, fica só para leitores de tela. -->
+        <p id="estado-motor" class="estado-motor" role="status">Verificando motor local…</p>
+
+        <!-- Vídeos da playlist consultada; toma o lugar da biblioteca enquanto a escolha é feita. -->
+        <section id="playlist-escolha" class="playlist-escolha" aria-labelledby="titulo-playlist-escolha" hidden>
+            <header class="playlist-topo">
+                <p id="playlist-selecao" class="texto-auxiliar" aria-live="polite"></p>
+                <label class="selecionar-todos"><input id="playlist-todos" type="checkbox"> <span>Selecionar disponíveis (sem repetições)</span></label>
+            </header>
+            <ol id="playlist-itens" class="playlist-itens"></ol>
+            <p class="acoes-linha"><button id="playlist-mais" class="botao-secundario botao-compacto" type="button" hidden>Mostrar mais vídeos</button></p>
+        </section>
+
+        <section id="biblioteca" class="biblioteca" aria-labelledby="titulo-biblioteca">
+            <h2 id="titulo-biblioteca" class="sr-only">Biblioteca</h2>
+            <header id="biblioteca-grupo-topo" class="grupo-topo" hidden>
+                <div id="biblioteca-grupo-capas" class="grupo-topo-capas" aria-hidden="true"></div>
+                <div class="grupo-topo-texto">
+                    <p id="biblioteca-grupo-tipo"></p>
+                    <h3 id="biblioteca-grupo-titulo" dir="auto" tabindex="-1" hidden></h3>
+                    <p id="biblioteca-grupo-resumo" class="totais"></p>
+                </div>
+                <div id="biblioteca-grupo-acoes" class="grupo-topo-acoes">
+                    <button id="biblioteca-grupo-adicionar" class="botao-secundario" type="button" aria-label="Adicionar arquivos à coleção"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Adicionar</button>
+                    <div id="biblioteca-grupo-menu" hidden></div>
+                </div>
+            </header>
+            <!-- Em Coleções, Áudios, Vídeos e dentro de uma coleção: ordem e filtro à esquerda, totais e ações à direita. -->
+            <div id="biblioteca-ferramentas" class="biblioteca-ferramentas">
+                <label class="seletor">
+                    <span class="sr-only">Ordem</span>
+                    <select id="biblioteca-ordem">
+                        <option value="colecao" hidden>Ordem da coleção</option>
+                        <option value="recentes">Mais recentes</option>
+                        <option value="nome">Nome (A–Z)</option>
+                        <option value="tamanho">Maior tamanho</option>
+                    </select>
+                </label>
+                <label class="seletor seletor-plataforma" hidden>
+                    <span class="sr-only">Plataforma</span>
+                    <select id="biblioteca-origem"><option value="">Todas as plataformas</option></select>
+                </label>
+                <span id="biblioteca-resumo-vista" class="totais"></span>
+                <button id="biblioteca-selecionar" class="botao-secundario" type="button" aria-pressed="false">Selecionar</button>
+                <div class="alternador" role="group" aria-label="Exibição da biblioteca">
+                    <button id="biblioteca-modo-grade" class="botao-icone" type="button" aria-pressed="false" aria-label="Exibir em grade" title="Grade">
+                        <svg class="icone" aria-hidden="true"><use href="#i-grade"/></svg>
+                    </button>
+                    <button id="biblioteca-modo-lista" class="botao-icone" type="button" aria-pressed="true" aria-label="Exibir em lista" title="Lista">
+                        <svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg>
+                    </button>
+                </div>
+            </div>
+            <p id="biblioteca-contagem" class="sr-only" hidden>0</p>
+            <p id="biblioteca-reproducao-dica" class="sr-only" hidden></p>
+            <p id="biblioteca-status" class="fila-status" role="status"></p>
+            <div id="biblioteca-ausentes" class="biblioteca-aviso" role="status" hidden>
+                <svg class="icone" aria-hidden="true"><use href="#i-erro"/></svg>
+                <p><strong></strong><span>Se ela fica em outro disco, conecte o disco. Se você mudou os arquivos de lugar, procure por eles.</span></p>
+                <button class="botao-secundario" type="button" data-aciona="procurar-movidos">Procurar arquivos</button>
+            </div>
+            <button id="biblioteca-limpar-busca" class="botao-secundario" type="button" hidden>Limpar a busca</button>
+            <button id="biblioteca-recarregar" class="botao-secundario botao-compacto" type="button" hidden>Tentar novamente</button>
+            <!-- Cartões que dizem o que cabe em cada parte. Cada um sai quando a parte dele recebe o primeiro arquivo (biblioteca.js). -->
+            <section id="inicio-colecoes" class="inicio-parte inicio-colecoes" aria-labelledby="inicio-titulo-colecoes" hidden>
+                <header class="secao-cabecalho">
+                    <h3 id="inicio-titulo-colecoes" class="secao-titulo">Coleções e playlists</h3>
+                    <button id="inicio-restaurar" class="botao-secundario" type="button" data-aciona="restaurar-backup"><svg class="icone" aria-hidden="true"><use href="#i-documento"/></svg>Restaurar um backup</button>
+                    <button id="inicio-procurar" class="botao-secundario" type="button" data-aciona="procurar-movidos"><svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg>Procurar arquivos</button>
+                    <button id="inicio-nova-colecao" class="nova-colecao" type="button" data-aciona="biblioteca-nova-colecao" hidden><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Nova coleção</button>
                 </header>
-                <p id="fila-status" class="fila-status" role="status">Consultando fila…</p>
-                <div id="fila-avisos-sistema" class="convite" hidden>
-                    <svg class="icone" aria-hidden="true"><use href="#i-sino"/></svg>
-                    <p>Avisar pelo sistema quando um download terminar com o MediaFlow em segundo plano?</p>
-                    <button id="ativar-avisos-sistema" class="botao-secundario botao-compacto" type="button">Ativar</button>
-                    <button id="dispensar-avisos-sistema" class="botao-texto" type="button">Agora não</button>
-                </div>
-                <div id="fila-vazia" class="vazio" hidden>
-                    <p class="vazio-titulo">Nenhum download na fila</p>
-                    <p class="texto-auxiliar">O progresso de cada download aparece aqui.</p>
-                    <button id="fila-comecar" class="botao-secundario" type="button">Inserir um link</button>
-                </div>
-                <div id="fila-tabela" class="fila-secoes" hidden>
-                    <section id="fila-secao-andamento" class="fila-secao" aria-labelledby="fila-titulo-andamento" hidden>
-                        <header class="secao-cabecalho">
-                            <h3 class="secao-titulo"><span id="fila-titulo-andamento">Em andamento</span></h3>
-                        </header>
-                        <ul id="fila-lista-andamento" class="lista-itens" aria-labelledby="fila-titulo-andamento"></ul>
-                    </section>
-                    <section id="fila-secao-fila" class="fila-secao" aria-labelledby="fila-titulo-fila" hidden>
-                        <header class="secao-cabecalho">
-                            <h3 class="secao-titulo"><span id="fila-titulo-fila">Na fila</span> <span id="fila-contagem-fila" class="contador contador-neutro">0</span></h3>
-                        </header>
-                        <ul id="fila-lista-fila" class="lista-itens" aria-labelledby="fila-titulo-fila"></ul>
-                        <button id="fila-mais-fila" class="botao-texto secao-mais" type="button" hidden>Mostrar mais</button>
-                    </section>
-                    <section id="fila-secao-playlists" class="fila-secao" aria-labelledby="fila-titulo-playlists" hidden>
-                        <header class="secao-cabecalho">
-                            <h3 class="secao-titulo"><span id="fila-titulo-playlists">Playlists</span> <span id="fila-contagem-playlists" class="contador contador-neutro">0</span></h3>
-                        </header>
-                        <ul id="fila-lista-playlists" class="lista-itens" aria-labelledby="fila-titulo-playlists"></ul>
-                    </section>
-                    <section id="fila-secao-problemas" class="fila-secao" aria-labelledby="fila-titulo-problemas" hidden>
-                        <header class="secao-cabecalho">
-                            <h3 class="secao-titulo"><span id="fila-titulo-problemas">Com problema</span> <span id="fila-contagem-problemas" class="contador contador-neutro">0</span></h3>
-                            <button id="fila-repetir-todos" class="botao-secundario botao-compacto" type="button" hidden>Tentar todos</button>
-                            <button id="fila-limpar" class="botao-texto" type="button">Limpar</button>
-                        </header>
-                        <ul id="fila-lista-problemas" class="lista-itens" aria-labelledby="fila-titulo-problemas"></ul>
-                        <button id="fila-mais-problemas" class="botao-texto secao-mais" type="button" hidden>Mostrar mais</button>
-                    </section>
-                </div>
+                <ul>
+                    <li><img src="/static/img/inicio-playlists.svg" alt="" width="470" height="150"><div><strong>Playlists inteiras</strong><span>Cole o link e escolha os vídeos</span></div></li>
+                    <li><img src="/static/img/inicio-colecoes.svg" alt="" width="470" height="150"><div><strong>Suas coleções</strong><span>Junte vídeos e músicas do seu jeito</span></div></li>
+                </ul>
             </section>
-
-        </aside>
+            <section id="biblioteca-grupos" class="biblioteca-secao" aria-labelledby="biblioteca-titulo-grupos" hidden>
+                <header class="secao-cabecalho">
+                    <h3 id="biblioteca-titulo-grupos" class="secao-titulo">Coleções e playlists</h3>
+                    <button id="biblioteca-todos-grupos" class="botao-texto" type="button" hidden>Ver todas</button>
+                    <button id="biblioteca-nova-colecao" class="nova-colecao" type="button"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Nova coleção</button>
+                </header>
+                <ul id="biblioteca-lista-grupos" class="lista-itens"></ul>
+                <button id="biblioteca-mais-grupos" class="botao-texto secao-mais" type="button" hidden>Mostrar mais coleções</button>
+            </section>
+            <div id="biblioteca-secoes" hidden>
+                <section id="inicio-audio" class="inicio-parte inicio-audios" aria-labelledby="inicio-titulo-audios" hidden>
+                    <header class="secao-cabecalho">
+                        <h3 id="inicio-titulo-audios" class="secao-titulo">Áudios</h3>
+                        <span class="totais"><span><svg class="icone" aria-hidden="true"><use href="#i-musica"/></svg><span><strong>0</strong> áudios</span></span></span>
+                    </header>
+                    <ul>
+                        <li><img src="/static/img/inicio-mp3.svg" alt="" width="96" height="96"><div><strong>MP3</strong><span>320 kbps</span></div></li>
+                        <li><img src="/static/img/inicio-m4a.svg" alt="" width="96" height="96"><div><strong>M4A</strong><span>Áudio original, sem conversão</span></div></li>
+                        <li><img src="/static/img/inicio-sequencia.svg" alt="" width="96" height="96"><div><strong>Tocar em sequência</strong><span>Na ordem da lista ou aleatória</span></div></li>
+                    </ul>
+                </section>
+                <section id="biblioteca-secao-audio" class="biblioteca-secao" aria-labelledby="biblioteca-titulo-audio">
+                    <header class="secao-cabecalho">
+                        <h3 id="biblioteca-titulo-audio" class="secao-titulo">Áudios</h3>
+                        <span id="biblioteca-contagem-audio" class="sr-only">0</span>
+                        <button id="biblioteca-todos-audio" class="botao-texto" type="button" hidden>Ver todos</button>
+                        <span id="biblioteca-resumo-audio" class="secao-resumo totais"></span>
+                    </header>
+                    <ul id="biblioteca-lista-audio" class="lista-itens biblioteca-lista" data-modo="grade" aria-labelledby="biblioteca-titulo-audio"></ul>
+                </section>
+                <section id="biblioteca-secao-video" class="biblioteca-secao" aria-labelledby="biblioteca-titulo-video">
+                    <header class="secao-cabecalho">
+                        <h3 id="biblioteca-titulo-video" class="secao-titulo">Vídeos</h3>
+                        <span id="biblioteca-contagem-video" class="sr-only">0</span>
+                        <button id="biblioteca-todos-video" class="botao-texto" type="button" hidden>Ver todos</button>
+                        <span id="biblioteca-resumo-video" class="secao-resumo totais"></span>
+                    </header>
+                    <ul id="biblioteca-lista-video" class="lista-itens biblioteca-lista" data-modo="grade" aria-labelledby="biblioteca-titulo-video"></ul>
+                </section>
+                <section id="inicio-video" class="inicio-parte inicio-videos" aria-labelledby="inicio-titulo-videos" hidden>
+                    <header class="secao-cabecalho">
+                        <h3 id="inicio-titulo-videos" class="secao-titulo">Vídeos</h3>
+                        <span class="totais"><span><svg class="icone" aria-hidden="true"><use href="#i-filme"/></svg><span><strong>0</strong> vídeos</span></span></span>
+                    </header>
+                    <ul>
+                        <li><img src="/static/img/inicio-qualidade.svg" alt="" width="320" height="180"><div><strong>Em até 4K</strong><span>Você escolhe a qualidade</span></div></li>
+                        <li><img src="/static/img/inicio-legendas.svg" alt="" width="320" height="180"><div><strong>Com legendas</strong><span>As do autor, no YouTube</span></div></li>
+                        <li><img src="/static/img/inicio-trecho.svg" alt="" width="320" height="180"><div><strong>Só um trecho</strong><span>Marque o início e o fim</span></div></li>
+                        <li><img src="/static/img/inicio-retomar.svg" alt="" width="320" height="180"><div><strong>De onde você parou</strong><span>O vídeo volta no mesmo ponto</span></div></li>
+                    </ul>
+                </section>
+            </div>
+            <div id="biblioteca-tocar" class="tocar-tudo">
+                <button id="biblioteca-tocar-tudo" class="tocar-tudo-botao" type="button">
+                    <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg><span><strong>Tocar tudo</strong></span>
+                </button>
+                <button id="biblioteca-tocar-grupo" class="tocar-tudo-botao" type="button" hidden>
+                    <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg><span><strong>Tocar coleção</strong></span>
+                </button>
+                <button id="biblioteca-aleatorio" class="botao-icone" type="button" aria-label="Tocar em ordem aleatória" title="Tocar em ordem aleatória" hidden>
+                    <svg class="icone" aria-hidden="true"><use href="#i-aleatorio"/></svg></button>
+            </div>
+            <div class="biblioteca-secao">
+                <ul id="biblioteca-lista" class="lista-itens biblioteca-lista" data-modo="lista" aria-labelledby="titulo-biblioteca"></ul>
+            </div>
+            <p class="biblioteca-rodape">
+                <button id="biblioteca-mais" class="botao-secundario" type="button" hidden>Carregar mais</button>
+            </p>
+        </section>
     </main>
+
+    <!-- Fim de um vídeo em tela cheia: contagem.js traz o cartão do próximo para cá. -->
+    <button id="sair-da-janela" class="sair-da-janela" type="button" popover="manual" aria-label="Voltar ao tamanho normal" title="Voltar ao tamanho normal (Esc)"><svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <dialog id="contagem-cheia" class="contagem-cheia" aria-label="Próximo vídeo"></dialog>
 
     <!-- Barra flutuante de seleção da biblioteca. -->
     <div id="barra-selecao" class="barra-flutuante barra-selecao" role="toolbar" aria-label="Itens selecionados" inert>
@@ -518,8 +739,9 @@
         <span id="selecao-contagem" class="barra-contagem" aria-live="polite">0 selecionados</span>
         <button id="selecao-todos" class="botao-texto" type="button">Selecionar exibidos</button>
         <button id="selecao-tocar" class="botao-texto" type="button">Reproduzir seleção</button>
-        <button id="selecao-agrupar" class="botao-texto" type="button">Agrupar seleção</button>
-        <button id="selecao-retirar" class="botao-texto" type="button" hidden>Retirar do grupo</button>
+        <button id="selecao-agrupar" class="botao-texto" type="button">Pôr em coleção</button>
+        <button id="selecao-artista" class="botao-texto" type="button">Mudar o artista</button>
+        <button id="selecao-retirar" class="botao-texto" type="button" hidden>Retirar da coleção</button>
         <button id="selecao-excluir" class="botao botao-perigo botao-compacto" type="button" title="Excluir (Delete)">
             <svg class="icone" aria-hidden="true"><use href="#i-lixeira"/></svg>Excluir
         </button>
@@ -551,203 +773,179 @@
         <p id="notificacoes-vazio" class="texto-auxiliar" hidden>Tudo certo: nenhuma falha ou aviso pendente.</p>
     </div>
 
-    <div id="configuracoes" class="painel-flutuante painel-largo" popover role="dialog" aria-labelledby="titulo-configuracoes">
-        <header class="painel-flutuante-cabecalho">
+    <div id="configuracoes" class="tela" popover role="dialog" aria-labelledby="titulo-configuracoes">
+        <header class="tela-titulo">
+            <button class="botao-icone fechar-painel" type="button" aria-label="Fechar configurações" title="Voltar (Esc)">
+                <svg class="icone" aria-hidden="true"><use href="#i-voltar"/></svg></button>
             <h2 id="titulo-configuracoes">Configurações</h2>
-            <button class="botao-icone botao-icone-pequeno fechar-painel" type="button" aria-label="Fechar configurações">
-                <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
         </header>
+        <div class="tela-corpo">
+            <div class="tela-coluna">
+                <section class="ajustes" aria-labelledby="titulo-armazenamento">
+                    <h3 id="titulo-armazenamento">Pasta de downloads</h3>
+                    <form id="form-configuracoes" class="ajuste ajuste-pasta">
+                        <label for="destino-downloads" class="sr-only">Pasta de downloads</label>
+                        <svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg>
+                        <input id="destino-downloads" class="campo" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" translate="no" title="Para trocar, escreva o caminho completo de uma pasta que já existe" aria-describedby="configuracoes-status">
+                        <button id="configuracoes-abrir-pasta" class="botao-secundario" type="button">Abrir</button>
+                        <button id="salvar-configuracoes" class="botao" type="submit">Salvar pasta</button>
+                    </form>
+                    <p id="configuracoes-status" class="ajuste-estado" role="status"></p>
+                    <div id="armazenamento-espaco" class="ajuste-espaco" hidden>
+                        <span class="espaco-barra" aria-hidden="true"><i></i></span>
+                        <p><strong></strong><span></span></p>
+                    </div>
+                    <button id="transferir-biblioteca" class="ajuste" type="button" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="#i-transferir"/></svg><strong>Trazer a biblioteca para esta pasta</strong><svg class="icone ajuste-seta" aria-hidden="true"><use href="#i-seta"/></svg></button>
+                    <button id="procurar-movidos" class="ajuste" type="button" aria-haspopup="dialog"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg><strong>Procurar arquivos movidos</strong><svg class="icone ajuste-seta" aria-hidden="true"><use href="#i-seta"/></svg></button>
+                </section>
 
-        <section class="painel-secao" aria-labelledby="titulo-armazenamento">
-            <h3 id="titulo-armazenamento">Armazenamento</h3>
-            <form id="form-configuracoes">
-                <label for="destino-downloads">Pasta de downloads</label>
-                <input id="destino-downloads" class="campo" required maxlength="4096" autocomplete="off" autocapitalize="off" spellcheck="false" translate="no">
-                <p class="texto-auxiliar">Informe o caminho completo de uma pasta que já existe. Vale para os próximos downloads, com a fila parada. Os arquivos já baixados ficam onde estão, a menos que você os transfira.</p>
-                <p id="configuracoes-status" role="status"></p>
-                <div class="acoes-linha">
-                    <button id="salvar-configuracoes" class="botao botao-compacto-primario" type="submit">Salvar pasta</button>
-                    <button id="configuracoes-abrir-pasta" class="botao-secundario" type="button">
-                        <svg class="icone" aria-hidden="true"><use href="#i-pasta"/></svg>Abrir pasta</button>
-                </div>
-            </form>
-            <p class="texto-auxiliar">Trocou de pasta? Traga para ela os arquivos já baixados. Antes de mudar algo, o MediaFlow mostra quantos são, o espaço necessário e os conflitos.</p>
-            <div class="acoes-linha">
-                <button id="transferir-biblioteca" class="botao-secundario" type="button" aria-haspopup="dialog">Transferir biblioteca para esta pasta</button>
+                <section class="ajustes" aria-labelledby="titulo-backup">
+                    <h3 id="titulo-backup">Backup da biblioteca</h3>
+                    <div class="ajuste"><svg class="icone" aria-hidden="true"><use href="#i-documento"/></svg><span><strong>Títulos, coleções e histórico</strong><small>Não inclui os arquivos de vídeo e áudio</small></span>
+                        <button id="exportar-backup" class="botao-secundario" type="button">Exportar</button>
+                        <button id="restaurar-backup" class="botao-secundario" type="button" aria-haspopup="dialog">Restaurar</button></div>
+                    <p id="backup-status" class="ajuste-estado" role="status"></p>
+                    <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
+                </section>
+
+                <section class="ajustes" aria-labelledby="titulo-comportamento">
+                    <div class="opcoes-linha">
+                        <h3 id="titulo-comportamento">Qualidade padrão</h3>
+                        <div class="alternador alternador-texto" role="group" aria-label="Tipo de arquivo padrão">
+                            <button id="padrao-video" type="button" aria-pressed="true">Vídeo</button>
+                            <button id="padrao-audio" type="button" aria-pressed="false">Áudio</button>
+                        </div>
+                    </div>
+                    <div id="padrao-escala" class="escala escala-simples escala-clara" role="radiogroup" aria-label="Qualidade padrão"><label class="escala-8"><input type="radio" name="padrao-altura" value="360"><span>360p</span></label><label class="escala-10"><input type="radio" name="padrao-altura" value="480"><span>480p</span></label><label class="escala-13"><input type="radio" name="padrao-altura" value="720"><span>720p</span></label><label class="escala-16"><input type="radio" name="padrao-altura" value="1080"><span>1080p</span></label><label class="escala-18"><input type="radio" name="padrao-altura" value="1440"><span>1440p</span></label><label class="escala-20"><input type="radio" name="padrao-altura" value="2160"><span>2160p</span></label></div>
+                    <div id="padrao-audios" class="padrao-audios" role="radiogroup" aria-label="Formato de áudio padrão" hidden>
+                        <label><input type="radio" name="padrao-audio" value="mp3"><span><strong>MP3</strong><small>320 kbps</small></span></label>
+                        <label><input type="radio" name="padrao-audio" value="m4a"><span><strong>M4A</strong><small>áudio original</small></span></label>
+                    </div>
+                    <p class="ajuste-estado"><span id="formato-padrao-atual" tabindex="-1"></span> <button id="limpar-formato-padrao" class="botao-texto" type="button" hidden>Voltar ao sugerido</button></p>
+                </section>
             </div>
-            <p class="texto-auxiliar">Moveu pastas da biblioteca para dentro desta pasta? O MediaFlow procura cada arquivo pela pasta da tarefa, pelo nome e pelo tamanho, e mostra o que encontrou antes de alterar algo.</p>
-            <div class="acoes-linha">
-                <button id="procurar-movidos" class="botao-secundario" type="button" aria-haspopup="dialog">Procurar arquivos movidos</button>
+
+            <div class="tela-coluna">
+                <section class="ajustes" aria-labelledby="titulo-aparencia">
+                    <h3 id="titulo-aparencia">Tema</h3>
+                    <fieldset class="opcoes-tema">
+                        <legend class="sr-only">Tema</legend>
+                        <label class="opcao-tema"><input type="radio" name="tema" value="sistema"><svg class="tema-janela" viewBox="0 0 176 88" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use class="folha-clara" href="#janela-exemplo"/><use class="folha-escura" href="#janela-exemplo"/></svg><span>Sistema</span></label>
+                        <label class="opcao-tema"><input type="radio" name="tema" value="claro"><svg class="tema-janela" viewBox="0 0 176 88" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use class="folha-clara" href="#janela-exemplo"/></svg><span>Claro</span></label>
+                        <label class="opcao-tema"><input type="radio" name="tema" value="escuro"><svg class="tema-janela" viewBox="0 0 176 88" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use class="folha-escura" href="#janela-exemplo"/></svg><span>Escuro</span></label>
+                    </fieldset>
+                </section>
+
+                <section class="ajustes" aria-labelledby="titulo-encerrar">
+                    <h3 id="titulo-encerrar">Programa</h3>
+                    <label class="ajuste"><span><strong>Abrir em janela própria</strong><small id="abertura-estado" role="status"></small></span>
+                        <input id="abrir-em-janela" class="chave" type="checkbox" role="switch" autocomplete="off" disabled></label>
+                    <label class="ajuste"><strong>Avisar quando houver uma versão nova</strong>
+                        <input id="avisar-atualizacao" class="chave" type="checkbox" role="switch" autocomplete="off"></label>
+                    <div class="ajuste"><span><strong>Versão instalada</strong><small id="estado-atualizacao" role="status"></small></span>
+                        <button id="verificar-atualizacao" class="botao-secundario" type="button" disabled>Verificar agora</button>
+                        <button id="ver-novidades-atualizacao" class="botao-secundario" type="button" hidden>Ver novidades</button></div>
+                    <div class="ajuste"><span><strong>Encerrar o programa</strong><small id="encerrar-estado" role="status"></small></span>
+                        <button id="encerrar-mediaflow" class="botao-secundario botao-encerrar" type="button">Encerrar o MediaFlow</button></div>
+                    <details class="diagnostico-motor">
+                        <summary id="titulo-dependencias" class="ajuste"><strong>Detalhes técnicos</strong><svg class="icone ajuste-seta" aria-hidden="true"><use href="#i-recolher"/></svg></summary>
+                        <ul id="dependencias-motor" class="lista-simples"></ul>
+                        <dl class="detalhes-motor">
+                            <dt>Versões</dt><dd id="versoes-motor">—</dd>
+                            <dt>Registros</dt><dd><code id="registro-motor" translate="no">—</code></dd>
+                        </dl>
+                    </details>
+                    <div id="avisos-motor" class="avisos-motor" hidden></div>
+                </section>
             </div>
-        </section>
-
-        <section class="painel-secao" aria-labelledby="titulo-backup">
-            <h3 id="titulo-backup">Backup da biblioteca</h3>
-            <p class="texto-auxiliar">Guarda títulos, playlists, coleções e o histórico da biblioteca num arquivo. Não inclui os arquivos de vídeo e áudio.</p>
-            <p id="backup-status" role="status"></p>
-            <div class="acoes-linha">
-                <button id="exportar-backup" class="botao-secundario" type="button">Exportar backup</button>
-                <button id="restaurar-backup" class="botao-secundario" type="button" aria-haspopup="dialog">Restaurar backup…</button>
-                <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
-            </div>
-        </section>
-
-        <section class="painel-secao" aria-labelledby="titulo-aparencia">
-            <h3 id="titulo-aparencia">Aparência</h3>
-            <fieldset class="opcoes-tema">
-                <legend class="sr-only">Tema</legend>
-                <label class="opcao-tema"><input type="radio" name="tema" value="sistema"><span>Sistema</span></label>
-                <label class="opcao-tema"><input type="radio" name="tema" value="claro"><span>Claro</span></label>
-                <label class="opcao-tema"><input type="radio" name="tema" value="escuro"><span>Escuro</span></label>
-            </fieldset>
-        </section>
-
-        <section class="painel-secao" aria-labelledby="titulo-comportamento">
-            <h3 id="titulo-comportamento">Formato preferido</h3>
-            <p class="linha-config"><span>Padrão: <strong id="formato-padrao-atual">nenhum</strong></span>
-                <button id="limpar-formato-padrao" class="botao-secundario botao-compacto" type="button" hidden>Remover</button></p>
-            <p class="texto-auxiliar">Para definir, marque “Salvar como padrão” ao escolher a qualidade. Sem padrão, o MediaFlow sugere a melhor até 1080p em H.264, o formato mais aceito. Ao salvar uma opção em VP9 ou AV1, ele passa a sugerir a maior qualidade até aquela resolução.</p>
-        </section>
-
-        <section class="painel-secao" aria-labelledby="titulo-atualizacoes">
-            <h3 id="titulo-atualizacoes">Atualizações</h3>
-            <label class="opcao-apresentacao">
-                <input id="avisar-atualizacao" type="checkbox" autocomplete="off">
-                <span>Avisar quando houver uma versão nova</span>
-            </label>
-            <p class="texto-auxiliar">Consulta a página de versões no GitHub a cada vez que o MediaFlow é iniciado, sem conta nem identificador. Nada é instalado sozinho.</p>
-            <p id="estado-atualizacao" class="texto-auxiliar" role="status"></p>
-            <div class="acoes-linha">
-                <button id="verificar-atualizacao" class="botao-secundario botao-compacto" type="button" disabled>Verificar agora</button>
-                <button id="ver-novidades-atualizacao" class="botao-secundario botao-compacto" type="button" hidden>Ver novidades</button>
-            </div>
-        </section>
-
-        <section class="painel-secao" aria-labelledby="titulo-encerrar">
-            <h3 id="titulo-encerrar">Encerrar</h3>
-            <p class="texto-auxiliar">Fechar a aba não para o MediaFlow: os downloads continuam. Para parar o programa, encerre por aqui.</p>
-            <p id="encerrar-estado" class="texto-auxiliar" role="status"></p>
-            <div class="acoes-linha">
-                <button id="encerrar-mediaflow" class="botao-secundario botao-compacto" type="button">Encerrar o MediaFlow</button>
-            </div>
-        </section>
-
-        <details class="painel-secao painel-dobra diagnostico-motor">
-            <summary id="titulo-dependencias">Detalhes técnicos</summary>
-            <ul id="dependencias-motor" class="lista-simples"></ul>
-            <dl class="detalhes-motor">
-                <dt>Versões</dt><dd id="versoes-motor">—</dd>
-                <dt>Registros</dt><dd><code id="registro-motor" translate="no">—</code></dd>
-            </dl>
-        </details>
-        <div id="avisos-motor" class="avisos-motor" hidden></div>
+        </div>
     </div>
 
-    <div id="ajuda" class="painel-flutuante painel-largo" popover role="dialog" aria-labelledby="titulo-ajuda">
-        <header class="painel-flutuante-cabecalho">
+    <div id="ajuda" class="tela" popover role="dialog" aria-labelledby="titulo-ajuda">
+        <header class="tela-titulo">
+            <button class="botao-icone fechar-painel" type="button" aria-label="Fechar ajuda" title="Voltar (Esc)">
+                <svg class="icone" aria-hidden="true"><use href="#i-voltar"/></svg></button>
             <h2 id="titulo-ajuda">Ajuda</h2>
-            <button class="botao-icone botao-icone-pequeno fechar-painel" type="button" aria-label="Fechar ajuda">
-                <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
         </header>
-
-        <details class="painel-secao painel-dobra" name="ajuda" open>
-            <summary id="titulo-como-usar">Como usar</summary>
-            <ol class="passos">
-                <li>Escolha a origem, cole o link no campo do topo e clique em <strong>Consultar</strong>.</li>
-                <li>Escolha vídeo (MP4) ou áudio (MP3 ou M4A) e a qualidade. Se quiser, baixe só um trecho.</li>
-                <li><strong>Adicione à fila.</strong> É um download por vez, e o arquivo vai sozinho para a sua pasta.</li>
-                <li>Ouça ou assista pela <strong>Biblioteca</strong>, ou abra a pasta de downloads.</li>
-            </ol>
-        </details>
-
-        <details class="painel-secao painel-dobra" name="ajuda">
-            <summary id="titulo-problemas">Algo não funciona?</summary>
-            <ol class="passos">
-                <li>Feche o MediaFlow e abra de novo pelo menu de aplicativos. Uma versão antiga que tenha ficado aberta é encerrada e a instalada assume.</li>
-                <li>Se continuar, gere o relatório, leia e anexe a um relato no GitHub. Ele traz versão, sistema, dependências e o registro de erros, sem dados pessoais (nem a pasta pessoal, nem os endereços consultados).</li>
-            </ol>
-            <p id="relatorio-estado" class="texto-auxiliar" aria-live="polite"></p>
-            <div class="acoes-linha">
-                <a id="relatar-problema" class="botao-secundario botao-compacto" target="_blank" rel="noopener noreferrer" hidden>Relatar no GitHub</a>
-                <button id="gerar-relatorio" class="botao-secundario botao-compacto" type="button">
-                    <svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>Gerar relatório de problema
-                </button>
+        <div class="tela-corpo">
+            <div class="tela-coluna">
+                <section class="grupo-linhas" aria-labelledby="titulo-como-usar">
+                    <h3 id="titulo-como-usar">Como usar</h3>
+                    <dl class="linhas lista-termos">
+                        <div><dt><svg class="icone" aria-hidden="true"><use href="#i-baixar"/></svg>Baixar</dt><dd>Cole o link com Ctrl+V em qualquer lugar da janela, digite no campo ou arraste de outra aba. A mídia abre ao lado, com as opções de formato, qualidade e trecho.</dd></div>
+                        <div><dt><svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg>Fila</dt><dd>Até três downloads ao mesmo tempo, dois de cada plataforma. Se a internet cair, a fila espera e tenta de novo.</dd></div>
+                        <div><dt><svg class="icone" aria-hidden="true"><use href="#i-biblioteca"/></svg>Biblioteca</dt><dd>Um clique mostra os detalhes, dois tocam e o botão direito abre as ações.</dd></div>
+                    </dl>
+                </section>
+                <section class="grupo-linhas" aria-labelledby="titulo-plataformas">
+                    <h3 id="titulo-plataformas">O que dá para baixar</h3>
+                    <dl class="linhas lista-termos">
+                        <div><dt><svg aria-hidden="true"><use href="#a-youtube"/></svg>YouTube</dt><dd>Vídeos, Shorts e playlists de até 1.000 vídeos por consulta. Transmissões ao vivo não.</dd></div>
+                        <div><dt><svg aria-hidden="true"><use href="#a-instagram"/></svg>Instagram</dt><dd>Reels e publicações com um único vídeo, inclusive os links de compartilhar (instagram.com/share).</dd></div>
+                        <div><dt><svg aria-hidden="true"><use href="#a-tiktok"/></svg>TikTok</dt><dd>Vídeos individuais, inclusive os links curtos vm.tiktok.com e tiktok.com/t.</dd></div>
+                        <div><dt><svg aria-hidden="true"><use href="#a-facebook"/></svg>Facebook</dt><dd>Vídeos públicos e Reels, inclusive fb.watch e os links de compartilhar (facebook.com/share).</dd></div>
+                        <div><dt><svg aria-hidden="true"><use href="#a-twitter"/></svg>X</dt><dd>Publicações com vídeo.</dd></div>
+                        <div><dt><svg class="icone" aria-hidden="true"><use href="#i-x"/></svg>Não baixa</dt><dd>Conteúdo privado, que exige login ou protegido por DRM.</dd></div>
+                    </dl>
+                </section>
+                <section class="grupo-linhas" aria-labelledby="titulo-informacoes">
+                    <h3 id="titulo-informacoes">Sobre</h3>
+                    <div class="linhas">
+                        <button id="abrir-sobre" class="linha-link" type="button"><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><span><strong>Sobre o MediaFlow</strong><small id="ajuda-versoes">—</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></button>
+                        <a id="guia-oficial" class="linha-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icone" aria-hidden="true"><use href="#i-documento"/></svg><span><strong>Guia completo</strong><small>Abre no GitHub</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></a>
+                        <button id="consultar-info" class="linha-link" type="button"><svg class="icone" aria-hidden="true"><use href="#i-repetir"/></svg><span><strong>Verificar conexão</strong><small>Confere se o programa responde nesta aba</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></button>
+                        <p id="resultado-api" class="linha-texto" aria-live="polite"></p>
+                    </div>
+                </section>
             </div>
-        </details>
-
-        <details class="painel-secao painel-dobra" name="ajuda">
-            <summary id="titulo-plataformas">O que dá para baixar</summary>
-            <ul class="lista-simples">
-                <li><strong>YouTube</strong>: vídeos, Shorts e playlists (até 1.000 vídeos por consulta). Transmissões ao vivo não são suportadas.</li>
-                <li><strong>Instagram</strong>: Reels e publicações com um único vídeo, inclusive links de compartilhamento instagram.com/share/….</li>
-                <li><strong>TikTok</strong>: vídeos individuais, inclusive links vm.tiktok.com e tiktok.com/t/….</li>
-                <li><strong>Facebook</strong>: vídeos públicos e Reels, inclusive links fb.watch e de compartilhamento facebook.com/share/r/… e /share/v/….</li>
-                <li><strong>X</strong>: publicações com vídeo.</li>
-                <li>Conteúdo que exige login, privado ou protegido por DRM não é baixado. O MP4 vem em H.264 com AAC, aceito por quase todo aparelho. Opções marcadas como VP9 ou AV1 chegam a 2160p, mas nem todo player abre. O M4A só aparece quando a origem tem áudio em AAC.</li>
-                <li><strong>Sistema:</strong> Linux, Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits.</li>
-            </ul>
-        </details>
-
-        <details class="painel-secao painel-dobra" name="ajuda">
-            <summary id="titulo-atalhos">Atalhos de teclado</summary>
-            <dl class="atalhos">
-                <dt><kbd>/</kbd> ou <kbd>Ctrl</kbd>&nbsp;<kbd>K</kbd></dt><dd>Ir para o campo de endereço</dd>
-                <dt><kbd>?</kbd></dt><dd>Abrir esta ajuda</dd>
-                <dt><kbd>Esc</kbd></dt><dd>Fechar painel ou menu</dd>
-                <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Navegar nos menus de ações</dd>
-            </dl>
-        </details>
-
-        <section class="painel-secao informacoes-aplicacao" aria-labelledby="titulo-informacoes">
-            <h3 id="titulo-informacoes">Sobre o MediaFlow</h3>
-            <dl class="detalhes-motor">
-                <dt>Versão</dt><dd id="ajuda-versoes">—</dd>
-            </dl>
-            <p id="resultado-api" class="texto-auxiliar" aria-live="polite"></p>
-            <div class="acoes-linha">
-                <a id="guia-oficial" class="botao-secundario botao-compacto" target="_blank" rel="noopener noreferrer" hidden>Guia completo</a>
-                <button id="abrir-sobre" class="botao-secundario botao-compacto" type="button">Sobre o MediaFlow</button>
-                <button id="consultar-info" class="botao-secundario botao-compacto" type="button">Verificar conexão</button>
+            <div class="tela-coluna">
+                <section class="grupo-linhas" aria-labelledby="titulo-formatos-ajuda">
+                    <h3 id="titulo-formatos-ajuda">Formatos</h3>
+                    <dl class="linhas lista-formatos">
+                        <div><dt>MP4</dt><dd>H.264 com AAC, que abre em quase todo aparelho.</dd></div>
+                        <div><dt>VP9, AV1</dt><dd>Chegam a 2160p, mas nem todo player abre.</dd></div>
+                        <div><dt>MP3</dt><dd>320 kbps, para qualquer tocador.</dd></div>
+                        <div><dt>M4A</dt><dd>O áudio original, quando a origem tem AAC.</dd></div>
+                    </dl>
+                </section>
+                <section class="grupo-linhas" aria-labelledby="titulo-atalhos">
+                    <h3 id="titulo-atalhos">Atalhos de teclado</h3>
+                    <dl class="linhas atalhos">
+                        <div><dt><kbd>/</kbd> ou <kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Ir para o campo do link</dd></div>
+                        <div><dt><kbd>Espaço</kbd> ou <kbd>K</kbd></dt><dd>Tocar ou pausar</dd></div>
+                        <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Voltar ou avançar 5 segundos</dd></div>
+                        <div><dt><kbd>Shift</kbd> <kbd>P</kbd> e <kbd>Shift</kbd> <kbd>N</kbd></dt><dd>Faixa anterior e próxima</dd></div>
+                        <div><dt><kbd>S</kbd> <kbd>R</kbd></dt><dd>Ordem aleatória e repetição das músicas</dd></div>
+                        <div><dt><kbd>C</kbd></dt><dd>Ligar e desligar a legenda</dd></div>
+                        <div><dt><kbd>M</kbd> <kbd>F</kbd> <kbd>I</kbd></dt><dd>Silenciar, tela cheia, janela flutuante</dd></div>
+                        <div><dt><kbd>Setas</kbd> e <kbd>Enter</kbd></dt><dd>Andar pela biblioteca e tocar</dd></div>
+                        <div><dt><kbd>Ctrl</kbd> ou <kbd>Shift</kbd> + clique</dt><dd>Selecionar arquivos</dd></div>
+                        <div><dt><kbd>F2</kbd></dt><dd>Editar nome e artista</dd></div>
+                        <div><dt><kbd>Delete</kbd> e <kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Excluir a seleção e desfazer</dd></div>
+                        <div><dt><kbd>?</kbd> e <kbd>Esc</kbd></dt><dd>Abrir esta ajuda e fechar</dd></div>
+                    </dl>
+                </section>
+                <section class="grupo-linhas" aria-labelledby="titulo-problemas">
+                    <h3 id="titulo-problemas">Algo não funciona?</h3>
+                    <div class="linhas">
+                        <p class="linha-texto">Feche o MediaFlow e abra de novo pelo menu de aplicativos. Se continuar, gere o relatório, leia e anexe a um relato no GitHub. Ele não leva dados pessoais nem os endereços consultados.</p>
+                        <button id="gerar-relatorio" class="linha-link" type="button"><svg class="icone" aria-hidden="true"><use href="#i-documento"/></svg><span><strong>Gerar relatório de problema</strong><small>Versão, sistema, dependências e registro de erros</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></button>
+                        <a id="relatar-problema" class="linha-link" target="_blank" rel="noopener noreferrer" hidden><svg class="icone" aria-hidden="true"><use href="#i-codigo"/></svg><span><strong>Relatar no GitHub</strong><small>Abre em outra aba</small></span><svg class="icone linha-link-seta" aria-hidden="true"><use href="#i-seta"/></svg></a>
+                        <p id="relatorio-estado" class="linha-texto" aria-live="polite"></p>
+                    </div>
+                </section>
             </div>
-        </section>
+        </div>
     </div>
 
-    <section id="player" class="player-painel" aria-labelledby="titulo-player" hidden>
-        <header class="player-cabecalho">
-            <div class="player-simbolo" aria-hidden="true">
-                <svg class="icone player-simbolo-audio"><use href="#i-musica"/></svg>
-                <svg class="icone player-simbolo-video"><use href="#i-filme"/></svg>
-            </div>
-            <div class="player-identidade">
-                <h2 id="titulo-player" dir="auto"></h2>
-                <p id="player-estado" role="status"></p>
-            </div>
-            <div class="player-acoes">
-                <button id="player-anterior" class="botao-icone" type="button" aria-label="Faixa anterior" title="Faixa anterior" hidden>
-                    <svg class="icone player-seta-anterior" aria-hidden="true"><use href="#i-seta"/></svg></button>
-                <button id="player-proxima" class="botao-icone" type="button" aria-label="Próxima faixa" title="Próxima faixa" hidden>
-                    <svg class="icone" aria-hidden="true"><use href="#i-seta"/></svg></button>
-                <button id="player-alternar" class="botao-icone player-comando" type="button" aria-label="Reproduzir" title="Reproduzir">
-                    <svg class="icone" aria-hidden="true"><use href="#i-tocar"/></svg><span>Reproduzir</span></button>
-                <button id="player-repetir" class="botao-icone player-comando" type="button" aria-label="Tentar novamente" title="Tentar novamente" hidden>
-                    <svg class="icone" aria-hidden="true"><use href="#i-repetir-player"/></svg><span>Tentar novamente</span></button>
-                <button id="player-minimizar" class="botao-icone player-comando" type="button" aria-label="Minimizar" title="Minimizar" aria-expanded="true" aria-controls="player-midia">
-                    <svg class="icone" aria-hidden="true"><use href="#i-recolher"/></svg><span>Minimizar</span></button>
-                <button class="botao-icone fechar-dialogo" type="button" aria-label="Encerrar reprodução" title="Encerrar reprodução">
-                    <svg class="icone" aria-hidden="true"><use href="#i-x"/></svg></button>
-            </div>
-        </header>
-        <p id="player-erro" class="player-erro" hidden>Verifique se o arquivo está disponível e tente novamente.</p>
-        <div id="player-midia" class="player-midia"></div>
-    </section>
     </div>
 
     <dialog id="encerrado" class="painel-dialogo confirmacao" aria-labelledby="titulo-encerrado">
         <h2 id="titulo-encerrado" tabindex="-1">MediaFlow encerrado</h2>
-        <p>Se esta aba continuar aberta, feche-a com Ctrl+W. Para usar de novo, abra o MediaFlow pelo menu de aplicativos.</p>
+        <p>Se esta janela continuar aberta, feche-a com Ctrl+W. Para usar de novo, abra o MediaFlow pelo menu de aplicativos.</p>
         <p>Seus arquivos e a fila ficam guardados.</p>
         <div class="acoes-linha">
-            <button id="fechar-aba-mediaflow" class="botao" type="button">Fechar esta aba</button>
+            <button id="fechar-aba-mediaflow" class="botao" type="button">Fechar</button>
         </div>
     </dialog>
 

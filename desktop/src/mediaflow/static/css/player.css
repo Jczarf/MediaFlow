@@ -1,0 +1,264 @@
+/* Player: na mesa, no lugar da capa. Quando outra mídia toma a mesa, vira uma barra no pé da
+   biblioteca; o vídeo continua no quadradinho dela. */
+:root { --altura-player: 0px; scroll-padding-block-end: var(--altura-player); }
+
+.player { color: var(--cor-vinho-texto); }
+.player :focus-visible { outline-color: var(--cor-vinho-texto); }
+.player-capa, .player-midia { overflow: hidden; border-radius: var(--radius-lg); }
+.player-capa { display: grid; place-items: center; background: var(--cor-painel-faixa); color: var(--cor-vinho-suave); }
+.player-capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.player-capa .icone { width: 56px; height: 56px; stroke-width: 1.2; }
+.player-capa:has(> img:not([hidden])) > .icone { display: none; }
+.player[data-tipo="audio"] .player-simbolo-video,
+.player[data-tipo="video"] .player-simbolo-audio { display: none; }
+.player-midia { background: var(--cor-painel-faixa); }
+.player-midia video { display: block; width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+.player-midia video:is(:fullscreen, :popover-open) { cursor: auto; }
+/* Onde o navegador não abre tela cheia, o vídeo ocupa a janela. */
+.player-midia video:popover-open { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; background: var(--cor-tela); }
+.sair-da-janela:popover-open { position: fixed; inset: var(--espacamento-md) var(--espacamento-md) auto auto; display: grid; place-items: center; width: var(--controle-g); height: var(--controle-g); margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--cor-selo-fundo); color: var(--cor-selo-texto); cursor: pointer; }
+.sair-da-janela:focus-visible { outline: 2px solid var(--cor-selo-texto); outline-offset: 2px; }
+.player-midia video::cue { background: var(--cor-selo-fundo); color: var(--cor-selo-texto); font-family: var(--fonte-principal); font-size: var(--fonte-tamanho-md); line-height: 1.45; }
+.player-midia video:is(:fullscreen, :popover-open)::cue { font-size: var(--fonte-tamanho-3xl); }
+@media (max-width: 760px), (max-height: 480px) { .player-midia video:is(:fullscreen, :popover-open)::cue { font-size: var(--fonte-tamanho-xl); } }
+/* O Chromium encosta o texto na beirada de baixo. */
+.player-midia video:not(:fullscreen, :popover-open)::-webkit-media-text-track-container { transform: translateY(-10px); }
+/* Na barra o quadro é pequeno demais para ler. */
+.player[data-minimizado] .player-midia video::cue { visibility: hidden; }
+.player[data-tipo="audio"] :is(.player-midia, .so-video) { display: none; }
+.player-comando span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.player .botao-icone[aria-expanded="true"] { background: transparent; }
+.player-principal { background: var(--cor-vinho-texto); color: var(--fundo-mesa); }
+.player-velocidade { font-size: var(--fonte-tamanho-md); font-variant-numeric: tabular-nums; }
+.player-tempo { font-variant-numeric: tabular-nums; }
+
+/* O volume abre para cima, sem empurrar os vizinhos. */
+.player-volume { position: relative; display: flex; align-items: center; }
+.player-volume .deslizante { position: absolute; z-index: 1; bottom: calc(100% + 2px); right: 0; width: 132px; height: var(--controle-p); padding-inline: var(--espacamento-md); border-radius: var(--radius-pilula); background: var(--cor-vinho-texto); color: var(--fundo-mesa); opacity: 0; visibility: hidden; }
+.player-volume .deslizante::-webkit-slider-runnable-track { background: linear-gradient(to right, currentColor var(--valor, 0%), color-mix(in srgb, currentColor 22%, transparent) var(--valor, 0%)); }
+.player-volume .deslizante::-moz-range-track { background: color-mix(in srgb, currentColor 22%, transparent); }
+.player-volume:focus-within .deslizante { opacity: 1; visibility: visible; }
+/* A ponte entre o botão e o controle: o ponteiro chega lá sem ele fechar. */
+.player-volume::before { content: ""; position: absolute; inset: -6px 0 auto; height: 6px; }
+
+/* A posição é um controle deslizante de verdade, por cima da fita ou da onda. */
+.player-fita { --fim: var(--tocado); margin: 0; }
+.fita-posicao { appearance: none; position: absolute; inset: -5px 0; width: 100%; height: calc(100% + 10px); margin: 0; border-radius: var(--radius-sm); background: transparent; cursor: pointer; }
+.fita-posicao::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.fita-posicao::-moz-range-track { height: 100%; background: transparent; }
+.fita-posicao::-webkit-slider-thumb { appearance: none; width: 2px; height: 100%; border: 0; border-radius: 1px; background: var(--cor-vinho-texto); box-shadow: var(--sombra-ponta); }
+.fita-posicao::-moz-range-thumb { width: 2px; height: 100%; border: 0; border-radius: 1px; background: var(--cor-vinho-texto); box-shadow: var(--sombra-ponta); }
+.fita-posicao:focus-visible { outline: 2px solid var(--cor-vinho-texto); outline-offset: 2px; }
+.player-fita:has(.onda:not([hidden])) .fita-fora { display: none; }
+.player-fita .onda-tocada, .item[data-no-player] .onda-tocada { clip-path: inset(0 calc(100% - var(--tocado)) 0 0); }
+.fita .onda-tocada { color: var(--cor-vinho-texto); }
+
+/* ----- Na mesa ----- */
+/* Vídeo e música com a mesma ordem: imagem, nome, de quem é, linha do tempo, comandos e o que vem depois. */
+.player:not([data-minimizado]) { position: relative; }
+.mesa[data-foco="player"] .player { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.mesa[data-foco="player"] .detalhes:not([hidden]) { flex: none; }
+.player[data-tipo="video"]:not([data-minimizado]) .player-capa { display: none; }
+.player:not([data-minimizado]) .player-identidade { flex-shrink: 0; }
+.player:not([data-minimizado]) #player-estado { margin: var(--espacamento-2xs) 0 0; color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-sm); }
+/* Tocando, pausado, "faixa 1 de 5" ou o próximo vídeo: o botão, a lista e o cartão já dizem. A linha aparece quando há o que contar. */
+.player:not([data-minimizado]) #player-estado[data-discreto] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Sobre o pé da imagem, por alguns segundos: nada muda de lugar quando ele some. */
+.player:not([data-minimizado]) .player-retomada:not([hidden]) { display: flex; z-index: 2; inset: auto auto var(--espacamento-sm) var(--espacamento-sm); align-items: center; gap: var(--espacamento-sm); margin: 0; padding: var(--espacamento-2xs); padding-inline-start: var(--espacamento-md); border-radius: var(--radius-pilula); background: var(--cor-selo-fundo); color: var(--cor-selo-texto); font-size: var(--fonte-tamanho-sm); font-variant-numeric: tabular-nums; }
+.player[data-minimizado] .player-retomada { display: none; }
+/* Fim do vídeo numa coleção: a capa do próximo toma o quadro enquanto ele não começa. */
+.player-contagem:not([hidden]) { --passados: 0s; z-index: 2; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: var(--espacamento-2xs); overflow: hidden; padding: var(--espacamento-md); border-radius: var(--radius-lg); background: var(--fundo-mesa); color: var(--cor-selo-texto); }
+.player-contagem img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.player-contagem::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, var(--cor-selo-fundo), var(--cor-capa-veu)); }
+/* O tempo que falta, na beirada de baixo. */
+.player-contagem::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: currentColor; transform-origin: left; animation: contagem 5s linear calc(-1 * var(--passados)) both; }
+@keyframes contagem { from { transform: scaleX(0); } }
+.player-contagem p { margin: 0; font-size: var(--fonte-tamanho-sm); font-variant-numeric: tabular-nums; }
+.player-contagem strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--fonte-tamanho-lg); font-weight: var(--fonte-peso-medio); line-height: 1.3; }
+.player-contagem div { display: flex; align-items: center; gap: var(--espacamento-xs); margin-top: var(--espacamento-xs); }
+.player-contagem .botao { background: var(--cor-selo-texto); color: var(--fundo-mesa); }
+.player-contagem .botao-texto { min-height: var(--controle-p); color: inherit; }
+.player[data-minimizado] .player-contagem { display: none; }
+/* Em tela cheia, num canto, acima dos controles do navegador. */
+.contagem-cheia { position: fixed; inset: auto var(--espacamento-lg) 104px auto; width: min(420px, 80vw); aspect-ratio: 16 / 9; margin: 0; padding: 0; border: 0; background: none; }
+.contagem-cheia::backdrop { background: none; }
+.contagem-cheia .player-contagem { position: absolute; inset: 0; }
+.player:not([data-minimizado]) .player-tempo { display: grid; flex-shrink: 0; grid-template-columns: 1fr auto; gap: var(--espacamento-xs) 0; margin-top: var(--espacamento-lg); color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-xs); }
+.player:not([data-minimizado]) .player-tempo > .player-fita { grid-column: 1 / -1; grid-row: 1; }
+.player:not([data-minimizado]) .player-comandos { container: comandos / inline-size; display: grid; flex-shrink: 0; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: var(--espacamento-sm); }
+.player:not([data-minimizado]) .player-velocidade { justify-self: start; width: auto; margin-inline-start: calc(-1 * var(--espacamento-sm)); padding-inline: var(--espacamento-sm); border-radius: var(--radius-pilula); }
+.player-ajustes { display: flex; align-items: center; }
+.player[data-minimizado] .player-ajustes { display: contents; }
+.player[data-minimizado] .player-ajustes > .so-video { display: none; }
+.player-acoes { display: flex; align-items: center; gap: var(--espacamento-sm); }
+.player:not([data-minimizado]) .player-acoes .botao-icone { width: var(--controle-g); height: var(--controle-g); }
+.player:not([data-minimizado]) .player-acoes .player-principal { width: 58px; height: 58px; }
+/* Aleatório e repetição: apagados quando desligados; ligados, com um ponto embaixo. */
+.player-modo { color: var(--cor-vinho-suave); }
+.player-modo[data-ligado] { color: var(--cor-vinho-texto); }
+.player-modo[data-ligado]::before { content: ""; position: absolute; bottom: 5px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.player:not([data-minimizado]) .player-principal .icone { width: var(--icone-g); height: var(--icone-g); }
+.player-extras { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.player:not([data-minimizado]) .player-extras { margin-inline-end: calc((var(--icone) - var(--controle)) / 2 - 3px); }
+.player:not([data-minimizado]) .player-fechos { position: absolute; z-index: 2; top: var(--espacamento-xs); right: var(--espacamento-xs); display: flex; gap: var(--espacamento-2xs); opacity: 0; }
+.player:not([data-minimizado]) .player-fechos .botao-icone { background: var(--cor-selo-fundo); }
+.player:not([data-minimizado]) .player-fechos:focus-within { opacity: 1; }
+
+.player-seguir:not([hidden]) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; margin-top: var(--espacamento-lg); overflow: visible clip; container: seguir / size; }
+/* Sem altura para uma linha inteira, some também o título. */
+@container seguir (max-height: 76px) {
+    .player-seguir > * { display: none; }
+}
+@container seguir (max-height: 91px) {
+    #player-seguir > * { display: none; }
+}
+#player-seguir:not([hidden]) { margin-top: var(--espacamento-md); }
+.player-seguir h3 { flex-shrink: 0; margin-bottom: var(--espacamento-2xs); color: var(--cor-vinho-suave); font-family: var(--fonte-principal); font-size: var(--fonte-tamanho-sm); font-weight: var(--fonte-peso-normal); }
+.fila-topo { display: flex; flex-shrink: 0; align-items: center; gap: var(--espacamento-2xs); }
+.fila-topo h3 { margin: 0; }
+.fila-posicao { min-height: var(--controle-p); padding: 0 var(--espacamento-xs); border: 0; border-radius: var(--radius-pilula); background: transparent; color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-sm); font-variant-numeric: tabular-nums; cursor: pointer; }
+.fila-topo .botao-icone { width: var(--controle); height: var(--controle); margin-inline-start: auto; margin-inline-end: calc((var(--icone) - var(--controle)) / 2); color: var(--cor-vinho-suave); }
+/* A lista rola por dentro e desenha só o que se vê (lista-longa.js). */
+.rolo { position: relative; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.rolo > :is(ol, ul) { position: relative; margin: 0; padding: 0; list-style: none; }
+.rolo li { position: absolute; inset-inline: 0; }
+.rolo[data-continua] { mask-image: linear-gradient(to top, transparent, black min(28px, 18%)); }
+.player-seguir .rolo { flex: 1; margin: 0 calc(-1 * var(--espacamento-xs)); scrollbar-color: var(--cor-vinho-trilho) transparent; }
+.player-seguir li button { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: var(--espacamento-sm); width: 100%; height: 52px; padding: 0 var(--espacamento-xs); border: 0; border-radius: var(--radius-lg); background: transparent; color: inherit; text-align: start; cursor: pointer; }
+.capa-pequena { overflow: hidden; width: 64px; height: auto; border-radius: var(--radius-sm); background: var(--cor-vinho-hover); aspect-ratio: 16 / 9; }
+.capa-pequena img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.capa-pequena { position: relative; }
+.capa-pequena::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--cor-vinho-traco); }
+.player-seguir li button > span:not(.capa-pequena) { display: grid; min-width: 0; line-height: 1.3; }
+.player-seguir :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-seguir :is(small, time) { color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-sm); font-variant-numeric: tabular-nums; }
+.player-seguir li[data-passou] button:not(:focus-visible) { opacity: .5; }
+.player-seguir [aria-current] { background: var(--cor-vinho-hover); }
+.player-seguir [aria-current] .barras { display: flex; inset: 0; background: var(--cor-capa-veu); }
+:root[data-tocando] .player-seguir [aria-current] .barras i { animation-play-state: running; }
+/* Ampliada, a fila fica com o lugar da capa. No vídeo, a imagem não sai. */
+.player[data-tipo="video"] #player-ampliar-fila { display: none; }
+.player[data-fila-ampla][data-tipo="audio"]:not([data-minimizado]) .player-visual { display: none; }
+.player[data-fila-ampla][data-tipo="audio"]:not([data-minimizado]) .player-fechos { opacity: 1; }
+.player[data-fila-ampla][data-tipo="audio"]:not([data-minimizado]) .player-identidade { padding-inline-end: calc(2 * var(--controle) + var(--espacamento-md)); }
+.player[data-minimizado] .player-seguir { display: none; }
+
+/* ----- Na barra ----- */
+/* A barra sai da mesa e passa por cima da biblioteca. */
+.mesa:has(.player[data-minimizado]:not([hidden])) { z-index: 25; }
+.player[data-minimizado] {
+    /* Colada ao pé da biblioteca, com as cores dela. */
+    --fundo-mesa: var(--cor-superficie);
+    --cor-vinho-texto: var(--cor-texto);
+    --cor-vinho-suave: var(--cor-texto-secundario);
+    --cor-vinho-hover: var(--cor-superficie-hover);
+    --cor-vinho-trilho: var(--cor-borda-forte);
+    position: fixed; inset: auto var(--respiro) var(--respiro) var(--largura-mesa);
+    display: grid; grid-template-columns: auto minmax(110px, 1fr) auto minmax(150px, 1.3fr) auto auto; align-items: center; gap: var(--espacamento-md);
+    height: 64px; padding: 0 var(--espacamento-sm) 0 var(--espacamento-lg); border-top: 1px solid var(--cor-linha); border-radius: 0 0 var(--radius-painel) var(--radius-painel); background-color: var(--cor-superficie);
+}
+.player-comandos { display: contents; }
+.player[data-minimizado] .player-visual { position: relative; width: 72px; height: auto; aspect-ratio: 16 / 9; }
+.player[data-minimizado][data-tipo="audio"] .player-visual { width: 42px; aspect-ratio: 1; }
+.player[data-minimizado] :is(.player-capa, .player-midia) { position: absolute; inset: 0; border-radius: var(--radius-sm); }
+.player[data-minimizado] .player-capa .icone { width: 22px; height: 22px; }
+.player[data-minimizado] .player-midia video { object-fit: cover; }
+.player[data-minimizado] .foco-titulo { display: block; margin: 0; font-family: var(--fonte-principal); font-size: var(--fonte-tamanho-md); letter-spacing: 0; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.player[data-minimizado] .player-identidade { min-width: 0; }
+.player[data-minimizado] .foco-autoria { margin: 1px 0 0; font-size: var(--fonte-tamanho-sm); }
+.player[data-minimizado] :is(.player-erro, #player-estado) { display: none; }
+.player[data-minimizado] .player-acoes { order: 1; gap: 2px; }
+.player[data-minimizado] .player-acoes .player-principal { width: var(--controle-g); height: var(--controle-g); background: var(--cor-primaria); color: var(--cor-texto-sobre-primaria); }
+.player[data-minimizado] .player-tempo { order: 2; display: grid; grid-template-columns: 5ch minmax(0, 1fr) 5ch; align-items: center; gap: var(--espacamento-sm); color: var(--cor-vinho-suave); font-size: var(--fonte-tamanho-xs); }
+.player[data-minimizado] .player-tempo > :first-child { text-align: end; }
+/* A posição é um traço só; a bolinha aparece quando se mexe nele. */
+.player[data-minimizado] .player-fita { height: var(--controle-p); background: transparent; }
+.player[data-minimizado] .player-fita::before { content: ""; position: absolute; inset: calc(50% - 1.5px) 0 auto; height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--cor-primaria) var(--tocado), var(--cor-vinho-trilho) 0); }
+.player[data-minimizado] .player-fita > :is(.fita-quadros, .onda, .fita-fora) { visibility: hidden; }
+.player[data-minimizado] .fita-posicao { inset: 0; height: 100%; }
+.player[data-minimizado] .fita-posicao::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: 9px; border-radius: 50%; background: var(--cor-primaria); box-shadow: none; opacity: 0; }
+.player[data-minimizado] .fita-posicao::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--cor-primaria); box-shadow: none; opacity: 0; }
+.player[data-minimizado] .fita-posicao:focus-visible::-webkit-slider-thumb { opacity: 1; }
+.player[data-minimizado] .fita-posicao:focus-visible::-moz-range-thumb { opacity: 1; }
+.player[data-minimizado] .player-velocidade { display: none; }
+.player[data-minimizado] .player-extras { order: 4; }
+.player[data-minimizado] .player-extras > .so-video { display: none; }
+.player[data-minimizado] .player-fechos { order: 5; display: flex; }
+
+.barra-flutuante { bottom: calc(var(--espacamento-lg) + var(--altura-player)); }
+@media (min-width: 1000px) {
+    .barra-flutuante { inset-inline: var(--largura-mesa) var(--respiro); max-width: calc(100% - var(--largura-mesa) - 4 * var(--respiro)); }
+}
+.barra-selecao[data-visivel] ~ .aviso-desfazer { bottom: calc(var(--espacamento-lg) + 64px + var(--altura-player)); }
+@media (min-width: 761px) {
+    #interface-mediaflow .mensagens { bottom: calc(var(--espacamento-lg) + var(--altura-player)); }
+}
+
+.player { transition: background-color var(--duracao-conteudo) ease; }
+.player-visual { transition: aspect-ratio var(--duracao-progresso) var(--ease-out); }
+.player-fechos { transition: opacity var(--duracao-cor) ease; }
+.player-volume .deslizante { transition: opacity var(--duracao-cor) ease, visibility var(--duracao-cor) allow-discrete; }
+@media (hover: hover) and (pointer: fine) {
+    .player .botao-icone:not(.player-principal):hover:not(:disabled), .player-seguir li button:hover, .fila-posicao:hover { background: var(--cor-vinho-hover); }
+    .player-seguir li[data-passou] button:hover { opacity: 1; }
+    .player-volume:hover .deslizante { opacity: 1; visibility: visible; }
+    .player .player-principal:hover { background: var(--cor-vinho-suave); }
+    .player[data-minimizado] .player-acoes .player-principal:hover { background: var(--cor-primaria-hover); }
+    .player[data-minimizado] .player-fita:hover .fita-posicao::-webkit-slider-thumb { opacity: 1; }
+    .player[data-minimizado] .player-fita:hover .fita-posicao::-moz-range-thumb { opacity: 1; }
+    .player:not([data-minimizado]) .player-visual:hover ~ .player-fechos, .player:not([data-minimizado]) .player-fechos:hover { opacity: 1; }
+    .player:not([data-minimizado]) .player-fechos .botao-icone:hover { background: var(--cor-selo-fundo); }
+}
+@media (pointer: coarse) { .player:not([data-minimizado]) .player-fechos { opacity: 1; } }
+
+@media (max-width: 1180px) {
+    .player[data-minimizado] .player-extras { display: none; }
+    .player[data-minimizado] { grid-template-columns: auto minmax(90px, 1fr) auto minmax(110px, 1fr) auto; gap: var(--espacamento-sm); padding-inline-start: var(--espacamento-md); }
+}
+@media (max-width: 999px) {
+    .player[data-minimizado] { inset-inline: 0; bottom: 0; border-radius: 0; }
+    /* Com a página inteira rolando, a fila tem altura certa: três linhas, ou oito quando ampliada. */
+    .player:not([data-minimizado]) #player-seguir:not([hidden]) { flex: none; height: 196px; }
+    .player[data-fila-ampla]:not([data-minimizado]) #player-seguir:not([hidden]) { height: 456px; }
+    .player-seguir .rolo { overscroll-behavior: auto; }
+}
+/* Sem largura para os três grupos: tocar em cima, velocidade e som embaixo. */
+@media (max-width: 420px) {
+    .player:not([data-minimizado]) .player-comandos { grid-template-columns: 1fr 1fr; row-gap: var(--espacamento-xs); }
+    .player:not([data-minimizado]) .player-acoes { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
+}
+/* Na mesa estreita, os botões de 5 segundos dão lugar aos de anterior e próximo; as setas do teclado continuam valendo. */
+@media (min-width: 421px) {
+    @container comandos (max-width: 489px) {
+        #player-anterior:not([hidden]) ~ :is(#player-recuar, #player-adiantar) { display: none; }
+    }
+}
+/* Em tela baixa, a folga menor deixa caber o próximo da lista. */
+@media (max-height: 800px) {
+    .player-seguir:not([hidden]) { margin-top: var(--espacamento-sm); }
+    #player-seguir:not([hidden]) { margin-top: var(--espacamento-xs); }
+}
+/* Na música, a capa também cede um pouco. No vídeo ela é a imagem, e fica inteira. */
+@media (min-width: 1000px) and (min-height: 700px) and (max-height: 800px) {
+    .player[data-tipo="audio"]:not([data-minimizado]) .player-seguir:not([hidden]) { min-height: 92px; }
+}
+/* Celular ou janela bem estreita: nome em cima, comandos e posição embaixo. */
+@media (max-width: 620px) {
+    .player[data-minimizado] { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 44px 44px; gap: 0 var(--espacamento-sm); height: 96px; padding: var(--espacamento-2xs) var(--espacamento-2xs) var(--espacamento-2xs) var(--espacamento-sm); }
+    .player[data-minimizado] .player-visual { width: 56px; height: var(--controle-p); }
+    .player[data-minimizado][data-tipo="audio"] .player-visual { width: var(--controle-p); height: var(--controle-p); }
+    .player[data-minimizado] .foco-autoria { display: none; }
+    .player[data-minimizado] .player-fechos { order: 0; }
+    .player[data-minimizado] .player-acoes { grid-column: 1 / span 1; grid-row: 2; margin-inline-start: calc(-1 * var(--espacamento-xs)); }
+    .player[data-minimizado] .player-tempo { grid-column: 2 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr); padding-inline-end: var(--espacamento-xs); }
+    .player[data-minimizado] .player-tempo > span { display: none; }
+    .player[data-minimizado] .player-fita { height: 24px; }
+    .player[data-minimizado]:has(#player-anterior:not([hidden])) { grid-template-columns: 56px minmax(0, 1fr) auto; }
+    .player[data-minimizado][data-tipo="audio"] .player-identidade { margin-inline-start: calc(-1 * var(--espacamento-lg)); }
+    .player[data-minimizado]:has(#player-anterior:not([hidden])) .player-acoes { grid-column: 1 / span 2; }
+    .player[data-minimizado]:has(#player-anterior:not([hidden])) .player-tempo { grid-column: 2 / -1; margin-inline-start: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .player-visual { transition-property: none; }
+    .player-contagem::after { animation: none; }
+}
