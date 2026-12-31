@@ -9,6 +9,18 @@ a linha principal atual começou com a importação da base consolidada.
 
 ---
 
+## Android 1.4.1 (27) — não publicada
+
+### Correções
+
+- Alguns formatos do YouTube tinham sumido na 1.4.0, por causa de um componente
+  do motor em versão antiga.
+- Quando a plataforma recusa o arquivo no meio do caminho, o app pede um endereço
+  novo e tenta mais duas vezes.
+- Legendas a que o autor deu um nome agora vêm junto com o vídeo.
+
+---
+
 ## Computador 1.3.0 — 2026-12-31
 
 ### Destaques
