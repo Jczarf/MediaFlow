@@ -1,4 +1,4 @@
-"""Supervisor local: um worker por vez, persistência e isolamento de processos."""
+"""Supervisor local: um worker isolado por download, até três ao mesmo tempo, e persistência."""
 
 import json
 import logging
@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import RLock
 from uuid import UUID
@@ -19,6 +19,7 @@ from mediaflow.services.infraestrutura.arquivos import nome_saida
 from mediaflow.services.infraestrutura.configuracao import (
     DestinoIndisponivel, ler_destino, salvar_destino, validar_destino,
 )
+from mediaflow.services.infraestrutura.legendas import Legendas
 from mediaflow.services.infraestrutura.privado import (
     caminho_redirecionado, criar_diretorio, publicar_permissoes,
 )
@@ -31,7 +32,9 @@ from mediaflow.services.motor.falhas import (
     FALHAS_PARA_REMOVER, MENSAGENS, PERIODO_FALHAS,
     CodigoFalha, classificar, falha_do_link, mensagem, nome_com_artigo,
 )
-from mediaflow.services.motor.origens import identificar
+from mediaflow.services.execucao.esperas import ESPERAS, LIMITE_ATIVAS, RESERVA_DESCONHECIDA, Espera, Esperas, reserva
+from mediaflow.services.motor.download import MARGEM_DISCO_BYTES
+from mediaflow.services.motor.origens import PREFIXOS_CANONICOS, identificar
 from mediaflow.repositories.tarefas import RegistroTarefa, RepositorioTarefas, TarefaNaoEncontrada
 
 logger = logging.getLogger(__name__)
@@ -102,6 +105,7 @@ class _Execucao:
     ultimo_evento: EventoExecucao | None = None
     resultado: dict | None = None
     erro: str | None = None
+    codigo: CodigoFalha | None = None
     parar_em: float | None = None
     # Última mensagem recebida do worker (watchdog de inatividade).
     atividade: float = field(default_factory=time.monotonic)
@@ -110,6 +114,21 @@ class _Execucao:
     interrompida: bool = False
     # MediaFlow fechando: a tarefa não foi cancelada por ninguém, só interrompida.
     encerrando: bool = False
+
+    @property
+    def origem(self) -> str:
+        return id_da_origem(self.registro.tarefa.url)
+
+    @property
+    def progresso(self) -> ProgressoTransferencia | None:
+        return self.ultimo_evento.progresso if self.ultimo_evento is not None else None
+
+
+def id_da_origem(url: str) -> str:
+    try:
+        return identificar(url).origem.id
+    except URLInvalidaError:
+        return ""
 
 
 def nome_da_origem(url: str) -> str:
@@ -120,7 +139,7 @@ def nome_da_origem(url: str) -> str:
 
 
 class SupervisorDownloads:
-    """Executa uma tarefa por vez em um worker isolado.
+    """Executa cada tarefa em um worker isolado; quantas ao mesmo tempo, quem diz é `esperas.py`.
 
     Não tem loop próprio: quem chama ``ciclo()`` é a thread de ``runtime.py``,
     iniciada junto com a API.
@@ -132,7 +151,11 @@ class SupervisorDownloads:
         self.repositorio = repositorio
         self.destino = Path(destino).resolve()
         self._mutex = RLock()
-        self._ativa = None
+        self._ativas: dict[UUID, _Execucao] = {}
+        self.esperas = Esperas()
+        self._legendas = Legendas(repositorio.caminho.parent)
+        # Uma tarefa não coube junto com as outras: nenhuma começa até alguma terminar.
+        self._sem_folga = False
         self._fechado = False
         self._ultimo_ciclo = None
         self._windows = sys.platform == "win32"
@@ -233,6 +256,8 @@ class SupervisorDownloads:
                         final.parent.rmdir()
                     except OSError:
                         pass
+        if tarefa.estado != E.CONCLUIDO:
+            self._legendas.apagar([tarefa.id])
         shutil.rmtree(pasta)
 
     @staticmethod
@@ -324,7 +349,7 @@ class SupervisorDownloads:
             executavel = executavel.with_name("python.exe")
         trecho = trecho_do_registro(registro)
         return [str(executavel), "-m", "mediaflow.services.execucao.worker", str(t.id),
-                t.url, t.formato_id, trecho.argumento if trecho else "-",
+                t.url, t.formato_id, trecho.argumento if trecho else "-", str(self._reservado()),
                 str(pasta), str(escrita), "-" if self._windows else str(self._lock)]
 
     def _transicionar(self, registro, estado, **kwargs):
@@ -380,7 +405,7 @@ class SupervisorDownloads:
             escrita = None
             if job is None:
                 self._marcar(pasta, processo.pid)
-            self._ativa = _Execucao(registro, pasta, processo, leitura, job)
+            self._ativas[registro.tarefa.id] = _Execucao(registro, pasta, processo, leitura, job)
             processo.stdin.write(b"1")
             processo.stdin.flush()
         except Exception as erro:
@@ -407,7 +432,7 @@ class SupervisorDownloads:
                 os.close(leitura)
             if escrita is not None:
                 os.close(escrita)
-            self._ativa = None
+            self._ativas.pop(registro.tarefa.id, None)
             codigo = classificar(erro)
             motivo = MENSAGENS[codigo] if codigo in (CodigoFalha.DISCO, CodigoFalha.PERMISSAO) else FALHA_INICIO
             falha = self._transicionar(registro, E.FALHOU, erro=motivo)
@@ -457,6 +482,7 @@ class SupervisorDownloads:
             # Código desconhecido é violação de protocolo (ValueError), não texto livre.
             codigo = CodigoFalha(dados.get("codigo", CodigoFalha.DESCONHECIDO))
             logger.info("Tarefa %s: falha do motor classificada como %s.", a.registro.tarefa.id, codigo.value)
+            a.codigo = codigo
             a.erro = mensagem(codigo, FALHA_DOWNLOAD, nome_da_origem(a.registro.tarefa.url))
         else:
             raise ValueError("Mensagem desconhecida.")
@@ -532,6 +558,8 @@ class SupervisorDownloads:
         except Exception:
             # Falha ao ajustar as permissões não invalida o arquivo já publicado.
             logger.warning("Tarefa %s: permissões do destino não aplicadas.", tarefa.id)
+        # Antes de concluir: quem abrir o vídeo em seguida já encontra as legendas.
+        self._legendas.guardar(tarefa.id, origem.parent)
         return self._transicionar(
             a.registro, E.CONCLUIDO, arquivo=final / nome_final, tamanho_bytes=tamanho,
             formato_efetivo=a.resultado.get("formato_efetivo") or tarefa.formato_id,
@@ -549,22 +577,60 @@ class SupervisorDownloads:
                 causa = classificar(erro)
                 motivo = MENSAGENS[causa] if causa in (CodigoFalha.DISCO, CodigoFalha.PERMISSAO) else FALHA_PUBLICACAO
                 registro = self._transicionar(a.registro, E.FALHOU, erro=motivo)
+        elif self._tentar_depois(a):
+            registro = self._transicionar(a.registro, E.PENDENTE)
         else:
             registro = self._transicionar(
                 a.registro, E.FALHOU, erro=a.erro or FALHA_WORKER,
             )
+        if registro.tarefa.estado == E.CONCLUIDO:
+            self.esperas.funcionou(registro.tarefa.id, a.origem)
+        elif registro.tarefa.estado != E.PENDENTE:
+            self.esperas.esquecer(registro.tarefa.id)
         a.processo.stdin.close()
         os.close(a.leitura)
         if a.job is not None:
             a.job.fechar()
-        self._ativa = None
+        del self._ativas[registro.tarefa.id]
+        self._sem_folga = registro.tarefa.estado == E.PENDENTE and a.codigo == CodigoFalha.DISCO
         self._limpar(registro, a.pasta)
+
+    def _tentar_depois(self, a):
+        """Rede fora, origem limitando ou recusando: a tarefa volta para a fila enquanto tiver tentativas."""
+        if a.codigo == CodigoFalha.DISCO and len(self._ativas) > 1 and not a.interrompida:
+            # O espaço que falta está com as outras. Sozinha na próxima vez, ela falha de verdade.
+            logger.info("Tarefa %s: sem espaço junto com as outras; volta para a fila.", a.registro.tarefa.id)
+            return True
+        if a.codigo not in ESPERAS or a.interrompida or a.registro.tarefa.estado not in (E.PREPARANDO, E.BAIXANDO):
+            return False
+        avancou = a.progresso is not None and bool(a.progresso.bytes_transferidos)
+        volta = self.esperas.falhou(a.registro.tarefa.id, a.origem, a.codigo, avancou=avancou)
+        logger.info("Tarefa %s: %s; %s.", a.registro.tarefa.id, a.codigo.value,
+                    "volta para a fila" if volta else "sem mais tentativas")
+        return volta
+
+    def paradas(self) -> list[tuple[Espera, datetime]]:
+        """Origens em espera, com a hora da próxima tentativa."""
+        with self._mutex:
+            agora, monotonico = datetime.now(UTC), self.esperas.relogio()
+            return [(e, agora + timedelta(seconds=e.ate - monotonico)) for e in self.esperas.paradas()]
+
+    def tentativas(self, tarefa_id) -> int:
+        """Quantas vezes a tarefa da fila já ficou sem resposta."""
+        return self.esperas.tentativas.get(tarefa_id, 0)
+
+    def tentar_agora(self) -> None:
+        """Dispensa a espera de quem ficou sem conexão."""
+        with self._mutex:
+            self.esperas.apressar()
 
     def criar_tarefa(self, tarefa, **metadados):
         with self._mutex:
             if self._fechado:
                 raise ErroSupervisor("Supervisor encerrado.")
             registro = self.repositorio.criar(tarefa, **metadados)
+            # Quem acabou de consultar o link tem conexão.
+            self.esperas.apressar()
             if registro.tarefa.id == tarefa.id:
                 logger.info("Tarefa %s (%s) criada.", tarefa.id, tarefa.formato_id)
             return registro
@@ -574,6 +640,7 @@ class SupervisorDownloads:
             if self._fechado:
                 raise ErroSupervisor("Supervisor encerrado.")
             resultado = self.repositorio.criar_grupo(grupo, itens)
+            self.esperas.apressar()
             logger.info("Playlist %s criada com %d tarefas (%s).", grupo.id, len(itens), grupo.formato_id)
             return resultado
 
@@ -581,7 +648,9 @@ class SupervisorDownloads:
         with self._mutex:
             if self._fechado:
                 raise ErroSupervisor("Supervisor encerrado.")
-            return self.repositorio.criar_grupo_com_recibo(grupo, itens, ignoradas, operacao)
+            resultado = self.repositorio.criar_grupo_com_recibo(grupo, itens, ignoradas, operacao)
+            self.esperas.apressar()
+            return resultado
 
     def cancelar_grupo(self, grupo_id):
         """Cancela a tarefa ativa e as pendentes da playlist. Concluídas ficam como estão.
@@ -616,12 +685,13 @@ class SupervisorDownloads:
             if self._fechado:
                 raise ErroSupervisor("Supervisor encerrado.")
             nova = self.repositorio.repetir(tarefa_id)
+            self.esperas.apressar()
             logger.info("Tarefa %s criada como nova tentativa de %s.", nova.tarefa.id, tarefa_id)
             return nova
 
     def alterar_destino(self, valor):
         with self._mutex:
-            if self._fechado or self._ativa is not None or any(
+            if self._fechado or self._ativas or any(
                 not estado_terminal(r.tarefa.estado) for r in self.repositorio.listar()
             ):
                 raise ErroSupervisor("Aguarde a conclusão ou cancelamento da fila.")
@@ -640,7 +710,7 @@ class SupervisorDownloads:
         nenhuma tarefa é criada ou começa enquanto ela roda.
         """
         with self._mutex:
-            if self._fechado or self._ativa is not None or any(
+            if self._fechado or self._ativas or any(
                 not estado_terminal(r.tarefa.estado) for r in self.repositorio.listar()
             ):
                 raise ErroSupervisor("Aguarde a conclusão ou cancelamento da fila.")
@@ -654,39 +724,54 @@ class SupervisorDownloads:
             agora = time.monotonic()
             suspenso = self._ultimo_ciclo is not None and agora - self._ultimo_ciclo > PAUSA_SUSPENSAO_S
             self._ultimo_ciclo = agora
-            a = self._ativa
-            if a is None:
-                if not reservar:
-                    return
-                registro = self.repositorio.assumir_proxima()
+            for a in list(self._ativas.values()):
+                self._avancar(a, agora, suspenso)
+            if reservar and self._cabe_mais_uma():
+                evitar = [p for o in self.esperas.lotadas(a.origem for a in self._ativas.values()) for p in PREFIXOS_CANONICOS.get(o, ())]
+                registro = self.repositorio.assumir_proxima(evitar=tuple(evitar), tentativas=self.esperas.tentativas)
                 if registro is not None:
                     # A reserva é atômica no repositório; registrar aqui a transição.
                     logger.info("Tarefa %s (%s): pendente -> preparando", registro.tarefa.id, registro.tarefa.formato_id)
                     self._iniciar(registro)
-                return
+
+    def _cabe_mais_uma(self):
+        """Com o que falta receber nas outras, ainda sobra espaço? Sozinha, quem confere é o motor."""
+        if not self._ativas:
+            return True
+        if self._sem_folga or len(self._ativas) >= LIMITE_ATIVAS:
+            return False
+        try:
+            livre = shutil.disk_usage(self.destino).free
+        except OSError:
+            return False
+        return livre - self._reservado() >= MARGEM_DISCO_BYTES + RESERVA_DESCONHECIDA
+
+    def _reservado(self):
+        return sum(reserva(a.progresso) for a in self._ativas.values())
+
+    def _avancar(self, a, agora, suspenso):
+        self._drenar(a)
+        if suspenso:
+            # O worker também esteve parado: o tempo dormindo não é inatividade dele.
+            a.atividade = agora
+            a.referencia = None
+        if not a.interrompida and a.parar_em is None and self._travada(a):
+            logger.warning("Tarefa %s sem atividade por %.0f s; encerrando o grupo.",
+                           a.registro.tarefa.id, TEMPO_INATIVIDADE_S)
+            a.interrompida = True
+            a.resultado = None
+            a.erro = MENSAGENS[CodigoFalha.INATIVIDADE]
+            self._sinalizar(a)
+        if a.parar_em is not None and time.monotonic() >= a.parar_em:
+            self._sinalizar(a)
+        codigo = a.processo.poll()
+        if codigo is not None:
             self._drenar(a)
-            if suspenso:
-                # O worker também esteve parado: o tempo dormindo não é inatividade dele.
-                a.atividade = agora
-                a.referencia = None
-            if not a.interrompida and a.parar_em is None and self._travada(a):
-                logger.warning("Tarefa %s sem atividade por %.0f s; encerrando o grupo.",
-                               a.registro.tarefa.id, TEMPO_INATIVIDADE_S)
-                a.interrompida = True
-                a.resultado = None
-                a.erro = MENSAGENS[CodigoFalha.INATIVIDADE]
+            if self._grupo_ativo(a):
+                # A vaga só abre quando FFmpeg e os outros descendentes terminam.
                 self._sinalizar(a)
-            if a.parar_em is not None and time.monotonic() >= a.parar_em:
-                self._sinalizar(a)
-            codigo = a.processo.poll()
-            if codigo is not None:
-                self._drenar(a)
-                if self._grupo_ativo(a):
-                    # Não liberar a fila enquanto FFmpeg ou outro descendente estiver ativo.
-                    self._sinalizar(a)
-                    return
-                if a.eof:
-                    self._finalizar(a, codigo)
+            elif a.eof:
+                self._finalizar(a, codigo)
 
     def _travada(self, a):
         silencio = time.monotonic() - a.atividade
@@ -702,8 +787,8 @@ class SupervisorDownloads:
 
     def ultimo_evento(self, tarefa_id):
         with self._mutex:
-            a = self._ativa
-            return a.ultimo_evento if a is not None and a.registro.tarefa.id == tarefa_id else None
+            a = self._ativas.get(tarefa_id)
+            return a.ultimo_evento if a is not None else None
 
     def cancelar(self, tarefa_id):
         with self._mutex:
@@ -714,9 +799,10 @@ class SupervisorDownloads:
             if estado_terminal(estado) or estado == E.CANCELANDO:
                 return registro
             if estado == E.PENDENTE:
+                self.esperas.esquecer(tarefa_id)
                 return self._transicionar(registro, E.CANCELADO)
-            a = self._ativa
-            if a is None or a.registro.tarefa.id != tarefa_id:
+            a = self._ativas.get(tarefa_id)
+            if a is None:
                 raise ErroSupervisor("Tarefa ativa sem worker supervisionado.")
             a.registro = self._transicionar(registro, E.CANCELANDO)
             self._sinalizar(a, forcar=False)
@@ -728,14 +814,14 @@ class SupervisorDownloads:
         while True:
             self.ciclo()
             with self._mutex:
-                if self._ativa is None and not self.repositorio.listar(estado=E.PENDENTE):
+                if not self._ativas and not self.repositorio.listar(estado=E.PENDENTE):
                     return
             if time.monotonic() >= prazo:
                 raise TimeoutError("Fila ainda não terminou.")
             time.sleep(0.02)
 
     def abandonar(self):
-        """Último recurso após falha interna: encerra o grupo ativo e libera o bloqueio.
+        """Último recurso após falha interna: encerra os grupos ativos e libera o bloqueio.
 
         Diferente de encerrar(), não cancela nem altera o estado persistido: a
         recuperação do próximo supervisor marca a tarefa como interrompida e
@@ -745,9 +831,9 @@ class SupervisorDownloads:
         with self._mutex:
             if self._fechado:
                 return
-            a = self._ativa
-            if a is not None:
+            for a in self._ativas.values():
                 self._sinalizar(a)
+            for a in list(self._ativas.values()):
                 try:
                     a.processo.wait(timeout=5)
                 except subprocess.TimeoutExpired:
@@ -764,7 +850,7 @@ class SupervisorDownloads:
                         pass
                 if a.job is not None:
                     a.job.fechar()
-                self._ativa = None
+                del self._ativas[a.registro.tarefa.id]
             self._fechado = True
             os.close(self._lock)
 
@@ -772,16 +858,16 @@ class SupervisorDownloads:
         with self._mutex:
             if self._fechado:
                 return
-            a = self._ativa
-            if a is not None:
+            for a in self._ativas.values():
                 # Fechar o programa não é cancelar: a tarefa fica "interrompida", pronta para repetir.
                 if a.registro.tarefa.estado != E.CANCELANDO and a.parar_em is None:
                     a.encerrando = a.interrompida = True
                     self._sinalizar(a, forcar=False)
                     a.parar_em = time.monotonic() + 1.0
+            if self._ativas:
                 prazo = time.monotonic() + 10
-                while self._ativa is not None:
-                    self.ciclo()
+                while self._ativas:
+                    self.ciclo(reservar=False)
                     if time.monotonic() >= prazo:
                         raise ErroSupervisor("Não foi possível confirmar o encerramento do grupo.")
                     time.sleep(0.02)

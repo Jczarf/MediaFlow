@@ -26,6 +26,7 @@ class CodigoFalha(StrEnum):
     AO_VIVO = "ao_vivo"
     LIMITE = "limite"
     REDE = "rede"
+    RECUSA = "recusa"
     EXTRATOR = "extrator"
     FORMATO = "formato"
     DISCO = "disco"
@@ -50,6 +51,8 @@ MENSAGENS = {
     CodigoFalha.AO_VIVO: "Transmissões ao vivo e estreias ainda não são suportadas.",
     CodigoFalha.LIMITE: "{origem} limitou temporariamente esta conexão. Aguarde alguns minutos e tente novamente.",
     CodigoFalha.REDE: "Falha de conexão com {origem}. Verifique a internet e tente novamente.",
+    # O endereço do arquivo venceu ou foi negado: um novo costuma passar. Insistindo, é o extrator que ficou para trás.
+    CodigoFalha.RECUSA: "{origem} recusou o pedido. Tente de novo mais tarde. Se continuar, uma versão mais nova do MediaFlow costuma resolver.",
     CodigoFalha.EXTRATOR: "{origem} recusou a solicitação. Uma versão mais nova do MediaFlow, com o yt-dlp atualizado, costuma resolver.",
     CodigoFalha.FORMATO: "O formato escolhido não está mais disponível. Consulte o vídeo novamente.",
     CodigoFalha.DISCO: "Espaço insuficiente no destino de downloads.",
@@ -99,7 +102,8 @@ _REGRAS = (
                         "connection aborted", "network is unreachable", "no route to host",
                         "incompleteread", "incomplete read", "urlopen error",
                         "remote end closed", "ssl:", "getaddrinfo")),
-    (CodigoFalha.EXTRATOR, ("http error 403", "signature", "n challenge", "nsig",
+    (CodigoFalha.RECUSA, ("http error 403",)),
+    (CodigoFalha.EXTRATOR, ("signature", "n challenge", "nsig",
                             "player response", "unable to extract", "js runtime",
                             "please report this issue")),
 )
@@ -157,7 +161,7 @@ def classificar(erro: BaseException) -> CodigoFalha:
                 return CodigoFalha.LIMITE
             if status == 404:
                 return CodigoFalha.REMOVIDO
-            return CodigoFalha.EXTRATOR
+            return CodigoFalha.RECUSA if status == 403 else CodigoFalha.EXTRATOR
         if isinstance(item, (TransportError, TimeoutError, ConnectionError, socket.gaierror)):
             return CodigoFalha.REDE
     # Erro inesperado do extrator (não "expected") indica mudança no YouTube.

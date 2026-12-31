@@ -8,6 +8,14 @@ from mediaflow.schemas.formatos import OpcaoFormato
 IdOrigem = Literal["youtube", "instagram", "tiktok", "facebook", "twitter"]
 
 
+class PreviaMedia(BaseModel):
+    """O que dá para mostrar antes da consulta completa."""
+    origem: str
+    titulo: str
+    autor: str | None
+    miniatura: str | None
+
+
 class ConsultaMedia(BaseModel):
     model_config = ConfigDict(
         strict=True,
@@ -19,6 +27,19 @@ class ConsultaMedia(BaseModel):
     origem: IdOrigem | None = None
     # Resposta à escolha entre o vídeo e a playlist de um link que tem os dois.
     modo: Literal["video", "playlist"] | None = None
+
+
+class QuadrosMedia(BaseModel):
+    """Quadros do vídeo que a origem já traz na consulta, em folhas de colunas por linhas."""
+    model_config = ConfigDict(strict=True, extra="forbid", allow_inf_nan=False)
+
+    folhas: list[str] = Field(min_length=1, max_length=1000)
+    largura: int = Field(gt=0)
+    altura: int = Field(gt=0)
+    colunas: int = Field(gt=0)
+    linhas: int = Field(gt=0)
+    # Segundos entre um quadro e o seguinte.
+    intervalo: float = Field(gt=0)
 
 
 class MetadadosMedia(BaseModel):
@@ -44,6 +65,8 @@ class MetadadosMedia(BaseModel):
     # Dimensões da mídia, para a interface respeitar a proporção da miniatura.
     largura: int | None = Field(default=None, gt=0)
     altura: int | None = Field(default=None, gt=0)
+    # Só o YouTube oferece; nas demais, o trecho usa a barra de tempo.
+    quadros: QuadrosMedia | None = None
     formatos: list[OpcaoFormato]
 
 

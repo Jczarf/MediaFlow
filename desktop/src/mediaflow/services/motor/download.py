@@ -19,6 +19,7 @@ from mediaflow.exceptions import ErroDownload, FormatoIndisponivel, URLInvalidaE
 from mediaflow.services.infraestrutura.privado import ceder_ao_usuario
 from mediaflow.services.motor.falhas import MENSAGENS, CodigoFalha, classificar
 from mediaflow.services.motor.formatos import QUALIDADE_MAXIMA, PlanoFormato, listar_planos_formatos
+from mediaflow.services.motor.legendas import baixar_legendas
 from mediaflow.services.motor.media import opcoes_extrator
 from mediaflow.services.motor.origens import MENSAGEM_CONSULTAR_COMPARTILHAMENTO, confirmar_destino, identificar
 from mediaflow.domain.tarefas import Trecho
@@ -53,8 +54,10 @@ def espaco_necessario(estimado: int | None, origem: int | None = None) -> int:
     return MARGEM_DISCO_BYTES + estimado + max(estimado, origem or 0)
 
 
-def verificar_espaco(destino: Path, plano: PlanoFormato) -> None:
-    if shutil.disk_usage(destino).free < espaco_necessario(plano.opcao.tamanho_estimado_bytes, plano.tamanho_origem):
+def verificar_espaco(destino: Path, plano: PlanoFormato, reservado: int = 0) -> None:
+    """`reservado`: o que as outras transferências em andamento ainda vão ocupar."""
+    necessario = espaco_necessario(plano.opcao.tamanho_estimado_bytes, plano.tamanho_origem) + reservado
+    if shutil.disk_usage(destino).free < necessario:
         raise ErroDownload(MENSAGENS[CodigoFalha.DISCO], codigo=CodigoFalha.DISCO)
 
 
@@ -153,6 +156,7 @@ def executar_download(
     tarefa_id: UUID | None = None,
     publicar_evento: Callable[[EventoExecucao], None] | None = None,
     trecho: Trecho | None = None,
+    reservado: int = 0,
 ) -> ResultadoDownload:
     endereco = identificar(url)
     if endereco.tipo == "playlist":
@@ -200,7 +204,7 @@ def executar_download(
             formatos, formato_id, midia.get("duration"), origem.hosts_midia, origem.audio_separado,
         )
         # Antes de transferir qualquer byte: falhar cedo é melhor que ENOSPC no meio.
-        verificar_espaco(destino, plano)
+        verificar_espaco(destino, plano, reservado)
         # O seletor separa vídeo e áudio pelos codecs: precisa dos que a inspeção leu.
         selecionados = motor.build_format_selector(seletor_plano(plano))({**contexto, "formats": formatos})
         if telemetria is not None:
@@ -259,7 +263,10 @@ def executar_download(
                 }]
 
             with somente_internet(), YoutubeDL(opcoes) as motor:
-                motor.extract_info(url, download=True)
+                info = motor.extract_info(url, download=True)
+                # Num trecho, os tempos da legenda não valeriam mais.
+                if plano is not None and plano.opcao.formato == "mp4" and trecho is None:
+                    baixar_legendas(motor, info, origem, pasta)
 
             # O filtro faz o yt-dlp pular a mídia sem exceção; nomear a causa.
             if ao_vivo:
@@ -290,6 +297,11 @@ def executar_download(
             except OSError:
                 final.rmdir()
                 raise
+            for legenda in pasta.glob("legenda.*.vtt"):
+                try:
+                    legenda.rename(final / legenda.name)
+                except OSError:
+                    pass  # O vídeo já está pronto; ele segue sem esta legenda.
 
             return ResultadoDownload(final / arquivo.name, formato_id, tamanho, plano.opcao.id)
 

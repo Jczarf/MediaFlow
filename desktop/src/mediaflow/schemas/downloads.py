@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 from math import ceil
+from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
@@ -112,6 +113,9 @@ class DownloadPublico(BaseModel):
     progresso: ProgressoDownload | None
     arquivo_url: str | None
     nome_arquivo: str | None = None
+    # Editados na biblioteca; nulos, vale o título da origem.
+    nome: str | None = None
+    artista: str | None = None
     arquivado: bool = False
     duracao: float | None = None
     origem: str | None = None
@@ -123,6 +127,13 @@ class DownloadPublico(BaseModel):
     trecho_fim: int | None = None
     # Na fila: vezes que o mesmo pedido já falhou nas últimas 24 horas.
     falhas: int = 0
+    # Na fila: vezes que esta tarefa ficou sem resposta e voltou a esperar.
+    tentativas: int = 0
+
+
+class OndaAudio(BaseModel):
+    """Volume de cada pedaço do áudio, de 0 a 100, na ordem do tempo."""
+    picos: list[int]
 
 
 class PaginaDownloads(BaseModel):
@@ -152,6 +163,13 @@ class TotaisFila(BaseModel):
     total: int
 
 
+class OrigemParada(BaseModel):
+    """A conexão caiu ou a origem limitou os pedidos: a fila dela tenta de novo sozinha."""
+    origem: str
+    motivo: Literal["rede", "limite", "recusa"]
+    proxima_tentativa: datetime
+
+
 class SecoesDaFila(BaseModel):
     andamento: list[DownloadPublico]
     fila: list[DownloadPublico]
@@ -161,6 +179,7 @@ class SecoesDaFila(BaseModel):
     problemas: list[DownloadPublico]
     # Avisadas uma vez pela interface, mesmo que tenham falhado entre duas consultas.
     falhas_recentes: list[DownloadPublico]
+    paradas: list[OrigemParada]
     totais: TotaisFila
 
 
@@ -192,6 +211,13 @@ class Versoes(BaseModel):
     yt_dlp: str
 
 
+class EspacoEmDisco(BaseModel):
+    """Bytes ocupados pela biblioteca e livres no disco da pasta de downloads."""
+    biblioteca: int
+    livre: int
+    total: int
+
+
 class EstadoConfiguracoes(BaseModel):
     """Mesmo contrato no GET e no POST: a interface nunca perde avisos ao salvar."""
     destino: str
@@ -199,6 +225,8 @@ class EstadoConfiguracoes(BaseModel):
     avisos: list[Aviso]
     registro: str
     versoes: Versoes
+    # Nulo quando a pasta está inacessível (um disco removido, por exemplo).
+    espaco: EspacoEmDisco | None = None
 
 
 class AtividadeRecente(BaseModel):

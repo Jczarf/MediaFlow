@@ -70,6 +70,30 @@ def miniatura_da_origem(origem: Origem, valor: object) -> str | None:
     return valor if host_permitido(partes.hostname, origem.hosts_miniatura) else None
 
 
+# A fita do trecho e a imagem do ponto escolhido saem do mesmo quadro: nem miúdo, nem uma folha pesada.
+LARGURA_DOS_QUADROS = (120, 480)
+
+
+def quadros_da_origem(origem: Origem, formatos: object) -> dict | None:
+    """As folhas de quadros que o YouTube usa na barra de tempo, já presentes na resposta da consulta."""
+    escolhido = None
+    for f in formatos if isinstance(formatos, list) else []:
+        if not isinstance(f, dict) or f.get("format_note") != "storyboard":
+            continue
+        medidas = [_dimensao(f.get(campo)) for campo in ("width", "height", "columns", "rows")]
+        fps = f.get("fps")
+        if None in medidas or type(fps) not in (int, float) or fps <= 0:
+            continue
+        if not LARGURA_DOS_QUADROS[0] <= medidas[0] <= LARGURA_DOS_QUADROS[1] or (escolhido and medidas[0] <= escolhido["largura"]):
+            continue
+        folhas = [miniatura_da_origem(origem, parte.get("url")) for parte in f.get("fragments") or [] if isinstance(parte, dict)]
+        if not folhas or None in folhas or len(folhas) > 1000:
+            continue
+        escolhido = {"folhas": folhas, "intervalo": 1 / fps,
+                     **dict(zip(("largura", "altura", "colunas", "linhas"), medidas, strict=True))}
+    return escolhido
+
+
 def opcoes_extrator(origem: Origem, **extras) -> dict:
     """Opções comuns do yt-dlp: só os extratores da origem, nunca o genérico."""
     return {
@@ -168,6 +192,7 @@ def extrair_midia(endereco: Endereco, cancelamento: Cancelamento | None = None) 
     if dados.get("is_live") or dados.get("live_status") in ("is_live", "is_upcoming"):
         raise ErroExtracao(MENSAGENS[CodigoFalha.AO_VIVO], codigo=CodigoFalha.AO_VIVO)
 
+    quadros = quadros_da_origem(origem, dados.get("formats"))
     # Sem planos compatíveis a consulta ainda devolve os metadados; a interface
     # explica que não há formato que o MediaFlow consiga produzir.
     dados = {**dados, "formats": completar_formatos(dados.get("formats"), origem.hosts_midia, origem.audio_separado,
@@ -191,6 +216,7 @@ def extrair_midia(endereco: Endereco, cancelamento: Cancelamento | None = None) 
         "inscritos": normalizar_visualizacoes(dados.get("channel_follower_count")),
         "largura": _dimensao(dados.get("width")),
         "altura": _dimensao(dados.get("height")),
+        "quadros": quadros,
         "formatos": [plano.opcao.model_dump() for plano in planos],
     }
 

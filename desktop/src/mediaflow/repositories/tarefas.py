@@ -20,9 +20,11 @@ from mediaflow.services.infraestrutura.arquivos import arquivo_publicado
 logger = logging.getLogger(__name__)
 
 
-VERSAO_SCHEMA = 9
+VERSAO_SCHEMA = 10
 # Identificador de aplicação "MFLW", para não migrar bancos de terceiros.
 APPLICATION_ID = 0x4D464C57
+# Downloads em execução ao mesmo tempo. Quem escolhe o próximo é o supervisor (services/execucao/esperas.py).
+LIMITE_ATIVAS = 3
 _SQL_ATIVOS = "estado IN ('preparando', 'baixando', 'processando', 'cancelando')"
 _SQL_DURACAO = "duracao IS NULL OR (typeof(duracao) IN ('real', 'integer') AND duracao >= 0 AND duracao < 1e7)"
 _SQL_SEM_SUCESSO = "estado IN ('falhou', 'cancelado', 'interrompido')"
@@ -94,6 +96,18 @@ class RegistroTarefa:
     # Trecho pedido, em segundos inteiros; nenhum dos dois é a mídia inteira.
     trecho_inicio: int | None = None
     trecho_fim: int | None = None
+    # Nome e artista editados na biblioteca: os dois juntos ou nenhum ("" é sem artista).
+    # `titulo` continua o da origem, que dá nome ao arquivo no disco.
+    nome: str | None = None
+    artista: str | None = None
+
+    @property
+    def exibido(self) -> str | None:
+        """O nome inteiro numa linha, na ordem de costume: na música, o artista vem antes."""
+        if self.nome is None or not self.artista:
+            return self.nome or self.titulo
+        partes = (self.artista, self.nome) if self.tarefa.formato_id.split("-")[0] in EXTENSOES_AUDIO else (self.nome, self.artista)
+        return " - ".join(partes)
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,16 +147,20 @@ def _texto(data: datetime | None) -> str | None:
     return data.isoformat(timespec="microseconds") if data is not None else None
 
 
-def _dobrar(texto: str | None) -> str:
-    # casefold cobre acentos e não-ASCII; LIKE do SQLite só ignora caixa em ASCII.
-    return texto.casefold() if isinstance(texto, str) else ""
-
-
 def _chave_nome(texto: str | None) -> str:
-    """Ordem alfabética como a pessoa espera: sem acento e sem caixa ("Ábaco" antes de "banana")."""
+    """O nome sem acento e sem caixa: "Ábaco" vem antes de "banana" e aparece na busca por "abaco"."""
     if not isinstance(texto, str):
         return ""
     return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c)).casefold()
+
+
+def _contem(texto: str | None, url: str | None, termo: str) -> bool:
+    """
+    O texto tem todas as palavras de `termo` (ver `_termo_busca`), em qualquer ordem.
+    O endereço só conta para um pedaço de link: "vídeo" não acha todo `/video/` do TikTok.
+    """
+    chave, endereco = _chave_nome(texto), _chave_nome(url)
+    return all(palavra in chave or ("/" in palavra and palavra in endereco) for palavra in termo.split())
 
 
 def _nome_arquivo(caminho: str | None) -> str:
@@ -178,8 +196,12 @@ LIMITE_PAGINA = 100
 _CHAVES_BIBLIOTECA = {
     "recentes": ("coalesce(finalizado_em, criado_em)", "DESC"),
     # Pelo nome exibido (sem acento e sem caixa) e pelo maior arquivo.
-    "nome": ("mf_chave_nome(coalesce(titulo, mf_nome(arquivo)))", "ASC"),
+    "nome": ("mf_chave_nome(coalesce(nome, titulo, mf_nome(arquivo)))", "ASC"),
     "tamanho": ("tamanho_bytes", "DESC"),
+    # Dentro de uma coleção: a playlist na ordem dela, mesmo baixada em partes, e o resto na ordem em que foi pedido.
+    "colecao": (
+        "coalesce((SELECT min(i.criado_em) FROM grupos g JOIN grupos i ON i.origem = g.origem AND i.id_externo = g.id_externo"
+        " WHERE g.id = tarefas.grupo_id), criado_em) || substr('000000' || coalesce(posicao, 0), -6)", "ASC"),
 }
 _ORDENS = {
     "fila": "criado_em, rowid",
@@ -220,6 +242,8 @@ def _registro(linha: sqlite3.Row) -> RegistroTarefa:
         grupo_titulo=linha["grupo_titulo"] if "grupo_titulo" in linha.keys() else None,
         trecho_inicio=linha["trecho_inicio"],
         trecho_fim=linha["trecho_fim"],
+        nome=linha["nome"],
+        artista=linha["artista"],
     )
 
 
@@ -271,7 +295,7 @@ class RepositorioTarefas:
         )
         try:
             conexao.row_factory = sqlite3.Row
-            conexao.create_function("mf_dobrar", 1, _dobrar, deterministic=True)
+            conexao.create_function("mf_contem", 3, _contem, deterministic=True)
             conexao.create_function("mf_nome", 1, _nome_arquivo, deterministic=True)
             conexao.create_function("mf_chave_nome", 1, _chave_nome, deterministic=True)
             if escrita:
@@ -325,6 +349,9 @@ class RepositorioTarefas:
                 # As tabelas não mudam, mas passam a aceitar VP9, AV1 e M4A. Uma versão
                 # que não conhece esses formatos falharia ao listar a biblioteca; com o
                 # número novo, ela recusa o banco inteiro e o deixa intacto.
+                versao = 9
+            if versao == 9 and app == APPLICATION_ID:
+                self._colunas_v10(c)
                 c.execute(f"PRAGMA user_version = {VERSAO_SCHEMA}")
                 return
             if versao != 0 or app not in (0, APPLICATION_ID):
@@ -370,10 +397,9 @@ class RepositorioTarefas:
             c.execute(_SQL_GRUPOS)
             self._colunas_v5(c)
             self._colunas_v6(c)
+            self._colunas_v10(c)
             c.execute(_SQL_OPERACOES)
             criar_organizacao(c)
-            # Impede duas tarefas ativas inclusive entre conexões concorrentes.
-            c.execute(f"CREATE UNIQUE INDEX tarefas_uma_ativa ON tarefas((1)) WHERE {_SQL_ATIVOS}")
             c.execute(f"PRAGMA application_id = {APPLICATION_ID}")
             c.execute(f"PRAGMA user_version = {VERSAO_SCHEMA}")
 
@@ -392,6 +418,13 @@ class RepositorioTarefas:
         c.execute("ALTER TABLE tarefas ADD COLUMN trecho_fim INTEGER CHECK ("
                   "(trecho_inicio IS NULL AND trecho_fim IS NULL) OR (typeof(trecho_fim) = 'integer' "
                   "AND trecho_inicio IS NOT NULL AND trecho_fim > trecho_inicio AND trecho_fim <= 360000))")
+
+    @staticmethod
+    def _colunas_v10(c: sqlite3.Connection) -> None:
+        # Até a 1.2.0, um índice único deixava só uma tarefa em execução.
+        c.execute("DROP INDEX IF EXISTS tarefas_uma_ativa")
+        c.execute("ALTER TABLE tarefas ADD COLUMN nome TEXT CHECK (nome IS NULL OR length(trim(nome)) > 0)")
+        c.execute("ALTER TABLE tarefas ADD COLUMN artista TEXT CHECK ((nome IS NULL) = (artista IS NULL))")
 
     @staticmethod
     def _obter(c: sqlite3.Connection, tarefa_id: UUID) -> RegistroTarefa:
@@ -551,6 +584,13 @@ class RepositorioTarefas:
             ):
                 contagens[UUID(linha["grupo_id"])][linha["estado"]] = linha["n"]
             return {g: (grupos[g], contagens[g]) for g in grupos}
+
+    def do_link(self, url: str) -> list[RegistroTarefa]:
+        """Os downloads deste endereço que terminaram ou ainda vão terminar, do mais recente ao mais antigo."""
+        with self._conexao() as c:
+            return [_registro(linha) for linha in c.execute(
+                f"SELECT * FROM tarefas WHERE url = ? AND (estado = 'concluido' OR {_SQL_ATIVOS} OR estado = 'pendente')"
+                " ORDER BY coalesce(finalizado_em, criado_em) DESC, rowid DESC LIMIT 50", (url,))]
 
     def concluidas_com_url(self, urls: list[str]) -> dict[str, list[tuple[str, str]]]:
         """Formatos (pedido, produzido) já baixados para cada endereço: tarefa concluída
@@ -715,7 +755,7 @@ class RepositorioTarefas:
 
     @staticmethod
     def _termo_busca(busca: str | None) -> str:
-        return _dobrar((busca or "").strip())
+        return " ".join(dict.fromkeys(_chave_nome(busca).split()))
 
     @staticmethod
     def _filtro(arquivado, estado, busca, prefixos=None, tipo=None):
@@ -743,10 +783,10 @@ class RepositorioTarefas:
             raise ValueError("Busca inválida.")
         termo = RepositorioTarefas._termo_busca(busca)
         if termo:
-            # Mesmos campos que a interface exibe: título, nome do arquivo, formato e URL.
             condicoes.append(
-                "instr(mf_dobrar(coalesce(titulo, '') || char(10) || mf_nome(arquivo)"
-                " || char(10) || formato_id || char(10) || url), ?) > 0"
+                "mf_contem(coalesce(nome, '') || char(10) || coalesce(artista, '')"
+                " || char(10) || coalesce(titulo, '') || char(10) || mf_nome(arquivo)"
+                " || char(10) || formato_id, url, ?)"
             )
             parametros.append(termo)
         return (" WHERE " + " AND ".join(condicoes)) if condicoes else "", parametros
@@ -790,7 +830,7 @@ class RepositorioTarefas:
             return PaginaTarefas([_registro(linha) for linha in linhas], total, pagina, paginas)
 
     def percorrer_biblioteca(
-        self, *, apos: UUID | None, limite: int, grupo: str | None = None, somente_audio: bool = False,
+        self, *, apos: UUID | None, limite: int, grupo: str | None = None, tipo: str | None = None,
     ) -> tuple[list[RegistroTarefa], UUID | None]:
         """Percorre membros por ID estável, inclusive quando páginas anteriores mudam."""
         where = "estado = 'concluido' AND id > ?"
@@ -798,9 +838,9 @@ class RepositorioTarefas:
         if grupo is not None:
             where += f" AND {_SQL_ESCOPO_BIBLIOTECA}"
             parametros.append(chave_do_escopo(grupo))
-        if somente_audio:
-            where += f" AND substr(formato_id, 1, 3) IN ({','.join('?' * len(EXTENSOES_AUDIO))})"
-            parametros += EXTENSOES_AUDIO
+        if tipo is not None:
+            where += f" AND substr(formato_id, 1, 3) IN ({','.join('?' * len(_TIPOS[tipo]))})"
+            parametros += _TIPOS[tipo]
         with self._conexao() as c:
             linhas = c.execute(
                 f"SELECT * FROM tarefas WHERE {where} ORDER BY id LIMIT ?", [*parametros, limite + 1],
@@ -808,12 +848,12 @@ class RepositorioTarefas:
         registros = [_registro(linha) for linha in linhas[:limite]]
         return registros, registros[-1].tarefa.id if len(linhas) > limite else None
 
-    def percorrer_audios(
-        self, *, ordem: str, apos: tuple[str | int, int] | None, limite: int, grupo: str | None = None,
+    def percorrer_midias(
+        self, *, tipo: str, ordem: str, apos: tuple[str | int, int] | None, limite: int, grupo: str | None = None,
         busca: str | None = None, prefixos: tuple[str, ...] | None = None,
     ) -> tuple[list[RegistroTarefa], tuple[str | int, int] | None]:
         """
-        Áudios concluídos com os filtros e a ordem da listagem, a partir de uma
+        Áudios ou vídeos concluídos com os filtros e a ordem da listagem, a partir de uma
         posição (chave da ordem e rowid do último item entregue). A posição não
         depende de o último item continuar existindo.
         """
@@ -822,7 +862,7 @@ class RepositorioTarefas:
         if type(limite) is not int or not 1 <= limite <= LIMITE_PAGINA:
             raise ValueError("Limite de página inválido.")
         chave, sentido = _CHAVES_BIBLIOTECA[ordem]
-        where, parametros = self._filtro(None, EstadoTarefa.CONCLUIDO, busca, prefixos, "audio")
+        where, parametros = self._filtro(None, EstadoTarefa.CONCLUIDO, busca, prefixos, tipo)
         if grupo is not None:
             where += f" AND {_SQL_ESCOPO_BIBLIOTECA}"
             parametros.append(chave_do_escopo(grupo))
@@ -919,9 +959,9 @@ class RepositorioTarefas:
             return [_registro(linha) for linha in linhas]
 
     def ativa(self) -> RegistroTarefa | None:
-        """A tarefa em execução, se houver (o índice parcial garante no máximo uma)."""
+        """A primeira tarefa em execução, se houver, por ordem de chegada."""
         with self._conexao() as c:
-            linha = c.execute(f"SELECT * FROM tarefas WHERE {_SQL_ATIVOS} LIMIT 1").fetchone()
+            linha = c.execute(f"SELECT * FROM tarefas WHERE {_SQL_ATIVOS} ORDER BY criado_em, rowid LIMIT 1").fetchone()
             return _registro(linha) if linha is not None else None
 
     def revincular(self, vinculos, conferir) -> list[UUID]:
@@ -944,6 +984,13 @@ class RepositorioTarefas:
                 if cursor.rowcount == 1:
                     alterados.append(tarefa_id)
         return alterados
+
+    def ha_pendentes(self, prefixos: tuple[str, ...]) -> bool:
+        """Há tarefa na fila com um destes começos de endereço?"""
+        condicao = " OR ".join("substr(url, 1, ?) = ?" for _ in prefixos) or "0"
+        with self._conexao() as c:
+            return c.execute(f"SELECT EXISTS (SELECT 1 FROM tarefas WHERE estado = 'pendente' AND ({condicao}))",
+                             [v for p in prefixos for v in (len(p), p)]).fetchone()[0] == 1
 
     def existe(self, *, arquivado: bool | None = None, estado: EstadoTarefa | None = None) -> bool:
         where, parametros = self._filtro(arquivado, estado, None)
@@ -990,25 +1037,42 @@ class RepositorioTarefas:
                 proximo, instante=instante, arquivo=arquivo,
                 tamanho_bytes=tamanho_bytes, erro=erro,
             )
-            if proximo == EstadoTarefa.PREPARANDO and c.execute(
-                f"SELECT 1 FROM tarefas WHERE {_SQL_ATIVOS} LIMIT 1"
-            ).fetchone():
-                raise ConflitoTarefa("Já existe uma tarefa ativa.")
+            if proximo == EstadoTarefa.PREPARANDO and self._ativas(c) >= LIMITE_ATIVAS:
+                raise ConflitoTarefa("Já há downloads demais em execução.")
             atualizado = self._atualizar(c, registro, nova)
             if formato_efetivo is not None:
                 c.execute("UPDATE tarefas SET formato_efetivo = ? WHERE id = ?", (formato_efetivo, tarefa_id.hex))
                 atualizado = replace(atualizado, formato_efetivo=formato_efetivo)
             return atualizado
 
-    def assumir_proxima(self, *, instante: datetime | None = None) -> RegistroTarefa | None:
-        """Reserva atomicamente a tarefa pendente mais antiga, se não houver ativa."""
+    @staticmethod
+    def _ativas(c: sqlite3.Connection) -> int:
+        return c.execute(f"SELECT count(*) FROM tarefas WHERE {_SQL_ATIVOS}").fetchone()[0]
+
+    def assumir_proxima(
+        self, *, instante: datetime | None = None, evitar: tuple[str, ...] = (), tentativas: dict[UUID, int] | None = None,
+    ) -> RegistroTarefa | None:
+        """
+        Reserva atomicamente a tarefa pendente mais antiga, se ainda couber mais uma.
+        `evitar`: começos de endereço que não podem agora. As que já tentaram ficam
+        por último, primeiro as de menos `tentativas`.
+        """
+        tentativas = {i.hex: n for i, n in (tentativas or {}).items()}
+        where = "estado = 'pendente'" + " AND substr(url, 1, ?) <> ?" * len(evitar)
+        parametros = [v for prefixo in evitar for v in (len(prefixo), prefixo)]
+        marcas = ",".join("?" * len(tentativas))
         with self._conexao(escrita=True) as c:
-            if c.execute(f"SELECT 1 FROM tarefas WHERE {_SQL_ATIVOS} LIMIT 1").fetchone():
+            if self._ativas(c) >= LIMITE_ATIVAS:
                 return None
             linha = c.execute(
-                "SELECT * FROM tarefas WHERE estado = ? ORDER BY criado_em, rowid LIMIT 1",
-                (EstadoTarefa.PENDENTE.value,),
+                f"SELECT * FROM tarefas WHERE {where} AND id NOT IN ({marcas}) ORDER BY criado_em, rowid LIMIT 1",
+                [*parametros, *tentativas],
             ).fetchone()
+            if linha is None and tentativas:
+                repetidas = c.execute(
+                    f"SELECT * FROM tarefas WHERE {where} AND id IN ({marcas}) ORDER BY criado_em, rowid", [*parametros, *tentativas],
+                ).fetchall()
+                linha = min(repetidas, key=lambda l: tentativas[l["id"]], default=None)
             if linha is None:
                 return None
             registro = _registro(linha)

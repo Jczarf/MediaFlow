@@ -3,8 +3,9 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from mediaflow.domain.tarefas import LIMITE_NOME
 from mediaflow.schemas.downloads import LoteTarefas
 
 ChaveGrupo = Annotated[str, StringConstraints(
@@ -16,6 +17,29 @@ EscopoBiblioteca = Literal["avulsos"] | ChaveGrupo
 class NomeGrupoBiblioteca(BaseModel):
     model_config = ConfigDict(extra="forbid")
     titulo: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
+def _uma_linha(texto: str) -> str:
+    return " ".join("".join(c if c.isprintable() else " " for c in texto).split())
+
+
+class NomeEditado(BaseModel):
+    """Nome e artista de um arquivo; sem nome, volta ao da origem."""
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    nome: Annotated[str, AfterValidator(_uma_linha), Field(min_length=1, max_length=LIMITE_NOME)] | None = None
+    artista: Annotated[str, AfterValidator(_uma_linha), Field(max_length=LIMITE_NOME)] = ""
+
+    @model_validator(mode="after")
+    def _validar(self):
+        if self.nome == "" or (self.nome is None and self.artista):
+            raise ValueError("Informe o nome.")
+        return self
+
+
+class EditarNomes(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    itens: list[NomeEditado] = Field(min_length=1, max_length=1000)
 
 
 class SelecaoOrganizacao(BaseModel):
@@ -38,6 +62,8 @@ class GrupoBibliotecaPublico(BaseModel):
     total: int = Field(ge=1)
     audios: int = Field(ge=0)
     videos: int = Field(ge=0)
+    capas: list[UUID] = []
+    segundos: int = 0
 
 
 class PaginaGruposBiblioteca(BaseModel):
@@ -53,8 +79,11 @@ class PaginaMembrosBiblioteca(BaseModel):
 class FaixaBiblioteca(BaseModel):
     id: UUID
     titulo: str | None
+    nome: str | None = None
+    artista: str | None = None
     nome_arquivo: str
     formato_id: str
+    duracao: float | None = None
     estado: Literal["concluido"] = "concluido"
     arquivo_url: str
 

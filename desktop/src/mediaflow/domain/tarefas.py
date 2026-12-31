@@ -38,6 +38,8 @@ TRANSICOES_PERMITIDAS = MappingProxyType({
 
     EstadoTarefa.PREPARANDO: frozenset({
         EstadoTarefa.BAIXANDO,
+        # Rede fora, origem limitando a conexão ou disco ocupado pelas outras: volta para a fila.
+        EstadoTarefa.PENDENTE,
         EstadoTarefa.FALHOU,
         EstadoTarefa.CANCELANDO,
         EstadoTarefa.INTERROMPIDO,
@@ -45,6 +47,7 @@ TRANSICOES_PERMITIDAS = MappingProxyType({
 
     EstadoTarefa.BAIXANDO: frozenset({
         EstadoTarefa.PROCESSANDO,
+        EstadoTarefa.PENDENTE,
         EstadoTarefa.FALHOU,
         EstadoTarefa.CANCELANDO,
         EstadoTarefa.INTERROMPIDO,
@@ -52,6 +55,7 @@ TRANSICOES_PERMITIDAS = MappingProxyType({
 
     EstadoTarefa.PROCESSANDO: frozenset({
         EstadoTarefa.CONCLUIDO,
+        EstadoTarefa.PENDENTE,
         EstadoTarefa.FALHOU,
         EstadoTarefa.CANCELANDO,
         EstadoTarefa.INTERROMPIDO,
@@ -225,6 +229,8 @@ class TarefaDownload:
         iniciado_em = self.iniciado_em
         if proximo == EstadoTarefa.PREPARANDO:
             iniciado_em = agora
+        elif proximo == EstadoTarefa.PENDENTE:
+            iniciado_em = None
 
         finalizado_em = agora if estado_terminal(proximo) else None
 
@@ -242,6 +248,8 @@ class TarefaDownload:
 
 # Até 99:59:59, o máximo que os campos aceitam.
 LIMITE_TRECHO_S = 360_000
+# Nome e artista editados na biblioteca, em caracteres: o mesmo teto do título da origem.
+LIMITE_NOME = 512
 
 
 @dataclass(frozen=True)

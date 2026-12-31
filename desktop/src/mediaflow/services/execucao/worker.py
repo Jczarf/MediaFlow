@@ -14,9 +14,11 @@ from mediaflow.services.motor.falhas import classificar
 from mediaflow.domain.tarefas import Trecho
 
 
-def executar_worker(tarefa_id, url, formato_id, destino, publicar, trecho=None):
-    # O trecho só vai quando existe: a chamada da mídia inteira fica como sempre foi.
+def executar_worker(tarefa_id, url, formato_id, destino, publicar, trecho=None, reservado=0):
+    # O trecho e a reserva só vão quando existem: a chamada da mídia inteira fica como sempre foi.
     extras = {"trecho": trecho} if trecho is not None else {}
+    if reservado:
+        extras["reservado"] = reservado
     resultado = executar_download(
         url, formato_id, destino, tarefa_id=tarefa_id, **extras,
         publicar_evento=lambda evento: publicar({
@@ -43,7 +45,7 @@ def _vigiar_supervisor():
 
 
 def main():
-    tarefa_id, url, formato_id, trecho, destino, fd, _lock_fd = sys.argv[1:]
+    tarefa_id, url, formato_id, trecho, reservado, destino, fd, _lock_fd = sys.argv[1:]
     windows = sys.platform == "win32"
     if windows:
         import msvcrt
@@ -69,7 +71,8 @@ def main():
             saida.flush()
 
         try:
-            executar_worker(UUID(tarefa_id), url, formato_id, Path(destino), publicar, Trecho.do_argumento(trecho))
+            executar_worker(UUID(tarefa_id), url, formato_id, Path(destino), publicar,
+                            Trecho.do_argumento(trecho), int(reservado))
         except Exception as erro:
             # Somente um código fixo cruza o IPC: nunca URLs, credenciais ou traceback.
             try:
