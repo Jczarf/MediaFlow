@@ -50,12 +50,13 @@ def clicar_em(p, seletor):
     Clica onde a peça parou: a proporção do vídeo e um download que entra ou sai da fila ainda empurram a tela.
     Se ela andou entre medir e clicar, o clique caiu em outro lugar: mede de novo.
     Num item da biblioteca, o botão de tocar cobre a capa: vale o item inteiro.
+    O círculo de marcar só recebe o clique com o ponteiro já em cima: nele, a capa não vale.
     """
     for _ in range(3):
         p.esperar(PARADA, seletor)
         p.js("""const alvo = document.querySelector(arguments[0]); window.acertou = false;
             addEventListener('click', e => { const r = alvo.getBoundingClientRect();
-                window.acertou = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && (alvo.closest('.item') ?? alvo).contains(e.target); }, {capture: true, once: true});""", seletor)
+                window.acertou = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && (alvo.matches('.item-marcar') ? alvo : alvo.closest('.item') ?? alvo).contains(e.target); }, {capture: true, once: true});""", seletor)
         clicar(p, *p.js(MEIO, seletor))
         if p.js("return window.acertou"):
             return
@@ -296,7 +297,7 @@ def test_ctrl_z_desfaz_a_exclusao_logo_depois_de_confirmar(tmp_path):
         p.esperar(quantos, 3)
         for pelo_teclado in (True, False):
             clicar_em(p, ".biblioteca-lista .item-marcar")
-            p.esperar("return 'visivel' in document.querySelector('#selecao-excluir').closest('[data-visivel]')?.dataset")
+            p.esperar("return Boolean(document.querySelector('#selecao-excluir').closest('[data-visivel]'))")
             if pelo_teclado:
                 teclar(p, "Delete", 46)
             else:
