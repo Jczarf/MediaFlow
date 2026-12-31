@@ -143,6 +143,8 @@ def servidor_e_navegador(app, tmp_path, largura=1536, altura=1024, *, encerramen
         conexao = recursos.enter_context(connect(aguardar_pagina(processo, perfil), open_timeout=10, max_size=10_000_000))
         pagina = Pagina(conexao)
         pagina.cdp("Page.enable")
+        # Sem isto, o que a página salva iria para a pasta Downloads de quem roda os testes.
+        pagina.cdp("Page.setDownloadBehavior", {"behavior": "allow", "downloadPath": str(tmp_path / "baixados")})
         pagina.cdp("Runtime.enable")
         pagina.cdp("Page.addScriptToEvaluateOnNewDocument", {"source": VIGIAR_CSP})
         pagina.cdp("Emulation.setDeviceMetricsOverride",
