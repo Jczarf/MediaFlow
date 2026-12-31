@@ -36,7 +36,7 @@ Confira os [ambientes testados](compatibilidade.md#windows).
 <img src="../assets/capturas/windows/instalador-inicio.webp" width="340" alt="Tela do instalador com o botão Instalar">
 <img src="../assets/capturas/windows/instalador-fim.webp" width="340" alt="Tela final com Abrir o MediaFlow marcado e o botão Concluir">
 
-<sub>Instalador da versão 1.3.0.</sub>
+<sub>Tela inicial da versão 1.3.0. A tela final é de uma versão anterior e tem o mesmo texto.</sub>
 
 O ícone perto do relógio dá acesso a **Abrir o MediaFlow** e **Encerrar o MediaFlow**.
 Se ele estiver oculto, clique na seta da área de notificação.
