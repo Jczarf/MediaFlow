@@ -102,7 +102,7 @@ chaquopy {
         pip {
             options("--only-binary=:all:")
             install("yt-dlp==2026.12.12")
-            install("yt-dlp-ejs==0.8.0")
+            install("yt-dlp-ejs==0.9.0")
         }
         extractPackages("yt_dlp_ejs")
     }

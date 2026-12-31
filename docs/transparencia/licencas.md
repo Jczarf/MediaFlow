@@ -31,7 +31,7 @@ Java, Kotlin e Python definidas no build.
 | Python 3.15.0, Chaquopy 17.2.0 | Runtime embutido | PSF 2.0; MIT |
 | OpenSSL 3.5.9, SQLite | Bibliotecas do runtime Python | Apache 2.0; domínio público |
 | `cacert.pem` (Chaquopy) | Certificados CA | MPL 2.0 |
-| yt-dlp 2026.12.12, yt-dlp-ejs 0.8.0 | Pacotes Python | Unlicense; Unlicense, MIT (astring) e ISC (meriyah) |
+| yt-dlp 2026.12.12, yt-dlp-ejs 0.9.0 | Pacotes Python | Unlicense; Unlicense, MIT (astring) e ISC (meriyah) |
 | Kotlin, kotlinx.coroutines, AndroidX, Compose, Media3 1.11.2 (ExoPlayer e Session), Coil 3.4.0, OkHttp 4.12.0, Okio 3.15.0, Guava 33.7.2-android (trazida pelo Media3), Accompanist, JSpecify | Bibliotecas | Apache 2.0 |
 | Roboto 3.015 (seis pesos) | Fonte da interface | SIL OFL 1.1 |
 

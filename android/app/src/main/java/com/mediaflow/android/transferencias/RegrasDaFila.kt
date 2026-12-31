@@ -52,6 +52,8 @@ internal fun origemNaFila(midia: Midia): String =
 internal enum class MotivoTemporario(vararg val esperasMs: Long) {
     Rede(4_000, 15_000, 45_000, 120_000),
     Limite(45_000, 150_000, 420_000),
+    /** Endereço negado no meio do caminho: duas novas consultas bastam para saber se era passageiro. */
+    Recusa(5_000, 30_000),
 }
 
 /** Falha que pode passar sozinha; [motivo] define quanto esperar. */
@@ -72,6 +74,7 @@ internal fun avisoDeEspera(origem: String?, motivo: MotivoTemporario, ms: Long, 
     return when (motivo) {
         MotivoTemporario.Rede -> "Sem resposta ${origem?.let { "do $it" } ?: "da origem"}. Nova tentativa $quando."
         MotivoTemporario.Limite -> "${origem?.let { "O $it" } ?: "A origem"} limitou a conexão. Nova tentativa $quando."
+        MotivoTemporario.Recusa -> "${origem?.let { "O $it" } ?: "A origem"} recusou o pedido. Nova tentativa $quando."
     }
 }
 
@@ -100,6 +103,13 @@ internal class Esperas(private val relogio: () -> Long) {
         if (motivo == MotivoTemporario.Limite) limitadas[origem] = agora
         val feitas = (tentativas[id] ?: 0) + 1
         tentativas[id] = feitas
+        // A recusa é do endereço desta tarefa, e não prova que a origem inteira parou.
+        if (motivo == MotivoTemporario.Recusa) {
+            if (feitas > motivo.esperasMs.size) { tentativas.remove(id); return Decisao.Desistir }
+            val ms = motivo.esperasMs[feitas - 1]
+            if ((origens[origem]?.ate ?: 0L) < agora + ms) origens[origem] = Espera(agora + ms, 0, motivo)
+            return Decisao.Esperar(ms)
+        }
         val atual = origens[origem]
         // Outra transferência da mesma queda: conta como uma falha só.
         if (atual != null && atual.ate > agora && atual.motivo == motivo) {

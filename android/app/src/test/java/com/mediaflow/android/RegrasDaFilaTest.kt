@@ -71,6 +71,18 @@ class RegrasDaFilaTest {
     }
 
     @Test
+    fun pedidoRecusadoTentaMaisDuasVezesSemDerrubarAOrigem() {
+        val esperado = listOf(5_000L, 30_000L)
+        esperado.forEach { ms ->
+            assertEquals(ms, (esperas.falhou("a", "youtube", MotivoTemporario.Recusa) as Esperas.Decisao.Esperar).ms)
+            agora += ms
+        }
+        assertEquals(Esperas.Decisao.Desistir, esperas.falhou("a", "youtube", MotivoTemporario.Recusa))
+        // Várias recusadas em seguida não fazem a fila inteira desistir.
+        assertTrue(List(5) { esperas.falhou("t$it", "youtube", MotivoTemporario.Recusa) }.all { it is Esperas.Decisao.Esperar })
+    }
+
+    @Test
     fun umaTarefaRuimNaoSeguraAsOutras() {
         repeat(4) {
             assertTrue(esperas.falhou("ruim", "youtube", MotivoTemporario.Rede) is Esperas.Decisao.Esperar)
@@ -126,6 +138,7 @@ class RegrasDaFilaTest {
         assertNull(motivoTemporario(java.io.IOException("disco")))
         val hora = LocalTime.of(14, 30)
         assertEquals("Sem resposta do TikTok. Nova tentativa em instantes.", avisoDeEspera("TikTok", MotivoTemporario.Rede, 15_000, hora))
+        assertEquals("O YouTube recusou o pedido. Nova tentativa em instantes.", avisoDeEspera("YouTube", MotivoTemporario.Recusa, 5_000, hora))
         assertEquals("O YouTube limitou a conexão. Nova tentativa às 14:33.", avisoDeEspera("YouTube", MotivoTemporario.Limite, 180_000, hora))
     }
 }

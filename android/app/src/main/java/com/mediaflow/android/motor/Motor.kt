@@ -559,6 +559,7 @@ internal class Motor(private val contexto: Context) {
         throw when (dados.optString("motivo")) {
             "limite" -> ErroTemporario(mensagem, MotivoTemporario.Limite)
             "rede" -> ErroTemporario(mensagem, MotivoTemporario.Rede)
+            "recusa" -> ErroTemporario(mensagem, MotivoTemporario.Recusa)
             else -> ErroMidia(mensagem)
         }
     }

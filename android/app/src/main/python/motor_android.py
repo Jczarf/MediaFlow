@@ -491,11 +491,13 @@ def _mensagem(erro, nome="o YouTube"):
 
 
 def _temporario(mensagem):
-    """O que o tempo resolve: `limite` da origem ou queda de `rede`. A fila espera e tenta de novo."""
+    """O que o tempo resolve: `limite` da origem, queda de `rede` ou `recusa` de um endereço. A fila espera e tenta de novo."""
     if "limitou temporariamente" in mensagem:
         return "limite"
     if mensagem.startswith("Não foi possível conectar") or mensagem == INCOMPLETA:
         return "rede"
+    if mensagem.endswith("recusou a transferência. Tente novamente mais tarde."):
+        return "recusa"
     return None
 
 
@@ -752,10 +754,27 @@ def baixar(url, origem, qjs, cache, opcao, sondador, caminhos, observador, id_es
 LEGENDA_MAXIMA = 1024 * 1024
 
 
+IDIOMA = r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*"
+# Uma faixa com nome próprio vem com o código dela depois do idioma: "pt-EP72IGCJZ2Y".
+FAIXA_NOMEADA = re.compile(rf"({IDIOMA})-[A-Za-z0-9_-]{{11}}")
+
+
+def _publicadas(info):
+    """As faixas de cada idioma. Entre duas do mesmo idioma, vale a que não tem nome próprio."""
+    comuns, nomeadas = {}, {}
+    for codigo, faixas in (info.get("subtitles") or {}).items():
+        if not isinstance(codigo, str) or not isinstance(faixas, list):
+            continue
+        if nomeada := FAIXA_NOMEADA.fullmatch(codigo):
+            nomeadas.setdefault(nomeada[1], faixas)
+        elif re.fullmatch(IDIOMA, codigo):
+            comuns[codigo] = faixas
+    return nomeadas | comuns
+
+
 def _idiomas_de_legenda(info):
     """Até três idiomas publicados pelo autor: português, o do vídeo e inglês. As automáticas ficam de fora."""
-    publicadas = [i for i, faixas in (info.get("subtitles") or {}).items()
-                  if isinstance(i, str) and re.fullmatch(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", i) and isinstance(faixas, list)]
+    publicadas = _publicadas(info)
     original = info.get("language") or ""
 
     def grupo(idioma):
@@ -781,8 +800,7 @@ def _idioma_da_letra(info):
     original = next((i for i in legendas if base and i.split("-")[0].lower() == base), None)
     if original or legendas:
         return [original or legendas[0]]
-    return sorted(i for i, faixas in (info.get("subtitles") or {}).items()
-                  if isinstance(i, str) and re.fullmatch(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", i) and isinstance(faixas, list))[:1]
+    return sorted(_publicadas(info))[:1]
 
 
 def _legendas(motor, info, origem, registro, idiomas=None):
@@ -790,8 +808,9 @@ def _legendas(motor, info, origem, registro, idiomas=None):
     if origem != "youtube":
         return []
     resultado = []
+    publicadas = _publicadas(info)
     for idioma in _idiomas_de_legenda(info) if idiomas is None else idiomas:
-        faixa = next((f for f in info["subtitles"][idioma] if isinstance(f, dict) and f.get("ext") == "vtt"
+        faixa = next((f for f in publicadas[idioma] if isinstance(f, dict) and f.get("ext") == "vtt"
                       and str(f.get("url") or "").startswith("https://") and _host_permitido(f["url"], ORIGENS[origem]["legendas"])), None)
         if faixa is None:
             continue

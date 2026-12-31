@@ -193,3 +193,11 @@ def test_idiomas_de_legenda_na_ordem_de_quem_le_portugues():
     assert idiomas("ja", "ko") == []
     assert idiomas() == []
     assert motor._idiomas_de_legenda({"subtitles": None}) == []
+
+
+def test_legenda_com_nome_proprio_vale_pelo_idioma_dela():
+    """Quando o autor dá nome à faixa, o YouTube junta um código ao idioma."""
+    nomeada, comum = [{"ext": "vtt", "url": "a"}], [{"ext": "vtt", "url": "b"}]
+    assert motor._idiomas_de_legenda({"subtitles": {"pt-EP72IGCJZ2Y": nomeada}}) == ["pt"]
+    assert motor._publicadas({"subtitles": {"pt-EP72IGCJZ2Y": nomeada, "pt": comum}}) == {"pt": comum}
+    assert motor._idioma_da_letra({"language": "ja", "subtitles": {"ja-EP72IGCJZ2Y": nomeada}}) == ["ja"]

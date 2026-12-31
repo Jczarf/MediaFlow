@@ -330,6 +330,8 @@ def test_erro_de_rede_fora_de_downloaderror_vira_mensagem(monkeypatch, tmp_path)
     resposta = json.loads(motor.baixar("https://www.tiktok.com/@a/video/1", "tiktok", "q", "c", "576", sem_sondagem(),
                                        json.dumps([str(tmp_path / "v")]), observador))
     assert resposta["erro"] == "O TikTok recusou a transferência. Tente novamente mais tarde."
+    # Um endereço novo costuma passar: a fila tenta de novo.
+    assert resposta["motivo"] == "recusa"
 
 
 def test_yt_dlp_nao_conecta_a_rede_local():
@@ -1040,3 +1042,13 @@ def test_canal_automatico_de_musica_vira_o_nome_do_artista():
     assert motor._autor({"channel": "Linkin Park - Topic"}) == "Linkin Park"
     assert motor._autor({"uploader": "Canal"}) == "Canal"
     assert motor._autor({}) == ""
+
+
+def test_componente_do_motor_na_versao_que_o_yt_dlp_aceita():
+    """Com outra versão, o yt-dlp ignora o yt-dlp-ejs e parte dos formatos do YouTube some, sem falhar."""
+    from yt_dlp.extractor.youtube.jsc._builtin import vendor
+    from yt_dlp.version import __version__
+    gradle = (Path(__file__).parents[1] / "app/build.gradle.kts").read_text(encoding="utf-8")
+    if f'install("yt-dlp=={__version__}")' not in gradle:
+        pytest.skip("O ambiente de testes usa outro yt-dlp.")
+    assert f'install("yt-dlp-ejs=={vendor.VERSION}")' in gradle
