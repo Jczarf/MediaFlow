@@ -137,6 +137,6 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 - **Disco.** O desktop exige hard links no destino de downloads, como
   nos sistemas de arquivos NTFS, ext4, Btrfs e XFS.
 - **Tamanhos observados.** Na 1.3.0 do computador, a instalação no Windows
-  ocupa 184 MB e o AppImage tem 93 MB. O APK da 1.4.0 tem 36 MB.
+  ocupa 184 MB e o AppImage tem 93 MB. O APK da 1.4.1 tem 36 MB.
 
 </details>

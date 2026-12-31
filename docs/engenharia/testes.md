@@ -3,6 +3,7 @@
 # Testes e homologação
 
 Consulte a [validação do Computador 1.3.0](#computador-130), a
+[homologação do Android 1.4.1](#android-141), a
 [homologação do Android 1.4.0](#android-140), a
 [homologação do Android 1.3.0](#android-130), a
 [homologação do Android 1.2.0](#android-120), a
@@ -116,6 +117,26 @@ reinstalação, preservação dos dados, motor e encerramento. Os 13 arquivos
 da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0)
 tiveram seus hashes conferidos no GitHub antes da publicação, em 10 de
 dezembro de 2026.
+
+---
+
+## Android 1.4.1
+
+Ensaios locais de 31 de dezembro de 2026 da versão **1.4.1 (27)**.
+A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/53053840197) passou no commit `5ea32ff` da [release](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.4.1).
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| JVM, Python e lint | 264 testes JVM e 124 testes Python aprovados. Lint com 0 erros e 81 avisos. |
+| Testes instrumentados, emulador API 35 | 94 testes aprovados. Outros 31 são opcionais e não rodaram nessa bateria. Os de navegação, música e vídeo foram executados à parte e aprovados. |
+| Atualização, emulador API 35 | APK assinado instalado sobre a 1.4.0 (26). O vídeo da biblioteca foi mantido, com o mesmo hash, e tocou. |
+| Uso, emulador API 35 | Um vídeo do YouTube em 1080p e um MP3 baixados e reproduzidos. |
+| Pacote | Mesmo certificado e mesmas permissões da 1.4.0. ZIP e 140 ELF alinhados a 16 KB. |
+
+**Limites.** Não houve ensaio em aparelho físico. A nova tentativa após uma
+recusa e a legenda com nome próprio foram conferidas só por testes automáticos.
+Os downloads de outras plataformas não foram repetidos nesta versão. O emulador
+não decodifica 2160p a 60 quadros por segundo.
 
 ---
 

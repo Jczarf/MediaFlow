@@ -35,7 +35,7 @@ Java, Kotlin e Python definidas no build.
 | Kotlin, kotlinx.coroutines, AndroidX, Compose, Media3 1.11.2 (ExoPlayer e Session), Coil 3.4.0, OkHttp 4.12.0, Okio 3.15.0, Guava 33.7.2-android (trazida pelo Media3), Accompanist, JSpecify | Bibliotecas | Apache 2.0 |
 | Roboto 3.015 (seis pesos) | Fonte da interface | SIL OFL 1.1 |
 
-Conferido no APK da 1.4.0:
+Conferido no APK da 1.4.1:
 
 - O FFmpeg foi configurado com `--disable-everything` e só os
   componentes necessários. Os binários das duas ABIs declaram
