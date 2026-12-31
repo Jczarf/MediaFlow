@@ -83,17 +83,18 @@ def test_voltar_e_avancar_abrem_e_fecham_grupo_sem_perder_contexto(origem, tmp_p
         # Todas as páginas da busca abertas (24 por vez).
         p.esperar("""const mais=document.querySelector('#biblioteca-mais');
             if (!mais.hidden && !mais.disabled) mais.click();
-            return document.querySelectorAll('#biblioteca-lista > li').length===70 && mais.hidden && """ + PRONTA[7:])
-        p.js("scrollTo({top: 1400, behavior: 'instant'})")
+            return document.querySelectorAll('.biblioteca-lista > li').length===200 && mais.hidden && """ + PRONTA[7:])
+        # Quem rola é a biblioteca, dentro do painel dela.
+        p.js("document.querySelector('#conteudo').scrollTo({top: 1400, behavior: 'instant'})")
         p.js("return new Promise(r=>setTimeout(r,300))")
         p.esperar(PRONTA)
-        antes = p.js("""return {itens: document.querySelectorAll('#biblioteca-lista > li').length, rolagem: scrollY,
+        antes = p.js("""return {itens: document.querySelectorAll('.biblioteca-lista > li').length, rolagem: document.querySelector('#conteudo').scrollTop,
             tipo: document.querySelector('#biblioteca-tipos [aria-pressed=true]').dataset.tipo,
             origem: document.querySelector('#biblioteca-origem').value, ordem: document.querySelector('#biblioteca-ordem').value}""")
         assert antes["itens"] >= 70 and antes["rolagem"] > 1000
 
         # Reprodução em curso: deve atravessar a navegação intacta.
-        p.js("document.querySelector('#biblioteca-lista .botao-tocar').click()")
+        p.js("document.querySelector('.biblioteca-lista .botao-tocar').click()")
         p.esperar("return document.querySelector('#player-midia audio')?.readyState >= 1")
         p.js("const a=document.querySelector('#player-midia audio'); a.dataset.marca='mesma'; window.srcAntes=a.getAttribute('src')")
 
@@ -108,8 +109,8 @@ def test_voltar_e_avancar_abrem_e_fecham_grupo_sem_perder_contexto(origem, tmp_p
 
         ir(p, -1)
         p.esperar(NA_RAIZ)
-        p.esperar("return Math.abs(scrollY - arguments[0]) < 4", antes["rolagem"])
-        depois = p.js("""return {itens: document.querySelectorAll('#biblioteca-lista > li').length, busca: document.querySelector('#buscar-biblioteca').value,
+        p.esperar("return Math.abs(document.querySelector('#conteudo').scrollTop - arguments[0]) < 4", antes["rolagem"])
+        depois = p.js("""return {itens: document.querySelectorAll('.biblioteca-lista > li').length, busca: document.querySelector('#buscar-biblioteca').value,
             tipo: document.querySelector('#biblioteca-tipos [aria-pressed=true]').dataset.tipo,
             origem: document.querySelector('#biblioteca-origem').value, ordem: document.querySelector('#biblioteca-ordem').value,
             url: location.href, estado: history.state}""")
@@ -217,7 +218,7 @@ def test_reproducao_continua_do_recorte_exibido(origem, tmp_path):
         RepositorioBiblioteca(repo).organizar([UUID(rock_grupo), UUID(samba_grupo)], titulo="Mistura")
         abrir(p, base)
         tocar_tudo = "document.querySelector('#biblioteca-tocar-tudo')"
-        assert p.js(f"return {tocar_tudo}.textContent.trim()") == "Reproduzir todos os áudios"
+        assert p.js(f"return {tocar_tudo}.querySelector('strong').textContent") == "Tocar tudo"
 
         def tocadas(botao):
             p.js(f"{botao}.click()")
@@ -236,7 +237,7 @@ def test_reproducao_continua_do_recorte_exibido(origem, tmp_path):
         p.js("const o=document.querySelector('#biblioteca-ordem'); o.value='nome'; o.dispatchEvent(new Event('change'))")
         p.esperar(PRONTA)
         buscar(p, "rock")
-        assert p.js(f"return {tocar_tudo}.textContent.trim()") == "Reproduzir áudios filtrados"
+        assert p.js(f"return {tocar_tudo}.querySelector('strong').textContent") == "Tocar o que foi encontrado"
         assert tocadas(tocar_tudo) == [rock_mp3, rock_m4a, rock_grupo]
         # Origem e ordem também valem.
         p.js("const o=document.querySelector('#biblioteca-origem'); o.value='tiktok'; o.dispatchEvent(new Event('change'))")
@@ -248,7 +249,7 @@ def test_reproducao_continua_do_recorte_exibido(origem, tmp_path):
         buscar(p, "")
         abrir_grupo(p, "Mistura")
         buscar(p, "samba")
-        assert p.js("return document.querySelector('#biblioteca-tocar-grupo').textContent.trim()") == "Reproduzir áudios filtrados"
+        assert p.js("return document.querySelector('#biblioteca-tocar-grupo strong').textContent") == "Tocar o que foi encontrado"
         assert tocadas("document.querySelector('#biblioteca-tocar-grupo')") == [samba_grupo]
         p.js("document.querySelector('#biblioteca-voltar').click()")
         p.esperar(NA_RAIZ)
@@ -271,3 +272,72 @@ def test_reproducao_continua_do_recorte_exibido(origem, tmp_path):
 
 def criar_ids(repo, titulo):
     return next(str(r.tarefa.id) for r in repo.listar() if r.titulo == titulo)
+
+
+def test_filtro_de_plataforma_e_videos_em_grade(tmp_path):
+    chromium()
+    conteudo = amostra(tmp_path)
+    app = criar_app(tmp_path / "dados", token=TOKEN, fabrica=SupervisorBiblioteca)
+    with servidor_e_navegador(app, tmp_path, largura=1760, altura=980) as (p, base):
+        repo = app.state.runtime.repositorio
+        for url, formato, titulo in ((YT, "mp3-320", "Som YT"), (YT, "mp4-720", "Filme YT"), (YT, "mp4-720", "Outro YT"),
+                                     (TK, "mp3-320", "Som TK"), (TK, "mp4-720", "Filme TK")):
+            id_, _ = concluir(repo, repo.criar(TarefaDownload.criar(url, formato), titulo=titulo), tmp_path, conteudo)
+            if titulo == "Filme YT":
+                RepositorioBiblioteca(repo).organizar([UUID(id_)], titulo="Só YT")
+        abrir(p, base)
+        p.esperar("return document.querySelectorAll('#biblioteca-origem option').length === 3 && " + PRONTA[7:])
+        ver = """document.querySelector(`#biblioteca-tipos [data-tipo="${arguments[0]}"]`).click()"""
+        tela = """return [[...document.querySelectorAll('#biblioteca .item-titulo')].filter(e => e.checkVisibility()).map(e => e.textContent).sort(),
+            [...document.querySelectorAll('#biblioteca-tipos .vistas-total')].map(e => e.textContent)]"""
+        assert p.js(tela)[1] == ["5", "1", "2", "3"]
+        # Todos é a visão geral: sem filtro nem ordem. Os totais dos dois tipos têm o mesmo desenho.
+        linha = "return document.querySelector('#biblioteca-ferramentas').checkVisibility()"
+        assert p.js(linha) is False
+        resumo = "return ['audio', 'video', 'vista'].map(n => document.querySelector('#biblioteca-resumo-' + n)).filter(e => e.checkVisibility()).map(e => e.innerText.replace(/\\s+/g, ' ').trim())"
+        assert p.js(resumo) == ["2 áudios", "3 vídeos"]
+        p.js(ver, "audio")
+        p.esperar(PRONTA)
+        assert p.js(linha) and p.js(resumo) == ["2 áudios"]
+        # Na vista de um tipo, o filtro muda os arquivos e os totais, e continua na troca de vista.
+        p.js("const o=document.querySelector('#biblioteca-origem'); o.value='tiktok'; o.dispatchEvent(new Event('change'))")
+        p.esperar(PRONTA)
+        assert p.js(tela) == [["Som TK"], ["2", "", "1", "1"]]
+        assert p.js(resumo) == ["1 áudio"]
+        assert p.js("return document.querySelector('#biblioteca-tocar-tudo strong').textContent") == "Tocar tudo"
+        for tipo, esperado in (("audio", ["Som TK"]), ("video", ["Filme TK"]), ("colecoes", [])):
+            p.js(ver, tipo)
+            p.esperar(PRONTA)
+            assert p.js(tela)[0] == esperado
+        assert p.js("return document.querySelector('#biblioteca-status').textContent") == "Nenhuma coleção com arquivos do TikTok."
+        p.js("document.querySelector('#biblioteca-limpar-busca').click()")
+        p.esperar(PRONTA)
+        assert p.js(tela)[1] == ["5", "1", "2", "3"]
+        # Dentro de uma coleção, os totais do alto também são os do que o filtro mostra.
+        p.js("document.querySelector('.biblioteca-grupo-abrir').click()")
+        p.esperar("return document.querySelector('#biblioteca').dataset.vista === 'grupo' && " + PRONTA[7:])
+        assert "1 vídeo" in p.js("return document.querySelector('#biblioteca-grupo-resumo').innerText.replace(/\\s+/g, ' ')")
+        p.js("const o=document.querySelector('#biblioteca-origem'); o.value='tiktok'; o.dispatchEvent(new Event('change'))")
+        p.esperar(PRONTA)
+        assert "vídeo" not in p.js("return document.querySelector('#biblioteca-grupo-resumo').innerText")
+        p.js("document.querySelector('#biblioteca-voltar').click()")
+        p.esperar(NA_RAIZ)
+        # Voltar para Todos desliga o filtro, que ali não aparece.
+        p.js(ver, "video")
+        p.esperar(PRONTA)
+        p.js("const o=document.querySelector('#biblioteca-origem'); o.value='tiktok'; o.dispatchEvent(new Event('change'))")
+        p.esperar(PRONTA)
+        p.js(ver, "")
+        p.esperar(PRONTA)
+        assert p.js(tela)[1] == ["5", "1", "2", "3"] and p.js("return document.querySelector('#biblioteca-origem').value") == ""
+        # Vídeos começa em grade, e a troca fica guardada só para eles.
+        modo = "return [document.querySelector('#biblioteca-lista').dataset.modo, document.querySelector('#biblioteca-modo-grade').ariaPressed]"
+        p.js(ver, "video")
+        p.esperar(PRONTA)
+        assert p.js(modo) == ["grade", "true"]
+        p.js("document.querySelector('#biblioteca-modo-lista').click()")
+        assert p.js(modo) == ["lista", "false"]
+        p.js("location.reload()")
+        p.esperar("return document.querySelector('#biblioteca')?.dataset.vista === 'video' && " + PRONTA[7:])
+        assert p.js(modo) == ["lista", "false"]
+        assert p.js("return window.errosExecucao") == []

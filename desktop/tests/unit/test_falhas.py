@@ -36,7 +36,7 @@ def baixar(texto, *, expected=True, causa=None):
     (baixar("Unable to download webpage: HTTP Error 429: Too Many Requests"), C.LIMITE),
     (baixar("Unable to download webpage: <urlopen error [Errno -3] Temporary failure in name resolution>"), C.REDE),
     (baixar("Unable to download API page: The read operation timed out"), C.REDE),
-    (DownloadError("ERROR: unable to download video data: HTTP Error 403: Forbidden"), C.EXTRATOR),
+    (DownloadError("ERROR: unable to download video data: HTTP Error 403: Forbidden"), C.RECUSA),
     (baixar("Unable to extract yt initial data", expected=False), C.EXTRATOR),
     (baixar("Erro interno inesperado", expected=False), C.EXTRATOR),
     (baixar("Requested format is not available. Use --list-formats for a list of available formats"), C.FORMATO),
@@ -98,7 +98,7 @@ def test_mensagens_fixas_e_sem_dados_da_origem():
 def test_mensagens_com_nome_da_origem_ficam_gramaticais():
     from mediaflow.services.motor.falhas import CodigoFalha, mensagem, nome_com_artigo
     for codigo in (CodigoFalha.LOGIN, CodigoFalha.BLOQUEIO, CodigoFalha.LIMITE, CodigoFalha.REDE,
-                   CodigoFalha.EXTRATOR, CodigoFalha.CODEC):
+                   CodigoFalha.RECUSA, CodigoFalha.EXTRATOR, CodigoFalha.CODEC):
         texto = mensagem(codigo, "", nome_com_artigo("Facebook"))
         assert " em o " not in texto and " de o " not in texto and "{origem}" not in texto
         assert texto[0].isupper()

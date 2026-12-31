@@ -22,6 +22,17 @@ const METADADOS = {
 };
 
 
+/**
+ * Responde à consulta com `responder` e deixa a prévia rápida sem resposta: ela é um pedido à
+ * parte, que corre junto. Devolve o simulador só dos pedidos da consulta.
+ */
+function simularConsulta(t, responder) {
+    const consulta = t.mock.fn(responder);
+    t.mock.method(globalThis, "fetch", (caminho, opcoes) => (String(caminho).startsWith("/api/media/previa")
+        ? Promise.resolve(respostaJSON({detail: "Sem prévia para este endereço."}, 404)) : consulta(caminho, opcoes)));
+    return consulta;
+}
+
 function prepararDOM(t) {
     const eventos = new Map();
 
@@ -61,7 +72,6 @@ function prepararDOM(t) {
     const plataforma = { textContent: "" };
     const publicacao = { textContent: "" };
     const visualizacoes = { textContent: "" };
-    const tempo = { textContent: "", hidden: true };
 
     const atributosMiniatura = new Map();
 
@@ -140,7 +150,6 @@ function prepararDOM(t) {
         "media-publicacao": publicacao,
         "media-visualizacoes": visualizacoes,
         "media-miniatura": miniatura,
-        "media-tempo": tempo,
         "limpar-url": botaoLimpar,
         "formatos-tabela": tabelaFormatos,
         "formatos-corpo": corpoFormatos,
@@ -184,7 +193,6 @@ function prepararDOM(t) {
         publicacao,
         visualizacoes,
         miniatura,
-        tempo,
         botaoLimpar,
         tabelaFormatos,
         corpoFormatos,
@@ -233,10 +241,7 @@ test("media controla carregamento e exibe metadados", async (t) => {
 
     const { promise, resolve } = Promise.withResolvers();
 
-    const fetchMock = t.mock.method(
-        globalThis,
-        "fetch",
-        () => promise,
+    const fetchMock = simularConsulta(t, () => promise,
     );
 
     const consulta = ui.enviar();
@@ -244,8 +249,9 @@ test("media controla carregamento e exibe metadados", async (t) => {
     assert.equal(ui.botao.disabled, true);
     // Ocupado: indicador visual e semântico, rótulo preservado.
     assert.equal(ui.botao.ariaBusy, "true");
-    assert.equal(ui.resultado.hidden, true);
-    assert.equal(ui.status.textContent, "Analisando mídia…");
+    // O lugar do resultado já mostra a mídia que está chegando.
+    assert.equal(ui.resultado.hidden, false);
+    assert.equal(ui.status.textContent, "Buscando as opções…");
 
     assert.equal(fetchMock.mock.callCount(), 1);
 
@@ -282,10 +288,7 @@ test("media controla carregamento e exibe metadados", async (t) => {
 test("media trata metadados nulos", async (t) => {
     const ui = prepararDOM(t);
 
-    t.mock.method(
-        globalThis,
-        "fetch",
-        async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
             ...METADADOS,
             autor: null,
             duracao: null,
@@ -306,10 +309,7 @@ test("media trata metadados nulos", async (t) => {
 test("media preserva duração zero", async (t) => {
     const ui = prepararDOM(t);
 
-    t.mock.method(
-        globalThis,
-        "fetch",
-        async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
             ...METADADOS,
             duracao: 0,
         }),
@@ -333,10 +333,7 @@ for (const [codigo, dados, mensagem] of [
 
         ui.resultado.hidden = false;
 
-        t.mock.method(
-            globalThis,
-            "fetch",
-            async () => respostaJSON(dados, codigo),
+        simularConsulta(t, async () => respostaJSON(dados, codigo),
         );
 
         await ui.enviar();
@@ -355,10 +352,7 @@ for (const [codigo, dados, mensagem] of [
 test("media trata falha de rede", async (t) => {
     const ui = prepararDOM(t);
 
-    t.mock.method(
-        globalThis,
-        "fetch",
-        async () => {
+    simularConsulta(t, async () => {
             throw new TypeError("Falha de rede");
         },
     );
@@ -375,13 +369,30 @@ test("media trata falha de rede", async (t) => {
 });
 
 
+test("media explica o que não é link sem consultar e completa o https:// que faltou", async (t) => {
+    const ui = prepararDOM(t);
+    const consultados = [];
+    simularConsulta(t, async (caminho, opcoes) => {
+        if (opcoes?.body) consultados.push(JSON.parse(opcoes.body).url);
+        throw new TypeError("Falha de rede");
+    });
+    for (const texto of ["", "isto não é link", "youtube"]) {
+        ui.campoUrl.value = texto;
+        await ui.enviar();
+    }
+    assert.deepEqual(consultados, []);
+    assert.equal(ui.status.textContent, "Cole o endereço completo do vídeo ou da playlist.");
+
+    ui.campoUrl.value = " youtu.be/abcdefghijk ";
+    await ui.enviar();
+    assert.ok(consultados.length > 0 && consultados.every(url => url === "https://youtu.be/abcdefghijk"), String(consultados));
+});
+
+
 test("media rejeita resposta sem JSON", async (t) => {
     const ui = prepararDOM(t);
 
-    t.mock.method(
-        globalThis,
-        "fetch",
-        async () => new Response("Conteúdo inesperado"),
+    simularConsulta(t, async () => new Response("Conteúdo inesperado"),
     );
 
     await ui.enviar();
@@ -401,10 +412,7 @@ test("media permite nova consulta após falha", async (t) => {
 
     let tentativas = 0;
 
-    const fetchMock = t.mock.method(
-        globalThis,
-        "fetch",
-        async () => {
+    const fetchMock = simularConsulta(t, async () => {
             tentativas += 1;
 
             return tentativas === 1
@@ -443,10 +451,7 @@ test("media impede requisições simultâneas", async (t) => {
 
     const { promise, resolve } = Promise.withResolvers();
 
-    const fetchMock = t.mock.method(
-        globalThis,
-        "fetch",
-        () => promise,
+    const fetchMock = simularConsulta(t, () => promise,
     );
 
     const primeira = ui.enviar();
@@ -455,7 +460,7 @@ test("media impede requisições simultâneas", async (t) => {
 
     assert.equal(fetchMock.mock.callCount(), 1);
     assert.equal(ui.botao.disabled, true);
-    assert.equal(ui.status.textContent, "Analisando mídia…");
+    assert.equal(ui.status.textContent, "Buscando as opções…");
 
     resolve(respostaJSON(METADADOS));
 
@@ -518,10 +523,7 @@ test("media impede limpeza durante consulta", async (t) => {
 
     const { promise, resolve } = Promise.withResolvers();
 
-    const fetchMock = t.mock.method(
-        globalThis,
-        "fetch",
-        () => promise,
+    const fetchMock = simularConsulta(t, () => promise,
     );
 
     const consulta = ui.enviar();
@@ -552,10 +554,7 @@ for (const [segundos, esperado] of [
     test(`media formata duração de ${segundos} segundos`, async (t) => {
         const ui = prepararDOM(t);
 
-        t.mock.method(
-            globalThis,
-            "fetch",
-            async () => respostaJSON({
+        simularConsulta(t, async () => respostaJSON({
                 ...METADADOS,
                 duracao: segundos,
             }),
@@ -570,21 +569,21 @@ for (const [segundos, esperado] of [
 
 test("media apresenta publicação e visualizações", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON(METADADOS));
+    simularConsulta(t, async () => respostaJSON(METADADOS));
 
     await ui.enviar();
 
     assert.equal(ui.publicacao.textContent, "15 de jan. de 2025");
     // Compacto para leitura rápida; o número exato fica no title.
-    assert.equal(ui.visualizacoes.textContent, "1,5\u00A0mi visualizações");
+    assert.equal(ui.visualizacoes.textContent, "1,5\u00A0mi de visualizações");
     assert.equal(ui.visualizacoes.title, "1.487.320 visualizações");
-    assert.equal(ui.tempo.textContent, "0:19");
+    assert.equal(ui.duracao.textContent, "0:19");
 });
 
 
 test("media trata publicação e visualizações ausentes", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS,
         data_publicacao: null,
         visualizacoes: null,
@@ -595,7 +594,7 @@ test("media trata publicação e visualizações ausentes", async (t) => {
 
     assert.equal(ui.publicacao.textContent, "Data não informada");
     assert.equal(ui.visualizacoes.textContent, "Visualizações não informadas");
-    assert.equal(ui.tempo.hidden, true);
+    assert.equal(ui.duracao.textContent, "Duração não informada");
 });
 
 
@@ -607,7 +606,7 @@ for (const [valor, esperado] of [
 ]) {
     test(`media formata visualizações: ${valor}`, async (t) => {
         const ui = prepararDOM(t);
-        t.mock.method(globalThis, "fetch", async () => respostaJSON({
+        simularConsulta(t, async () => respostaJSON({
             ...METADADOS,
             visualizacoes: valor,
         }));
@@ -621,7 +620,7 @@ for (const [valor, esperado] of [
 
 test("media rejeita data inexistente sem invalidar consulta", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS,
         data_publicacao: "2025-02-30",
     }));
@@ -636,14 +635,16 @@ test("media rejeita data inexistente sem invalidar consulta", async (t) => {
 test("media apresenta miniatura após carregamento", async (t) => {
     const ui = prepararDOM(t);
     const url = "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg";
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS,
         miniatura: url,
     }));
 
     await ui.enviar();
 
-    assert.equal(ui.miniatura.getAttribute("src"), url);
+    const [caminho, parametros] = ui.miniatura.getAttribute("src").split("?");
+    assert.equal(caminho, "/api/media/capa");
+    assert.deepEqual(Object.fromEntries(new URLSearchParams(parametros)), {origem: "youtube", endereco: url});
     assert.equal(ui.miniatura.hidden, true);
     ui.carregarMiniatura();
     assert.equal(ui.miniatura.hidden, false);
@@ -652,7 +653,6 @@ test("media apresenta miniatura após carregamento", async (t) => {
     assert.equal(ui.resultado.hidden, false);
     ui.limpar();
     assert.equal(ui.miniatura.hasAttribute("src"), false);
-    assert.equal(ui.tempo.hidden, true);
     ui.carregarMiniatura();
     assert.equal(ui.miniatura.hidden, true);
 });
@@ -670,7 +670,7 @@ for (const url of [
 ]) {
     test(`media rejeita miniatura indisponível: ${url}`, async (t) => {
         const ui = prepararDOM(t);
-        t.mock.method(globalThis, "fetch", async () => respostaJSON({
+        simularConsulta(t, async () => respostaJSON({
             ...METADADOS,
             miniatura: url,
         }));
@@ -684,17 +684,16 @@ for (const url of [
 }
 
 
-test("media formata duração longa na miniatura", async (t) => {
+test("media formata duração longa", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS,
         duracao: 7384,
     }));
 
     await ui.enviar();
 
-    assert.equal(ui.tempo.textContent, "2:03:04");
-    assert.equal(ui.tempo.hidden, false);
+    assert.equal(ui.duracao.textContent, "2:03:04");
 });
 
 
@@ -733,7 +732,7 @@ function texto(no) {
 
 test("media apresenta MP4 e MP3 em abas, com seleção lembrada por aba", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS,
         formatos: [MP4, MP3],
     }));
@@ -772,14 +771,14 @@ test("media apresenta MP4 e MP3 em abas, com seleção lembrada por aba", async 
 test("media marca 4K e sugere a melhor qualidade até 1080p", async (t) => {
     const ui = prepararDOM(t);
     const video = altura => ({...MP4, id: `mp4-${altura}`, altura, largura: Math.round(altura * 16 / 9)});
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS, formatos: [video(2160), video(1080), video(720)],
     }));
 
     await ui.enviar();
 
-    const [quatroK] = ui.corpoFormatos.children;
-    assert.equal(texto(quatroK.children[1]), "4K 2160p (Ultra HD)");
+    // Na escala, da menor para a maior.
+    assert.deepEqual(ui.corpoFormatos.children.map(l => texto(l.children[1])), ["720p (HD)", "1080p (Full HD)", "4K 2160p (Ultra HD)"]);
     assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 1080p (Full HD)");
 });
 
@@ -787,15 +786,15 @@ test("media marca 4K e sugere a melhor qualidade até 1080p", async (t) => {
 test("media identifica VP9 e AV1 e avisa só quando um deles é escolhido", async (t) => {
     const ui = prepararDOM(t);
     const quatroK = {...MP4, id: "mp4-2160-vp9", largura: 3840, altura: 2160, qualidade: 2160, codec_video: "vp9", compatibilidade: "restrita"};
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({...METADADOS, formatos: [quatroK, MP4, MP3, M4A]}));
+    simularConsulta(t, async () => respostaJSON({...METADADOS, formatos: [quatroK, MP4, MP3, M4A]}));
 
     await ui.enviar();
 
-    assert.equal(texto(ui.corpoFormatos.children[0].children[1]), "4K 2160p (Ultra HD) VP9");
+    assert.equal(texto(ui.corpoFormatos.children[1].children[1]), "4K 2160p (Ultra HD) VP9");
     // A sugestão continua no formato mais aceito.
     assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 1080p (Full HD)");
     assert.equal(ui.compatibilidade.hidden, true);
-    ui.selecionarFormato(0);
+    ui.selecionarFormato(1);
     assert.equal(ui.selecaoFormato.textContent, "Selecionado: MP4 2160p (Ultra HD) em VP9, menos compatível");
     assert.equal(ui.compatibilidade.hidden, false);
     assert.match(ui.compatibilidade.textContent, /VP9.*não abrem.*escolha uma opção sem essa indicação/);
@@ -812,7 +811,7 @@ test("media identifica VP9 e AV1 e avisa só quando um deles é escolhido", asyn
 for (const formatos of [[], null, undefined, [null, {}, { ...MP4, id: "invalido" }]]) {
     test(`media trata catálogo indisponível: ${JSON.stringify(formatos)}`, async (t) => {
         const ui = prepararDOM(t);
-        t.mock.method(globalThis, "fetch", async () => respostaJSON({
+        simularConsulta(t, async () => respostaJSON({
             ...METADADOS, formatos,
         }));
 
@@ -829,7 +828,7 @@ for (const formatos of [[], null, undefined, [null, {}, { ...MP4, id: "invalido"
 
 test("media preserva MP3 isolado e tamanho desconhecido", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS,
         formatos: [{ ...MP3, tamanho_estimado_bytes: null }],
     }));
@@ -845,7 +844,7 @@ test("media preserva MP3 isolado e tamanho desconhecido", async (t) => {
 
 test("media remove opções duplicadas e inválidas", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS,
         formatos: [MP4, MP4, { ...MP3, id: "<script>" }, MP3],
     }));
@@ -859,7 +858,7 @@ test("media remove opções duplicadas e inválidas", async (t) => {
 
 test("media limpa catálogo e seleção ao editar URL", async (t) => {
     const ui = prepararDOM(t);
-    t.mock.method(globalThis, "fetch", async () => respostaJSON({
+    simularConsulta(t, async () => respostaJSON({
         ...METADADOS, formatos: [MP4, MP3],
     }));
 
@@ -878,7 +877,7 @@ test("media limpa catálogo e seleção ao editar URL", async (t) => {
 test("media substitui catálogo ao consultar novamente e limpa em caso de erro", async (t) => {
     const ui = prepararDOM(t);
     let chamadas = 0;
-    t.mock.method(globalThis, "fetch", async () => {
+    simularConsulta(t, async () => {
         chamadas += 1;
         if (chamadas === 3) {
             return respostaJSON({ detail: "Falha simulada" }, 502);
@@ -907,7 +906,7 @@ test("media diferencia estados visuais e preserva anúncio de sucesso", async (t
     const ui = prepararDOM(t);
     const { promise, resolve } = Promise.withResolvers();
     let chamadas = 0;
-    t.mock.method(globalThis, "fetch", () => {
+    simularConsulta(t, () => {
         chamadas += 1;
         return chamadas === 1 ? promise : Promise.resolve(respostaJSON({ detail: "Falha" }, 502));
     });
@@ -938,7 +937,7 @@ test("cancelamento preserva endereço e resposta antiga não libera nova consult
     const ui = prepararDOM(t);
     const a = Promise.withResolvers(), b = Promise.withResolvers();
     let n = 0;
-    t.mock.method(globalThis, "fetch", () => (++n === 1 ? a.promise : b.promise));
+    simularConsulta(t, () => (++n === 1 ? a.promise : b.promise));
     const primeira = ui.enviar();
     assert.equal(ui.cancelar.hidden, false);
     ui.cancelarConsulta();
@@ -949,7 +948,7 @@ test("cancelamento preserva endereço e resposta antiga não libera nova consult
     a.resolve(respostaJSON({...METADADOS, titulo: "Antiga"}));
     await primeira;
     assert.equal(ui.botao.disabled, true);
-    assert.equal(ui.resultado.hidden, true);
+    assert.notEqual(ui.titulo.textContent, "Antiga");
     b.resolve(respostaJSON({...METADADOS, titulo: "Nova"}));
     await segunda;
     assert.equal(ui.titulo.textContent, "Nova");

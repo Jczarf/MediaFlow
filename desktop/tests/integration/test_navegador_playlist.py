@@ -170,8 +170,9 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         grupo_id = api(base, "/api/fila/secoes")["grupos"][0]["id"]
         itens = api(base, f"/api/grupos/{grupo_id}")["itens"]
         assert [(i["posicao"], i["estado"]) for i in itens] == [(1, "concluido"), (2, "falhou"), (3, "concluido")]
-        # Uma por vez, na ordem da playlist.
-        assert itens[0]["finalizado_em"] <= itens[1]["iniciado_em"] and itens[1]["finalizado_em"] <= itens[2]["iniciado_em"]
+        # Começam na ordem da playlist, duas por vez: a terceira espera uma das primeiras.
+        assert itens[0]["iniciado_em"] <= itens[1]["iniciado_em"] <= itens[2]["iniciado_em"]
+        assert min(itens[0]["finalizado_em"], itens[1]["finalizado_em"]) <= itens[2]["iniciado_em"]
         assert p.js("return [grupo().querySelector('progress').value, grupo().querySelector('progress').max]") == [2, 3]
         # Recolhida por padrão; aberta, mostra só o que falta ou falhou (os concluídos estão na biblioteca).
         assert p.js("return grupo().querySelector('.grupo-alternar').getAttribute('aria-expanded')") == "false"
@@ -217,26 +218,23 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
 
         # Biblioteca, filtro por origem e player
         # Origem num seletor (uma biblioteca só; a origem é propriedade de cada mídia).
-        p.esperar("return document.querySelectorAll('#biblioteca-origem option').length > 1")
-        filtro = """const s = document.querySelector('#biblioteca-origem');
-            s.value = [...s.options].find(o => o.textContent === arguments[0]).value;
-            s.dispatchEvent(new Event('change'))"""
-        p.js(filtro, "TikTok")
-        p.esperar("return document.querySelector('#biblioteca-status').textContent.includes('desta origem')")
-        assert p.js("return document.querySelectorAll('#biblioteca-lista-grupos > li, .biblioteca-lista > li').length") == 0
-        p.js(filtro, "YouTube")
-        p.esperar("return document.querySelectorAll('#biblioteca-lista-grupos > li').length === 1")
-        assert p.js("return document.querySelectorAll('.biblioteca-lista > li').length") == 0
+        # Só aparecem as plataformas que têm arquivo.
+        p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length === 3 && document.querySelectorAll('#biblioteca-lista-grupos > li').length === 1")
+        assert p.js("return [...document.querySelector('#biblioteca-origem').options].map(o => o.text)") == ["Todas as plataformas", "YouTube"]
         p.js("document.querySelector('[data-acao=abrir-grupo]').click()")
-        p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length === 3")
+        p.esperar("return !document.querySelector('#biblioteca-voltar').hidden && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false' && document.querySelectorAll('.biblioteca-lista > li').length === 3")
         p.js("document.querySelector('.biblioteca-lista .botao-tocar').click()")
         p.esperar("const m = document.querySelector('#player-midia > *'); return !document.querySelector('#player').hidden && m && m.readyState >= 1")
         p.js("document.querySelector('#player .fechar-dialogo').click()")
 
         # Duplicatas, cancelamento coletivo e tarefa independente
         consultar_playlist(p, base)
-        assert p.js("return caixas().filter(c => c.checked).length") == 4
         p.js("const s = document.querySelector('#playlist-qualidade'); s.value = 'mp4-ate-360'; s.dispatchEvent(new Event('change'))")
+        # O que a biblioteca já tem neste formato vem desmarcado e com aviso; dá para marcar de novo.
+        p.esperar("return document.querySelectorAll('.playlist-item[data-ja-tem]').length >= 3 && caixas().filter(c => c.checked).length === 1")
+        assert p.js("return document.querySelector('#playlist-escala [value=mp4-ate-360]').checked")
+        p.js("document.querySelector('#playlist-todos').click()")
+        assert p.js("return caixas().filter(c => c.checked).length") == 4
         p.js("document.querySelector('#playlist-adicionar').click()")
         p.esperar("return !!dialogo()")
         assert "3 vídeos já estão na biblioteca neste formato" in p.js("return dialogo().textContent")
@@ -258,13 +256,13 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         esperar_estado = "return arguments[0] && fetch('/api/downloads/' + arguments[0]).then(r => r.json()).then(t => t.estado === arguments[1])"
         p.esperar(esperar_estado, lenta["id"], "preparando", timeout=30)
 
-        # Um vídeo avulso entra na fila depois da playlist.
+        # Um vídeo avulso entra na fila depois da playlist e baixa ao lado dela.
         p.js("""const campo = document.querySelector('#url-media');
             campo.value = arguments[0]; campo.dispatchEvent(new Event('input'));
             document.querySelector('#consultar-media').click();""", URL_AVULSA)
         p.esperar("return !document.querySelector('#resultado-media').hidden && !document.querySelector('#adicionar-fila').disabled")
         p.js("document.querySelector('#adicionar-fila').click()")
-        avulsa = p.esperar("return fetch('/api/fila').then(r => r.json()).then(f => f.itens.find(t => !t.grupo_id && t.estado === 'pendente')?.id)")
+        avulsa = p.esperar("return fetch('/api/fila').then(r => r.json()).then(f => f.itens.find(t => !t.grupo_id)?.id)")
 
         # Uma falha no polling conserva os registros anteriores, mas impede
         # operações baseadas em estados desatualizados.
@@ -291,9 +289,8 @@ def test_playlist_pela_interface(origem, tmp_path, monkeypatch):
         assert api(base, f"/api/downloads/{lenta['id']}")["arquivado"] is True
         assert api(base, f"/api/grupos/{grupo_id}")["grupo"]["contagem"] == {"concluido": 3}
 
-        p.js(filtro, "Todas as origens")
         p.js("document.querySelector('#biblioteca-voltar').click()")
-        p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length === 1")
+        p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length === 4")
         assert p.js("return document.querySelectorAll('#biblioteca-lista-grupos > li').length") == 1
 
         # A interface inteira rodou sem violar a política de conteúdo; o

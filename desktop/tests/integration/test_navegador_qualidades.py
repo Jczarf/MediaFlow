@@ -69,7 +69,7 @@ def test_qualidades_e_m4a_pela_interface(origem, tmp_path):
         consultar()
         p.esperar("return !q('#resultado-media').hidden && escolhido() === 'mp4-240'")
         assert p.js("return aviso()") == ""
-        assert p.js("return [...document.querySelectorAll('.formato-codec')].map(e => e.textContent)") == ["VP9", "AV1"]
+        assert p.js("return [...document.querySelectorAll('.formato-codec')].map(e => e.textContent)") == ["AV1", "VP9"]
 
         p.js("escolher('mp4-2160-vp9')")
         assert p.js("return aviso()").startswith("Este vídeo vem em VP9.")
@@ -98,7 +98,7 @@ def test_qualidades_e_m4a_pela_interface(origem, tmp_path):
         p.js("q('input[name=trecho-modo][value=trecho]').click()")
         assert "quadro-chave" not in p.js("return q('#trecho-nota').textContent")
         p.js("q('input[name=trecho-modo][value=inteiro]').click(); q('#adicionar-fila').click()")
-        p.esperar("return q('#biblioteca').textContent.replaceAll('\\u00a0', ' ').includes('M4A · áudio original')", timeout=40)
+        p.esperar("return q('#biblioteca').textContent.replaceAll('\\u00a0', ' ').includes('M4A áudio original')", timeout=40)
         item, = api(base, "/api/biblioteca?tipo=audio")["itens"]
         assert (item["formato_id"], item["nome_arquivo"]) == ("m4a-original", "Vídeo avulso.m4a")
         assert [f["id"] for f in api(base, "/api/biblioteca/reproducao")["itens"]] == [item["id"]]
@@ -106,11 +106,16 @@ def test_qualidades_e_m4a_pela_interface(origem, tmp_path):
         p.js("q('#biblioteca [aria-label=\"Reproduzir Vídeo avulso\"]').click()")
         p.esperar("const a = q('audio'); return a && !a.error && a.readyState > 0 && Math.abs(a.duration - 1) < .1")
 
-        # Playlist: H.264 por padrão; a maior qualidade e o M4A explicam o que muda.
+        # Playlist: começa pelo padrão salvo (o VP9 de antes); cada opção explica o que muda.
         consultar(URL_PLAYLIST)
         p.esperar("return !q('#resultado-playlist').hidden")
+        assert p.js("return [q('#playlist-qualidade').value, q('#playlist-escala :checked').value]") == ["mp4-max-2160"] * 2
+        p.js("q('#playlist-escala [value=mp4-ate-1080]').click()")
         assert p.js("return q('#playlist-qualidade').value") == "mp4-ate-1080"
         assert "H.264" in p.js("return q('#playlist-nota').textContent")
+        p.js("q('#playlist-video').focus(); q('#playlist-video').dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))")
+        assert p.js("return [document.activeElement.id, q('#playlist-audio').ariaSelected, q('#playlist-video').tabIndex]") == ["playlist-audio", "true", -1]
+        p.js("q('#playlist-video').click()")
         p.js("const s = q('#playlist-qualidade'); s.value = 'mp4-max-2160'; s.dispatchEvent(new Event('change'))")
         assert "VP9 ou AV1" in p.js("return q('#playlist-nota').textContent")
         p.js("q('#playlist-audio').click()")
@@ -122,3 +127,28 @@ def test_qualidades_e_m4a_pela_interface(origem, tmp_path):
         baixado, = esperar(lambda: api(base, "/api/biblioteca?tipo=video")["itens"], timeout=40)
         assert (baixado["formato_id"], baixado["formato_efetivo"]) == ("mp4-max-2160", "mp4-240")
         assert p.js("return window.violacoesCsp") == []
+
+
+def test_oito_qualidades_cabem_na_escala_sem_encostar(tmp_path):
+    alturas = (144, 240, 360, 480, 720, 1080, 1440, 2160)
+    midia = {**VIDEO, "duracao": 60, "formatos": [opcao(f"mp4-{a}", a * 16 // 9, a) for a in alturas]}
+    app = criar_app(tmp_path / "dados", token=TOKEN)
+    with patch("mediaflow.api.rotas.midia.extrair_metadados", side_effect=lambda *a, **_: midia), \
+            servidor_e_navegador(app, tmp_path, largura=1280, altura=800) as (p, base):
+        p.cdp("Page.navigate", {"url": base + "/?token=" + TOKEN})
+        p.esperar("return document.querySelector('#termos')?.open")
+        p.js("document.querySelector('#confirmar-termos').click(); document.querySelector('#aceitar-termos').click()")
+        p.esperar("return document.querySelector('#sobre')?.open")
+        p.js("document.querySelector('#continuar-sobre').click()")
+        p.js(LOCAIS)
+        p.js("consultar(arguments[0])", URL_AVULSA)
+        p.esperar("return !q('#resultado-media').hidden && document.querySelectorAll('.formato-qualidade').length === 8")
+        p.js("""window.folgas = () => {
+            const textos = [...document.querySelectorAll('.formato-qualidade')].map(e => {
+                const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+            return textos.slice(1).map((r, i) => r.left - textos[i].right); };""")
+        for largura in (1280, 1000, 390):
+            p.cdp("Emulation.setDeviceMetricsOverride", {"width": largura, "height": 800, "deviceScaleFactor": 1, "mobile": False})
+            for escolhida in ("mp4-144", "mp4-1080", "mp4-2160"):
+                p.js(f"escolher('{escolhida}')")
+                assert min(p.js("return folgas()")) >= 4, (largura, escolhida, p.js("return folgas()"))

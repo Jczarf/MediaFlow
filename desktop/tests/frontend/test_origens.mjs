@@ -3,9 +3,21 @@ import test from "node:test";
 
 import { descreverFormato } from "../../src/mediaflow/static/js/formatos.js";
 import { descreverFormatoId } from "../../src/mediaflow/static/js/formatacao.js";
-import { marcarRepetidos, resumirPlaylist } from "../../src/mediaflow/static/js/playlist.js";
+import { marcarRepetidos, planoDoPadrao, resumirPlaylist, rotuloDaPlaylist } from "../../src/mediaflow/static/js/playlist.js";
 import { resumirGrupo } from "../../src/mediaflow/static/js/fila-apresentacao.js";
-import { noNome } from "../../src/mediaflow/static/js/origens.js";
+import { ACEITA, ICONE_TIPO, extrairLinks, noNome } from "../../src/mediaflow/static/js/origens.js";
+
+test("os links saem de um texto colado, sem repetir e sem a pontuação de volta", () => {
+    const a = "https://youtu.be/aqz-KE-bpKQ", b = "https://www.instagram.com/reel/Cabc123/";
+    assert.deepEqual(extrairLinks(`Olha (${a}), e este:\n${b}.\n${a}`), [a, b]);
+    assert.deepEqual(extrairLinks("https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=30!"), ["https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=30"]);
+    assert.deepEqual(extrairLinks("sem link nenhum"), []);
+    assert.deepEqual(extrairLinks(null), []);
+});
+
+test("todo tipo aceito tem um desenho", () => {
+    for (const {tipos} of Object.values(ACEITA)) for (const tipo of tipos) assert.ok(ICONE_TIPO[tipo], tipo);
+});
 
 const NBSP = " ";
 
@@ -42,6 +54,25 @@ test("repetições na playlist apontam para a primeira ocorrência", () => {
         {posicao: 1, id: "a"}, {posicao: 2, id: "b"}, {posicao: 3, id: "a"},
     ]);
     assert.deepEqual(itens.map(i => i.repetidoDe), [null, null, 1]);
+});
+
+test("a qualidade padrão das configurações vira o plano da playlist", () => {
+    assert.equal(planoDoPadrao(null), null);
+    assert.equal(planoDoPadrao({tipo: "mp3", altura: null}), "mp3-320");
+    assert.equal(planoDoPadrao({tipo: "m4a", altura: null}), "m4a-original");
+    assert.equal(planoDoPadrao({tipo: "mp4", altura: 720}), "mp4-ate-720");
+    // Filme em tela larga: 804 linhas são o degrau de 1080p.
+    assert.equal(planoDoPadrao({tipo: "mp4", altura: 804}), "mp4-ate-1080");
+    assert.equal(planoDoPadrao({tipo: "mp4", altura: 1080, prioridade: "qualidade"}), "mp4-max-1080");
+    assert.equal(planoDoPadrao({tipo: "mp4", altura: 1440, prioridade: "qualidade"}), "mp4-max-1440");
+    assert.equal(planoDoPadrao({tipo: "mp4", altura: 4320}), "mp4-max-2160");
+});
+
+test("botão da playlist diz quantos, do quê e em que qualidade", () => {
+    assert.deepEqual(rotuloDaPlaylist("mp4-ate-1080", 7), {acao: "Baixar 7 vídeos", resumo: "até 1080p"});
+    assert.deepEqual(rotuloDaPlaylist("mp4-max-2160", 1), {acao: "Baixar 1 vídeo", resumo: "até 2160p"});
+    assert.deepEqual(rotuloDaPlaylist("mp3-320", 2), {acao: "Baixar 2 áudios", resumo: "MP3"});
+    assert.deepEqual(rotuloDaPlaylist("m4a-original", 0), {acao: "Baixar", resumo: "M4A"});
 });
 
 test("resumo da playlist diferencia total, carregados e indisponíveis", () => {

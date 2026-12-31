@@ -30,6 +30,17 @@ def test_falha_de_biblioteca_vazia_e_resposta_truncada(origem, tmp_path):
     with servidor_e_navegador(app, tmp_path) as (p, base):
         abrir(p, base)
         p.esperar("return document.querySelector('#biblioteca').hasAttribute('data-vazia')")
+        # Vazia, a folha tem a arrumação de sempre: as vistas, a busca e as três partes, uma por vista.
+        partes = "return [...document.querySelectorAll('.inicio-parte')].filter(x => x.offsetHeight).map(x => x.querySelector('h3').textContent)"
+        assert p.js(partes) == ["Coleções e playlists", "Áudios", "Vídeos"]
+        assert p.js("return ['#biblioteca-tipos', '.campo-busca'].every(s => document.querySelector(s).checkVisibility({visibilityProperty: true}))")
+        p.esperar("return [...document.querySelectorAll('.inicio img')].every(i => i.complete && i.naturalWidth > 0)")
+        for vista, titulo in (("colecoes", "Coleções e playlists"), ("audio", "Áudios"), ("video", "Vídeos")):
+            p.js("document.querySelector(`#biblioteca-tipos [data-tipo='${arguments[0]}']`).click()", vista)
+            p.esperar(f"return document.querySelector('#biblioteca').dataset.vista === '{vista}' && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'")
+            assert p.js(partes) == [titulo]
+        p.js('document.querySelector("#biblioteca-tipos [data-tipo=\'\']").click()')
+        p.esperar("return document.querySelector('#biblioteca').dataset.vista === 'todos' && document.querySelector('#biblioteca').getAttribute('aria-busy') === 'false'")
         p.js("""window.fetchOriginal=window.fetch;
             window.fetch=(url,opcoes)=>String(url).startsWith('/api/biblioteca')
                 ? Promise.resolve(new Response('{', {status:200,headers:{'Content-Type':'application/json'}}))
@@ -37,12 +48,59 @@ def test_falha_de_biblioteca_vazia_e_resposta_truncada(origem, tmp_path):
             window.dispararBusca=()=>document.querySelector('#buscar-biblioteca').dispatchEvent(new Event('input'));
             dispararBusca();""")
         p.esperar("return document.querySelector('#biblioteca-status').textContent.includes('desatualizada')")
-        assert p.js("return document.querySelector('#biblioteca-status').getBoundingClientRect().height>0"), "erro oculto pelo estado vazio"
+        assert p.js("return document.querySelector('#biblioteca-status').getBoundingClientRect().height>10"), "erro oculto pelo estado vazio"
         assert p.js("return document.querySelector('#biblioteca-status').textContent.includes('Resposta inválida do servidor')")
         p.js("window.fetch=fetchOriginal; document.querySelector('#biblioteca-recarregar').click()")
         p.esperar("return document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
         assert p.js("return document.querySelector('#biblioteca-recarregar').hidden")
         assert p.js("return window.errosExecucao") == []
+
+
+def test_cada_parte_troca_os_cartoes_pelos_arquivos(origem, tmp_path):
+    chromium()
+    app = criar_app(tmp_path / "dados", token=TOKEN, fabrica=SupervisorBiblioteca)
+    partes = """return ['inicio-colecoes', 'inicio-audio', 'inicio-video', 'biblioteca-grupos', 'biblioteca-secao-audio', 'biblioteca-secao-video']
+        .filter(id => document.getElementById(id).offsetHeight).join(' ')"""
+    with servidor_e_navegador(app, tmp_path) as (p, base):
+        repo = app.state.runtime.repositorio
+
+        def baixar(formato, n):
+            return concluir(repo, repo.criar(TarefaDownload.criar(f"https://www.youtube.com/watch?v=abcdefgh{n:03d}", formato)), tmp_path, b"x" * 32)[0]
+
+        def recarregar():
+            p.js("document.querySelector('#buscar-biblioteca').dispatchEvent(new Event('input'))")
+
+        abrir(p, base)
+        p.esperar("return document.querySelector('#biblioteca').hasAttribute('data-vazia')")
+        assert p.js("return ['inicio-restaurar', 'inicio-procurar', 'inicio-nova-colecao'].map(id => document.getElementById(id).hidden)") == [False, False, True]
+        primeiro = baixar("mp4-720", 0)
+        recarregar()
+        p.esperar(f"return (() => {{ {partes} }})() === 'inicio-colecoes inicio-audio biblioteca-secao-video'")
+        assert p.js("return ['inicio-restaurar', 'inicio-procurar', 'inicio-nova-colecao'].map(id => document.getElementById(id).hidden)") == [True, True, False]
+        baixar("mp3-320", 1)
+        recarregar()
+        p.esperar(f"return (() => {{ {partes} }})() === 'inicio-colecoes biblioteca-secao-audio biblioteca-secao-video'")
+        RepositorioBiblioteca(repo).organizar([UUID(primeiro)], titulo="Grupo A")
+        recarregar()
+        p.esperar(f"return (() => {{ {partes} }})() === 'biblioteca-grupos biblioteca-secao-audio biblioteca-secao-video'")
+        assert p.js("return window.errosExecucao") == []
+
+
+def test_com_dez_arquivos_os_cartoes_saem_de_todos(origem, tmp_path):
+    chromium()
+    app = criar_app(tmp_path / "dados", token=TOKEN, fabrica=SupervisorBiblioteca)
+    with servidor_e_navegador(app, tmp_path) as (p, base):
+        repo = app.state.runtime.repositorio
+        for n in range(10):
+            concluir(repo, repo.criar(TarefaDownload.criar(f"https://www.youtube.com/watch?v=abcdefgh{n:03d}", "mp4-720")), tmp_path, b"x" * 32)
+        abrir(p, base)
+        p.esperar("return document.querySelectorAll('#biblioteca .biblioteca-lista .item').length === 10")
+        visiveis = "return [...document.querySelectorAll('.inicio-parte')].filter(x => x.offsetHeight).map(x => x.id)"
+        assert p.js(visiveis) == []
+        # Na vista de um tipo que ainda não tem nada, eles continuam explicando.
+        p.js("document.querySelector('#biblioteca-tipos [data-tipo=audio]').click()")
+        p.esperar("return document.querySelector('#inicio-audio').offsetHeight > 0")
+        assert p.js(visiveis) == ["inicio-audio"]
 
 
 def test_reproducao_atrasada_ao_sair_de_grupo(origem, tmp_path):
@@ -187,9 +245,10 @@ def test_sequencia_imprevisivel_de_interacoes(origem, tmp_path, semente):
             assert p.js("return document.documentElement.scrollWidth<=innerWidth+1"), etapa
         assert executadas >= 100
         p.js("""document.querySelector('#player .fechar-dialogo').click();
+            // Sair do grupo devolve a busca de antes: a limpeza vem depois.
+            if(!document.querySelector('#biblioteca-voltar').hidden) document.querySelector('#biblioteca-voltar').click();
             const b=document.querySelector('#buscar-biblioteca'); b.value=''; b.dispatchEvent(new Event('input'));
-            document.querySelector("#biblioteca-tipos [data-tipo='']").click();
-            if(!document.querySelector('#biblioteca-voltar').hidden) document.querySelector('#biblioteca-voltar').click();""")
+            document.querySelector("#biblioteca-tipos [data-tipo='']").click();""")
         p.esperar("return document.querySelector('#biblioteca').getAttribute('aria-busy')==='false' && document.querySelectorAll('#biblioteca-lista-grupos>li').length===2")
         assert p.js("return document.querySelector('#biblioteca-contagem').textContent==='6'")
         assert p.js("return window.errosExecucao") == []
@@ -255,14 +314,14 @@ def test_menus_descartados_liberam_listeners_globais(origem, tmp_path):
             };
         """})
         abrir(p, base)
-        p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===2")
+        p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===5")
         p.esperar("return document.querySelector('#estado-motor')?.textContent === 'Motor local ativo'")
         inicial = None
         for _ in range(12):
             p.js("document.querySelector('[data-acao=abrir-grupo]').click()")
             p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===3 && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
             p.js("document.querySelector('#biblioteca-voltar').click()")
-            p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===2 && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
+            p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===5 && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
             atual = p.js("return listenersResize.size")
             if inicial is None:
                 inicial = atual

@@ -44,7 +44,7 @@ def baixar(url, formato, info, tmp_path):
     """Executa até a verificação de espaço e devolve o plano que chegou a ela."""
     planos = []
 
-    def verificar(destino, plano):
+    def verificar(destino, plano, reservado):
         planos.append(plano)
         raise Parar
 

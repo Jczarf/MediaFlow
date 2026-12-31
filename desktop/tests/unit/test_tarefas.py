@@ -45,6 +45,9 @@ def test_estados_intermediarios(estado):
     (EstadoTarefa.CANCELANDO, EstadoTarefa.CANCELADO),
     (EstadoTarefa.BAIXANDO, EstadoTarefa.INTERROMPIDO),
     (EstadoTarefa.PROCESSANDO, EstadoTarefa.FALHOU),
+    (EstadoTarefa.PREPARANDO, EstadoTarefa.PENDENTE),
+    (EstadoTarefa.BAIXANDO, EstadoTarefa.PENDENTE),
+    (EstadoTarefa.PROCESSANDO, EstadoTarefa.PENDENTE),
 ])
 def test_transicoes_validas(atual, proximo):
     assert pode_transicionar(atual, proximo) is True
@@ -230,6 +233,13 @@ def test_rejeitar_resultado_invalido(tarefa, arquivo, tamanho):
             arquivo=arquivo,
             tamanho_bytes=tamanho,
         )
+
+
+def test_volta_para_a_fila_como_se_nao_tivesse_comecado(tarefa):
+    devolvida = tarefa.transicionar(EstadoTarefa.PREPARANDO).transicionar(EstadoTarefa.PENDENTE)
+    assert devolvida.estado == EstadoTarefa.PENDENTE
+    assert devolvida.iniciado_em is None and devolvida.finalizado_em is None and devolvida.erro is None
+    assert devolvida.transicionar(EstadoTarefa.PREPARANDO).iniciado_em is not None
 
 
 def test_ciclo_temporal_deterministico(tarefa):

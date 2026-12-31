@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {apresentarProgresso, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento, itensRestantesGrupo} from "../../src/mediaflow/static/js/fila-apresentacao.js";
+import {apresentarConjunto, apresentarProgresso, descreverParada, detalharEstado, perguntaRemocao, resumirFila, rotuloAviso, tituloDocumento, itensRestantesGrupo} from "../../src/mediaflow/static/js/fila-apresentacao.js";
 import {criarMiniatura} from "../../src/mediaflow/static/js/miniatura.js";
 import {formatarBytes, formatarETA, formatarContagem} from "../../src/mediaflow/static/js/formatacao.js";
 import {formatarTamanho} from "../../src/mediaflow/static/js/formatos.js";
@@ -76,7 +76,7 @@ test("pergunta a remoção só depois da segunda falha do link", () => {
 
 test("resume a fila, com os problemas só quando há", () => {
     assert.equal(resumirFila({ativas: 1, pendentes: 1200, problemas: 0}), "1 em andamento · 1.200 na fila");
-    assert.equal(resumirFila({ativas: 0, pendentes: 3, problemas: 2}), "0 em andamento · 3 na fila · 2 com problema");
+    assert.equal(resumirFila({ativas: 0, pendentes: 3, problemas: 2}), "0 em andamento · 3 na fila · 2 não concluídos");
 });
 
 test("somente terminais sem sucesso e não arquivados podem ser repetidos", () => {
@@ -101,11 +101,41 @@ test("aviso do motor tem rótulo curto e acionável", () => {
 });
 
 test("título da aba acompanha a tarefa ativa", () => {
-    assert.equal(tituloDocumento(null), "MediaFlow");
-    assert.equal(tituloDocumento({estado:"preparando"}), "Preparando · MediaFlow");
-    assert.equal(tituloDocumento({estado:"baixando", progresso:{percentual:62.4}}), "62,4% · MediaFlow");
-    assert.equal(tituloDocumento({estado:"baixando", progresso:{percentual:62, total_estimado:true}}), "≈\u00A062% · MediaFlow");
-    assert.equal(tituloDocumento({estado:"processando"}), "Processando · MediaFlow");
+    assert.equal(tituloDocumento([]), "MediaFlow");
+    assert.equal(tituloDocumento([{estado:"preparando"}]), "Preparando · MediaFlow");
+    assert.equal(tituloDocumento([{estado:"baixando", progresso:{percentual:62.4}}]), "62,4% · MediaFlow");
+    assert.equal(tituloDocumento([{estado:"baixando", progresso:{percentual:62, total_estimado:true}}]), "≈\u00A062% · MediaFlow");
+    assert.equal(tituloDocumento([{estado:"processando"}]), "Processando · MediaFlow");
+});
+
+test("vários downloads viram uma medida só", () => {
+    const baixando = percentual => ({estado: "baixando", titulo: `Vídeo ${percentual}`, progresso: {percentual}});
+    assert.equal(apresentarConjunto([{estado: "concluido"}]), null);
+    // Um só mostra o próprio nome; o concluído ao lado não conta.
+    assert.deepEqual(apresentarConjunto([baixando(40), {estado: "concluido"}]),
+        {percentual: 40, texto: "40%", completo: false});
+    assert.deepEqual(apresentarConjunto([baixando(80), baixando(41), {estado: "preparando"}]),
+        {percentual: 40.3, texto: "40%", completo: false});
+    // Sem medida nenhuma: o que todos fazem, ou só que há trabalho em andamento.
+    assert.equal(apresentarConjunto([{estado: "preparando"}, {estado: "preparando"}]).texto, "Preparando");
+    assert.deepEqual(apresentarConjunto([{estado: "processando"}, {estado: "processando"}]),
+        {percentual: null, texto: "Processando", completo: true});
+    assert.equal(apresentarConjunto([{estado: "preparando"}, {estado: "processando"}]).texto, "Em andamento");
+    assert.equal(tituloDocumento([baixando(20), baixando(60)]), "40% · MediaFlow");
+});
+
+test("a origem parada diz o motivo e a hora", () => {
+    const agora = new Date(2026, 11, 24, 14, 30).getTime();
+    const em = s => new Date(agora + s * 1000).toISOString();
+    assert.equal(descreverParada({origem: "youtube", motivo: "rede", proxima_tentativa: em(15)}, agora),
+        "Sem resposta do YouTube. Nova tentativa em instantes.");
+    assert.equal(descreverParada({origem: "twitter", motivo: "limite", proxima_tentativa: em(420)}, agora),
+        "O X limitou a conexão. Nova tentativa às 14:37.");
+    assert.equal(descreverParada({origem: "youtube", motivo: "recusa", proxima_tentativa: em(5)}, agora),
+        "O YouTube recusou o pedido. Nova tentativa em instantes.");
+    assert.equal(detalharEstado({estado: "pendente", tentativas: 0}), "");
+    assert.equal(detalharEstado({estado: "pendente", tentativas: 1}), "1 tentativa sem resposta");
+    assert.equal(detalharEstado({estado: "pendente", tentativas: 3}), "3 tentativas sem resposta");
 });
 
 test("o ícone do tipo some quando a miniatura carrega e volta se ela falhar", () => {
@@ -130,8 +160,11 @@ test("o ícone do tipo some quando a miniatura carrega e volta se ela falhar", (
         img.emitir("error");
         assert.equal(marcador.getAttribute("hidden"), null);
         img.emitir("load");
-        atualizar({formato_id: "mp3-320", miniatura: "https://i.ytimg.com/vi/x/1.jpg", duracao: 10});
+        atualizar({formato_id: "mp3-320", miniatura: null, duracao: 10});
         assert.equal(marcador.getAttribute("hidden"), null);
+        // Na biblioteca, vale a capa guardada pelo MediaFlow, e não o endereço da origem.
+        atualizar({id: "0a1b", estado: "concluido", formato_id: "mp3-320", miniatura: "https://i.ytimg.com/vi/x/1.jpg", duracao: 10});
+        assert.equal(img.src, "/api/downloads/0a1b/capa");
     } finally { globalThis.document = anterior; }
 });
 

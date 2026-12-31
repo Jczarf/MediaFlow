@@ -197,10 +197,12 @@ test("reprodução da biblioteca leva o recorte só quando pedido", async (t) =>
     await obterReproducaoBiblioteca(null, null, sinal);
     await obterReproducaoBiblioteca("colecao:" + "a".repeat(32), "pos", sinal, {busca: "ária", origem: "tiktok", ordem: "nome"});
     await obterReproducaoBiblioteca(null, null, sinal, {busca: "", origem: "", ordem: "recentes"});
+    await obterReproducaoBiblioteca("playlist:1", null, sinal, {ordem: "colecao", tipo: "video"});
     assert.deepEqual(fetchMock.mock.calls.map(c => c.arguments[0]), [
         "/api/biblioteca/reproducao?",
         `/api/biblioteca/reproducao?grupo=colecao%3A${"a".repeat(32)}&apos=pos&busca=%C3%A1ria&origem=tiktok&ordem=nome`,
         "/api/biblioteca/reproducao?ordem=recentes",
+        "/api/biblioteca/reproducao?grupo=playlist%3A1&tipo=video&ordem=colecao",
     ]);
 });
 

@@ -27,7 +27,7 @@ from mediaflow.domain.eventos import EventoExecucao, ProgressoTransferencia
 from mediaflow.domain.tarefas import EstadoTarefa as E
 from mediaflow.services.motor.download import ResultadoDownload
 from mediaflow.services.execucao import worker
-def motor(url, formato, destino, *, tarefa_id, publicar_evento, trecho=None):
+def motor(url, formato, destino, *, tarefa_id, publicar_evento, trecho=None, reservado=0):
     publicar_evento(EventoExecucao(tarefa_id, 1, datetime.now(UTC), E.PREPARANDO))
     publicar_evento(EventoExecucao(tarefa_id, 2, datetime.now(UTC), E.BAIXANDO, ProgressoTransferencia(5,10,False,0,1,5)))
     publicar_evento(EventoExecucao(tarefa_id, 3, datetime.now(UTC), E.PROCESSANDO))

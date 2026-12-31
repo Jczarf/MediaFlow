@@ -41,6 +41,7 @@ METADADOS_VALIDOS = {
     "origem": "youtube",
     "largura": None,
     "altura": None,
+    "quadros": None,
     "id": "jNQXAC9IVRw",
     "titulo": "Video de teste",
     "duracao": 19,

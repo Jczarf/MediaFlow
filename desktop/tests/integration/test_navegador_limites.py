@@ -59,8 +59,8 @@ def test_colar_texto_extenso_no_seletor_de_arquivos(origem, tmp_path):
         p.js("return new Promise(r=>setTimeout(r,500))")
         assert not p.js("return document.querySelector('dialog[open]').innerText.includes('422')")
         p.js("const i=document.activeElement;i.value='';i.dispatchEvent(new Event('input'))")
-        p.esperar("return document.querySelectorAll('dialog[open] input[type=checkbox]').length===1")
-        p.js("document.querySelector('dialog[open] input[type=checkbox]').click();document.querySelector('dialog[open] button[type=submit]').click()")
+        p.esperar("return document.querySelectorAll('.biblioteca-escolher-arquivos input').length===1")
+        p.js("document.querySelector('.biblioteca-escolher-arquivos input').click();document.querySelector('dialog[open] button[type=submit]').click()")
         p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===2")
         assert all(f.is_file() for _,f in registros)
 
@@ -95,7 +95,7 @@ def test_busca_no_seletor_invalida_resultados_anteriores(origem, tmp_path):
         p.js("document.querySelector('[data-acao=abrir-grupo]').click()")
         p.esperar("return !document.querySelector('#biblioteca-caminho').hidden && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
         menu(p, "Adicionar arquivos")
-        p.esperar("return document.querySelectorAll('dialog[open] input[type=checkbox]').length===1")
+        p.esperar("return document.querySelectorAll('.biblioteca-escolher-arquivos input').length===1")
         p.js("""window.fetchOriginal=window.fetch; window.soltarBusca=null;
             window.fetch=async (url,opcoes)=>{
                 const r=await fetchOriginal(url,opcoes);
@@ -107,15 +107,15 @@ def test_busca_no_seletor_invalida_resultados_anteriores(origem, tmp_path):
             const b=document.querySelector('dialog[open] input[aria-label="Buscar arquivos"]');
             b.focus();""")
         p.cdp("Input.insertText", {"text":"inexistente"})
-        assert p.js("return document.querySelectorAll('dialog[open] input[type=checkbox]').length===0")
-        assert p.js("return [...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent==='Carregar mais').disabled")
+        # A lista anterior não recebe clique enquanto a nova não chega.
+        assert p.js("return document.querySelector('.escolha-lista').inert && document.querySelector('.escolha-topo input').disabled")
         p.esperar("return typeof soltarBusca==='function'")
         p.js("const b=document.activeElement;b.value='';b.dispatchEvent(new Event('input'))")
-        p.esperar("return document.querySelectorAll('dialog[open] input[type=checkbox]').length===1")
+        p.esperar("return !document.querySelector('.escolha-lista').inert && document.querySelectorAll('.biblioteca-escolher-arquivos input').length===1")
         p.js("soltarBusca();window.fetch=fetchOriginal")
         p.js("return new Promise(r=>setTimeout(r,300))")
-        assert p.js("return document.querySelectorAll('dialog[open] input[type=checkbox]').length===1")
-        p.js("document.querySelector('dialog[open] input[type=checkbox]').click();document.querySelector('dialog[open] button[type=submit]').click()")
+        assert p.js("return document.querySelectorAll('.biblioteca-escolher-arquivos input').length===1")
+        p.js("document.querySelector('.biblioteca-escolher-arquivos input').click();document.querySelector('dialog[open] button[type=submit]').click()")
         p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===2")
         assert all(f.is_file() for _,f in registros)
         assert p.js("return window.errosExecucao") == []
@@ -184,3 +184,28 @@ def test_aviso_desfazer_aceita_foco_antes_da_animacao(origem, tmp_path):
                 "anterior": "hidden", "visibilidade": "visible",
                 "foco": "aviso-desfazer-acao", "inert": True,
             }, (movimento, estado)
+
+
+def test_rolar_uma_biblioteca_grande_pede_so_o_que_falta(tmp_path):
+    """Cada leva é um pedido, o fim chega sozinho e um arquivo novo no meio do caminho não some nem se repete."""
+    chromium()
+    app = criar_app(tmp_path / "dados", token=TOKEN, fabrica=SupervisorBiblioteca)
+    with servidor_e_navegador(app, tmp_path) as (p, base):
+        repo = app.state.runtime.repositorio
+        nova = lambda n: concluir(repo, repo.criar(TarefaDownload.criar("https://www.youtube.com/watch?v=abcdefghijk", "mp3-320"), titulo=f"Faixa {n:03}"), tmp_path)
+        for n in range(150):
+            nova(n)
+        abrir(p, base)
+        p.js("document.querySelector('#biblioteca-tipos [data-tipo=audio]').click()")
+        quantas = "return new Set([...document.querySelectorAll('#biblioteca-lista > li')].map(l => l.dataset.id)).size"
+        p.esperar(quantas + " >= 24")
+        p.js("""window.pedidos = []; const original = window.fetch;
+            window.fetch = (url, opcoes) => { if (String(url).startsWith('/api/biblioteca?')) pedidos.push(new URL(url, location.origin).searchParams.get('pagina')); return original(url, opcoes); };
+            window.rolando = setInterval(() => { document.querySelector('#conteudo').scrollTop = 1e7; }, 50)""")
+        p.esperar(quantas + " >= 72")
+        nova(150)
+        p.esperar(quantas + " === 151", timeout=30)
+        p.esperar("return document.querySelector('#biblioteca-mais').hidden")
+        assert p.js("clearInterval(rolando); return document.querySelectorAll('#biblioteca-lista > li').length") == 151
+        assert p.js("return pedidos.length") <= 16, p.js("return pedidos.join()")
+        assert p.js("return window.errosExecucao") == []

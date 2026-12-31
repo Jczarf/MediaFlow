@@ -11,7 +11,7 @@ import pytest
 
 from mediaflow.domain.tarefas import EstadoTarefa as E
 from mediaflow.services.motor.falhas import CodigoFalha, MENSAGENS
-from test_supervisor import SupervisorTeste, FAKE, ate, nova
+from test_supervisor import SupervisorTeste, FAKE, ate, nova, unica
 from test_supervisor import repo as fixture_repo, destino as fixture_destino
 
 repo = fixture_repo
@@ -58,10 +58,10 @@ def test_enospc_real_do_kernel_no_worker(repo, destino):
                 )
             return comando
 
-    preservada, r = nova(repo), nova(repo)
+    preservada = nova(repo)
     with SupervisorDispositivoCheio(repo, destino) as s:
-        s.ciclo()
-        ate(s, lambda: s._ativa is None)
+        s.executar_ate_ocioso(timeout=10)
+        r = nova(repo)
         arquivo = repo.obter(preservada.tarefa.id).tarefa.arquivo
         assert arquivo.read_bytes() == b"0123456789"
         s.modo = "disco"
@@ -86,7 +86,7 @@ def test_perda_de_escrita_entre_processamento_e_publicacao(repo, destino):
     r = nova(repo)
     with SupervisorTeste(repo, destino) as s:
         s.ciclo()
-        s._ativa.processo.wait(timeout=5)
+        unica(s).processo.wait(timeout=5)
         modo = destino.stat().st_mode & 0o777
         destino.chmod(0o500)
         try:
@@ -107,7 +107,7 @@ def test_disco_cheio_na_publicacao(repo, destino, monkeypatch):
     r = nova(repo)
     with SupervisorTeste(repo, destino) as s:
         s.ciclo()
-        s._ativa.processo.wait(timeout=5)
+        unica(s).processo.wait(timeout=5)
         def sem_espaco(*args, **kwargs):
             raise OSError(errno.ENOSPC, "No space left on device")
         with monkeypatch.context() as m:
@@ -129,7 +129,7 @@ def test_worker_pausado_e_retomado(repo, destino, monkeypatch):
     with SupervisorTeste(repo, destino) as s:
         s.modo = "lento"
         ate(s, lambda: s.ultimo_evento(r.tarefa.id) is not None)
-        pid = s._ativa.processo.pid
+        pid = unica(s).processo.pid
         os.killpg(pid, signal.SIGSTOP)
         try:
             # Pausa real do grupo; relógio e limiares comprimem o tempo de suspensão.
@@ -140,7 +140,7 @@ def test_worker_pausado_e_retomado(repo, destino, monkeypatch):
             os.killpg(pid, signal.SIGCONT)
         s.ciclo()
         assert repo.obter(r.tarefa.id).tarefa.estado == E.BAIXANDO
-        assert s._ativa.processo.poll() is None
+        assert unica(s).processo.poll() is None
         monkeypatch.undo()
         s.cancelar(r.tarefa.id)
         s.executar_ate_ocioso(timeout=10)
@@ -156,6 +156,8 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location("teste_supervisor", "test_supervisor.py")
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
+from mediaflow.services.execucao import esperas
+esperas.LIMITE_POR_ORIGEM = 1
 class Queda(mod.SupervisorTeste):
     def _transicionar(self, registro, estado, **kwargs):
         if estado == mod.E.CONCLUIDO:
@@ -215,12 +217,12 @@ def test_ciclos_repetidos_sem_descritores_ou_workers_orfaos(repo, destino):
         amostras = []
         for lote in range(5):
             ids = [nova(repo).tarefa.id for _ in range(12)]
-            pids = []
-            for id_ in ids:
+            pids = set()
+            while repo.listar(estado=E.PENDENTE) or s._ativas:
                 s.ciclo()
-                assert s._ativa.registro.tarefa.id == id_
-                pids.append(s._ativa.processo.pid)
-                ate(s, lambda: s._ativa is None)
+                pids |= {a.processo.pid for a in s._ativas.values()}
+                time.sleep(0.02)
+            assert len(pids) == 12
             assert not any(_grupo_vivo(pid) for pid in pids)
             assert not list(s._trabalho.iterdir())
             assert all(repo.obter(id_).tarefa.arquivo.read_bytes() == b"0123456789" for id_ in ids)
@@ -230,7 +232,7 @@ def test_ciclos_repetidos_sem_descritores_ou_workers_orfaos(repo, destino):
         assert len(repo.listar(estado=E.CONCLUIDO)) == 60
 
 
-def test_sqlite_full_depois_do_link_antes_do_commit(repo, destino, monkeypatch):
+def test_sqlite_full_depois_do_link_antes_do_commit(uma_por_vez, repo, destino, monkeypatch):
     a, b = nova(repo), nova(repo)
     s = SupervisorTeste(repo, destino)
     transicionar = repo.transicionar

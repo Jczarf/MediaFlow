@@ -177,7 +177,8 @@ test("info permite nova consulta após falha", async (t) => {
 test("relatório de problema é baixado como arquivo de texto", async t => {
     const eventos = new Map();
     const gerar = {disabled: false, addEventListener: (evento, funcao) => eventos.set(evento, funcao)};
-    const estado = {textContent: ""};
+    let mostrado = "";
+    const estado = {textContent: "", scrollIntoView() { mostrado = this.textContent; }};
     const elementos = {"consultar-info": {addEventListener() {}}, "resultado-api": {}, "gerar-relatorio": gerar, "relatorio-estado": estado};
     const baixados = [];
     globalThis.document = {
@@ -197,6 +198,7 @@ test("relatório de problema é baixado como arquivo de texto", async t => {
     inicializarInfo();
     await eventos.get("click")();
     assert.match(baixados[0], /^MediaFlow-relatorio-\d{4}-\d{2}-\d{2}\.txt$/);
-    assert.match(estado.textContent, /Envie o arquivo ao suporte/);
+    assert.match(estado.textContent, /anexe a um relato no GitHub/);
+    assert.equal(mostrado, estado.textContent, "a resposta precisa aparecer na tela");
     assert.equal(gerar.disabled, false);
 });

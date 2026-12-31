@@ -21,6 +21,12 @@ def _origem_local(origem_local):
     """Integração usa origem HTTP local; a recusa de hosts fora da CDN é testada em unit/."""
 
 
+@pytest.fixture
+def uma_por_vez(monkeypatch):
+    """Um download de cada origem: para os testes que precisam de outro esperando na fila."""
+    monkeypatch.setattr("mediaflow.services.execucao.esperas.LIMITE_POR_ORIGEM", 1)
+
+
 def aceitar_termos(cliente):
     termos = cliente.get("/api/termos").json()
     resposta = cliente.post("/api/termos", json={

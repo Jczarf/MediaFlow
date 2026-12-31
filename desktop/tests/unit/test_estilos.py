@@ -79,6 +79,35 @@ def test_cores_somente_como_tokens_em_base():
                 )
 
 
+def test_escala_unica_de_letras_raios_e_controles():
+    """Tamanho solto é o que deixa cada tela de um jeito: letra, canto e altura de controle saem dos tokens de base.css."""
+    livres = {"0", "50%", "inherit", "100%", ".9em", "0.9em"}
+    for regra in REGRAS:
+        letra = regra.valor("font-size")
+        assert letra is None or letra in livres or letra.startswith("var(--fonte-tamanho-"), (
+            f"{regra.arquivo} {regra.seletores}: font-size {letra} fora da escala")
+        raio = regra.valor("border-radius")
+        for medida in re.findall(r"(?<![\w(-])(\d+(?:\.\d+)?)px", re.sub(r"calc\([^)]*\)+", "", raio or "")):
+            assert float(medida) <= 4, f"{regra.arquivo} {regra.seletores}: border-radius {raio} fora da escala"
+        for propriedade in ("height", "min-height"):
+            medida = re.fullmatch(r"(\d+)px", regra.valor(propriedade) or "")
+            assert medida is None or not 30 <= int(medida[1]) <= 50, (
+                f"{regra.arquivo} {regra.seletores}: {propriedade} {medida and medida[0]}; use --controle-p, --controle ou --controle-g")
+
+
+def test_espacos_na_escala():
+    """Vãos de 10, 14 e 18 px lado a lado parecem desalinho: padding, margin e gap usam os tokens --espacamento-*."""
+    for regra in REGRAS:
+        if all("::" in s for s in regra.seletores):
+            continue  # Desenho feito em CSS: a medida é da figura, não do espaço entre peças.
+        for propriedade, valor in regra.declaracoes:
+            if not re.match(r"(padding|margin|gap|row-gap|column-gap)(-|$)", propriedade):
+                continue
+            for medida in re.findall(r"(?<![\w.])(\d+)px", valor):
+                assert int(medida) <= 3 or int(medida) >= 56, (
+                    f"{regra.arquivo} {regra.seletores}: {propriedade} {valor}; use --espacamento-*")
+
+
 def test_hover_somente_para_ponteiro_fino():
     for regra in REGRAS:
         if any(":hover" in s for s in regra.seletores):

@@ -32,7 +32,10 @@ def test_procurar_movidos_restaura_so_os_inequivocos(origem, tmp_path, largura):
         shutil.rmtree(destino / "Pasta movida" / ids["Perdida com um título bem comprido para quebrar a linha"].hex)
         abrir(p, base)
         p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===4")
-        assert p.js("return document.querySelector('.item-disponibilidade:not([hidden])').textContent.includes('Procurar arquivos movidos')")
+        # Um aviso só para os quatro, com o que fazer; em cada um, apenas o estado.
+        assert p.js("return [...document.querySelectorAll('.item-disponibilidade:not([hidden])')].map(e => e.textContent)") == ["Indisponível"] * 4
+        assert p.js("return document.querySelector('#biblioteca-ausentes strong').textContent") == "Nenhum destes arquivos está na pasta de downloads"
+        assert p.js("return document.querySelector('#biblioteca-ausentes button').checkVisibility()")
 
         # Excluir um indisponível remove só o registro: o diálogo diz isso.
         p.js("document.querySelector('.biblioteca-lista .item-marcar').click(); document.querySelector('#selecao-excluir').click()")
@@ -51,8 +54,17 @@ def test_procurar_movidos_restaura_so_os_inequivocos(origem, tmp_path, largura):
         assert p.js("return document.querySelector('dialog.recuperacao button.botao').textContent") == "Restaurar 2 vínculos"
         assert p.js("return document.activeElement.textContent") == "Restaurar 2 vínculos"
         # Cabe na janela, sem rolagem horizontal, inclusive em 360 px.
+        # Depois da animação de abertura, que escala o diálogo.
+        p.esperar("return getComputedStyle(document.querySelector('dialog.recuperacao')).transform === 'none'")
         assert p.js("""const d=document.querySelector('dialog.recuperacao').getBoundingClientRect();
             return d.left>=0 && d.right<=innerWidth && document.querySelector('dialog.recuperacao').scrollWidth<=d.width+1""")
+        # Uma tentativa que falha devolve os botões e o Esc.
+        p.js("""const original = window.fetch; window.fetch = (url, opcoes) => {
+            if (opcoes?.method !== 'POST') return original(url, opcoes);
+            window.fetch = original;
+            return Promise.resolve(new Response(JSON.stringify({detail: 'Falha de teste'}), {status: 500, headers: {'Content-Type': 'application/json'}}));
+        }; document.querySelector('dialog.recuperacao button.botao').click()""")
+        p.esperar("return document.querySelector('#mensagens').textContent.includes('Falha de teste') && !document.querySelector('dialog.recuperacao button.botao').disabled")
         # Esc fecha sem alterar nada; o botão volta a abrir.
         p.js("document.querySelector('dialog.recuperacao').dispatchEvent(new Event('cancel',{cancelable:true}))")
         p.esperar("return !document.querySelector('dialog.recuperacao')")

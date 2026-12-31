@@ -59,15 +59,16 @@ def test_biblioteca_player_responsivos(origem, tmp_path, largura, altura):
         p.cdp("Input.dispatchKeyEvent", {"type":"keyUp","key":"Enter","code":"Enter","windowsVirtualKeyCode":13})
         p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===3 && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
         assert p.js("return document.documentElement.scrollWidth <= innerWidth+1")
-        p.js("document.querySelector('#biblioteca-modo-lista').click(); document.querySelector('.biblioteca-lista .botao-tocar').click()")
+        p.js("document.querySelector('#biblioteca-modo-lista').click(); document.querySelector('.biblioteca-lista > li:last-child .botao-tocar').click()")
         p.esperar("return document.querySelector('#player-midia audio')?.readyState>=2 && !document.querySelector('#player-midia audio').paused")
         p.js("document.querySelector('#player-alternar').click()")
         p.esperar("return document.querySelector('#player-midia audio').paused")
-        p.js("document.querySelector('.biblioteca-lista .botao-tocar').click()")
+        p.js("document.querySelector('.biblioteca-lista > li:last-child .botao-tocar').click()")
         p.esperar("return !document.querySelector('#player-midia audio').paused")
+        # A última faixa da coleção termina e para; as outras emendam na seguinte.
         p.js("document.querySelector('#player-midia audio').currentTime=19.95")
         p.esperar("return document.querySelector('#player-midia audio').ended")
-        p.js("document.querySelector('.biblioteca-lista .botao-tocar').click()")
+        p.js("document.querySelector('.biblioteca-lista > li:last-child .botao-tocar').click()")
         p.esperar("return !document.querySelector('#player-midia audio').paused && document.querySelector('#player-midia audio').currentTime<5")
         p.js("document.querySelector('#biblioteca-tocar-grupo').click()")
         p.esperar("return !document.querySelector('#player-proxima').hidden && !document.querySelector('#player-proxima').disabled")
@@ -77,7 +78,8 @@ def test_biblioteca_player_responsivos(origem, tmp_path, largura, altura):
                 [...painel.querySelectorAll('.player-acoes button:not([hidden])')].every(b=>{
                     const a=b.getBoundingClientRect(); return a.left>=r.left && a.right<=r.right+1 && a.height>=40 && a.width>=40;
                 });""")
-        p.js("document.querySelector('#player-minimizar').click(); document.querySelector('#player-proxima').click()")
+        # Numa coluna só, o áudio já começa na barra.
+        p.js("if (!document.querySelector('#player').hasAttribute('data-minimizado')) document.querySelector('#player-minimizar').click(); document.querySelector('#player-proxima').click()")
         assert p.js("return document.querySelector('#player').hasAttribute('data-minimizado') && !document.querySelector('#player-anterior').disabled")
         p.js("document.querySelector('#player-anterior').click(); document.querySelector('#player .fechar-dialogo').click()")
         assert p.js("return document.querySelector('#player').hidden && !document.querySelector('#player-midia audio')")
@@ -91,10 +93,10 @@ def test_biblioteca_player_responsivos(origem, tmp_path, largura, altura):
         assert all(a.read_bytes()==conteudo for a in arquivos)
         p.js("document.querySelector('#biblioteca-voltar').click()")
         p.esperar("return !document.querySelector('#biblioteca').hasAttribute('data-vazia') && document.querySelectorAll('#biblioteca-lista-grupos > li').length===1")
-        # Uma busca vazia não oculta filtros nem reprodução global.
+        # Uma busca vazia mantém as vistas e o total, não oferece tocar o que não achou e diz como sair dela.
         p.js("const b=document.querySelector('#buscar-biblioteca'); b.value='sem correspondencia xyz'; b.dispatchEvent(new Event('input'))")
         p.esperar("return document.querySelector('#biblioteca-status').textContent.includes('Nenhum arquivo') && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
-        assert p.js("return document.querySelector('#biblioteca-contagem').textContent==='3' && !document.querySelector('#biblioteca-tocar-tudo').hidden")
+        assert p.js("return document.querySelector('#biblioteca-contagem').textContent==='3' && document.querySelector('#biblioteca-tipos').offsetWidth>0 && document.querySelector('#biblioteca-tocar-tudo').hidden && !document.querySelector('#biblioteca-limpar-busca').hidden")
         assert p.js("return window.violacoesCsp") == []
         assert p.js("return window.errosExecucao") == []
 
@@ -121,8 +123,12 @@ def test_biblioteca_volumosa_e_arquivo_indisponivel(origem, tmp_path):
         p.js("document.querySelector('#confirmar-termos').click(); document.querySelector('#aceitar-termos').click()")
         p.esperar("return document.querySelector('#sobre')?.open")
         p.js("document.querySelector('#continuar-sobre').click()")
+        # Em Todos, só as primeiras coleções; "Ver todas" leva à lista delas.
+        p.esperar("return document.querySelectorAll('#biblioteca-lista-grupos > li').length===6 && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
+        assert p.js("return document.querySelector('#biblioteca-contagem').textContent==='152' && document.querySelector('#biblioteca-todos-grupos').getAttribute('aria-label')") == "Ver todas as 31 coleções"
+        p.js("document.querySelector('#biblioteca-todos-grupos').click()")
         p.esperar("return document.querySelectorAll('#biblioteca-lista-grupos > li').length===24 && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
-        assert p.js("return document.querySelector('#biblioteca-contagem').textContent==='152'")
+        assert p.js("return document.querySelector('#biblioteca-todos-grupos').hidden")
         # Segura uma revalidação periódica enquanto o usuário pede a próxima página.
         p.js("""window.fetchOriginal=window.fetch; window.soltarGrupos=null;
             const agora=Date.now;

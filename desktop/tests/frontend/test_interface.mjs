@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {codecRestrito, descreverFormatoId, ehAudio, formatarCompacto, formatarDataCurta, formatarRelativo, formatarRelogio, iniciais, rotuloQualidade}
     from "../../src/mediaflow/static/js/formatacao.js";
 import {descreverFormato, descreverPadrao, escolherInicial} from "../../src/mediaflow/static/js/formatos.js";
-import {detalharEstado} from "../../src/mediaflow/static/js/fila-apresentacao.js";
+import {detalharEstado, medirTransferencia} from "../../src/mediaflow/static/js/fila-apresentacao.js";
+import {partesRealcadas} from "../../src/mediaflow/static/js/biblioteca-item.js";
 import {montarNotificacoes} from "../../src/mediaflow/static/js/notificacoes.js";
 
 const NBSP = " ";
@@ -40,6 +41,19 @@ test("tempo relativo até uma semana; depois, data absoluta", () => {
     assert.equal(formatarRelativo("2026-11-24T12:00:00Z", agora), "há 3 dias");
     assert.match(formatarRelativo("2026-10-01T12:00:00Z", agora), /^01\/10\/2026/);
     assert.equal(formatarRelativo("inválido", agora), "");
+});
+
+test("o realce acompanha a busca: sem acento e em qualquer ordem", () => {
+    const achados = (nome, termo) => partesRealcadas(nome, termo).filter(([, achado]) => achado).map(([texto]) => texto);
+    assert.deepEqual(partesRealcadas("Jóga ao vivo", "joga"), [["Jóga", true], [" ao vivo", false]]);
+    assert.deepEqual(partesRealcadas("Jóga", ""), [["Jóga", false]]);
+    assert.deepEqual(partesRealcadas("", "joga"), []);
+    assert.deepEqual(achados("Cálculo: Integrais por partes", "integrais calculo"), ["Cálculo", "Integrais"]);
+    assert.deepEqual(achados("Aula 12: Integrais", "aula 12"), ["Aula 12"]);
+    assert.deepEqual(achados("Mariana canta Ária", "ar"), ["Ár"]);
+    // Acento escrito à parte e emoji não deslocam o destaque.
+    assert.deepEqual(partesRealcadas("🎵 Jo\u0301ga", "joga"), [["🎵 ", false], ["Jo\u0301ga", true]]);
+    assert.deepEqual(achados("Oceano", "djavan"), []);
 });
 
 test("iniciais por grafema, ignorando símbolos", () => {
@@ -94,11 +108,15 @@ test("rótulos e tipo dos identificadores de formato", () => {
 });
 
 test("linha de estado da fila", () => {
-    assert.equal(detalharEstado({estado: "baixando", progresso: {bytes_transferidos: 870e6, bytes_totais: 1.2e9,
-        total_estimado: false, velocidade_bytes_s: 18.4e6, eta_transferencia_s: 18}}),
-        `870${NBSP}MB de 1,2${NBSP}GB · 18,4${NBSP}MB/s · 0:18 restantes`);
-    assert.equal(detalharEstado({estado: "baixando", progresso: {bytes_transferidos: 5e6, bytes_totais: null}}), `5${NBSP}MB`);
-    assert.equal(detalharEstado({estado: "concluido", tamanho_bytes: 23.8e6}), `23,8${NBSP}MB`);
+    // Só os números que a transferência informou, com a porcentagem inteira.
+    const progresso = {percentual: 72.9, bytes_transferidos: 870e6, bytes_totais: 1.2e9, velocidade_bytes_s: 18.4e6, eta_transferencia_s: 26};
+    assert.deepEqual(medirTransferencia({estado: "baixando", progresso}),
+        {andamento: `72% · 0:26${NBSP}restantes`, velocidade: `18,4${NBSP}MB/s`, recebido: `870${NBSP}MB de 1,2${NBSP}GB`});
+    assert.deepEqual(medirTransferencia({estado: "baixando", progresso: {bytes_transferidos: 5e6, bytes_totais: null}}),
+        {andamento: "", velocidade: "", recebido: `5${NBSP}MB`});
+    assert.deepEqual(medirTransferencia({estado: "concluido", tamanho_bytes: 23.8e6}),
+        {andamento: "Salvo na biblioteca", velocidade: `23,8${NBSP}MB`, recebido: ""});
+    assert.deepEqual(medirTransferencia({estado: "preparando", progresso: null}), {andamento: "", velocidade: "", recebido: ""});
     assert.equal(detalharEstado({estado: "falhou", erro: "Este vídeo é privado."}), "Este vídeo é privado.");
     assert.equal(detalharEstado({estado: "pendente"}), "");
 });
@@ -128,4 +146,16 @@ test("central operacional: falhas, recuperações, avisos e dependências; concl
     // Chaves estáveis: a mesma falha não volta a acender o indicador após lida.
     assert.equal(new Set(lista.map(n => n.chave)).size, lista.length);
     assert.equal(lista[3].chave, "tarefa:a:falhou");
+});
+
+test("a falha leva de volta à consulta do link; a interrupção, não", () => {
+    const consultadas = [];
+    const url = "https://www.youtube.com/watch?v=x";
+    const lista = montarNotificacoes({consultar: endereco => consultadas.push(endereco), atividade: [
+        {id: "a", estado: "falhou", titulo: "Vídeo", url}, {id: "b", estado: "interrompido", titulo: "Outro", url},
+    ]});
+    assert.equal(lista[0].acao.rotulo, "Consultar de novo");
+    lista[0].acao.aoEscolher();
+    assert.deepEqual(consultadas, [url]);
+    assert.equal(lista[1].acao, undefined);
 });

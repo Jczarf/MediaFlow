@@ -87,6 +87,7 @@ def test_consultar_media_sucesso(mock_ytdlp, client):
         "inscritos": None,
         "largura": None,
         "altura": None,
+        "quadros": None,
         "formatos": [],
     }
 

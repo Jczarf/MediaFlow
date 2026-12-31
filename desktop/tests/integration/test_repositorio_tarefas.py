@@ -188,27 +188,33 @@ def test_rollback_em_falha_sql(banco, repo):
     assert repo.assumir_proxima().tarefa.id == r.tarefa.id
 
 
-def test_uma_tarefa_ativa(repo):
-    a, b = nova(repo), nova(repo)
-    ativa = repo.assumir_proxima()
-    assert ativa.tarefa.id == a.tarefa.id
+def test_ate_tres_tarefas_ativas(repo):
+    a, b, c, d = (nova(repo) for _ in range(4))
+    ativas = [repo.assumir_proxima() for _ in range(3)]
+    assert [r.tarefa.id for r in ativas] == [a.tarefa.id, b.tarefa.id, c.tarefa.id]
     assert repo.assumir_proxima() is None
     with pytest.raises(ConflitoTarefa):
-        mudar(repo, b, E.PREPARANDO)
-    assert repo.obter(b.tarefa.id) == b
-    mudar(repo, ativa, E.FALHOU, erro="Falha")
-    assert repo.assumir_proxima().tarefa.id == b.tarefa.id
+        mudar(repo, d, E.PREPARANDO)
+    assert repo.obter(d.tarefa.id) == d
+    assert repo.ativa() == ativas[0]
+    mudar(repo, ativas[1], E.FALHOU, erro="Falha")
+    assert repo.assumir_proxima().tarefa.id == d.tarefa.id
     assert repo.assumir_proxima() is None
 
 
-def test_indice_impede_duas_ativas(banco, repo):
-    nova(repo)
-    b = nova(repo)
-    repo.assumir_proxima()
-    with closing(sqlite3.connect(banco)) as c, c:
-        with pytest.raises(sqlite3.IntegrityError):
-            c.execute("UPDATE tarefas SET estado = 'preparando' WHERE id = ?", (b.tarefa.id.hex,))
-    assert repo.obter(b.tarefa.id) == b
+def test_proxima_evita_origens_e_deixa_quem_ja_tentou_por_ultimo(repo):
+    def criar(url):
+        return repo.criar(TarefaDownload.criar(url, "mp4-240")).tarefa.id
+    a, b = criar("https://www.youtube.com/watch?v=aaaaaaaaaaa"), criar("https://www.youtube.com/watch?v=bbbbbbbbbbb")
+    c = criar("https://x.com/i/status/1234567890")
+    youtube, x = "https://www.youtube.com/", "https://x.com/"
+    assert repo.ha_pendentes((youtube,)) and not repo.ha_pendentes(("https://www.tiktok.com/",)) and not repo.ha_pendentes(())
+    assert repo.assumir_proxima(evitar=(youtube, x)) is None
+    assert repo.assumir_proxima(evitar=(youtube,)).tarefa.id == c
+    # Só as que já tentaram: primeiro a que tentou menos, mesmo tendo chegado depois.
+    assert repo.assumir_proxima(tentativas={a: 2, b: 1}).tarefa.id == b
+    d = criar("https://www.youtube.com/watch?v=ddddddddddd")
+    assert repo.assumir_proxima(tentativas={a: 2}).tarefa.id == d
 
 
 def test_fila_vazia(repo):
@@ -217,21 +223,19 @@ def test_fila_vazia(repo):
 
 
 def test_reserva_concorrente(banco, repo):
-    a, b = nova(repo), nova(repo)
-    barreira = Barrier(2)
+    ids = [nova(repo).tarefa.id for _ in range(5)]
+    barreira = Barrier(5)
 
     def reservar():
         r = RepositorioTarefas(banco)
         barreira.wait(timeout=5)
         return r.assumir_proxima()
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        resultados = list(pool.map(lambda _: reservar(), range(2)))
-    ativos = [r for r in resultados if r is not None]
-    assert len(ativos) == 1
-    assert ativos[0].tarefa.id == a.tarefa.id
-    assert repo.obter(b.tarefa.id) == b
-    assert repo.listar(estado=E.PREPARANDO) == ativos
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        resultados = list(pool.map(lambda _: reservar(), range(5)))
+    ativos = {r.tarefa.id for r in resultados if r is not None}
+    # Cinco pedidos ao mesmo tempo, três vagas: ninguém reserva a mesma nem passa do limite.
+    assert ativos == set(ids[:3]) == {r.tarefa.id for r in repo.listar(estado=E.PREPARANDO)}
 
 
 def test_cancelamento_concorrente_com_reserva(banco, repo):
@@ -473,6 +477,13 @@ def test_paginar_filtra_arquivado_estado_e_busca(repo):
     # casefold: caixa e acentos fora do ASCII, como a interface exibe.
     assert ids(estado=E.CONCLUIDO, busca="MÚSICA ÁRTICA") == {musica.tarefa.id}
     assert ids(estado=E.CONCLUIDO, busca="東京") == {musica.tarefa.id}
+    # Sem acento e com as palavras fora de ordem; todas precisam aparecer.
+    assert ids(estado=E.CONCLUIDO, busca="artica  musica") == {musica.tarefa.id}
+    assert ids(estado=E.CONCLUIDO, busca="documentario") == {video.tarefa.id}
+    assert ids(estado=E.CONCLUIDO, busca="musica documentario") == set()
+    # O endereço só conta quando se busca um pedaço de link.
+    assert ids(estado=E.CONCLUIDO, busca="youtube") == set()
+    assert ids(estado=E.CONCLUIDO, busca=URL) == {musica.tarefa.id, video.tarefa.id}
     # Nome do arquivo conta; o diretório de destino, não.
     assert ids(estado=E.CONCLUIDO, busca="documentario.mp4") == {video.tarefa.id}
     assert ids(estado=E.CONCLUIDO, busca="destino") == set()
@@ -547,6 +558,9 @@ def test_migracao_do_schema_4_preserva_historico(banco):
         assert c.execute("PRAGMA user_version").fetchone()[0] == VERSAO_SCHEMA
     # Reabrir não migra de novo.
     assert RepositorioTarefas(banco).obter(concluida).versao == 4
+    # O índice das versões antigas, de uma tarefa por vez, sai na migração.
+    nova(repo)
+    assert repo.assumir_proxima() is not None and repo.assumir_proxima() is not None
 
 
 def test_playlist_e_criada_inteira_ou_nao_e_criada(repo):
@@ -626,6 +640,8 @@ def test_schema_6_para_7_preserva_dados_e_recibo(banco, repo):
         c.execute("DROP VIEW biblioteca_organizacao")
         c.execute("DROP TABLE biblioteca_ajustes")
         c.execute("DROP TABLE biblioteca_grupos")
+        for coluna in ("artista", "nome"):
+            c.execute(f"ALTER TABLE tarefas DROP COLUMN {coluna}")
         c.execute("PRAGMA user_version = 6")
     novo = RepositorioTarefas(banco)
     assert novo.obter(r.tarefa.id) == r
@@ -635,18 +651,20 @@ def test_schema_6_para_7_preserva_dados_e_recibo(banco, repo):
     assert len(novo.listar()) == 2
 
 
-def test_schema_8_para_9_preserva_a_fila_e_a_politica_antiga(banco, repo):
-    """O schema 8 é o da 1.1.0; a versão 9 só marca os formatos que ela não conhece."""
+def test_schema_8_preserva_a_fila_e_a_politica_antiga(banco, repo):
+    """O schema 8 é o da 1.1.0. O 9 só marca os formatos que ela não conhece; o 10 traz nome e artista."""
     antigas = [nova(repo, formato=f) for f in ("mp4-ate-1080", "mp4-1080", "mp3-320")]
     with closing(sqlite3.connect(banco)) as c, c:
         tabelas = c.execute("SELECT name, sql FROM sqlite_master ORDER BY name").fetchall()
+        for coluna in ("artista", "nome"):
+            c.execute(f"ALTER TABLE tarefas DROP COLUMN {coluna}")
         c.execute("PRAGMA user_version = 8")
     novo = RepositorioTarefas(banco)
     assert novo.listar() == antigas
     criada = nova(novo, formato="mp4-max-2160")
     assert novo.obter(criada.tarefa.id).tarefa.formato_id == "mp4-max-2160"
     with closing(sqlite3.connect(banco)) as c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 9
+        assert c.execute("PRAGMA user_version").fetchone()[0] == VERSAO_SCHEMA
         assert c.execute("SELECT name, sql FROM sqlite_master ORDER BY name").fetchall() == tabelas
 
 

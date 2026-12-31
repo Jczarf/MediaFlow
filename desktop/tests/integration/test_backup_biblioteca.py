@@ -114,7 +114,7 @@ def test_exportacao_so_registros_permitidos_sem_midias_nem_segredos(origem, tmp_
     assert resposta.headers["cache-control"] == "no-store" and resposta.headers["x-mediaflow-registros"] == "6"
     texto = resposta.content.decode()
     dados = json.loads(texto)
-    assert dados["tipo"] == backup.TIPO and dados["versao"] == 1 and dados["inclui_midias"] is False
+    assert dados["tipo"] == backup.TIPO and dados["versao"] == 2 and dados["inclui_midias"] is False
     assert {r["id"] for r in dados["registros"]} == {i.hex for i in origem["ids"].values()}
     por_id = {r["id"]: r for r in dados["registros"]}
     ids = origem["ids"]
@@ -289,6 +289,30 @@ def test_caminhos_do_backup_nunca_saem_da_pasta_atual(vazio, tmp_path):
     assert (externo / "media.mp3").read_bytes() == b"1234"
 
 
+def test_nome_editado_vai_e_volta_no_backup(origem, tmp_path):
+    client, repo, ids = origem["client"], origem["repo"], origem["ids"]
+    itens = [{"id": str(ids["a"]), "nome": "Nome novo", "artista": "Artista"}, {"id": str(ids["v"]), "nome": "Sem artista", "artista": ""}]
+    assert client.post("/api/biblioteca/nomes", json={"itens": itens}).status_code == 204
+    conteudo = exportar(client).content
+    with abrir(tmp_path / "volta") as novo:
+        aceitar_termos(novo)
+        assert restaurar(novo, conteudo).status_code == 200
+        volta = novo.app.state.runtime.repositorio
+        for chave in ("a", "v", "b"):
+            antes, depois = repo.obter(ids[chave]), volta.obter(ids[chave])
+            assert (depois.titulo, depois.nome, depois.artista) == (antes.titulo, antes.nome, antes.artista)
+        assert volta.obter(ids["v"]).artista == "" and volta.obter(ids["b"]).nome is None
+
+
+@pytest.mark.parametrize("editado", [["", "x"], ["x"], ["x", None], "x", [1, "x"], ["x" * 513, ""]])
+def test_nome_editado_invalido_recusa_o_backup(vazio, editado):
+    client, repo, _ = vazio
+    documento = {**_documento(editado=editado), "versao": 2}
+    assert enviar(client, "previa", _bytes(documento)).status_code == 422
+    # A versão 1 não conhece o campo.
+    assert enviar(client, "previa", _bytes(_documento(editado=["x", ""]))).status_code == 422
+
+
 def test_texto_com_sql_e_guardado_como_dado(vazio):
     client, repo, _ = vazio
     titulo = "x'); DROP TABLE tarefas; --"
@@ -355,7 +379,7 @@ def test_arquivo_hostil_ou_corrompido_e_recusado_sem_alterar_nada(vazio, caso):
 
 def test_versao_futura_tamanho_e_cabecalhos(vazio, monkeypatch):
     client, repo, _ = vazio
-    resposta = enviar(client, "previa", _bytes({**_documento(), "versao": 2}))
+    resposta = enviar(client, "previa", _bytes({**_documento(), "versao": 3}))
     assert resposta.status_code == 422 and "versão mais nova" in resposta.json()["detail"]
     monkeypatch.setattr(backup, "LIMITE_BYTES", 1000)
     assert enviar(client, "previa", b" " * 1001).status_code == 413
@@ -423,10 +447,12 @@ def test_backup_de_biblioteca_da_1_1_0_restaura(tmp_path):
         colecao = client.post("/api/biblioteca/grupos", json={"titulo": "Antiga", "ids": [str(i) for i in ids[:2]]}).json()["id"]
         banco_antigo = repo.caminho
     with closing(sqlite3.connect(banco_antigo)) as c, c:
+        for coluna in ("artista", "nome"):
+            c.execute(f"ALTER TABLE tarefas DROP COLUMN {coluna}")
         c.execute("PRAGMA user_version = 8")
     with abrir(dados) as client:
         with closing(sqlite3.connect(banco_antigo)) as c:
-            assert c.execute("PRAGMA user_version").fetchone()[0] == 9
+            assert c.execute("PRAGMA user_version").fetchone()[0] == 10
         conteudo = exportar(client).content
         esperado = biblioteca_logica(client.app.state.runtime.repositorio)
         origem = client.app.state.runtime.supervisor.destino

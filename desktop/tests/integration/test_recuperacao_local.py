@@ -5,6 +5,7 @@ import socket
 import sys
 import time
 from pathlib import Path
+from uuid import uuid4
 from types import SimpleNamespace
 
 import pytest
@@ -132,6 +133,13 @@ def test_mesma_versao_saudavel_so_abre(monkeypatch, tmp_path, capsys):
     assert "já está em execução em http://127.0.0.1:8000" in capsys.readouterr().out
 
 
+def test_quem_ja_esta_aberto_recebe_uma_janela(monkeypatch, tmp_path):
+    simulado = Lancador(monkeypatch, {8000: __version__})
+    monkeypatch.setattr("mediaflow.__main__.janela.abrir", lambda endereco, dados: simulado.abertas.append((endereco, dados)))
+    assert main(["--dados", str(tmp_path)], executar_servidor=simulado.executar) == 0
+    assert simulado.abertas == [("http://127.0.0.1:8000", tmp_path)]
+
+
 def test_mesma_versao_quebrada_e_reiniciada(monkeypatch, tmp_path):
     simulado = Lancador(monkeypatch, {8000: __version__}, saudavel=False)
     assert main(["--dados", str(tmp_path), "--sem-navegador"], executar_servidor=simulado.executar) == 0
@@ -221,10 +229,14 @@ def test_pasta_de_dados_reconhece_tudo_que_o_mediaflow_grava(tmp_path):
     # No Windows, um arquivo não reconhecido fazia a pasta ser recusada e o app não abria (atualizacao.json, 0.8.0).
     from mediaflow.services.infraestrutura.apresentacao import ApresentacaoLocal
     from mediaflow.services.infraestrutura.atualizacao import Atualizacoes
+    from mediaflow.services.infraestrutura.capas import Capas
+    from mediaflow.services.infraestrutura.ondas import Ondas
     from mediaflow.services.infraestrutura.privado import _do_mediaflow
     ApresentacaoLocal(tmp_path)
     Atualizacoes(tmp_path, buscar=lambda _: b"[]").verificar()
-    assert (tmp_path / "atualizacao.json").exists()
+    Capas(tmp_path)._guardar(uuid4(), b"\xff\xd8\xff")
+    Ondas(tmp_path)._guardar(uuid4(), [0, 100])
+    assert {i.name for i in tmp_path.iterdir()} >= {"atualizacao.json", "capas", "ondas"}
     assert [i.name for i in tmp_path.iterdir() if not _do_mediaflow(i.name)] == []
 
 

@@ -9,8 +9,9 @@ from mediaflow.services.motor.media import (
     extrair_metadados,
     normalizar_data_publicacao,
     normalizar_visualizacoes,
+    quadros_da_origem,
 )
-from mediaflow.services.motor.origens import identificar
+from mediaflow.services.motor.origens import ORIGENS, identificar
 
 URL_CANONICA = "https://www.youtube.com/watch?v=jNQXAC9IVRw"
 
@@ -90,6 +91,7 @@ def test_extrair_metadados(mock_ytdlp):
         "inscritos": None,
         "largura": 320,
         "altura": 240,
+        "quadros": None,
         "formatos": [],
     }
 
@@ -135,6 +137,7 @@ def test_extrair_metadados_opcionais_ausentes(mock_ytdlp):
         "inscritos": None,
         "largura": None,
         "altura": None,
+        "quadros": None,
         "formatos": [],
     }
 
@@ -351,3 +354,27 @@ def test_compartilhamento_sem_resolucao_nao_chega_ao_extrator(mock_ytdlp):
         with pytest.raises(ErroExtracao, match="copie o endereço direto"):
             extrair_metadados("https://www.facebook.com/share/v/1ABCdef/", "facebook")
     mock_ytdlp.assert_not_called()
+
+
+def _storyboard(largura, folhas=2, host="i.ytimg.com", **extras):
+    return {
+        "format_id": f"sb{largura}", "format_note": "storyboard", "width": largura, "height": 90, "columns": 5, "rows": 5,
+        "fps": 0.2, "fragments": [{"url": f"https://{host}/sb/x/{i}.jpg", "duration": 125} for i in range(folhas)], **extras,
+    }
+
+
+def test_quadros_usam_a_maior_folha_que_cabe_na_fita():
+    quadros = quadros_da_origem(ORIGENS["youtube"], [_storyboard(48), _storyboard(214), _storyboard(160), _storyboard(1280)])
+    assert quadros == {
+        "folhas": ["https://i.ytimg.com/sb/x/0.jpg", "https://i.ytimg.com/sb/x/1.jpg"], "intervalo": 5.0,
+        "largura": 214, "altura": 90, "colunas": 5, "linhas": 5,
+    }
+
+
+@pytest.mark.parametrize("formatos", [
+    None, [], ["texto"], [{"format_note": "1080p", "width": 214}],
+    [_storyboard(214, fps=0)], [_storyboard(214, fps=None)], [_storyboard(214, rows=None)], [_storyboard(214, folhas=0)],
+    [_storyboard(214, host="exemplo.com")],
+])
+def test_sem_quadros_validos_a_consulta_segue_sem_eles(formatos):
+    assert quadros_da_origem(ORIGENS["youtube"], formatos) is None

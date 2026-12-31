@@ -234,13 +234,15 @@ def test_biblioteca_da_1_1_0_recupera_depois_de_atualizar(tmp_path):
         ids = [criar(repo, tmp_path / "antiga", f"Faixa {n}")[0] for n in range(3)]
         colecao = client.post("/api/biblioteca/grupos", json={"titulo": "Antiga", "ids": [str(i) for i in ids[:2]]}).json()["id"]
     with closing(sqlite3.connect(banco)) as c, c:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 9
+        assert c.execute("PRAGMA user_version").fetchone()[0] == 10
+        for coluna in ("artista", "nome"):
+            c.execute(f"ALTER TABLE tarefas DROP COLUMN {coluna}")
         c.execute("PRAGMA user_version = 8")
     mover(tmp_path / "antiga", destino / "da versão anterior")
     with abrir(dados) as client:
         repo = client.app.state.runtime.repositorio
         with closing(sqlite3.connect(repo.caminho)) as c:
-            assert c.execute("PRAGMA user_version").fetchone()[0] == 9
+            assert c.execute("PRAGMA user_version").fetchone()[0] == 10
         dados_previa, _ = previa(client)
         assert dados_previa["totais"]["recuperavel"] == 3
         assert aplicar(client, dados_previa).json() == {"vinculados": 3, "ignorados": []}

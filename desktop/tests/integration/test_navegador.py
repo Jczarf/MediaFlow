@@ -116,6 +116,7 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
                 window.itens = () => [...document.querySelectorAll('.fila-secao li.item')];
                 window.estadoItem = li => li?.querySelector('.fila-estado')?.textContent;
                 window.menuDe = li => li.querySelector('.item-acoes button[aria-haspopup=menu]');
+                window.rapidaDe = li => li.querySelector('.item-rapida');
                 window.escolher = (botao, acao) => {
                     botao.click();
                     document.getElementById(botao.getAttribute('aria-controls')).querySelector('[data-acao="' + acao + '"]').click();
@@ -156,10 +157,10 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
                 s=document.querySelector('#status-media').getBoundingClientRect();
                 return r.width < b.parentElement.clientWidth / 2 && Math.abs((r.top+r.height/2)-(s.top+s.height/2)) < 2;""")
             js("document.querySelector('#cancelar-consulta').click(); window.fetch=window.fetchConsultaOriginal")
-            assert js("return document.querySelector('#media-inicio').hidden === false && document.querySelector('#cancelar-consulta').hidden && document.activeElement.id==='url-media'")
+            assert js("return document.querySelector('#resultado-media').hidden && document.querySelector('#cancelar-consulta').hidden && document.activeElement.id==='url-media'")
             js("document.querySelector('#consultar-media').click()")
             esperar(lambda: js("return !document.querySelector('#resultado-media').hidden && !document.querySelector('#adicionar-fila').disabled"))
-            assert js("return document.querySelector('#media-inicio').hidden && document.querySelector('#media-carregando').hidden")
+            assert js("return !document.querySelector('#resultado-media').hidden")
             # Sugestão: melhor qualidade até 1080p (aqui, 480p); a escolha explícita prevalece.
             assert js("return document.querySelector('input[name=formato-media]:checked').value") == "mp4-480"
             # A primeira resposta é perdida após o servidor confirmar a criação.
@@ -185,7 +186,7 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert [i["id"] for i in repetida] == [primeira_tarefa[0]["id"]]
             js("window.fetch = window.fetchEnvioOriginal")
             # Após a confirmação do servidor, o resultado desaparece e o campo é liberado.
-            assert js("return document.querySelector('#media-inicio').hidden === false && document.querySelector('#url-media').value === ''")
+            assert js("return document.querySelector('#resultado-media').hidden && document.querySelector('#url-media').value === ''")
             assert js("return document.querySelector('#resultado-media').hidden && document.querySelector('#limpar-url').hidden")
             esperar(lambda: js("return estadoItem(itens()[0]) === 'Concluído'"))
 
@@ -234,8 +235,14 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
                 return [getComputedStyle(f).position, Math.round(f.getBoundingClientRect().top-c.getBoundingClientRect().top),
                     f.getBoundingClientRect().top >= t.getBoundingClientRect().bottom];
             }; window.rodapeExpandido = medirRodape();""")
-            assert js("return rodapeExpandido[0] === 'static' && rodapeExpandido[2]")
+            # A ação fica sempre à vista no pé da mesa; rolada até o fim, ela não cobre o recorte.
+            assert js("return rodapeExpandido[0] === 'sticky' && rodapeExpandido[2]")
+            # A consulta tomou a mesa: a reprodução seguiu na barra, com a mesma mídia, e pode voltar para a mesa.
+            assert js("return document.querySelector('#player').hasAttribute('data-minimizado') && document.querySelector('#mesa').dataset.foco === 'consulta'")
             js("window.midiaOriginal = document.querySelector('#player-midia > *'); document.querySelector('#player-minimizar').click()")
+            esperar(lambda: js("return document.querySelector('#mesa').dataset.foco === 'player'"))
+            js("document.querySelector('#player-minimizar').click()")
+            esperar(lambda: js("return document.querySelector('#mesa').dataset.foco === 'consulta'"))
             assert js("return JSON.stringify(medirRodape()) === JSON.stringify(rodapeExpandido)")
             js("document.querySelector('#limpar-url').click()")
 
@@ -252,7 +259,9 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
                 assert js("return document.querySelector('#player-midia > *') === midiaOriginal")
                 js("document.querySelector('#player-minimizar').click()")
                 assert js("return document.querySelector('#player-minimizar').getAttribute('aria-expanded') === 'true'")
-                assert js("return document.querySelector('#player').getBoundingClientRect().height <= innerHeight * .48 + 1")
+                # Aberto, ele faz parte da página e rola com ela, em vez de cobrir a tela.
+                assert js("return getComputedStyle(document.querySelector('#player')).position") == "relative"
+                assert js("return document.documentElement.scrollWidth <= innerWidth + 1")
                 js("document.querySelector('#player-minimizar').click()")
             js("document.querySelector('#titulo-player').textContent = tituloOriginalPlayer")
             cdp("Emulation.setDeviceMetricsOverride", {"width": 1536, "height": 1024, "deviceScaleFactor": 1, "mobile": False})
@@ -267,7 +276,8 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             assert js("return !document.querySelector('#player-repetir').hidden && document.querySelector('#player-estado').textContent.includes('Não foi possível reproduzir')")
             cdp("Emulation.setDeviceMetricsOverride", {"width": 320, "height": 700, "deviceScaleFactor": 1, "mobile": False})
             assert js("return document.querySelector('#player-midia').hidden && !document.querySelector('#player-erro').hidden")
-            assert js("return document.querySelector('#player').getBoundingClientRect().height <= 175")
+            # O motivo aparece inteiro, no lugar do vídeo, sem alargar a página.
+            assert js("return document.querySelector('#player-erro').getBoundingClientRect().height > 0 && document.documentElement.scrollWidth <= innerWidth + 1")
             js("document.querySelector('#player-minimizar').click()")
             assert js("return document.querySelector('#player').getBoundingClientRect().height <= 96")
             assert js("return document.querySelector('#player-repetir').getBoundingClientRect().width >= 44")
@@ -298,21 +308,19 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             esperar(lambda: js("return ['Preparando…','Baixando…'].includes(estadoItem(itens()[0]))"))
             titulo_aba = js("return document.title")
             assert titulo_aba != "MediaFlow" and titulo_aba.endswith(" · MediaFlow"), titulo_aba
-            # Em execução: a primeira escolha só pede confirmação, e o menu permanece aberto.
-            js("escolher(menuDe(itens()[0]), 'cancelar')")
-            assert js("return document.getElementById(menuDe(itens()[0]).getAttribute('aria-controls')).querySelector('[data-acao=cancelar]').textContent") == "Confirmar cancelamento"
+            # Em execução: o primeiro clique no X só pede confirmação.
+            js("rapidaDe(itens()[0]).click()")
+            assert js("return [rapidaDe(itens()[0]).textContent, rapidaDe(itens()[0]).ariaLabel.startsWith('Confirmar cancelamento de ')]") == ["Cancelar?", True]
             assert js("return estadoItem(itens()[0])") != "Cancelado"
-            js("document.getElementById(menuDe(itens()[0]).getAttribute('aria-controls')).querySelector('[data-acao=cancelar]').click()")
+            js("rapidaDe(itens()[0]).click()")
             esperar(lambda: js("return estadoItem(itens()[0]) === 'Cancelado'"))
             # Repetir: a original sai da fila e o foco segue para a nova tentativa.
             js("window.itemCancelado = itens()[0]; escolher(menuDe(window.itemCancelado), 'repetir')")
             esperar(lambda: js("return !window.itemCancelado.isConnected && itens().length === 1"))
-            esperar(lambda: js("return ['Na fila','Preparando…','Baixando…'].includes(estadoItem(itens()[0]))"))
-            esperar(lambda: js("return document.activeElement === menuDe(itens()[0])"))
+            esperar(lambda: js("return ['1º da fila','Preparando…','Baixando…'].includes(estadoItem(itens()[0]))"))
+            esperar(lambda: js("return document.activeElement === rapidaDe(itens()[0])"))
             assert js("return itens()[0].querySelector('.item-titulo').textContent") == metadata["titulo"]
-            js("""escolher(menuDe(itens()[0]), 'cancelar');
-                const item = document.getElementById(menuDe(itens()[0]).getAttribute('aria-controls')).querySelector('[data-acao=cancelar]');
-                if (item.textContent === 'Confirmar cancelamento') item.click();""")
+            js("rapidaDe(itens()[0]).click(); if (rapidaDe(itens()[0]).textContent === 'Cancelar?') rapidaDe(itens()[0]).click()")
             esperar(lambda: js("return estadoItem(itens()[0]) === 'Cancelado'"))
 
             # Central de notificações: a falha simulada acende o indicador até ser lida.
@@ -426,7 +434,7 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             for largura in (1536, 1440, 1024, 768, 390, 320):
                 cdp("Emulation.setDeviceMetricsOverride", {"width":largura,"height":1024,"deviceScaleFactor":1,"mobile":False})
                 assert js("return document.documentElement.scrollWidth <= innerWidth + 1"), largura
-                centros = js("return [...document.querySelectorAll('.utilitarios > button')].map(b => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; })")
+                centros = js("return [...document.querySelectorAll('.utilitarios > button')].filter(b => b.checkVisibility()).map(b => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; })")
                 assert max(centros) - min(centros) < 0.5, (largura, centros)
             cdp("Emulation.setDeviceMetricsOverride", {"width":1536,"height":1024,"deviceScaleFactor":1,"mobile":False})
             cdp("Emulation.setEmulatedMedia", {"features":[{"name":"prefers-reduced-motion","value":"reduce"}]})
@@ -467,7 +475,7 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
                     supervisor.repositorio.transicionar(t.tarefa.id, t.versao, EstadoTarefa.CANCELADO)
             total = total_antes + 1000
             esperar(lambda: js("return document.querySelector('#fila-contagem').textContent") == f"{total:,}".replace(",", "."))
-            # "Com problema" mostra 20, dos mais recentes aos mais antigos, e cresce a pedido.
+            # "Não concluídos" mostra 20, dos mais recentes aos mais antigos, e cresce a pedido.
             problemas = lambda: js("return [...document.querySelectorAll('#fila-lista-problemas > li .item-titulo')].map(e => e.textContent)")
             esperar(lambda: len(problemas()) == 20)
             with urlopen(Request(base + "/api/fila/secoes?problemas=40", headers=AUTORIZACAO), timeout=5) as r:
@@ -543,7 +551,8 @@ def test_fluxo_web_navegador(origem, tmp_path, monkeypatch):
             # Avança somente o relógio da página: a revalidação periódica deve
             # detectar a alteração sem editar a busca ou mudar tarefas.
             js("window.agoraOriginal = Date.now; Date.now = () => agoraOriginal() + 16000")
-            esperar(lambda: js("return [...document.querySelectorAll('.item-disponibilidade:not([hidden])')].some(e => e.textContent.includes('Arquivo indisponível'))"))
+            esperar(lambda: js("return [...document.querySelectorAll('.item-disponibilidade:not([hidden])')].some(e => e.textContent === 'Indisponível')"))
+            assert js("return document.querySelector('#biblioteca-ausentes strong').textContent") == "Um arquivo não está mais na pasta de downloads"
             js("Date.now = window.agoraOriginal")
             assert js("return document.querySelector('.item-disponibilidade:not([hidden])').closest('li').querySelector('.botao-tocar').disabled")
             js("document.querySelector('#biblioteca-modo-grade').click()")

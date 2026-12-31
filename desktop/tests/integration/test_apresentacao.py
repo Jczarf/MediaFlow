@@ -61,6 +61,7 @@ def test_aceite_explicito_bloqueia_operacoes_diretas_e_preserva_a_fila(tmp_path,
         assert c.get("/api/fila").json()["itens"][0]["id"] == str(pendente.tarefa.id)
         assert c.get("/api/biblioteca").status_code == 200
         assert c.get("/api/licencas/mediaflow").text.startswith("MIT License")
+        assert "Roboto-OFL-1.1.txt" in c.get("/api/licencas/terceiros").text
         assert not c.get("/api/motor").json()["pronto"]
         sobre = c.get("/api/sobre").json()
         assert sobre["desenvolvedor"] == "https://github.com/Jczarf"
@@ -114,3 +115,16 @@ def test_aceite_corrompido_falha_de_gravacao_e_termos_atualizados(tmp_path, monk
                  replace(original, texto=original.texto + "!", sha256=hashlib.sha256((original.texto + "!").encode()).hexdigest())):
         monkeypatch.setattr(DocumentoTermos, "carregar", lambda: novo)
         assert not ApresentacaoLocal(tmp_path).aceito
+
+
+def test_abertura_em_janela_fica_salva_com_o_programa(tmp_path, monkeypatch):
+    from mediaflow.services.infraestrutura import janela
+    monkeypatch.setattr(janela, "comando_do_navegador", lambda: ["chromium"])
+    with cliente(tmp_path) as c:
+        assert c.get("/api/janela").json() == {"janela": True, "disponivel": True}
+        assert c.post("/api/janela", json={"janela": "não"}).status_code == 422
+        assert c.post("/api/janela", json={"janela": False}).status_code == 204
+        assert c.get("/api/janela").json()["janela"] is False
+    monkeypatch.setattr(janela, "comando_do_navegador", lambda: None)
+    with cliente(tmp_path) as c:
+        assert c.get("/api/janela").json() == {"janela": False, "disponivel": False}

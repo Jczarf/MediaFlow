@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from mediaflow.services.infraestrutura.legendas import Legendas
 from mediaflow.domain.tarefas import EstadoTarefa as E, TarefaDownload
 from mediaflow.repositories.tarefas import ConflitoTarefa, RepositorioTarefas
 from mediaflow.services.execucao.supervisor import ErroSupervisor, SupervisorDownloads, _grupo_vivo
@@ -26,7 +27,7 @@ from mediaflow.domain.tarefas import EstadoTarefa as E
 from mediaflow.services.motor.download import ResultadoDownload
 from mediaflow.services.execucao import worker
 modo = sys.argv.pop(1)
-def motor(url, formato, destino, *, tarefa_id, publicar_evento):
+def motor(url, formato, destino, *, tarefa_id, publicar_evento, reservado=0):
     def evento(n, estado, progresso=None):
         publicar_evento(EventoExecucao(tarefa_id, n, datetime.now(UTC), estado, progresso))
     evento(1, E.PREPARANDO)
@@ -40,6 +41,10 @@ def motor(url, formato, destino, *, tarefa_id, publicar_evento):
         # Worker comprometido tenta passar texto livre no lugar do código.
         worker.classificar = lambda erro: type("C", (), {"value": "https://segredo.example/token"})()
         raise RuntimeError("falha")
+    if modo in ("rede", "limite", "recusa", "disco"):
+        from mediaflow.exceptions import ErroDownload
+        from mediaflow.services.motor.falhas import CodigoFalha
+        raise ErroDownload("falha", codigo=CodigoFalha(modo))
     if modo == "abrupto":
         os._exit(17)
     if modo == "lento":
@@ -53,6 +58,7 @@ def motor(url, formato, destino, *, tarefa_id, publicar_evento):
     arquivo = destino / tarefa_id.hex / ("media." + formato.split("-")[0])
     arquivo.parent.mkdir()
     arquivo.write_bytes(b"0123456789")
+    (arquivo.parent / "legenda.pt.vtt").write_bytes(b"WEBVTT")
     return ResultadoDownload(arquivo, formato, 10 if modo != "resultado-invalido" else 11)
 worker.executar_download = motor
 raise SystemExit(worker.main())
@@ -77,8 +83,17 @@ def destino(tmp_path):
     return tmp_path / "downloads"
 
 
-def nova(repo, formato="mp4-240"):
-    return repo.criar(TarefaDownload.criar("https://youtu.be/jNQXAC9IVRw", formato))
+YOUTUBE, X, TIKTOK = "https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://x.com/i/status/1234567890", "https://www.tiktok.com/@a/video/7234567890123456789"
+
+
+def nova(repo, formato="mp4-240", url=YOUTUBE):
+    return repo.criar(TarefaDownload.criar(url, formato))
+
+
+def unica(s):
+    """A execução em andamento, quando só há uma."""
+    (a,) = s._ativas.values()
+    return a
 
 
 def ate(s, condicao, timeout=10):
@@ -90,17 +105,167 @@ def ate(s, condicao, timeout=10):
         time.sleep(0.02)
 
 
-def test_fila_sequencial(repo, destino):
+def test_legendas_ficam_so_com_o_video_concluido(repo, destino):
+    legendas = Legendas(repo.caminho.parent)
+    pronta = nova(repo)
+    with SupervisorTeste(repo, destino) as s:
+        ate(s, lambda: repo.obter(pronta.tarefa.id).tarefa.estado == E.CONCLUIDO)
+        assert legendas.idiomas(pronta.tarefa.id) == ["pt"]
+        # Na pasta dos downloads fica só o vídeo.
+        assert len(list(repo.obter(pronta.tarefa.id).tarefa.arquivo.parent.iterdir())) == 1
+        s.modo = "resultado-invalido"
+        falha = nova(repo)
+        ate(s, lambda: repo.obter(falha.tarefa.id).tarefa.estado == E.FALHOU)
+        assert legendas.idiomas(falha.tarefa.id) == []
+
+
+def test_fila_conclui_na_ordem_de_chegada(repo, destino):
     nova(repo)
     nova(repo, "mp3-320")
     with SupervisorTeste(repo, destino) as s:
         s.executar_ate_ocioso(timeout=10)
     registros = repo.listar()
     assert [r.tarefa.estado for r in registros] == [E.CONCLUIDO, E.CONCLUIDO]
-    assert registros[0].tarefa.finalizado_em <= registros[1].tarefa.iniciado_em
+    assert registros[0].tarefa.iniciado_em <= registros[1].tarefa.iniciado_em
     assert all(r.versao == 4 for r in registros)
     assert all(r.tarefa.arquivo.read_bytes() == b"0123456789" for r in registros)
     assert not list((destino / ".mediaflow-work").iterdir())
+
+
+def ativas(s):
+    return set(s._ativas)
+
+
+def test_tres_ao_mesmo_tempo_duas_por_origem(repo, destino):
+    a, b, c = (nova(repo, url=YOUTUBE).tarefa.id for _ in range(3))
+    x, t, x2 = nova(repo, url=X).tarefa.id, nova(repo, url=TIKTOK).tarefa.id, nova(repo, url=X).tarefa.id
+    with SupervisorTeste(repo, destino) as s:
+        s.modo = "lento"
+        # A terceira do YouTube espera; a do X passa na frente dela.
+        ate(s, lambda: len(s._ativas) == 3 and all(s.ultimo_evento(i) for i in ativas(s)))
+        assert ativas(s) == {a, b, x}
+        for _ in range(5):
+            s.ciclo()
+        assert ativas(s) == {a, b, x}
+        assert all(s.ultimo_evento(i).tarefa_id == i for i in (a, b, x))
+        # Cancelar uma não mexe nas outras e abre a vaga dela.
+        s.modo = "ok"
+        s.cancelar(a)
+        ate(s, lambda: repo.obter(c).tarefa.estado == E.CONCLUIDO)
+        assert repo.obter(a).tarefa.estado == E.CANCELADO
+        assert {b, x} <= ativas(s)
+        s.cancelar(b)
+        s.cancelar(x)
+        s.executar_ate_ocioso(timeout=10)
+    assert [repo.obter(i).tarefa.estado for i in (b, x, t, x2)] == [E.CANCELADO, E.CANCELADO, E.CONCLUIDO, E.CONCLUIDO]
+    assert not list((destino / ".mediaflow-work").iterdir())
+
+
+def test_queda_de_rede_volta_para_a_fila_e_conclui(repo, destino):
+    r, outra = nova(repo, url=YOUTUBE), nova(repo, url=X)
+    with SupervisorTeste(repo, destino) as s:
+        agora = [1000.0]
+        s.esperas.relogio = lambda: agora[0]
+        s.modo = "rede"
+        ate(s, lambda: len(s.paradas()) == 2 and not s._ativas)
+        devolvida = repo.obter(r.tarefa.id).tarefa
+        assert (devolvida.estado, devolvida.iniciado_em, devolvida.erro) == (E.PENDENTE, None, None)
+        assert s.tentativas(r.tarefa.id) == s.tentativas(outra.tarefa.id) == 1
+        assert not list(s._trabalho.iterdir())
+        # Antes da hora, ninguém tenta.
+        for _ in range(5):
+            s.ciclo()
+        assert not s._ativas
+        s.modo = "ok"
+        s.tentar_agora()
+        assert s.paradas() == []
+        s.executar_ate_ocioso(timeout=10)
+        assert s.tentativas(r.tarefa.id) == 0
+    assert [t.tarefa.estado for t in repo.listar()] == [E.CONCLUIDO, E.CONCLUIDO]
+
+
+def test_pedido_recusado_no_meio_volta_e_conclui(repo, destino):
+    r = nova(repo, url=YOUTUBE)
+    with SupervisorTeste(repo, destino) as s:
+        agora = [1000.0]
+        s.esperas.relogio = lambda: agora[0]
+        s.modo = "recusa"
+        for tentativa in (1, 2):
+            ate(s, lambda: s.paradas() and not s._ativas)
+            assert (repo.obter(r.tarefa.id).tarefa.estado, s.tentativas(r.tarefa.id)) == (E.PENDENTE, tentativa)
+            assert s.paradas()[0][0].motivo == "recusa"
+            if tentativa == 1:
+                agora[0] += 1000
+        s.modo = "ok"
+        agora[0] += 1000
+        s.executar_ate_ocioso(timeout=10)
+    assert repo.obter(r.tarefa.id).tarefa.estado == E.CONCLUIDO
+
+
+def test_sem_rede_ate_o_fim_das_tentativas_falha(repo, destino, monkeypatch):
+    r = nova(repo)
+    with SupervisorTeste(repo, destino) as s:
+        s.modo = "rede"
+        agora = [1000.0]
+
+        def relogio():
+            agora[0] += 1000
+            return agora[0]
+        s.esperas.relogio = relogio
+        # O FAKE já recebeu bytes: são as tentativas de quem estava baixando.
+        s.executar_ate_ocioso(timeout=20)
+        assert s.tentativas(r.tarefa.id) == 0
+    falha = repo.obter(r.tarefa.id)
+    assert falha.tarefa.estado == E.FALHOU and falha.tarefa.erro.startswith("Falha de conexão")
+    assert not falha.arquivado
+
+
+def test_limite_da_origem_nao_se_apressa(repo, destino):
+    r = nova(repo)
+    with SupervisorTeste(repo, destino) as s:
+        s.modo = "limite"
+        ate(s, lambda: s.paradas())
+        s.tentar_agora()
+        assert [(e.origem, e.motivo.value) for e, _ in s.paradas()] == [("youtube", "limite")]
+        assert s.cancelar(r.tarefa.id).tarefa.estado == E.CANCELADO
+        assert s.tentativas(r.tarefa.id) == 0
+
+
+def test_sem_espaco_junto_com_as_outras_espera_a_vez(repo, destino):
+    a, b = nova(repo, url=YOUTUBE).tarefa.id, nova(repo, url=X).tarefa.id
+    with SupervisorTeste(repo, destino) as s:
+        s.modo = "lento"
+        s.ciclo()
+        assert ativas(s) == {a}
+        s.modo = "disco"
+        ate(s, lambda: b in s._ativas)
+        ate(s, lambda: b not in s._ativas)
+        for _ in range(5):
+            s.ciclo()
+        assert ativas(s) == {a} and repo.obter(b).tarefa.estado == E.PENDENTE
+        assert s.paradas() == []
+        # A outra saiu: tenta sozinha e, sem espaço nenhum, aí sim é uma falha.
+        s.cancelar(a)
+        s.executar_ate_ocioso(timeout=10)
+    assert repo.obter(b).tarefa.estado == E.FALHOU and repo.obter(b).tarefa.erro.startswith("Espaço insuficiente")
+
+
+def test_disco_apertado_nao_comeca_outra(repo, destino, monkeypatch):
+    import mediaflow.services.execucao.supervisor as modulo
+    from collections import namedtuple
+    a, b = nova(repo, url=YOUTUBE).tarefa.id, nova(repo, url=X).tarefa.id
+    livre = [modulo.MARGEM_DISCO_BYTES + modulo.RESERVA_DESCONHECIDA]
+    monkeypatch.setattr(modulo.shutil, "disk_usage", lambda _: namedtuple("Uso", "total used free")(10**12, 0, livre[0]))
+    with SupervisorTeste(repo, destino) as s:
+        s.modo = "lento"
+        ate(s, lambda: s.ultimo_evento(a) is not None and s.ultimo_evento(a).progresso is not None)
+        # Faltam 7 bytes de 10, e mais uma cópia: 17 reservados.
+        assert s._reservado() == 17
+        s.ciclo()
+        assert ativas(s) == {a}
+        livre[0] += 17
+        s.ciclo()
+        assert ativas(s) == {a, b}
 
 
 @pytest.mark.parametrize("modo", ["falha", "abrupto", "resultado-invalido"])
@@ -223,16 +388,17 @@ def test_cancelar_pendente(repo, destino):
 
 
 def test_cancelamento_encerra_grupo_e_avanca_fila(repo, destino):
-    a, b = nova(repo), nova(repo)
+    a = nova(repo)
     with SupervisorTeste(repo, destino) as s:
         s.modo = "lento"
         pidfile = destino / ".mediaflow-work" / a.tarefa.id.hex / "filho.pid"
         ate(s, lambda: pidfile.exists() and s.ultimo_evento(a.tarefa.id) is not None and s.ultimo_evento(a.tarefa.id).estado == E.BAIXANDO)
-        pgid = s._ativa.processo.pid
+        pgid = s._ativas[a.tarefa.id].processo.pid
         assert _grupo_vivo(pgid)
         assert s.ultimo_evento(a.tarefa.id).estado == E.BAIXANDO
         assert s.cancelar(a.tarefa.id).tarefa.estado == E.CANCELANDO
         s.modo = "ok"
+        b = nova(repo)
         s.executar_ate_ocioso(timeout=10)
         assert not _grupo_vivo(pgid)
     assert repo.obter(a.tarefa.id).tarefa.estado == E.CANCELADO
@@ -269,12 +435,12 @@ def test_publicacao_nao_sobrescreve(repo, destino):
 
 
 def test_encerramento_preserva_pendentes(repo, destino):
-    a, b = nova(repo), nova(repo)
+    a, a2, b = nova(repo), nova(repo), nova(repo)
     with SupervisorTeste(repo, destino) as s:
         s.modo = "lento"
-        ate(s, lambda: s.ultimo_evento(a.tarefa.id) is not None)
+        ate(s, lambda: s.ultimo_evento(a.tarefa.id) is not None and s.ultimo_evento(a2.tarefa.id) is not None)
     # Fechar o MediaFlow (ou desligar o computador) não é cancelar: dá para repetir.
-    assert repo.obter(a.tarefa.id).tarefa.estado == E.INTERROMPIDO
+    assert [repo.obter(r.tarefa.id).tarefa.estado for r in (a, a2)] == [E.INTERROMPIDO, E.INTERROMPIDO]
     assert repo.obter(b.tarefa.id).tarefa.estado == E.PENDENTE
     assert not list((destino / ".mediaflow-work").iterdir())
 
@@ -360,7 +526,7 @@ spec.loader.exec_module(mod)
 s = mod.SupervisorTeste(mod.RepositorioTarefas(Path(sys.argv[1])), Path(sys.argv[2]))
 s.modo = "lento"
 s.ciclo()
-pasta = s._ativa.pasta
+pasta = next(iter(s._ativas.values())).pasta
 while not (pasta / "filho.pid").exists():
     s.ciclo()
     time.sleep(.02)
@@ -396,7 +562,7 @@ def test_cancelamento_apos_saida_antes_da_publicacao(repo, destino):
     r = nova(repo)
     with SupervisorTeste(repo, destino) as s:
         s.ciclo()
-        a = s._ativa
+        a = unica(s)
         # A saída do worker não é ainda a confirmação persistida do resultado.
         a.processo.wait(timeout=5)
         assert repo.obter(r.tarefa.id).tarefa.estado == E.PREPARANDO

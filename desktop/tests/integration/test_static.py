@@ -13,6 +13,7 @@ ARQUIVOS_CSS = [
     "componentes",
     "media",
     "downloads",
+    "player",
     "dialogos",
     "origens",
 ]

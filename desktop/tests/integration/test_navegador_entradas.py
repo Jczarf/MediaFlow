@@ -70,7 +70,7 @@ def test_resposta_perdida_apos_criar_colecao(origem, tmp_path):
         p.js("document.querySelector(':popover-open [data-acao=criar]').click()")
         p.js("const i=document.querySelector('dialog[open] input');i.value='Resposta perdida';i.dispatchEvent(new Event('input'));document.querySelector('dialog[open] button[type=submit]').click()")
         p.esperar("return perdeu")
-        p.esperar("return document.querySelector('#biblioteca-lista-grupos strong')?.textContent==='Resposta perdida' && document.querySelectorAll('.biblioteca-lista > li').length===0", timeout=4)
+        p.esperar("return document.querySelector('#biblioteca-lista-grupos strong')?.textContent==='Resposta perdida' && document.querySelectorAll('.biblioteca-lista > li').length===1", timeout=4)
         assert arquivo.is_file()
         assert len(RepositorioBiblioteca(repo).grupos(busca="",prefixos=None,tipo=None,pagina=0,limite=24,ordem="recentes")[0])==1
         assert p.js("return window.errosExecucao") == []
@@ -124,7 +124,7 @@ def test_enderecos_invalidos_e_perda_de_cookie(origem,tmp_path):
         p.cdp("Network.clearBrowserCookies")
         assert p.js("return fetch('/api/biblioteca').then(r=>r.status)")==401
         p.cdp("Page.reload")
-        p.esperar("return document.body.textContent.includes('Sessão não autorizada')")
+        p.esperar("return document.body?.textContent.includes('Sessão não autorizada')")
         p.cdp("Page.navigate", {"url":base+"/?token="+TOKEN})
         p.esperar("return document.querySelector('#biblioteca-contagem')?.textContent==='1'")
         assert arquivo.is_file()
@@ -184,7 +184,8 @@ def test_layout_em_escala_equivalente_ao_zoom(origem,tmp_path,zoom):
         p.js("document.querySelector('[data-acao=abrir-grupo]').click()")
         p.esperar("return document.querySelectorAll('.biblioteca-lista > li').length===3 && document.querySelector('#biblioteca').getAttribute('aria-busy')==='false'")
         assert p.js("return document.documentElement.scrollWidth<=innerWidth+1")
-        p.js("document.querySelector('#biblioteca-grupo-menu button').click()")
+        # Na janela estreita, os downloads recém-concluídos ficam acima e empurram o cabeçalho.
+        p.js("const b=document.querySelector('#biblioteca-grupo-menu button'); b.scrollIntoView({block: 'center', behavior: 'instant'}); b.click()")
         p.esperar("return !!document.querySelector('.menu:popover-open')")
         assert p.js("""const r=document.querySelector('.menu:popover-open').getBoundingClientRect();
             return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1""")

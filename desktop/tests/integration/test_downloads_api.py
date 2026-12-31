@@ -2,6 +2,7 @@ import sqlite3
 import sys
 import time
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from threading import Event
 from uuid import UUID, uuid4
 
@@ -27,7 +28,7 @@ from mediaflow.domain.eventos import EventoExecucao, ProgressoTransferencia
 from mediaflow.domain.tarefas import EstadoTarefa as E
 from mediaflow.services.motor.download import ResultadoDownload
 from mediaflow.services.execucao import worker
-def motor(url, formato, destino, *, tarefa_id, publicar_evento):
+def motor(url, formato, destino, *, tarefa_id, publicar_evento, reservado=0):
     publicar_evento(EventoExecucao(tarefa_id, 1, datetime.now(UTC), E.PREPARANDO))
     publicar_evento(EventoExecucao(tarefa_id, 2, datetime.now(UTC), E.BAIXANDO, ProgressoTransferencia(5,10,False,0,1,5)))
     time.sleep(.7)
@@ -90,7 +91,7 @@ def test_fluxo_api_e_arquivo(api):
     assert api.get("/api/downloads").json() == [t]
 
 
-def test_cancelar_api(api):
+def test_cancelar_api(uma_por_vez, api):
     a = api.post("/api/downloads", json=DADOS).json()
     b = api.post("/api/downloads", json=DADOS).json()
     aguardar(api, a["id"], ["baixando"])
@@ -99,7 +100,7 @@ def test_cancelar_api(api):
     aguardar(api, a["id"], ["cancelado"])
 
 
-def test_repetir_api(api):
+def test_repetir_api(uma_por_vez, api):
     a = api.post("/api/downloads", json=DADOS).json()
     b = api.post("/api/downloads", json=DADOS).json()
     assert api.post(f"/api/downloads/{b['id']}/cancelar", json={}).json()["estado"] == "cancelado"
@@ -194,6 +195,8 @@ def test_migracao_schema_1(tmp_path):
         c.execute("ALTER TABLE tarefas DROP COLUMN arquivado")
         c.execute("ALTER TABLE tarefas DROP COLUMN titulo")
         c.execute("ALTER TABLE tarefas DROP COLUMN miniatura")
+        for coluna in ("artista", "nome"):
+            c.execute(f"ALTER TABLE tarefas DROP COLUMN {coluna}")
         c.execute("PRAGMA user_version = 1")
     repo = RepositorioTarefas(caminho)
     assert repo.obter(t.tarefa.id) == t
@@ -300,6 +303,8 @@ def test_migracao_schema_2(tmp_path):
             c.execute(comando)
         c.execute("ALTER TABLE tarefas DROP COLUMN duracao")
         c.execute("ALTER TABLE tarefas DROP COLUMN arquivado")
+        for coluna in ("artista", "nome"):
+            c.execute(f"ALTER TABLE tarefas DROP COLUMN {coluna}")
         c.execute("PRAGMA user_version = 2")
     assert RepositorioTarefas(caminho).obter(t.tarefa.id) == t
 
@@ -329,7 +334,7 @@ def test_espaco_minimo_na_entrada(api):
     assert len(api.get("/api/downloads").json()) == 1
 
 
-def test_fila_e_biblioteca_paginadas(api):
+def test_fila_e_biblioteca_paginadas(uma_por_vez, api):
     criadas = [api.post("/api/downloads", json={**DADOS, "titulo": f"Música {i}"}).json() for i in range(3)]
     for t in criadas:
         aguardar(api, t["id"], ["concluido"])
@@ -360,8 +365,8 @@ class SupervisorInstavel(SupervisorTeste):
     falhar = None
 
     def ciclo(self, *, reservar=True):
-        if SupervisorInstavel.falhar is not None and self._ativa is not None \
-                and self._ativa.registro.tarefa.estado.value == "baixando":
+        if SupervisorInstavel.falhar is not None and \
+                any(a.registro.tarefa.estado.value == "baixando" for a in self._ativas.values()):
             SupervisorInstavel.falhar = None
             raise RuntimeError("falha interna simulada")
         return super().ciclo(reservar=reservar)
@@ -379,7 +384,7 @@ def test_supervisor_reinicia_apos_falha_interna(tmp_path, monkeypatch):
         original = runtime.supervisor
         a = api.post("/api/downloads", json=DADOS).json()
         aguardar(api, a["id"], ["baixando"])
-        pid = original._ativa.processo.pid
+        pid = next(iter(original._ativas.values())).processo.pid
         # A tarefa em curso fica interrompida (não cancelada) e pode ser repetida.
         assert aguardar(api, a["id"], ["interrompido"])["erro"] is None
         prazo = time.monotonic() + 10
@@ -501,7 +506,7 @@ def test_configuracoes_mesmo_contrato_no_get_e_no_post(tmp_path, monkeypatch):
         lido = api.get("/api/configuracoes").json()
         destino = tmp_path / "destino"; destino.mkdir()
         salvo = api.post("/api/configuracoes", json={"destino": str(destino)}).json()
-    assert set(salvo) == set(lido) == {"destino", "problemas", "avisos", "registro", "versoes"}
+    assert set(salvo) == set(lido) == {"destino", "problemas", "avisos", "registro", "versoes", "espaco"}
     assert salvo["avisos"] == lido["avisos"] == aviso
     assert salvo["destino"] == str(destino)
 
@@ -525,6 +530,8 @@ def test_migracao_schema_3_e_duracao(tmp_path):
                         "DROP TABLE grupos"):
             c.execute(comando)
         c.execute("ALTER TABLE tarefas DROP COLUMN duracao")
+        for coluna in ("artista", "nome"):
+            c.execute(f"ALTER TABLE tarefas DROP COLUMN {coluna}")
         c.execute("PRAGMA user_version = 3")
     repo = RepositorioTarefas(caminho)
     assert repo.obter(t.tarefa.id) == t and repo.obter(t.tarefa.id).duracao is None
@@ -729,7 +736,7 @@ def test_concluidos_saem_da_fila_sozinhos(api, monkeypatch):
     assert api.get("/api/fila").json()["total"] == (1 if estado == "cancelado" else 0)
 
 
-def test_secoes_da_fila(api):
+def test_secoes_da_fila(uma_por_vez, api):
     a = api.post("/api/downloads", json=DADOS).json()
     b = api.post("/api/downloads", json=DADOS).json()
     c = api.post("/api/downloads", json=DADOS).json()
@@ -752,7 +759,34 @@ def test_secoes_da_fila(api):
     assert "problemas_apos" not in s
 
 
-def test_remover_da_fila(api):
+def test_origem_parada_aparece_na_fila_e_pode_tentar_ja(uma_por_vez, api):
+    from mediaflow.services.motor.falhas import CodigoFalha
+    supervisor = api.app.state.runtime.supervisor
+    assert api.get("/api/fila/secoes").json()["paradas"] == []
+    a = api.post("/api/downloads", json=DADOS).json()
+    b = api.post("/api/downloads", json=DADOS).json()
+    aguardar(api, a["id"], ["baixando"])
+    antes = datetime.now(UTC)
+    with supervisor._mutex:
+        for _ in range(3):
+            supervisor.esperas.falhou(UUID(b["id"]), "youtube", CodigoFalha.REDE, avancou=False)
+            supervisor.esperas.falhou(uuid4(), "tiktok", CodigoFalha.LIMITE, avancou=False)
+    s = api.get("/api/fila/secoes").json()
+    # Só a origem que tem alguém esperando; o TikTok não tem nada na fila.
+    (parada,) = s["paradas"]
+    assert (parada["origem"], parada["motivo"]) == ("youtube", "rede")
+    assert timedelta(0) < datetime.fromisoformat(parada["proxima_tentativa"]) - antes < timedelta(seconds=10)
+    assert [(i["id"], i["tentativas"]) for i in s["fila"]] == [(b["id"], 3)]
+    assert s["andamento"][0]["tentativas"] == 0
+
+    assert api.post("/api/fila/tentar-agora", json={}, headers={"X-MediaFlow": ""}).status_code == 403
+    assert api.post("/api/fila/tentar-agora", json={}).status_code == 204
+    assert api.get("/api/fila/secoes").json()["paradas"] == []
+    # O download em curso termina e a vez passa para quem esperava.
+    aguardar(api, b["id"], ["concluido"])
+
+
+def test_remover_da_fila(uma_por_vez, api):
     a = api.post("/api/downloads", json=DADOS).json()
     b = api.post("/api/downloads", json=DADOS).json()
     aguardar(api, a["id"], ["baixando"])
