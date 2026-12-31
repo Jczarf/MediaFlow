@@ -80,7 +80,7 @@ py -3.14 -m venv .venv
 ```
 
 O comando inicia o servidor em `127.0.0.1` e solicita ao Windows a abertura
-da interface no navegador padrão. Use `--sem-navegador` para receber o
+da interface pelo navegador padrão. Use `--sem-navegador` para receber o
 endereço autorizado no terminal. Pressione Ctrl+C para encerrar.
 
 O banco e o token de sessão ficam em `%LOCALAPPDATA%\MediaFlow`. Para
@@ -112,7 +112,10 @@ de mudar o código Python, reinicie o servidor.
 | `tarefas.sqlite3.antes-da-restauracao` | Cópia da lista feita antes da última restauração de backup |
 | `sessao.token` | Credencial da sessão local, com permissões restritas |
 | `configuracao.json` | Pasta de downloads escolhida |
+| `preferencia-janela.json` | Abrir em janela própria ou numa aba |
 | `logs/mediaflow.log` | Eventos operacionais |
+| `legendas/` | Legendas dos vídeos baixados. Se forem apagadas, só voltam com um novo download |
+| `capas/`, `ondas/` | Capas e desenho do som das mídias baixadas. Podem ser apagados com o MediaFlow fechado: são refeitos |
 | `downloads/` | Destino padrão |
 
 **Destino.** Cada mídia vai para `<destino>/<uuid>/<título sanitizado>.<extensão>`.
@@ -158,6 +161,7 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 | GET, POST | `/api/configuracoes` | Ler ou alterar o destino (fila ociosa) |
 | POST | `/api/destino/abrir` | Abre o destino no gerenciador de arquivos |
 | GET, POST | `/api/termos` | Documento e situação do aceite; aceite explícito com versão, hash e confirmação |
+| GET, POST | `/api/janela` | Abrir em janela própria ou numa aba, e se o navegador padrão permite |
 | GET, POST | `/api/sobre` | Versão, links oficiais e preferência local de exibição |
 | GET | `/api/licencas/mediaflow` | Licença MIT embarcada |
 | GET | `/api/licencas/terceiros` | Avisos embarcados dos componentes |
@@ -172,6 +176,8 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 | --- | --- | --- |
 | GET | `/api/origens` | Origens aceitas, na ordem do seletor |
 | POST | `/api/media/info` | Consulta (`url`, `origem`, `modo`): mídia, playlist ou escolha; 409 se o link for de outra origem |
+| GET | `/api/media/previa` | Título e autor de um link do YouTube ou do TikTok, antes da consulta completa |
+| GET | `/api/media/capa` | Imagem da publicação consultada, só dos domínios de imagem da origem |
 | POST | `/api/playlists` | Cria a playlist e uma tarefa por vídeo escolhido (202) |
 | POST | `/api/playlists/existentes` | Vídeos da seleção já baixados num formato equivalente |
 | GET | `/api/grupos/{grupo_id}` | Playlist e seus itens |
@@ -182,6 +188,7 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 | GET | `/api/downloads` | Histórico completo, sem paginação |
 | GET | `/api/fila` | Fila paginada, ordem de chegada (`pagina`, `limite` ≤ 100) |
 | GET | `/api/fila/secoes` | Resumo e itens das seções da fila |
+| POST | `/api/fila/tentar-agora` | Dispensa a espera depois de uma queda de rede |
 | POST | `/api/fila/problemas/remover` | Arquiva problemas encerrados até o instante informado |
 | POST | `/api/fila/problemas/repetir` | Repete falhas e interrupções fora de playlists |
 | GET | `/api/atividade` | Concluídos, falhas e interrupções recentes, com avisos do motor |
@@ -201,12 +208,14 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 | Método | Endpoint | Descrição |
 | --- | --- | --- |
 | GET | `/api/biblioteca` | Concluídos (`busca`, `origem`, `tipo`, `ordem`, `pagina`, `limite` ≤ 100) |
+| GET | `/api/biblioteca/do-link` | Arquivos e pedidos na fila do mesmo endereço (`url`) |
 | GET, POST | `/api/biblioteca/grupos` | Lista agrupamentos ou cria uma coleção (201) |
 | GET | `/api/biblioteca/grupos/{grupo}/membros` | Lista os membros do agrupamento |
 | POST | `/api/biblioteca/grupos/{grupo}/renomear` | Altera o nome (204) |
 | POST | `/api/biblioteca/grupos/{grupo}/mover` | Move mídias para o agrupamento (204) |
 | POST | `/api/biblioteca/grupos/{grupo}/retirar` | Retira mídias do agrupamento (204) |
 | POST | `/api/biblioteca/grupos/{grupo}/desagrupar` | Desfaz o agrupamento (204) |
+| POST | `/api/biblioteca/nomes` | Edita nome e artista de até 1.000 arquivos; sem `nome`, volta ao da origem (204) |
 | GET | `/api/biblioteca/composicao` | Contagem de áudio e vídeo para a visão da biblioteca |
 | GET | `/api/biblioteca/reproducao` | Página de áudios acessíveis, geral ou por agrupamento; `busca`, `origem` e `ordem` restringem ao recorte exibido |
 | GET, POST | `/api/biblioteca/recuperacao` | Prévia dos arquivos movidos para dentro do destino; restaura os vínculos confirmados |
@@ -218,6 +227,10 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 | POST | `/api/biblioteca/backup/restaurar` | Acrescenta os registros que faltam, com a assinatura da prévia |
 | POST | `/api/biblioteca/excluir` | Exclui registros concluídos e os arquivos reconhecidos |
 | GET | `/api/downloads/{tarefa_id}/arquivo` | Arquivo final; `?reproduzir=true` para o player |
+| GET | `/api/downloads/{tarefa_id}/capa` | Capa guardada; 404 sem imagem |
+| GET | `/api/downloads/{tarefa_id}/legendas` | Idiomas das legendas guardadas com o vídeo |
+| GET | `/api/downloads/{tarefa_id}/legendas/{idioma}` | Legenda em WebVTT; 404 se não houver nesse idioma |
+| GET | `/api/downloads/{tarefa_id}/onda` | Volume de cada pedaço de um áudio; 404 sem medição |
 
 </details>
 
@@ -281,11 +294,18 @@ vídeos já baixados pulados e cancelamento coletivo sem afetar uma tarefa avuls
 salva, o M4A da fila ao player e a playlist na maior qualidade.
 `test_navegador_historico.py` cobre Voltar e Avançar nos grupos (busca, filtros,
 páginas, rolagem e player preservados; botão, Esc, diálogo aberto, recarga e grupo
-desfeito) e a reprodução contínua do recorte exibido. `test_navegador_recuperacao.py`
+desfeito) e a reprodução contínua do recorte exibido. `test_navegador_fluxos.py`
+cobre a fila de músicas, os vídeos em sequência, a tela cheia e a retomada.
+`test_navegador_recuperacao.py`
 percorre a busca de arquivos movidos em 1280 e 360 px; `test_navegador_transferencia.py`,
 a transferência da biblioteca (prévia, dupla confirmação para apagar originais,
 andamento, reabertura e cancelamento); `test_navegador_backup.py`, exportar e restaurar
-um backup (prévia, Esc, confirmação, fila ocupada e arquivo inválido). Outro
+um backup (prévia, Esc, confirmação, fila ocupada e arquivo inválido).
+`test_navegador_mesa.py` cobre as duas metades da janela: rolagem, botão de colar,
+player na mesa e na barra, prévia com o ponteiro e coleções. `test_navegador_fluxos.py`
+clica em todos os controles visíveis de cada tela e percorre exclusão com `Ctrl+Z`,
+tela cheia, reprodução até o fim da lista, retomada do vídeo, link repetido e vários
+links colados. `test_navegador_colecoes.py` cobre as coleções. Outro
 cenário verifica o encerramento pela interface. Todos registram violações da
 Content-Security-Policy.
 

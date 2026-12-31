@@ -21,7 +21,7 @@ Se o problema é na instalação, veja o guia de
 
 | O que apareceu | O que fazer |
 | --- | --- |
-| "Este link pertence ao …" | O link é de outra origem suportada. Use o botão "Consultar no …" ou escolha a origem certa. |
+| "Este link pertence ao …" | O link é de outra origem suportada. Cole o endereço de novo no campo da tela inicial. |
 | "Este link corresponde a um Mix automático do YouTube" | Mixes (listas `RD…` geradas pelo YouTube) ainda não são suportados. Use uma playlist convencional ou o link de um vídeo; um link de vídeo aberto dentro de um Mix baixa só esse vídeo. |
 | "Este link corresponde a um canal…" ou "…a um perfil…" | Canais e perfis inteiros não são baixados. Use o link de um vídeo, Reel ou publicação, ou uma playlist convencional. |
 | "Informe o link de…" | O endereço não foi reconhecido como vídeo, Reel, publicação ou playlist da origem (uma foto, uma página de busca, um link incompleto). Copie o link de um único conteúdo. |
@@ -60,8 +60,10 @@ Se o problema é na instalação, veja o guia de
 | "Não foi possível conectar…" | Confira a internet. Se outros sites abrem, a origem pode estar fora do ar. |
 | "…o extrator pode estar desatualizado" | Uma mudança na origem pode ter afetado o extrator. Verifique se há uma versão mais recente do MediaFlow; no ambiente de desenvolvimento, siga as dependências documentadas. |
 | "Espaço insuficiente" | Libere espaço e use **Tentar novamente**. No computador, também é possível trocar a pasta de downloads. |
-| "O … limitou temporariamente esta conexão" | A origem pode ter limitado a conexão. Aguarde antes de repetir; a duração do bloqueio depende da plataforma. |
-| Download interrompido | Abra **Com problema** no computador ou **Baixar** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
+| "Sem resposta do …. Nova tentativa às …" | A internet caiu ou a origem está fora do ar. A fila tenta de novo na hora mostrada; no computador, **Tentar agora** dispensa a espera. |
+| "O … limitou a conexão. Nova tentativa às …" | A plataforma recusou os pedidos por enquanto. A fila espera e tenta de novo, um download dela por vez. |
+| "O … limitou temporariamente esta conexão" | As tentativas acabaram e o limite continua. Aguarde antes de repetir; a duração do bloqueio depende da plataforma. |
+| Download interrompido | Abra **Não concluídos** no computador ou **Baixar** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
 
 ---
 
@@ -87,7 +89,8 @@ Se o problema é na instalação, veja o guia de
 | "Use um diretório próprio e dedicado…" ou "…pertence a outra conta do Windows" | Confira se a pasta de dados pertence à sua conta. No Windows, abra **Propriedades → Segurança → Avançadas → Proprietário** em `%LOCALAPPDATA%\MediaFlow` ou na pasta indicada no erro. |
 | "A lista de downloads estava danificada e começou de novo" | Seus vídeos e áudios continuam na pasta de downloads. A lista antiga ficou guardada ao lado, como `tarefas.sqlite3.ilegivel-…`. |
 | "A pasta de downloads escolhida não está disponível" | Conecte o pendrive ou o disco, ou escolha outra pasta em Configurações. Os downloads esperam. |
-| Item indisponível na biblioteca do computador | Se você moveu a pasta, use [Procurar arquivos movidos](uso.md#trocar-de-pasta-ou-mover-arquivos-no-computador). Se o disco estava desconectado, conecte-o. |
+| **Indisponível** na capa, na biblioteca do computador | O arquivo saiu da pasta de downloads. Se ela fica em outro disco, conecte o disco. Se você moveu a pasta, use **Procurar arquivos** no aviso da Biblioteca. Veja [como refazer o vínculo](uso.md#trocar-de-pasta-ou-mover-arquivos-no-computador). |
+| "Cole com Ctrl+V" ao clicar em **Colar** | O navegador não deixou o MediaFlow ler o que você copiou. Use <kbd>Ctrl</kbd>+<kbd>V</kbd>. Para usar o botão, permita a área de transferência para este endereço nas configurações do navegador. |
 | "Não foi possível iniciar o MediaFlow" depois de voltar a uma versão antiga | A lista já foi atualizada por uma versão mais nova e continua intacta. Reinstale a versão nova ou restaure a cópia do histórico feita antes de atualizar. |
 | "Destino inválido, inacessível ou sem suporte a hard links" | Confira se a pasta existe, permite gravação e oferece hard links. FAT32 e exFAT não oferecem esse recurso. Escolha um destino compatível, como NTFS ou ext4. |
 

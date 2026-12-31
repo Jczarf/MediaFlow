@@ -5,7 +5,8 @@
 `LINUX · RPM / DEB / APPIMAGE`
 
 Escolha um pacote para Linux x86_64 com glibc 2.35 ou mais recente.
-A interface abre no navegador padrão.
+A interface abre pelo navegador padrão, em [janela própria ou numa
+aba](compatibilidade.md#navegador).
 
 | Distribuição | Pacote |
 | --- | --- |

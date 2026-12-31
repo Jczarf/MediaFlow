@@ -22,7 +22,8 @@ Confira os [ambientes testados](compatibilidade.md#windows).
    Depois de verificar a origem e o hash, use **Executar assim mesmo**.
 3. Clique em **Instalar**. Deixe **Abrir o MediaFlow** marcado e clique em
    **Concluir**. Nas próximas vezes, procure **MediaFlow** no menu Iniciar.
-4. A interface abre no navegador padrão. Conclua a configuração do navegador
+4. A interface abre pelo navegador padrão, em [janela própria ou numa
+   aba](compatibilidade.md#navegador). Conclua a configuração do navegador
    se ele pedir e siga a [primeira abertura do MediaFlow](uso.md#primeira-abertura).
 
 > [!NOTE]
@@ -37,7 +38,7 @@ Confira os [ambientes testados](compatibilidade.md#windows).
 
 <sub>Instalador da versão 0.8.1.</sub>
 
-O ícone perto do relógio dá acesso a **Abrir no navegador** e **Encerrar o MediaFlow**.
+O ícone perto do relógio dá acesso a **Abrir o MediaFlow** e **Encerrar o MediaFlow**.
 Se ele estiver oculto, clique na seta da área de notificação.
 Veja como [encerrar o programa](uso.md#fechar-suspender-ou-desligar).
 

@@ -2,8 +2,9 @@
 
 # Testes e homologação
 
-Consulte a [homologação do Android 1.4.0](#android-140), a
-Consulte a [homologação do Android 1.3.0](#android-130), a
+Consulte a [validação do Computador 1.3.0](#computador-130), a
+[homologação do Android 1.4.0](#android-140), a
+[homologação do Android 1.3.0](#android-130), a
 [homologação do Android 1.2.0](#android-120), a
 [validação do Computador 1.2.0](#computador-120), a
 [validação do Computador 1.1.0](#computador-110), a
@@ -12,6 +13,29 @@ Consulte a [homologação do Android 1.3.0](#android-130), a
 [workflows atuais](#validação-contínua) e as evidências históricas por versão.
 Os [requisitos por aparelho](../usuario/compatibilidade.md) distinguem
 compatibilidade prevista de ambientes ensaiados.
+
+---
+
+## Computador 1.3.0
+
+Ensaios locais de 31 de dezembro de 2026, no Fedora 45. Os pacotes publicados
+são os mesmos arquivos ensaiados aqui, em ambientes descartáveis.
+
+| Verificação | Resultado e alcance |
+| --- | --- |
+| Suítes, Fedora 45 | 1.517 testes Python aprovados, com Chromium, e 6 exclusivos do Windows ignorados. 174 testes JavaScript, Ruff e ESLint aprovados. |
+| Firefox | Início, fila simulada, filtro, vídeo, música, tela cheia, consulta e Configurações, sem erro de execução. |
+| Origens reais, sem conta nem cookies | Vídeos públicos baixados por inteiro do YouTube, do Instagram, do TikTok e do Facebook, pela interface, e do X, pela API do AppImage. **O X recusa boa parte dos pedidos** (HTTP 403) e libera por instantes, também com o yt-dlp sozinho. O download completou na terceira tentativa, com 40 segundos entre elas. |
+| Biblioteca com 1.000 arquivos | Abertura em 1,1 s. Troca de vista, filtro e busca em até 0,35 s. |
+| RPM no Fedora 45 e DEB no Debian 12 e no Ubuntu 22.04 | Atualização da 1.2.0 publicada, com o banco do schema 9 para o 10, coleção, playlist e arquivos intactos. Abertura pelo pacote e remoção sem tocar nos dados. |
+| AppImage no Ubuntu 22.04 | Dependências, navegador padrão, sessão, interface e reinício, com a imagem extraída. |
+| AppImage no Fedora 45, sessão real | Aberto pelo Nautilus com FUSE. A interface apareceu no Helium, em janela própria, com os dados numa pasta separada. |
+| EXE no Windows 11 (26100) | Instalação limpa, janela própria pelo Edge, pasta aberta no Explorer e remoção com os dados preservados. Atualização da 1.2.0 com banco migrado, recuperação de troca interrompida e bloqueio com recuperação pendente. |
+| Uso no Windows 11 | Vídeo e MP3 baixados do YouTube com o motor do pacote. Reprodução dos dois, desenho do som, consulta e escala de qualidades na janela própria. |
+| Testes nativos no Windows 11 | 22 aprovados com o Python do pacote. Outros 26 foram ignorados, porque fabricam mídia com codificadores que o FFmpeg do pacote não traz. |
+
+**Falta ensaiar.** O X em outra rede e o Windows 10. A máquina de teste não tem
+placa de som, então no Windows a reprodução foi conferida pela tela, sem ouvir.
 
 ---
 

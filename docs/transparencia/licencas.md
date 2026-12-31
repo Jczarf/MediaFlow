@@ -74,6 +74,7 @@ pacotes Python distribuídos. A receita atual remove pip e ensurepip do runtime 
 | pycryptodomex | Pacote Python | BSD e domínio público | `*.dist-info` |
 | yt-dlp, yt-dlp-ejs | Pacotes Python | Unlicense; Unlicense, MIT e ISC | `*.dist-info` |
 | Node.js 22.23.5 | Executável | MIT, com licenças de dependências no mesmo arquivo | `Node-LICENSE` |
+| Roboto 3.015 (normal, média e condensada) | Fonte da interface | SIL OFL 1.1 | `mediaflow/documentos/Roboto-OFL-1.1.txt` |
 | FFmpeg 9.1, FFprobe | Bibliotecas compartilhadas | LGPL 2.1 ou posterior | `FFmpeg-LGPL-2.1` |
 | LAME 3.100 | Biblioteca compartilhada | LGPL 2 ou posterior | `LAME-LGPL` |
 | Runtime do AppImage | Executável de partida | MIT | `AppImage-runtime-LICENSE` |
@@ -108,8 +109,8 @@ item contra o binário.
 
 ### Mídias das capturas
 
-As capturas do Android usam estes filmes e músicas. As imagens foram reduzidas
-ou recortadas, e alguns títulos foram encurtados no app.
+As capturas do computador e do Android usam estes filmes e músicas. As imagens
+foram reduzidas ou recortadas, e alguns títulos foram encurtados no app.
 
 | Obra | Autoria | Licença |
 | --- | --- | --- |
@@ -119,11 +120,13 @@ ou recortadas, e alguns títulos foram encurtados no app.
 | [Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) | Blender Foundation | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | [Sintel](https://www.youtube.com/watch?v=eRsGyueVLvQ) | Blender Foundation | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | [Tears of Steel](https://www.youtube.com/watch?v=R6MlUcmOul8) | Blender Foundation | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [HERO](https://www.youtube.com/watch?v=pKmSdY56VtY) | Blender, filme de Daniel M. Lara | CC BY, declarada no vídeo |
 | [Opening](https://www.youtube.com/watch?v=-EvJV-rngi8), do álbum "It's time for adventure! vol. 4" | Komiku. Capa com gravura de Hokusai, em domínio público | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Show Me](https://www.youtube.com/watch?v=CB4ci1d8BLQ), música e letra | Josh Woodward | CC BY, declarada no vídeo |
-| [Legionnaire](https://www.youtube.com/watch?v=7uIYYEM45b4) | Scott Buckley | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Legionnaire](https://www.youtube.com/watch?v=7uIYYEM45b4), [Artemis](https://www.youtube.com/watch?v=vqb0XsZ04Og) e a playlist [CC-BY Library: Ambient, Thoughtful & Simple](https://www.youtube.com/playlist?list=PL4EJWCM_RXBGRYCfIqvxalwvNUJhgIqu1) | Scott Buckley | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Castle Theme](https://www.youtube.com/watch?v=2J-lwdr4UTU), do álbum "Songs from an Unmade World" | Visager | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-Licenças conferidas em 22 de dezembro de 2026. O logotipo do Blender é marca da
+Licenças conferidas em 24 de dezembro de 2026. O logotipo do Blender é marca da
 Blender Foundation. Os autores não têm relação com o MediaFlow.
 
 ---

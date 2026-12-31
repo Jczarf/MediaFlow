@@ -48,6 +48,8 @@ Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenhar
   arquivos só são reconhecidos dentro da pasta de downloads atual.
 - **Aviso de versão nova:** consulta só a API pública do GitHub, sem conta nem
   identificador, pode ser desativado e nunca baixa ou instala nada sozinho.
+- **Capas no computador:** as imagens vêm só dos domínios de imagem de cada origem. O
+  arquivo precisa ser JPEG, PNG ou WebP e ter até 8 MiB.
 - **Termos:** o aceite fica no perfil local, com o texto identificado por hash, e é exigido
   antes de consultas e downloads.
 

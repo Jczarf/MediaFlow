@@ -44,7 +44,7 @@ arquivo é publicado na Biblioteca.
 
 - **Interface local.** Um monólito modular em Python/FastAPI atende HTML,
   CSS e JavaScript nativos. A fila usa REST e polling.
-- **Execução isolada.** Um worker por vez mantém o cancelamento restrito
+- **Execução isolada.** Um worker por download mantém o cancelamento restrito
   à árvore de processos daquela tarefa. Entidades e eventos imutáveis
   registram as transições, e o desktop persiste a fila com `sqlite3`.
 - **Mídia validada antes da publicação.** O motor trabalha com MP4
@@ -67,17 +67,18 @@ controla a fila e o motor prepara a mídia.
 
 | Componente em `desktop/src/mediaflow/` | Responsabilidade |
 | --- | --- |
-| `__main__.py` | Comando `mediaflow`, seleção da porta, detecção de instância e abertura do navegador com sessão local. |
+| `__main__.py` | Comando `mediaflow`, seleção da porta, detecção de instância e abertura da interface com sessão local. |
+| `services/infraestrutura/janela.py` | Abertura em janela própria (`--app`) quando o navegador padrão é da família do Chrome; nos demais, aba. |
 | `app.py` | Composição da aplicação FastAPI e ciclo de vida do runtime. |
 | `desktop_windows.py` | Ícone da bandeja do Windows, abertura da interface e encerramento do servidor nas instalações gráficas. |
 | `api/middleware.py`, `dependencias.py`, `representacao.py` | Proteção HTTP, dependências de rotas e representação pública das tarefas. |
 | `api/rotas/pagina.py`, `sistema.py`, `atualizacao.py`, `midia.py`, `downloads.py`, `playlists.py`, `biblioteca.py` | Página e arquivos estáticos, diagnóstico, configurações, atualizações, consulta, fila, biblioteca e playlists. |
 | `schemas/` | Contratos Pydantic de mídia, formatos e downloads. |
 | `domain/tarefas.py`, `eventos.py` | Identidade, invariantes e estados da tarefa, trecho escolhido, eventos e agregação local de progresso. |
-| `repositories/tarefas.py` | Persistência, reserva FIFO e recuperação transacional. |
-| `services/motor/` | Origens em `origens.py`, consulta em `media.py`, cancelamento da consulta em `cancelamento.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py` e classificação em `falhas.py`. |
-| `services/execucao/` | `supervisor.py` reserva, cancela, publica e recupera tarefas. `worker.py` roda o motor em processo isolado. `runtime.py` integra o loop à API. `processos_windows.py` gerencia o bloqueio de arquivo, os Job Objects e o pipe no Windows. |
-| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos; `recuperacao.py` refaz vínculos de arquivos movidos e `transferencia.py` leva os arquivos da biblioteca à pasta atual; `backup.py` exporta e restaura a biblioteca. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
+| `repositories/tarefas.py` | Persistência, reserva por ordem de chegada e recuperação transacional. |
+| `services/motor/` | Origens em `origens.py`, consulta em `media.py`, título e autor antes da consulta completa em `previa.py`, cancelamento da consulta em `cancelamento.py`, catálogo em `formatos.py`, inspeção de codecs em `sondagem.py`, bloqueio de rede em `rede.py`, execução em `download.py`, trecho em `recorte.py`, hooks em `telemetria.py` e classificação em `falhas.py`. |
+| `services/execucao/` | `supervisor.py` reserva, cancela, publica e recupera tarefas. `esperas.py` decide quantas tarefas correm juntas e quando tentar de novo. `worker.py` roda o motor em processo isolado. `runtime.py` integra o loop à API. `processos_windows.py` gerencia o bloqueio de arquivo, os Job Objects e o pipe no Windows. |
+| `services/infraestrutura/` | `configuracao.py` e `arquivos.py` cuidam do destino e da resolução dos arquivos; `recuperacao.py` refaz vínculos de arquivos movidos e `transferencia.py` leva os arquivos da biblioteca à pasta atual; `backup.py` exporta e restaura a biblioteca. `capas.py` guarda as capas e `ondas.py`, o desenho do som das músicas. `prontidao.py` fornece diagnósticos e avisos. `registro.py` mantém o log. `atualizacao.py` consulta as versões publicadas e guarda a decisão da pessoa em `atualizacao.json`. `privado.py`, `privado_windows.py` e `sessao.py` protegem os dados e o acesso local. |
 | `static/` | HTML, folhas CSS e módulos JavaScript nativos para origens, consulta, trecho, playlists, fila, Biblioteca, notificações, configurações e player. |
 
 </details>
@@ -92,11 +93,30 @@ controla a fila e o motor prepara a mídia.
 | `recuperacao.js` | Prévia e confirmação da recuperação de arquivos movidos. |
 | `transferencia.js` | Prévia, confirmação, andamento e resultado da transferência da biblioteca. |
 | `backup.js` | Exportação do backup da biblioteca e prévia, confirmação e resultado da restauração. |
-| `biblioteca-item.js` | Renderização e interações de cada item. |
-| `miniatura.js` | Componente compartilhado de miniatura. |
+| `biblioteca-item.js`, `biblioteca-grupos.js` | Cartões, linhas e menus dos arquivos e das coleções. |
+| `mesa.js` | Metade esquerda da janela: qual assunto está nela, a cor tirada da capa e a largura escolhida. |
+| `media.js`, `playlist.js`, `varios-links.js` | Consulta de um link, de uma playlist e de vários links colados juntos. |
+| `formatos.js`, `trecho.js` | Escala de qualidade, preferência salva e limites do trecho. |
+| `player.js`, `seguintes.js`, `sorteio.js`, `contagem.js`, `legendas.js`, `retomada.js` | Reprodução, a fila, ordem aleatória, legendas, espera entre dois vídeos e ponto em que cada mídia parou. |
+| `detalhes.js` | Dados e ações do arquivo escolhido. |
+| `fita.js`, `onda.js`, `previa.js` | Quadros do vídeo, desenho do som e prévia sem som na capa. |
+| `miniatura.js`, `tarja.js`, `tom.js` | Capas, com o corte das faixas pretas e a cor de fundo. |
+| `lista-longa.js`, `lista.js` | Listas que desenham só as linhas à vista, com qualquer número de itens, e as listas de escolha dos seletores. |
+| `escolher-arquivos.js` | Janela de escolher os arquivos de uma coleção, com filtros e seleção. |
+| `rolagem.js`, `movimento.js` | Rolagem da biblioteca e transições. |
 
 A biblioteca não depende do controlador de downloads: cada um mantém seu estado e suas
 operações, e a renderização fica nos módulos de apresentação.
+
+A janela tem duas metades. A biblioteca fica à direita. A esquerda, chamada de mesa no
+código, mostra um assunto por vez, nesta ordem de prioridade: a mídia tocando, o arquivo
+escolhido na biblioteca, o link consultado e a coleção aberta. Se outro assunto entra
+durante a reprodução, o player vira uma barra embaixo. Com menos de 1000 px de largura,
+as metades ficam uma sobre a outra e a página inteira rola.
+
+O navegador guarda em `localStorage` o tema, o volume, a plataforma, a qualidade padrão,
+a ordem e o modo da lista, a largura da mesa e o ponto em que cada mídia parou (até 400).
+Perder esses dados não afeta a biblioteca.
 
 ---
 
@@ -134,7 +154,7 @@ a fila ainda pode fazer com ela.
 
 ---
 
-## Persistência SQLite (schema 9)
+## Persistência SQLite (schema 10)
 
 ### Schema e migrações
 
@@ -153,11 +173,18 @@ A sequência de versões:
 | 7 | Somente a tabela de recibos de criação (`operacoes`) |
 | 8 | Grupos manuais e ajustes de organização da biblioteca, independentes dos lotes de download |
 | 9 | Nenhuma tabela nova. O número marca que `formato_id` pode trazer VP9, AV1 e M4A |
+| 10 (1.3.0) | `nome` e `artista` editados na biblioteca, os dois juntos ou nenhum. Sai o índice único que permitia uma só tarefa ativa |
 
-A criação inicial produz o schema 9 e as migrações 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 são
+A criação inicial produz o schema 10 e as migrações de 1 a 10, uma a uma, são
 transacionais. Versões até a 1.1.0 validam o formato ao ler cada linha, e uma
 única tarefa em M4A interromperia a listagem. Com o schema 9, elas recusam
-o banco sem alterá-lo. Bancos atualizados
+o banco sem alterá-lo.
+
+`titulo` guarda sempre o nome que veio da origem. Ele dá nome ao arquivo no disco,
+e é por ele que a recuperação e o backup reconhecem a mídia. A edição fica em `nome` e
+`artista`, e apagar os dois volta ao nome da origem.
+
+Bancos atualizados
 não devem ser abertos por versões anteriores; preserve uma cópia antes
 de instalar caso precise retornar à versão antiga.
 
@@ -235,8 +262,9 @@ tentativa baixa a mídia de novo.
   incrementa `versao`, que começa em zero. Atualizações condicionais
   rejeitam revisões obsoletas e usam a máquina de estados da entidade.
 - **Reserva.** A pendente mais antiga vira `preparando` atomicamente.
-  Empates seguem a ordem de inserção. Um índice único parcial limita
-  os estados ativos a uma tarefa, inclusive enquanto está `cancelando`.
+  Empates seguem a ordem de inserção. A mesma transação conta as ativas,
+  inclusive as que estão `cancelando`, e recusa a quarta. As regras por
+  origem ficam no [supervisor](#downloads-simultâneos-e-nova-tentativa).
 - **Recuperação.** A operação idempotente marca tarefas `preparando`,
   `baixando`, `processando` e `cancelando` como `interrompido`. Cabe ao
   [supervisor](#execução-e-supervisão) garantir exclusividade, conferir
@@ -251,10 +279,14 @@ Biblioteca têm ritmos e consultas próprios.
 #### Fila
 
 - **Leitura.** A aba visível consulta `GET /api/fila/secoes` a cada
-  segundo. Em andamento, na fila, playlists e com problema têm totais
+  segundo. Em andamento, na fila, playlists e não concluídos têm totais
   lidos na mesma transação. Os limites `fila`, `problemas` e `playlist`
   chegam a 1.000. As tarefas de um grupo vêm apenas quando ele está em
-  `abertas`. A rota `GET /api/fila` pagina por ordem de chegada.
+  `abertas`. `paradas` traz as origens em espera que têm tarefas na fila, com
+  o motivo e a hora. A rota `GET /api/fila` pagina por ordem de chegada.
+- **Lugar na janela.** A fila é a mesa sem mídia (`#mesa-vazia`), e não parte da
+  biblioteca. Ela rola por dentro, e o m ocupa o que sobrar. Com outro assunto
+  na mesa, `#abrir-fila` libera a mesa e traz a fila de volta.
 - **Aba oculta.** A consulta passa a cada 5 s apenas com download ativo
   e notificações autorizadas. `GET /api/atividade` alimenta as notificações.
   Concluídos saem da fila na interface após 5 s e da resposta após 10 s,
@@ -280,8 +312,10 @@ Biblioteca têm ritmos e consultas próprios.
 - **Busca e ordenação.** `GET /api/biblioteca` aceita `tipo` (`video`
   ou `audio`, pelo prefixo do formato), `origem` e `ordem` (`recentes`,
   `nome` ou `tamanho`). A ordem por nome ignora caixa e acentos. A busca
-  usa `casefold()` para consultar título, nome, formato e URL, excluindo
-  o diretório de destino. Total e página vêm da mesma transação. Se a
+  também, e aceita as palavras em qualquer ordem. A função SQL `mf_contem`
+  compara cada uma com título, nome e formato, sem o diretório de destino.
+  A URL só entra na comparação das palavras com `/`. Total e página vêm
+  da mesma transação. Se a
   página pedida passou do fim, a API devolve a última.
 - **Grupos e Voltar.** Abrir um grupo cria uma entrada de histórico com a
   mesma URL (`history.pushState`). Voltar do navegador ou o botão
@@ -291,17 +325,51 @@ Biblioteca têm ritmos e consultas próprios.
   página. Com um diálogo aberto, a vista muda só quando ele fecha. Recarregar
   dentro de um grupo abre a biblioteca. Grupo desfeito, excluído ou vazio
   troca a própria entrada por uma da biblioteca, para Avançar não reabri-lo.
+- **Ordem da coleção.** `ordem=colecao` usa a data da primeira vez em que a
+  playlist foi baixada e a posição de cada item nela, então a ordem não muda se
+  os downloads terminarem trocados ou se a playlist vier em partes. Arquivos
+  avulsos entram pela data em que foram pedidos.
+- **Entre dois vídeos.** `contagem.js` mostra o próximo por 5 segundos. Em tela
+  cheia, o Chromium só aceita cliques no elemento aberto e em diálogos modais,
+  por isso o cartão vai para um `<dialog>`. O vídeo seguinte usa o mesmo elemento
+  `<video>`, o que mantém abertas a tela cheia e a janela flutuante.
+- **Ordem aleatória.** A fila guarda a ordem da lista em `original` e troca
+  `faixas` por uma versão sorteada, com a música atual em primeiro. Ligar o
+  aleatório busca as páginas que faltam, e cada uma que chega entra em lugares
+  sorteados depois da atual. O botão ao lado de **Tocar tudo** espera a lista
+  inteira, porque a primeira música também é sorteada.
+- **Exclusão com o player aberto.** Enquanto **Desfazer** está na tela, a fila
+  pula os arquivos que vão sair. Se a pessoa desfizer, eles voltam ao lugar.
 - **Reprodução contínua.** O botão do cabeçalho toca o recorte exibido:
   áudios disponíveis do escopo (a biblioteca inteira ou o grupo aberto), com
-  a busca, a origem e a ordem da tela. O filtro **Vídeos** esconde o botão.
-  O botão do cartão toca o grupo inteiro, na ordem da tela.
-  `GET /api/biblioteca/reproducao` aceita `busca`, `origem` e `ordem` e
+  a busca, a origem e a ordem da tela. Numa coleção só de vídeos, ou com o
+  filtro **Vídeos** dentro dela, ele toca os vídeos. Fora das coleções, esse
+  filtro esconde o botão. O botão do cartão toca o grupo inteiro, na ordem
+  da tela. Tocar um áudio, ou um vídeo dentro de uma coleção, monta a mesma
+  lista a partir dele. Áudios e vídeos nunca ficam na mesma fila.
+  `GET /api/biblioteca/reproducao` aceita `tipo`, `busca`, `origem` e `ordem` e
   usa o mesmo filtro e as mesmas chaves de ordem da listagem. Nesse modo,
   `apos` e `proximo` são posições opacas (chave da ordem e `rowid`), que
   continuam válidas se o último item entregue for excluído. Sem esses
   parâmetros, o percurso segue por ID, com `apos` em UUID, como antes. Itens
   sem arquivo no disco ficam de fora, e uma página pode vir vazia com
   `proximo`. O player busca 100 por vez.
+- **Legendas.** O worker baixa as legendas publicadas com o mesmo yt-dlp do
+  vídeo e só aceita endereços `https` de `www.youtube.com`, até 1 MiB cada. O
+  supervisor as guarda em `legendas/<id>.<idioma>.vtt` antes de concluir a
+  tarefa. Uma falha nelas não afeta o vídeo. `GET /api/downloads/{id}/legendas`
+  lista os idiomas e `/legendas/{idioma}` entrega o WebVTT, que o navegador
+  desenha. A transferência da biblioteca não mexe nelas, e o backup não as leva.
+- **Capas.** `GET /api/downloads/{id}/capa` entrega a imagem guardada em
+  `capas/`. Na primeira vez, busca a miniatura só nos domínios de imagem da
+  origem, inclusive nos redirecionamentos, com limite de 8 MiB e o tipo
+  conferido pelo conteúdo. Sem ela, o FFmpeg tira um quadro do vídeo. Uma
+  falha só é tentada de novo na próxima abertura do programa.
+- **Desenho do som.** `GET /api/downloads/{id}/onda` mede o volume de 84
+  pedaços do áudio com o FFmpeg e guarda o resultado em `ondas/`. Sem ele,
+  aparece a barra de tempo comum.
+- **Links repetidos.** `GET /api/biblioteca/do-link` lista os arquivos ainda
+  no disco e os pedidos na fila do mesmo endereço, sem consultar a origem.
 - **Exclusão.** A interface mantém 7 s para desfazer e a API aceita até
   100 IDs concluídos por chamada. Para itens indisponíveis, a confirmação
   avisa que só o registro sai e sugere procurar arquivos movidos; o aviso
@@ -317,7 +385,11 @@ Biblioteca têm ritmos e consultas próprios.
   64 MiB de margem no destino.
 - **Motor.** Antes de transferir, exige o dobro da estimativa mais a margem,
   pois as trilhas de origem e a saída coexistem. Quando o áudio sai de um vídeo
-  baixado inteiro, conta o tamanho desse vídeo.
+  baixado inteiro, conta o tamanho desse vídeo. Soma o que as outras
+  transferências em andamento ainda vão ocupar.
+- **Fila.** Outra tarefa só começa se sobrarem 300 MiB além da margem e dessa
+  reserva. A que não couber junto com as outras volta para a fila e espera uma
+  delas terminar.
 - **Prontidão.** Avisa quando restarem menos de 2 GB, sem bloquear por esse aviso.
 
 #### Falha no loop do supervisor
@@ -328,8 +400,8 @@ Biblioteca têm ritmos e consultas próprios.
    retomada enquanto permanecer ativo.
 2. O runtime tenta criar outro supervisor, com espera exponencial de
    1 s até 60 s. Um ciclo com ao menos 60 s estáveis zera a espera.
-3. O supervisor novo marca a tarefa em curso como `interrompido`
-   depois de conferir o estado. Ela pode ser repetida.
+3. O supervisor novo marca as tarefas em curso como `interrompido`
+   depois de conferir o estado. Elas podem ser repetidas.
 
 `/api/motor` informa `reiniciando` e `reinicios`. A interface mostra
 **Motor reiniciando…** enquanto a API segue disponível.
@@ -377,6 +449,29 @@ tarefas. `executar_ate_ocioso()` oferece o caminho síncrono para testes.
 - **Inatividade.** Após 10 minutos sem atividade, se os arquivos também
   não mudaram, o watchdog encerra o grupo e registra a falha. Uma pausa
   longa entre ciclos, como a suspensão do computador, zera a contagem.
+
+#### Downloads simultâneos e nova tentativa
+
+As regras ficam em
+[`esperas.py`](../../desktop/src/mediaflow/services/execucao/esperas.py) e
+seguem as do Android.
+
+- **Vagas.** Até três tarefas, no máximo duas da mesma origem. A vaga só abre
+  depois que o processo e os descendentes dele terminam.
+- **Falha temporária.** Com `rede`, `limite` ou `recusa` (HTTP 403) antes do processamento, a tarefa
+  volta para `pendente`. A espera é da origem inteira, e falhas da mesma queda
+  contam uma vez.
+- **Esperas.** Na rede, de 4 s a 15 min, em sete passos. No limite, de 45 s a
+  15 min, em quatro. Na recusa, 5 s e 30 s: cada tentativa consulta a origem de
+  novo e recebe outro endereço. Depois de um limite, a origem recebe uma tarefa por vez
+  durante 10 min.
+- **Ordem.** Quem já tentou fica depois das outras, com as de menos tentativas
+  na frente. A tarefa falha ao esgotar as próprias tentativas; quem já recebia o
+  arquivo tem quatro, porque recomeça do zero.
+- **Tentar agora.** `POST /api/fila/tentar-agora`, repetir ou adicionar um
+  download encerra a espera de rede. A de limite continua.
+
+As esperas ficam em memória. Ao reabrir o MediaFlow, a fila tenta de imediato.
 
 #### Publicar e recuperar
 
@@ -607,13 +702,14 @@ dois apps. A API consulta releases públicas após o aceite e pode retornar
   movido, copiado ou apagado, e grupos e metadados ficam como estão. A
   interface fica em **Configurações › Procurar arquivos movidos**.
 - **Backup da biblioteca.** [`backup.py`](../../desktop/src/mediaflow/services/infraestrutura/backup.py)
-  gera um JSON `mediaflow-biblioteca-computador`, versão 1, a partir de uma
+  gera um JSON `mediaflow-biblioteca-computador`, versão 2, a partir de uma
   fotografia feita pela API de backup do SQLite (nunca cópia do arquivo ou do
   WAL), em [`repositories/backup.py`](../../desktop/src/mediaflow/repositories/backup.py).
   Leva só concluídos, playlists, nomes de grupos e ajustes de organização, em
   colunas conhecidas. Não leva mídias (`inclui_midias: false`), fila, erros,
   miniaturas (podem ser URLs assinadas), recibos, configuração, token ou logs.
   O caminho vai relativo à pasta de downloads; fora dela, só o nome.
+  A versão 2 acrescenta `editado`, com nome e artista; a 1 continua aceita.
   Endereços passam por `identificar`. A importação recusa (422) arquivo acima
   de 32 MiB ou 50 mil itens, JSON inválido ou profundo, outro tipo (inclusive
   o manifesto do Android), versão futura, chaves extras, tipos e referências
@@ -1395,7 +1491,7 @@ no Android, escolhe a maior qualidade permitida até o limite. A saída registra
   (computador) ou numa única gravação de `registros.json` (Android).
 - O resumo do grupo é derivado das tarefas (tentativa atual de cada
   item), não guardado à parte.
-- Cancelar a playlist cancela a tarefa ativa dela e as pendentes, sem
+- Cancelar a playlist cancela as tarefas ativas dela e as pendentes, sem
   tocar nas concluídas nem em tarefas de fora.
 - "Repetir itens" cria novas tentativas só para falhas, canceladas e
   interrompidas, na mesma posição.
@@ -1408,8 +1504,8 @@ no Android, escolhe a maior qualidade permitida até o limite. A saída registra
   validação de publicação. Posições duplicadas não são aceitas na criação
   de um grupo no computador.
 - Playlists e tarefas avulsas compartilham a ordem de publicação.
-  O Android pode adiantar uma transferência. O computador executa
-  uma tarefa por vez.
+  Uma tarefa de outra origem pode passar na frente quando a primeira está
+  em espera ou já tem dois downloads em andamento.
 
 ### Novas origens
 

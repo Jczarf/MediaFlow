@@ -30,7 +30,7 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 | Plataforma | Fonte do número | Versão |
 | --- | --- | --- |
-| Computador (Linux e Windows) | [`mediaflow.__version__`](../../desktop/src/mediaflow/__init__.py) | 1.2.0 |
+| Computador (Linux e Windows) | [`mediaflow.__version__`](../../desktop/src/mediaflow/__init__.py) | 1.3.0 |
 | Android | `versionName` e `versionCode` no [Gradle do app](../../android/app/build.gradle.kts) | 1.4.0 (26) |
 
 - **CORREÇÃO** sobe em correções, inclusive na atualização do yt-dlp ou de
@@ -260,7 +260,8 @@ binários das duas versões.
 > [!IMPORTANT]
 > Copie o banco antes de atualizar. A 1.2.0 migra para o schema 9, que a
 > 1.1.0 recusa sem alterar. Para voltar a uma versão anterior, restaure
-> também um banco compatível. Consulte as [migrações do SQLite](arquitetura.md#schema-e-migrações).
+> também um banco compatível. A 1.3.0 migra para o
+> schema 10. Consulte as [migrações do SQLite](arquitetura.md#schema-e-migrações).
 
 #### Como a troca acontece
 

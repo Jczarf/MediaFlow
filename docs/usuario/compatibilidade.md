@@ -85,6 +85,15 @@ ou Firefox atualizado, com JavaScript habilitado. Se aparecer o aviso
 **Este navegador é antigo demais para o MediaFlow**, atualize-o ou
 abra o endereço em outro navegador compatível.
 
+| Navegador padrão | Como o MediaFlow abre |
+| --- | --- |
+| Chrome, Chromium, Edge, Brave, Vivaldi, Helium ou Thorium | Janela própria, sem abas nem barra de endereço |
+| Firefox e os demais | Aba do navegador |
+
+A janela própria usa o mesmo perfil do navegador. O tema e o ponto em que
+cada vídeo parou são os mesmos da aba. Para usar a aba, desligue
+**Configurações → Programa → Abrir em janela própria**.
+
 A [verificação da interface](../../desktop/src/mediaflow/static/js/navegador.js)
 testa Popover API, `HTMLDialogElement.showModal()`, `:has()` e
 `AbortSignal.any()`. Ela verifica recursos, sem comparar números de versão
@@ -109,13 +118,13 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 | Limite | Por quê | O que fazer |
 | --- | --- | --- |
 | No computador, a pasta de downloads não pode ficar em pendrive exFAT ou FAT32 | A [publicação segura](../engenharia/arquitetura.md#publicar-e-recuperar) exige hard links, que esses formatos não oferecem | Baixe no disco do computador e copie depois, ou use NTFS, ext4 ou Btrfs |
-| Um download por vez no computador; até três no Android, dois por origem | As origens podem limitar requisições | A fila segue sozinha |
+| Até três downloads ao mesmo tempo, dois por origem | As origens podem limitar requisições | A fila segue sozinha |
 | Parte de uma transferência foi interrompida | As trilhas parciais são descartadas | Veja [o que a fila consegue recuperar](uso.md#se-o-download-parar-no-meio) |
 | Prazo para downloads em segundo plano no Android 15+ | Limite do sistema | Abra o app e use **Tentar novamente**. Veja [Downloads com a tela apagada](solucao-de-problemas.md#downloads-com-a-tela-apagada) |
 | A resolução desejada não aparece | O Android verifica se o aparelho reproduz o VP9 e os vídeos acima de 1080p. O computador vai até 2160p, conforme a origem. | Escolha uma das resoluções disponíveis |
 | No computador, um MP4 em VP9 ou AV1 não abre em outro aparelho ou programa | O vídeo mantém o codec da origem | Baixe uma opção em H.264, sem a marca VP9 ou AV1 |
 | Sem login, sem DRM, sem transmissões ao vivo | Só conteúdo acessível sem conta | |
-| Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | No Android, o app espera e tenta de novo. No computador, espere alguns minutos e use **Tentar novamente** |
+| Muitos downloads seguidos podem ser limitados pela origem | Limite temporário da origem | A fila espera e tenta de novo. Se o item for para **Não concluídos** (no Android, **Histórico**), aguarde alguns minutos e use **Tentar novamente** |
 
 <details>
 <summary><strong>Detalhes técnicos</strong></summary>
