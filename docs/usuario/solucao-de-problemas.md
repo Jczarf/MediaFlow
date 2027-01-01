@@ -35,7 +35,7 @@ Se o problema é na instalação, veja o guia de
 | --- | --- |
 | "Este link corresponde a uma lista pessoal do YouTube" | "Gostei" e "Assistir mais tarde" só abrem com login, que o MediaFlow não usa. |
 | "… só libera este conteúdo com login" | A origem exige uma conta para mostrar o vídeo. O MediaFlow não faz login nem importa a sessão do navegador. Use conteúdo disponível sem entrar na conta. |
-| "… bloqueou o acesso a partir da sua rede" | A origem recusou a sua rede (já visto no TikTok). Tente mais tarde ou em outra rede. |
+| "… bloqueou o acesso a este conteúdo a partir da sua rede" | A origem recusou a sua rede (já visto no TikTok). Tente mais tarde ou em outra rede. |
 | "O conteúdo está indisponível ou tem acesso restrito" | Privado, removido, restrito por idade, região ou exclusivo para membros. O MediaFlow não contorna essas restrições. |
 | "Endereços da rede local não são aceitos" | O link (ou o endereço para onde ele leva) aponta para a sua rede local ou para o próprio computador. O MediaFlow só baixa da internet pública. |
 
@@ -63,7 +63,7 @@ Se o problema é na instalação, veja o guia de
 | "Sem resposta do …. Nova tentativa às …" | A internet caiu ou a origem está fora do ar. A fila tenta de novo na hora mostrada; no computador, **Tentar agora** dispensa a espera. |
 | "O … limitou a conexão. Nova tentativa às …" | A plataforma recusou os pedidos por enquanto. A fila espera e tenta de novo, um download dela por vez. |
 | "O … recusou o pedido. Nova tentativa …" | A plataforma recusou o arquivo. A fila consulta o link de novo e tenta mais duas vezes. |
-| "O … recusou o pedido. Tente de novo mais tarde…" | As tentativas acabaram. Espere um minuto e use **Tentar novamente**. Acontece bastante com o X. Se continuar, procure uma versão mais nova do MediaFlow. |
+| "O … recusou o pedido. Tente de novo mais tarde…" ou, no Android, "O … recusou a transferência. Tente novamente mais tarde." | As tentativas acabaram. Espere um minuto e use **Tentar novamente**. Acontece bastante com o X. Se continuar, procure uma versão mais nova do MediaFlow. |
 | "O … limitou temporariamente esta conexão" | As tentativas acabaram e o limite continua. Aguarde antes de repetir; a duração do bloqueio depende da plataforma. |
 | Download interrompido | Abra **Não concluídos** no computador ou **Baixar** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
 

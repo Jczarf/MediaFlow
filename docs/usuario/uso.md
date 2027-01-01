@@ -187,7 +187,7 @@ No computador, **Tentar agora** dispensa a espera depois de uma queda. Se foi a
 plataforma que limitou, resta aguardar. A espera cresce de alguns segundos até
 15 minutos, e um download que esgota as tentativas vai para **Não concluídos**.
 
-Às vezes a plataforma recusa o arquivo no meio do caminho. O computador pede um
+Às vezes a plataforma recusa o arquivo no meio do caminho. O MediaFlow pede um
 endereço novo e tenta mais duas vezes antes de desistir.
 
 ### Conclusão e problemas no computador

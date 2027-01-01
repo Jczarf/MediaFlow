@@ -1194,7 +1194,9 @@ e a fila tratam o cancelamento conforme a etapa:
   tarefa volta para a fila e a origem entra em espera: de 4 s a 2 min na rede,
   de 45 s a 7 min no limite. Depois de um limite, a origem recebe um pedido por
   vez durante dez minutos. Se todas as tentativas falharem, as tarefas dela
-  falham juntas. As regras estão em `transferencias/RegrasDaFila.kt`.
+  falham juntas. Numa recusa (HTTP 403), a origem espera 5 s e depois 30 s,
+  e cada tentativa consulta o link de novo. Nesse caso as tentativas contam por
+  tarefa, e só ela falha. As regras estão em `transferencias/RegrasDaFila.kt`.
 
 ### Diferenças em relação ao computador
 

@@ -32,7 +32,8 @@ emulador em português, a 1080 × 2400. Salve em WebP.
 
 Para atualizar a marca, siga a
 identidade do app, com vermelho #b4232c no tema claro e #c52c35 no escuro,
-bordas neutras, ícones lineares e fonte do sistema.
+bordas neutras e ícones lineares. O app usa a fonte Roboto. Os botões e cartões em
+SVG usam a fonte do sistema.
 
 ---
 
@@ -382,8 +383,11 @@ Para criar um emulador descartável (a imagem x86_64 precisa de KVM):
 ```bash
 sdkmanager "emulator" "system-images;android-35;google_apis;x86_64"
 avdmanager create avd -n mediaflow -k "system-images;android-35;google_apis;x86_64" -d pixel_6
-emulator -avd mediaflow -no-window -no-audio -gpu swangle_indirect
+QEMU_AUDIO_DRV=wav QEMU_WAV_PATH=/dev/null \
+  emulator -avd mediaflow -no-window -audio wav -gpu swangle_indirect
 ```
+
+O áudio vai para `/dev/null`. Com `-no-audio`, testes de música e vídeo podem falhar.
 
 Com `-gpu swiftshader_indirect`, o emulador 36 terminou com falha de
 segmentação no Fedora 45 usado no desenvolvimento; `swangle_indirect`
@@ -397,7 +401,7 @@ funcionou.
 | --- | --- | --- |
 | Interface não abre no computador | `mediaflow --relatorio`; `mediaflow --diagnostico`; `<dados>/logs/aviso.html`; no Windows, `<dados>/logs/abertura.log`; `<dados>/logs/mediaflow.log` | Dependência ausente, outra instância que não pôde ser encerrada, portas ocupadas, banco de versão mais nova. |
 | Consulta falha numa origem | Log do servidor (terminal com `--sem-navegador`) | Mensagem `ERROR: [extrator]` do yt-dlp; `falhas.py` decide a mensagem. Login exigido, bloqueio de IP e extrator desatualizado são os casos comuns. |
-| Origem só oferece MP3 | Rode `sondagem.inspecionar` sobre os formatos (ver abaixo) | Se o fluxo for VP9 é esperado; se a inspeção falhar, a CDN pode ter mudado cabeçalhos ou recusado `Range`. |
+| Origem só oferece MP3 | Rode `sondagem.inspecionar` sobre os formatos (ver abaixo) | VP9 com áudio que não seja AAC, no mesmo arquivo, fica fora do catálogo. Se a inspeção falhar, a CDN pode ter mudado cabeçalhos ou recusado `Range`. |
 | Download falha no meio | `mediaflow.log` (transições e código de falha) | Código `REDE`, `DISCO`, `CODEC`, `LIMITE`, `RECUSA`, `LOGIN`, `BLOQUEIO`. Revise o registro antes de compartilhá-lo. |
 | Android: falha numa tarefa | Configurações → Diagnóstico (compartilhável) | O diagnóstico limita o registro de URLs a hosts; revise o arquivo antes de compartilhá-lo. |
 | "Endereços da rede local não são aceitos" | Diagnóstico | Esperado para IP privado ou nome que resolve para a rede local. |

@@ -341,7 +341,7 @@ registrou 963 testes Python aprovados (6 ignorados, específicos do Windows),
 Os seis artefatos e seus checksums foram conferidos de novo no rascunho da
 release, byte a byte, antes da publicação. O atualizador da 0.8.2 reconheceu os
 instaladores pela API pública. Em 8 de dezembro de 2026, o EXE publicado também
-foi instalado e executado no Windows 10 LTSC 2021, como etapa da validação do
+foi instalado e executado no Windows 10 LTSC 2021, como etapa da validação da
 [reorganização do código](#reorganização-do-código).
 
 ---
@@ -540,6 +540,9 @@ desenha a tela por software; a fluidez medida nele não vale para um aparelho.
 ---
 
 ### Situações adversas
+
+Ensaios das versões 0.6.0 a 0.8.2. Desde o Computador 1.3.0 e o Android 1.4.0, uma
+queda de internet devolve o download à fila, que tenta de novo.
 
 | Situação provocada | Computador | Android |
 | --- | --- | --- |
