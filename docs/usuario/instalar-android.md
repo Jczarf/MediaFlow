@@ -14,7 +14,7 @@ Veja os [aparelhos testados](compatibilidade.md#android).
 
 ### 1. Baixe pelo celular
 
-Abra a página de downloads no celular e toque em **Android**. Se o navegador mostrar um
+Abra a página de downloads no celular e toque em **Android 8 ou mais recente**. Se o navegador mostrar um
 aviso genérico sobre arquivos APK, confira a origem. Antes de instalar, compare o SHA-256
 com o publicado na mesma versão (veja [Conferir o arquivo](#conferir-o-arquivo)). Se houver
 detecção de ameaça, não prossiga.

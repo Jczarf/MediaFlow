@@ -13,7 +13,7 @@ Confira os [ambientes testados](compatibilidade.md#windows).
 
 ## Passo a passo
 
-1. Em **Baixar**, escolha **Windows**. Há um instalador por versão,
+1. Em **Baixar**, escolha **Windows 10 e 11**. Há um instalador por versão,
    no formato `MediaFlow-<versão>-windows-x86_64-Setup.exe`.
    [Confira o SHA-256](#pelo-terminal) com o publicado na mesma release.
 2. Abra o arquivo em **Downloads**. Se o SmartScreen mostrar

@@ -9,11 +9,11 @@ Escolha um pacote para Linux x86_64 com glibc 2.35 ou mais recente.
 A interface abre pelo navegador padrão, em [janela própria ou numa
 aba](compatibilidade.md#navegador).
 
-| Distribuição | Pacote |
-| --- | --- |
-| Fedora 36+ | RPM |
-| Ubuntu 22.04+, Debian 12+ e derivados compatíveis | DEB |
-| Outras distribuições compatíveis ou uso portátil | AppImage |
+| Distribuição | Botão em Baixar | Pacote |
+| --- | --- | --- |
+| Fedora 36+ | **Fedora** | RPM |
+| Ubuntu 22.04+, Debian 12+ e derivados compatíveis | **Ubuntu e Debian** | DEB |
+| Outras distribuições compatíveis ou uso portátil | **Outros Linux** | AppImage |
 
 Veja os [ambientes testados](compatibilidade.md#linux).
 
