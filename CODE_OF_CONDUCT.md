@@ -13,12 +13,14 @@ Não são aceitos ataques pessoais, assédio, discriminação, exposição de da
 de outras pessoas nem spam. Também não são aceitos pedidos de ajuda para
 violar direitos autorais ou contornar DRM, login ou conteúdo pago.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Relatar abuso
 
 Use as ferramentas de denúncia do GitHub. O mantenedor pode editar ou
 remover conteúdo e bloquear contas que descumpram estas regras.
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

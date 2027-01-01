@@ -25,12 +25,7 @@
 
 As duas versões são de 31 de dezembro de 2026. Confira o SHA-256 do arquivo antes de instalar.
 
-<p align="center">
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg">
-  <img src="docs/assets/marca/faixas/divisor.svg" width="840" alt="">
-</picture>
-</p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Conheça o MediaFlow
 
@@ -50,12 +45,7 @@ As duas versões são de 31 de dezembro de 2026. Confira o SHA-256 do arquivo an
 
 <sub>Filmes e músicas de licença livre. [Créditos](docs/transparencia/licencas.md#mídias-das-capturas)</sub>
 
-<p align="center">
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg">
-  <img src="docs/assets/marca/faixas/divisor.svg" width="840" alt="">
-</picture>
-</p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Recursos
 
@@ -79,12 +69,7 @@ As duas versões são de 31 de dezembro de 2026. Confira o SHA-256 do arquivo an
 
 Baixe apenas mídias que você tem autorização para usar.
 
-<p align="center">
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg">
-  <img src="docs/assets/marca/faixas/divisor.svg" width="840" alt="">
-</picture>
-</p>
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Documentação
 

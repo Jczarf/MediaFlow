@@ -11,7 +11,10 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 def gerar(raiz: Path, conferir: bool) -> None:
     pasta = raiz / "desktop/src/mediaflow/documentos"
-    titulo, versao, texto = (raiz / "docs/transparencia/termos-e-privacidade.md").read_text(encoding="utf-8").split("\n\n", 2)
+    termos = (raiz / "docs/transparencia/termos-e-privacidade.md").read_text(encoding="utf-8")
+    # O cabeçalho e os divisores em HTML só aparecem no GitHub. Não fazem parte do texto aceito.
+    termos = re.sub(r"^<p.*</p>\n\n", "", termos, flags=re.M)
+    titulo, versao, texto = termos.split("\n\n", 2)
     if titulo != "# Termos de uso e privacidade" or not re.fullmatch(r"Versão \d+\.\d+", versao):
         raise SystemExit("Cabeçalho inválido em docs/transparencia/termos-e-privacidade.md.")
     texto = texto.strip()

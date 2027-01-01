@@ -15,6 +15,8 @@ biblioteca ficam no dispositivo.
 | Aplicativos | [Aceite e apresentação](#aceite-e-apresentação-inicial) · [Produto local](#produto-local) · [Android](#android) |
 | Referência | [Origens e formatos](#origens-extração-e-playlists) · [Segurança](#segurança) · [Limites](#limites-conhecidos-e-critérios-de-engenharia) |
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Visão geral
 
 <p align="center">
@@ -41,6 +43,8 @@ arquivo é publicado na Biblioteca.
 
 </details>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Decisões vigentes
 
 - **Interface local.** Um monólito modular em Python/FastAPI atende HTML,
@@ -55,6 +59,8 @@ arquivo é publicado na Biblioteca.
   quadro-chave anterior e a validação de duração admite tolerância.
 
 As receitas, os pacotes e a publicação estão em [Preparar uma versão](distribuicao.md).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Componentes atuais
 
@@ -107,15 +113,27 @@ controla a fila e o motor prepara a mídia.
 A biblioteca não depende do controlador de downloads: cada um mantém seu estado e suas
 operações, e a renderização fica nos módulos de apresentação.
 
-A janela tem duas metades. A biblioteca fica à direita. A esquerda, chamada de mesa no
-código, mostra um assunto por vez, nesta ordem de prioridade: a mídia tocando, o arquivo
-escolhido na biblioteca, o link consultado e a coleção aberta. Se outro assunto entra
-durante a reprodução, o player vira uma barra embaixo. Com menos de 1000 px de largura,
-as metades ficam uma sobre a outra e a página inteira rola.
+#### As duas metades da janela
 
-O navegador guarda em `localStorage` o tema, o volume, a plataforma, a qualidade padrão,
-a ordem e o modo da lista, a largura da mesa e o ponto em que cada mídia parou (até 400).
+A biblioteca fica à direita. A esquerda, chamada de mesa no código, mostra um
+assunto por vez, nesta ordem de prioridade:
+
+1. a mídia tocando
+2. o arquivo escolhido na biblioteca
+3. o link consultado
+4. a coleção aberta
+
+Se outro assunto entra durante a reprodução, o player vira uma barra embaixo. Com
+menos de 1000 px de largura, as metades ficam uma sobre a outra e a página inteira
+rola.
+
+#### O que fica no navegador
+
+O `localStorage` guarda o tema, o volume, a plataforma, a qualidade padrão, a ordem
+e o modo da lista, a largura da mesa e o ponto em que cada mídia parou (até 400).
 Perder esses dados não afeta a biblioteca.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Contratos e invariantes
 
@@ -128,26 +146,36 @@ a fila ainda pode fazer com ela.
 | Cancelamento ativo | `cancelando` até o supervisor confirmar a saída do processo |
 | Encerramento sem sucesso | `falhou`, `cancelado` ou `interrompido` |
 
-- **Nova tentativa.** Uma transação arquiva a tarefa original, se ainda
-  estiver na mesma revisão, e insere outra, pendente. Só falhas,
-  cancelamentos e interrupções ainda não arquivados podem ser repetidos.
-  A nova tarefa conserva URL, formato, título, miniatura e duração. O
-  arquivamento preserva a original no histórico e evita pedidos duplicados,
+#### Nova tentativa
+
+Uma transação arquiva a tarefa original, se ainda estiver na mesma revisão, e insere
+outra, pendente.
+
+- Só falhas, cancelamentos e interrupções ainda não arquivados podem ser repetidos.
+- A nova tarefa conserva URL, formato, título, miniatura e duração.
+- O arquivamento preserva a original no histórico e evita pedidos duplicados,
   inclusive concorrentes.
-- **Saída do worker.** O motor aceita o identificador da tarefa e um
-  callback opcional. Com UUID, a saída fica em `<destino>/<uuid em hex>/media.mp4`
-  ou `.mp3`/`.m4a` na área temporária. O supervisor publica com um nome seguro
-  derivado do título e preserva diretórios finais existentes.
-- **Eventos de execução.** Cada execução numera os eventos de preparação,
-  transferência e processamento e registra horários em UTC. O supervisor
-  valida sequência, identidade e transições e confirma o resultado,
-  inclusive se o cancelamento foi efetivado.
+
+#### Saída do worker
+
+O motor aceita o identificador da tarefa e um callback opcional. Com UUID, a saída
+fica em `<destino>/<uuid em hex>/media.mp4` ou `.mp3`/`.m4a` na área temporária. O
+supervisor publica com um nome seguro derivado do título e preserva diretórios finais
+existentes.
+
+#### Eventos de execução
+
+Cada execução numera os eventos de preparação, transferência e processamento e
+registra horários em UTC. O supervisor valida sequência, identidade e transições e
+confirma o resultado, inclusive se o cancelamento foi efetivado.
 
 > [!NOTE]
 > **Progresso mede a transferência.** O cálculo usa os bytes dos fluxos previstos.
 > O indicador fica indeterminado se o tamanho é desconhecido ou foi ultrapassado.
 > Uma estimativa revista pode reduzir o percentual. Mesmo em 100%, ainda podem
 > faltar processamento e validação. O tempo estimado cobre apenas a transferência.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Persistência SQLite (schema 10)
 
@@ -171,17 +199,18 @@ A sequência de versões:
 | 10 (1.3.0) | `nome` e `artista` editados na biblioteca, os dois juntos ou nenhum. Sai o índice único que permitia uma só tarefa ativa |
 
 A criação inicial produz o schema 10 e as migrações de 1 a 10, uma a uma, são
-transacionais. Versões até a 1.1.0 validam o formato ao ler cada linha, e uma
-única tarefa em M4A interromperia a listagem. Com o schema 9, elas recusam
-o banco sem alterá-lo.
+transacionais.
 
-`titulo` guarda sempre o nome que veio da origem. Ele dá nome ao arquivo no disco,
-e é por ele que a recuperação e o backup reconhecem a mídia. A edição fica em `nome` e
-`artista`, e apagar os dois volta ao nome da origem.
+- **Schema 9.** Versões até a 1.1.0 validam o formato ao ler cada linha, e uma única
+  tarefa em M4A interromperia a listagem. Com o schema 9, elas recusam o banco sem
+  alterá-lo.
+- **Nome da mídia.** `titulo` guarda sempre o nome que veio da origem. Ele dá nome ao
+  arquivo no disco, e é por ele que a recuperação e o backup reconhecem a mídia. A
+  edição fica em `nome` e `artista`, e apagar os dois volta ao nome da origem.
 
-Bancos atualizados
-não devem ser abertos por versões anteriores; preserve uma cópia antes
-de instalar caso precise retornar à versão antiga.
+> [!WARNING]
+> Bancos atualizados não devem ser abertos por versões anteriores. Preserve uma cópia
+> antes de instalar caso precise retornar à versão antiga.
 
 ### Idempotência de criação (computador)
 
@@ -202,12 +231,12 @@ validado, identificadores e contagens. Títulos e URLs ficam na tarefa.
 
 #### O que o navegador guarda
 
-Os recibos persistem no servidor após reiniciar, sem expiração automática.
-Na aba, a interface guarda em memória até 100 chaves por tipo para pedidos
-sem confirmação. Uma resposta perdida ou um tempo limite não permite
-concluir que o servidor deixou de criar a tarefa. O reenvio do mesmo corpo
-reutiliza a chave nessa aba; pedidos simultâneos com esse corpo
-compartilham a requisição em andamento. Não há reenvio automático.
+- **No servidor.** Os recibos persistem após reiniciar, sem expiração automática.
+- **Na aba.** A interface guarda em memória até 100 chaves por tipo para pedidos sem
+  confirmação. O reenvio do mesmo corpo reutiliza a chave nessa aba, e pedidos
+  simultâneos com esse corpo compartilham a requisição em andamento.
+- **Sem resposta.** Uma resposta perdida ou um tempo limite não permite concluir que o
+  servidor deixou de criar a tarefa. Não há reenvio automático.
 
 > [!NOTE]
 > Recarregar ou fechar a página perde a associação com a chave; abas
@@ -232,19 +261,21 @@ com movimento reduzido.
 Um trecho do início ao fim é tratado como mídia inteira. Os demais
 pedidos passam por validação, corte e publicação.
 
-1. **Validar e reservar.** `CriarDownload` valida o pedido. Desde a 0.4.0,
-   o repositório guarda os dois tempos. O worker lê o argumento de trecho
-   (`150-540` ou `-`) por `Trecho.do_argumento`.
-2. **Preparar e cortar.** `executar_download` baixa o inteiro na área de
-   trabalho e chama `verificar_arquivo`. `recorte.recortar` confere a
-   duração real pelo FFprobe e rejeita trechos fora dela, com tolerância
-   de 1 s para arredondamento. O FFmpeg usa `-ss` antes da entrada e
-   `-c copy`. Para MP4, aplica `-avoid_negative_ts make_zero` e `+faststart`.
-   No M4A, `make_zero` fica de fora: ele perderia a marca do preenchimento
-   inicial do AAC, que viraria silêncio.
-3. **Publicar.** Depois de conferir formato e duração do recorte, o motor
-   troca o inteiro por ele com `os.replace`. A publicação inclui o sufixo
-   do intervalo gerado por `nome_saida`.
+1. **Validar e reservar.** `CriarDownload` valida o pedido. Desde a 0.4.0, o
+   repositório guarda os dois tempos. O worker lê o argumento de trecho (`150-540` ou
+   `-`) por `Trecho.do_argumento`.
+2. **Baixar.** `executar_download` baixa o inteiro na área de trabalho e chama
+   `verificar_arquivo`.
+3. **Conferir a duração.** `recorte.recortar` lê a duração real pelo FFprobe e rejeita
+   trechos fora dela, com tolerância de 1 s para arredondamento.
+4. **Cortar.** O FFmpeg usa `-ss` antes da entrada e `-c copy`.
+5. **Publicar.** Depois de conferir formato e duração do recorte, o motor troca o
+   inteiro por ele com `os.replace`. A publicação inclui o sufixo do intervalo gerado
+   por `nome_saida`.
+
+Para MP4, o corte aplica `-avoid_negative_ts make_zero` e `+faststart`. No M4A,
+`make_zero` fica de fora. Ele perderia a marca do preenchimento inicial do AAC, que
+viraria silêncio.
 
 O IPC usa os códigos `trecho`, `recorte` ou `disco` para as falhas dessa etapa.
 Após uma interrupção, a recuperação limpa a área de trabalho e a próxima
@@ -252,19 +283,26 @@ tentativa baixa a mídia de novo.
 
 ### Conexões, reserva e recuperação
 
-- **Operação.** A conexão dura uma operação. Escritas usam
-  `BEGIN IMMEDIATE`, `COMMIT` e rollback em caso de erro. Cada transição
-  incrementa `versao`, que começa em zero. Atualizações condicionais
-  rejeitam revisões obsoletas e usam a máquina de estados da entidade.
-- **Reserva.** A pendente mais antiga vira `preparando` atomicamente.
-  Empates seguem a ordem de inserção. A mesma transação conta as ativas,
-  inclusive as que estão `cancelando`, e recusa a quarta. As regras por
-  origem ficam no [supervisor](#downloads-simultâneos-e-nova-tentativa).
-- **Recuperação.** A operação idempotente marca tarefas `preparando`,
-  `baixando`, `processando` e `cancelando` como `interrompido`. Cabe ao
-  [supervisor](#execução-e-supervisão) garantir exclusividade, conferir
-  processos e reconciliar os arquivos. Downloads parciais são descartados
-  quando a área de trabalho é reconhecida.
+#### Operação
+
+A conexão dura uma operação. Escritas usam `BEGIN IMMEDIATE`, `COMMIT` e rollback em
+caso de erro. Cada transição incrementa `versao`, que começa em zero. Atualizações
+condicionais rejeitam revisões obsoletas e usam a máquina de estados da entidade.
+
+#### Reserva
+
+- A pendente mais antiga vira `preparando` atomicamente. Empates seguem a ordem de
+  inserção.
+- A mesma transação conta as ativas, inclusive as que estão `cancelando`, e recusa a
+  quarta.
+- As regras por origem ficam no [supervisor](#downloads-simultâneos-e-nova-tentativa).
+
+#### Recuperação
+
+A operação idempotente marca tarefas `preparando`, `baixando`, `processando` e
+`cancelando` como `interrompido`. Cabe ao [supervisor](#execução-e-supervisão) garantir
+exclusividade, conferir processos e reconciliar os arquivos. Downloads parciais são
+descartados quando a área de trabalho é reconhecida.
 
 ### Fila, biblioteca e paginação
 
@@ -273,104 +311,219 @@ Biblioteca têm ritmos e consultas próprios.
 
 #### Fila
 
-- **Leitura.** A aba visível consulta `GET /api/fila/secoes` a cada
-  segundo. Em andamento, na fila, playlists e não concluídos têm totais
-  lidos na mesma transação. Os limites `fila`, `problemas` e `playlist`
-  chegam a 1.000. As tarefas de um grupo vêm apenas quando ele está em
-  `abertas`. `paradas` traz as origens em espera que têm tarefas na fila, com
-  o motivo e a hora. A rota `GET /api/fila` pagina por ordem de chegada.
-- **Lugar na janela.** A fila é a mesa sem mídia (`#mesa-vazia`), e não parte da
-  biblioteca. Ela rola por dentro, e o m ocupa o que sobrar. Com outro assunto
-  na mesa, `#abrir-fila` libera a mesa e traz a fila de volta.
-- **Aba oculta.** A consulta passa a cada 5 s apenas com download ativo
-  e notificações autorizadas. `GET /api/atividade` alimenta as notificações.
-  Concluídos saem da fila na interface após 5 s e da resposta após 10 s,
-  com o histórico preservado.
-- **Aviso de falha.** `falhas_recentes` inclui os últimos 15 s até de
-  playlists recolhidas. `mensagens.js` avisa uma vez por falha. O contador
-  das últimas 24 h considera o mesmo URL canônico, formato e trecho. Um
-  sucesso zera a contagem. Na segunda falha contabilizada, a interface
-  oferece a retirada. Da terceira em diante, a fila arquiva o item.
-  Rede, limite temporário, disco e motor ficam fora desse contador.
-- **Ações.** `problemas_apos` oculta problemas no prazo de **Desfazer**.
-  Ao fim do prazo, `POST /api/fila/problemas/remover` arquiva apenas os
-  encerrados até `ate`. `POST /api/fila/problemas/repetir` cria novas
-  tentativas de falhas e interrupções fora de playlists. Arquivar
-  preserva a mídia e pode ser desfeito para itens concluídos.
+<details>
+<summary><strong>Leitura com a aba visível</strong></summary>
+
+A aba consulta `GET /api/fila/secoes` a cada segundo.
+
+- Em andamento, na fila, playlists e não concluídos têm totais lidos na mesma
+  transação.
+- Os limites `fila`, `problemas` e `playlist` chegam a 1.000.
+- As tarefas de um grupo vêm apenas quando ele está em `abertas`.
+- `paradas` traz as origens em espera que têm tarefas na fila, com o motivo e a hora.
+- A rota `GET /api/fila` pagina por ordem de chegada.
+
+</details>
+
+<details>
+<summary><strong>Leitura com a aba oculta</strong></summary>
+
+A consulta passa a cada 5 s apenas com download ativo e notificações autorizadas.
+`GET /api/atividade` alimenta as notificações. Concluídos saem da fila na interface
+após 5 s e da resposta após 10 s, com o histórico preservado.
+
+</details>
+
+<details>
+<summary><strong>Lugar na janela</strong></summary>
+
+A fila é a mesa sem mídia (`#mesa-vazia`), e não parte da biblioteca. Ela rola por
+dentro, e o m ocupa o que sobrar. Com outro assunto na mesa, `#abrir-fila` libera a mesa
+e traz a fila de volta.
+
+</details>
+
+<details>
+<summary><strong>Aviso de falha e contador de repetições</strong></summary>
+
+`falhas_recentes` inclui os últimos 15 s até de playlists recolhidas. `mensagens.js`
+avisa uma vez por falha.
+
+O contador das últimas 24 h considera o mesmo URL canônico, formato e trecho.
+
+- Um sucesso zera a contagem.
+- Na segunda falha contabilizada, a interface oferece a retirada.
+- Da terceira em diante, a fila arquiva o item.
+- Rede, limite temporário, disco e motor ficam fora desse contador.
+
+</details>
+
+<details>
+<summary><strong>Limpar, repetir e desfazer</strong></summary>
+
+- `problemas_apos` oculta problemas no prazo de **Desfazer**.
+- Ao fim do prazo, `POST /api/fila/problemas/remover` arquiva apenas os encerrados até
+  `ate`.
+- `POST /api/fila/problemas/repetir` cria novas tentativas de falhas e interrupções fora
+  de playlists.
+- Arquivar preserva a mídia e pode ser desfeito para itens concluídos.
+
+</details>
 
 #### Biblioteca
 
-- **Leitura.** A interface usa páginas de 24 concluídos. Recarrega as
-  páginas abertas quando mudam os totais, a identidade ou o estado da
-  tarefa ativa, ou as contagens do grupo. A página manual prevalece sobre
-  o polling e respostas antigas são descartadas.
-- **Busca e ordenação.** `GET /api/biblioteca` aceita `tipo` (`video`
-  ou `audio`, pelo prefixo do formato), `origem` e `ordem` (`recentes`,
-  `nome` ou `tamanho`). A ordem por nome ignora caixa e acentos. A busca
-  também, e aceita as palavras em qualquer ordem. A função SQL `mf_contem`
-  compara cada uma com título, nome e formato, sem o diretório de destino.
-  A URL só entra na comparação das palavras com `/`. Total e página vêm
-  da mesma transação. Se a
-  página pedida passou do fim, a API devolve a última.
-- **Grupos e Voltar.** Abrir um grupo cria uma entrada de histórico com a
-  mesma URL (`history.pushState`). Voltar do navegador ou o botão
-  **Biblioteca** a consomem e fecham o grupo. Busca, filtros, páginas
-  abertas e rolagem voltam como estavam. Avançar reabre o grupo. O player
-  não é tocado. Fora de um grupo, nenhuma entrada é criada e Voltar sai da
-  página. Com um diálogo aberto, a vista muda só quando ele fecha. Recarregar
-  dentro de um grupo abre a biblioteca. Grupo desfeito, excluído ou vazio
-  troca a própria entrada por uma da biblioteca, para Avançar não reabri-lo.
-- **Ordem da coleção.** `ordem=colecao` usa a data da primeira vez em que a
-  playlist foi baixada e a posição de cada item nela, então a ordem não muda se
-  os downloads terminarem trocados ou se a playlist vier em partes. Arquivos
-  avulsos entram pela data em que foram pedidos.
-- **Entre dois vídeos.** `contagem.js` mostra o próximo por 5 segundos. Em tela
-  cheia, o Chromium só aceita cliques no elemento aberto e em diálogos modais,
-  por isso o cartão vai para um `<dialog>`. O vídeo seguinte usa o mesmo elemento
-  `<video>`, o que mantém abertas a tela cheia e a janela flutuante.
-- **Ordem aleatória.** A fila guarda a ordem da lista em `original` e troca
-  `faixas` por uma versão sorteada, com a música atual em primeiro. Ligar o
-  aleatório busca as páginas que faltam, e cada uma que chega entra em lugares
-  sorteados depois da atual. O botão ao lado de **Tocar tudo** espera a lista
-  inteira, porque a primeira música também é sorteada.
-- **Exclusão com o player aberto.** Enquanto **Desfazer** está na tela, a fila
-  pula os arquivos que vão sair. Se a pessoa desfizer, eles voltam ao lugar.
-- **Reprodução contínua.** O botão do cabeçalho toca o recorte exibido:
-  áudios disponíveis do escopo (a biblioteca inteira ou o grupo aberto), com
-  a busca, a origem e a ordem da tela. Numa coleção só de vídeos, ou com o
-  filtro **Vídeos** dentro dela, ele toca os vídeos. Fora das coleções, esse
-  filtro esconde o botão. O botão do cartão toca o grupo inteiro, na ordem
-  da tela. Tocar um áudio, ou um vídeo dentro de uma coleção, monta a mesma
-  lista a partir dele. Áudios e vídeos nunca ficam na mesma fila.
-  `GET /api/biblioteca/reproducao` aceita `tipo`, `busca`, `origem` e `ordem` e
-  usa o mesmo filtro e as mesmas chaves de ordem da listagem. Nesse modo,
-  `apos` e `proximo` são posições opacas (chave da ordem e `rowid`), que
-  continuam válidas se o último item entregue for excluído. Sem esses
-  parâmetros, o percurso segue por ID, com `apos` em UUID, como antes. Itens
-  sem arquivo no disco ficam de fora, e uma página pode vir vazia com
-  `proximo`. O player busca 100 por vez.
-- **Legendas.** O worker baixa as legendas publicadas com o mesmo yt-dlp do
-  vídeo e só aceita endereços `https` de `www.youtube.com`, até 1 MiB cada. O
-  supervisor as guarda em `legendas/<id>.<idioma>.vtt` antes de concluir a
-  tarefa. Uma falha nelas não afeta o vídeo. `GET /api/downloads/{id}/legendas`
-  lista os idiomas e `/legendas/{idioma}` entrega o WebVTT, que o navegador
-  desenha. A transferência da biblioteca não mexe nelas, e o backup não as leva.
-- **Capas.** `GET /api/downloads/{id}/capa` entrega a imagem guardada em
-  `capas/`. Na primeira vez, busca a miniatura só nos domínios de imagem da
-  origem, inclusive nos redirecionamentos, com limite de 8 MiB e o tipo
-  conferido pelo conteúdo. Sem ela, o FFmpeg tira um quadro do vídeo. Uma
-  falha só é tentada de novo na próxima abertura do programa.
-- **Desenho do som.** `GET /api/downloads/{id}/onda` mede o volume de 84
-  pedaços do áudio com o FFmpeg e guarda o resultado em `ondas/`. Sem ele,
-  aparece a barra de tempo comum.
-- **Links repetidos.** `GET /api/biblioteca/do-link` lista os arquivos ainda
-  no disco e os pedidos na fila do mesmo endereço, sem consultar a origem.
-- **Exclusão.** A interface mantém 7 s para desfazer e a API aceita até
-  100 IDs concluídos por chamada. Para itens indisponíveis, a confirmação
-  avisa que só o registro sai e sugere procurar arquivos movidos; o aviso
-  de arquivos não apagados não os conta. Fechar a página desfaz ações ainda
-  pendentes. O registro é apagado antes do arquivo. Um arquivo alterado
-  por fora permanece no disco.
+**Lista e busca**
+
+<details>
+<summary><strong>Leitura</strong></summary>
+
+A interface usa páginas de 24 concluídos. Recarrega as páginas abertas quando mudam os
+totais, a identidade ou o estado da tarefa ativa, ou as contagens do grupo. A página
+manual prevalece sobre o polling e respostas antigas são descartadas.
+
+</details>
+
+<details>
+<summary><strong>Busca e ordenação</strong></summary>
+
+`GET /api/biblioteca` aceita três parâmetros de filtro e ordem:
+
+| Parâmetro | Valores |
+| --- | --- |
+| `tipo` | `video` ou `audio`, pelo prefixo do formato |
+| `origem` | A plataforma |
+| `ordem` | `recentes`, `nome` ou `tamanho` |
+
+- A ordem por nome ignora caixa e acentos. A busca também, e aceita as palavras em
+  qualquer ordem.
+- A função SQL `mf_contem` compara cada palavra com título, nome e formato, sem o
+  diretório de destino. A URL só entra na comparação das palavras com `/`.
+- Total e página vêm da mesma transação. Se a página pedida passou do fim, a API devolve
+  a última.
+
+</details>
+
+<details>
+<summary><strong>Grupos e o Voltar do navegador</strong></summary>
+
+Abrir um grupo cria uma entrada de histórico com a mesma URL (`history.pushState`).
+Voltar do navegador ou o botão **Biblioteca** a consomem e fecham o grupo. Busca,
+filtros, páginas abertas e rolagem voltam como estavam. Avançar reabre o grupo.
+
+- O player não é tocado.
+- Fora de um grupo, nenhuma entrada é criada e Voltar sai da página.
+- Com um diálogo aberto, a vista muda só quando ele fecha.
+- Recarregar dentro de um grupo abre a biblioteca.
+- Grupo desfeito, excluído ou vazio troca a própria entrada por uma da biblioteca, para
+  Avançar não reabri-lo.
+
+</details>
+
+<details>
+<summary><strong>Ordem da coleção</strong></summary>
+
+`ordem=colecao` usa a data da primeira vez em que a playlist foi baixada e a posição de
+cada item nela, então a ordem não muda se os downloads terminarem trocados ou se a
+playlist vier em partes. Arquivos avulsos entram pela data em que foram pedidos.
+
+</details>
+
+<details>
+<summary><strong>Links repetidos</strong></summary>
+
+`GET /api/biblioteca/do-link` lista os arquivos ainda no disco e os pedidos na fila do
+mesmo endereço, sem consultar a origem.
+
+</details>
+
+
+**Reprodução**
+
+<details>
+<summary><strong>Reprodução contínua</strong></summary>
+
+O botão do cabeçalho toca o recorte exibido, que são os áudios disponíveis do escopo (a
+biblioteca inteira ou o grupo aberto), com a busca, a origem e a ordem da tela.
+
+- Numa coleção só de vídeos, ou com o filtro **Vídeos** dentro dela, ele toca os vídeos.
+  Fora das coleções, esse filtro esconde o botão.
+- O botão do cartão toca o grupo inteiro, na ordem da tela.
+- Tocar um áudio, ou um vídeo dentro de uma coleção, monta a mesma lista a partir dele.
+- Áudios e vídeos nunca ficam na mesma fila.
+
+`GET /api/biblioteca/reproducao` aceita `tipo`, `busca`, `origem` e `ordem` e usa o mesmo
+filtro e as mesmas chaves de ordem da listagem.
+
+- Nesse modo, `apos` e `proximo` são posições opacas (chave da ordem e `rowid`), que
+  continuam válidas se o último item entregue for excluído.
+- Sem esses parâmetros, o percurso segue por ID, com `apos` em UUID, como antes.
+- Itens sem arquivo no disco ficam de fora, e uma página pode vir vazia com `proximo`.
+- O player busca 100 por vez.
+
+</details>
+
+<details>
+<summary><strong>Entre dois vídeos</strong></summary>
+
+`contagem.js` mostra o próximo por 5 segundos. Em tela cheia, o Chromium só aceita
+cliques no elemento aberto e em diálogos modais, por isso o cartão vai para um
+`<dialog>`. O vídeo seguinte usa o mesmo elemento `<video>`, o que mantém abertas a tela
+cheia e a janela flutuante.
+
+</details>
+
+<details>
+<summary><strong>Ordem aleatória</strong></summary>
+
+A fila guarda a ordem da lista em `original` e troca `faixas` por uma versão sorteada,
+com a música atual em primeiro. Ligar o aleatório busca as páginas que faltam, e cada uma
+que chega entra em lugares sorteados depois da atual. O botão ao lado de **Tocar tudo**
+espera a lista inteira, porque a primeira música também é sorteada.
+
+</details>
+
+<details>
+<summary><strong>Legendas</strong></summary>
+
+O worker baixa as legendas publicadas com o mesmo yt-dlp do vídeo e só aceita endereços
+`https` de `www.youtube.com`, até 1 MiB cada. O supervisor as guarda em
+`legendas/<id>.<idioma>.vtt` antes de concluir a tarefa. Uma falha nelas não afeta o
+vídeo.
+
+- `GET /api/downloads/{id}/legendas` lista os idiomas.
+- `/legendas/{idioma}` entrega o WebVTT, que o navegador desenha.
+- A transferência da biblioteca não mexe nelas, e o backup não as leva.
+
+</details>
+
+<details>
+<summary><strong>Capas e desenho do som</strong></summary>
+
+- **Capas.** `GET /api/downloads/{id}/capa` entrega a imagem guardada em `capas/`. Na
+  primeira vez, busca a miniatura só nos domínios de imagem da origem, inclusive nos
+  redirecionamentos, com limite de 8 MiB e o tipo conferido pelo conteúdo. Sem ela, o
+  FFmpeg tira um quadro do vídeo. Uma falha só é tentada de novo na próxima abertura do
+  programa.
+- **Desenho do som.** `GET /api/downloads/{id}/onda` mede o volume de 84 pedaços do áudio
+  com o FFmpeg e guarda o resultado em `ondas/`. Sem ele, aparece a barra de tempo comum.
+
+</details>
+
+
+**Exclusão**
+
+<details>
+<summary><strong>Prazo para desfazer e arquivos que ficam</strong></summary>
+
+- A interface mantém 7 s para desfazer e a API aceita até 100 IDs concluídos por chamada.
+- Fechar a página desfaz ações ainda pendentes.
+- O registro é apagado antes do arquivo. Um arquivo alterado por fora permanece no disco.
+- Para itens indisponíveis, a confirmação avisa que só o registro sai e sugere procurar
+  arquivos movidos. O aviso de arquivos não apagados não os conta.
+- Com o player aberto, a fila pula os arquivos que vão sair enquanto **Desfazer** está na
+  tela. Se a pessoa desfizer, eles voltam ao lugar.
+
+</details>
 
 ### Espaço livre e reinício do supervisor
 
@@ -406,6 +559,8 @@ Biblioteca têm ritmos e consultas próprios.
 O supervisor mantém as métricas de progresso em memória. A API consulta
 o último evento, e o SQLite grava as transições protegidas por revisão.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Execução e supervisão
 
 ### Execução no Linux
@@ -426,22 +581,17 @@ tarefas. `executar_ate_ocioso()` oferece o caminho síncrono para testes.
 
 #### Acompanhar e parar
 
-- **Eventos.** O supervisor confere UUID, sequência, estado e resultado.
-  Eventos duplicados ou antigos são descartados.
-- **Erros.** O worker percorre causa, contexto e `exc_info` do yt-dlp
-  e transmite apenas `CodigoFalha`. O supervisor traduz o código conhecido
-  pela tabela de mensagens. Códigos desconhecidos violam o protocolo.
-  A consulta usa a mesma classificação e o texto bruto do extrator fica
-  fora do banco e da API.
-- **Cancelamento.** `cancelar()` registra `cancelando`, envia `SIGTERM`
-  ao grupo e usa `SIGKILL` se necessário. `cancelado` só é registrado
-  após a saída e a confirmação de que a árvore terminou.
-- **Encerramento do app.** `encerrar()` preserva as pendentes e libera o
-  bloqueio após a saída. Se a tarefa ativa foi interrompida pelo
-  encerramento, ela fica `interrompido` e pode ser repetida.
-- **Inatividade.** Após 10 minutos sem atividade, se os arquivos também
-  não mudaram, o watchdog encerra o grupo e registra a falha. Uma pausa
-  longa entre ciclos, como a suspensão do computador, zera a contagem.
+| Situação | O que o supervisor faz |
+| --- | --- |
+| Evento recebido | Confere UUID, sequência, estado e resultado. Eventos duplicados ou antigos são descartados. |
+| Cancelamento | `cancelar()` registra `cancelando`, envia `SIGTERM` ao grupo e usa `SIGKILL` se necessário. `cancelado` só é registrado após a saída e a confirmação de que a árvore terminou. |
+| Encerramento do app | `encerrar()` preserva as pendentes e libera o bloqueio após a saída. Se a tarefa ativa foi interrompida pelo encerramento, ela fica `interrompido` e pode ser repetida. |
+| Inatividade | Após 10 minutos sem atividade, se os arquivos também não mudaram, o watchdog encerra o grupo e registra a falha. Uma pausa longa entre ciclos, como a suspensão do computador, zera a contagem. |
+
+**Erros.** O worker percorre causa, contexto e `exc_info` do yt-dlp e transmite apenas
+`CodigoFalha`. O supervisor traduz o código conhecido pela tabela de mensagens. Códigos
+desconhecidos violam o protocolo. A consulta usa a mesma classificação e o texto bruto do
+extrator fica fora do banco e da API.
 
 #### Downloads simultâneos e nova tentativa
 
@@ -449,39 +599,46 @@ As regras ficam em
 [`esperas.py`](../../desktop/src/mediaflow/services/execucao/esperas.py) e
 seguem as do Android.
 
-- **Vagas.** Até três tarefas, no máximo duas da mesma origem. A vaga só abre
-  depois que o processo e os descendentes dele terminam.
-- **Falha temporária.** Com `rede`, `limite` ou `recusa` (HTTP 403) antes do processamento, a tarefa
-  volta para `pendente`. A espera é da origem inteira, e falhas da mesma queda
-  contam uma vez.
-- **Esperas.** Na rede, de 4 s a 15 min, em sete passos. No limite, de 45 s a
-  15 min, em quatro. Na recusa, 5 s e 30 s: cada tentativa consulta a origem de
-  novo e recebe outro endereço. Depois de um limite, a origem recebe uma tarefa por vez
-  durante 10 min.
-- **Ordem.** Quem já tentou fica depois das outras, com as de menos tentativas
-  na frente. A tarefa falha ao esgotar as próprias tentativas; quem já recebia o
-  arquivo tem quatro, porque recomeça do zero.
-- **Tentar agora.** `POST /api/fila/tentar-agora`, repetir ou adicionar um
-  download encerra a espera de rede. A de limite continua.
+**Vagas.** Até três tarefas, no máximo duas da mesma origem. A vaga só abre depois que o
+processo e os descendentes dele terminam.
+
+**Falha temporária.** Antes do processamento, a tarefa volta para `pendente`. A espera é
+da origem inteira, e falhas da mesma queda contam uma vez.
+
+| Falha | Esperas |
+| --- | --- |
+| `rede` | De 4 s a 15 min, em sete passos |
+| `limite` | De 45 s a 15 min, em quatro. Depois, a origem recebe uma tarefa por vez durante 10 min. |
+| `recusa` (HTTP 403) | 5 s e 30 s. Cada tentativa consulta a origem de novo e recebe outro endereço. |
+
+**Ordem.** Quem já tentou fica depois das outras, com as de menos tentativas na frente. A
+tarefa falha ao esgotar as próprias tentativas. Quem já recebia o arquivo tem quatro,
+porque recomeça do zero.
+
+**Tentar agora.** `POST /api/fila/tentar-agora`, repetir ou adicionar um download encerra
+a espera de rede. A de limite continua.
 
 As esperas ficam em memória. Ao reabrir o MediaFlow, a fila tenta de imediato.
 
 #### Publicar e recuperar
 
-**Publicação.** Depois da saída com sucesso, o supervisor confere o
-resultado e cria um hard link em `<destino>/<uuid>/<nome seguro>.<ext>`
-sem sobrescrever arquivos. Preserva a origem até persistir `concluido`.
+**Publicação.** Depois da saída com sucesso, o supervisor confere o resultado e cria um
+hard link em `<destino>/<uuid>/<nome seguro>.<ext>` sem sobrescrever arquivos. Preserva a
+origem até persistir `concluido`.
 
-**Recuperação.** Marcador ausente ou cortado permite recuperar uma
-tarefa registrada depois de conferir que nenhum processo usa sua área.
-Marcador de outro banco ou de um grupo ainda vivo bloqueia a recuperação.
-A identificação usa `/proc`, o boot ID e o grupo de processos para evitar
-sinalizar grupos antigos cuja identidade não pode confirmar.
+**Recuperação.** O marcador da execução decide o que pode ser feito:
 
-Se a publicação ficou sem commit, a limpeza só remove um link que
-comprovadamente pertence à execução. Arquivos alheios, mídias concluídas
-e diretórios vazios sem prova de publicação podem ficar no destino.
-Mantenha a mesma pasta de downloads até completar a recuperação. Os
+| Marcador | Resultado |
+| --- | --- |
+| Ausente ou cortado | Permite recuperar uma tarefa registrada depois de conferir que nenhum processo usa sua área |
+| De outro banco ou de um grupo ainda vivo | Bloqueia a recuperação |
+
+A identificação usa `/proc`, o boot ID e o grupo de processos para evitar sinalizar grupos
+antigos cuja identidade não pode confirmar.
+
+**Limpeza.** Se a publicação ficou sem commit, só sai um link que comprovadamente pertence
+à execução. Arquivos alheios, mídias concluídas e diretórios vazios sem prova de publicação
+podem ficar no destino. Mantenha a mesma pasta de downloads até completar a recuperação. Os
 testes exercitam a queda abrupta do processo.
 
 <a href="../assets/ilustracoes/publicacao-desktop.svg"><img src="../assets/ilustracoes/publicacao-desktop.svg" width="640" alt="Publicação por hard link antes da confirmação no SQLite. Na recuperação autorizada, o link sem commit só é removido se pertencer à execução; a mídia concluída é preservada."></a>
@@ -505,6 +662,8 @@ vale no Windows. A supervisão usa um Job Object.
   tenta `.mediaflow-work-2` e `.mediaflow-work-3`. O arquivo publicado
   herda as permissões do destino.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Integração web
 
 ### Consulta e fila
@@ -522,25 +681,43 @@ formato durante o download. Título e miniatura servem à apresentação.
 | Mídia | 45 s | 60 s |
 | Modo playlist ou URL com `list=` | 120 s | 135 s |
 
-Cada consulta tem um [sinal de cancelamento](../../desktop/src/mediaflow/services/motor/cancelamento.py)
-com o prazo da rota. Ele é acionado quando o navegador fecha a conexão
-(cancelar ou trocar o endereço aborta o `fetch`) ou quando o prazo acaba.
-A thread não é interrompida à força: o motor para no próximo ponto
-conferido e não abre conexão nova. Os pontos são cada salto do resolvedor
-de compartilhamento, cada requisição do yt-dlp (`urlopen`, inclusive novas
-tentativas) e cada leitura da inspeção de codecs. Cada chamada bloqueante
-recebe como tempo-limite o menor entre o seu e o prazo restante. Durante um
-salto do resolvedor, o cancelamento desliga o socket (`shutdown`), o que
-desbloqueia o handshake ou a leitura. A interrupção chega ao yt-dlp como
-`DownloadCancelled`, que ele repassa sem registrar erro. A rota não registra
-cancelamentos. Consultas paralelas têm sinais próprios, e o download não
-usa esse sinal.
+#### Cancelamento da consulta
 
-Limites: uma requisição do yt-dlp já em andamento termina pelo próprio
-tempo-limite (até 15 s, ou o prazo restante). A resolução DNS, o FFprobe da
-inspeção (arquivo local, até 12 s) e o Node.js dos desafios do YouTube não
-são interrompidos. A desconexão é lida em `request.receive()`, porque
-`Request.is_disconnected()` perde o aviso sob o middleware HTTP do app.
+Cada consulta tem um [sinal de cancelamento](../../desktop/src/mediaflow/services/motor/cancelamento.py)
+com o prazo da rota. Ele é acionado quando o navegador fecha a conexão (cancelar ou trocar o
+endereço aborta o `fetch`) ou quando o prazo acaba. Consultas paralelas têm sinais próprios, e
+o download não usa esse sinal.
+
+A thread não é interrompida à força. O motor para no próximo ponto conferido e não abre
+conexão nova. Os pontos são:
+
+- cada salto do resolvedor de compartilhamento
+- cada requisição do yt-dlp (`urlopen`, inclusive novas tentativas)
+- cada leitura da inspeção de codecs
+
+<details>
+<summary><strong>Como a interrupção chega a cada etapa</strong></summary>
+
+- Cada chamada bloqueante recebe como tempo-limite o menor entre o seu e o prazo restante.
+- Durante um salto do resolvedor, o cancelamento desliga o socket (`shutdown`), o que
+  desbloqueia o handshake ou a leitura.
+- A interrupção chega ao yt-dlp como `DownloadCancelled`, que ele repassa sem registrar erro.
+  A rota não registra cancelamentos.
+- A desconexão é lida em `request.receive()`, porque `Request.is_disconnected()` perde o aviso
+  sob o middleware HTTP do app.
+
+</details>
+
+<details>
+<summary><strong>O que não é interrompido</strong></summary>
+
+- Uma requisição do yt-dlp já em andamento, que termina pelo próprio tempo-limite (até 15 s, ou
+  o prazo restante).
+- A resolução DNS.
+- O FFprobe da inspeção (arquivo local, até 12 s).
+- O Node.js dos desafios do YouTube.
+
+</details>
 
 ### Entrega do arquivo
 
@@ -565,6 +742,8 @@ as permissões do destino escolhido.
 Execute Uvicorn em `127.0.0.1`, com um worker e sem proxy headers.
 Confira o [modelo de segurança](#segurança) e os
 [testes em Chromium](desenvolvimento.md#testes-do-computador).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Aceite e apresentação inicial
 
@@ -603,6 +782,8 @@ A `SplashScreen` de `androidx.core:core-splashscreen` é instalada em
   chegou a mostrar um quadro do app na troca de janelas no Android 15.
   As janelas de permissão aguardam o estado de abertura concluída.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Produto local
 
 ### Instâncias e abertura
@@ -637,87 +818,148 @@ dois apps. A API consulta releases públicas após o aceite e pode retornar
 
 ### Destino e arquivos
 
-- **Configuração.** A troca é atômica sob bloqueio exclusivo, com fila
-  ociosa e temporários vazios. O destino precisa pertencer ao usuário e
-  aceitar escrita e hard links. Se ficar indisponível, novos downloads
-  aguardam a reconexão ou a escolha de outra pasta.
-- **Arquivos existentes.** Registros antigos continuam apontando para o
-  destino anterior, até uma transferência explícita. A API confere UUID,
-  caminho, nome, tipo, tamanho e redirecionamentos antes de entregar ou
-  excluir.
-- **Transferência.** [`transferencia.py`](../../desktop/src/mediaflow/services/infraestrutura/transferencia.py)
-  leva à pasta atual os concluídos que `arquivo_publicado` reconhece; nada
-  fora do banco é varrido. `GET /api/biblioteca/transferencia` classifica,
-  sem alterar nada, em transferível, conflito (já existe `<destino>/<id>`),
-  já no destino e indisponível, com tamanho, espaço necessário e livre e uma
-  assinatura (caminho, revisão, inode, tamanho e data de cada item).
-  `POST` recebe a assinatura e `remover_originais`; a prévia é refeita e,
-  se algo mudou, nada começa (409). A execução roda numa thread, um arquivo
-  por vez, com andamento (`GET …/andamento`) e cancelamento cooperativo
-  (`POST …/cancelar`, também no encerramento). Cada item é conferido de
-  novo (revisão, caminho e identidade). No mesmo volume, o novo nome é um
-  hard link (mesmo inode, sem espaço extra); em outro, a cópia vai para
-  `<trabalho>/transferencia/<id>.parcial`, é relida e comparada por tamanho
-  e SHA-256 calculados nos dois arquivos. A publicação repete a do download:
-  `mkdir` exclusivo e `os.link`, sem sobrescrever. Uma cópia idêntica deixada
-  por uma queda é adotada depois do mesmo SHA-256; divergente, fica como
-  está. O vínculo muda por `revincular` (transação condicional, só caminho e
-  revisão). O original só sai se a confirmação pediu, depois do vínculo, e
-  se volume, inode, tamanho e data ainda conferem; em uso (Windows) ou
-  alterado, fica e é relatado. Falha do banco desfaz a cópia criada ali;
-  cópia que não pode ser apagada com segurança é relatada, não apagada.
-  Disco cheio, falha de cópia ou do banco interrompem; conflitos e mudanças
-  só pulam o item. A troca de pasta espera a transferência e limpa antes só
-  os `.parcial` próprios. Limites: uma queda entre o vínculo e a remoção
-  deixa o original na pasta antiga, sem aviso; não há diário como no Android.
-- **Arquivos movidos.** [`recuperacao.py`](../../desktop/src/mediaflow/services/infraestrutura/recuperacao.py)
-  refaz o vínculo de concluídos indisponíveis cujas pastas foram movidas
-  para dentro do destino configurado. O escopo é só esse destino, e
-  nenhum caminho vem do cliente. Vale a estrutura da publicação: pasta com
-  o ID da tarefa, nome esperado e tamanho registrado. Sem hash no banco,
-  arquivo renomeado ou solto nunca é ligado. A varredura não segue links
-  nem junctions, não entra em outro volume, ignora `.mediaflow-work` e
-  para em 6 níveis ou 200 mil entradas. `GET /api/biblioteca/recuperacao`
-  classifica, sem alterar nada, em recuperável, ambíguo (cópias da
-  pasta), conflito (caminho de outro registro), inválido (tamanho, link,
-  tipo ou nome) e ausente, em ordem determinística. `POST` recebe o destino
-  da prévia e os vínculos confirmados (até 1.000), refaz a varredura e
-  liga só o que continua recuperável no mesmo caminho. A gravação é uma
-  transação condicional (revisão e caminho antigo) com o arquivo
-  conferido de novo dentro dela. A operação é idempotente e devolve cada
-  vínculo ignorado com o motivo. Muda só o caminho e a revisão: nada é
-  movido, copiado ou apagado, e grupos e metadados ficam como estão. A
-  interface fica em **Configurações › Procurar arquivos movidos**.
-- **Backup da biblioteca.** [`backup.py`](../../desktop/src/mediaflow/services/infraestrutura/backup.py)
-  gera um JSON `mediaflow-biblioteca-computador`, versão 2, a partir de uma
-  fotografia feita pela API de backup do SQLite (nunca cópia do arquivo ou do
-  WAL), em [`repositories/backup.py`](../../desktop/src/mediaflow/repositories/backup.py).
-  Leva só concluídos, playlists, nomes de grupos e ajustes de organização, em
-  colunas conhecidas. Não leva mídias (`inclui_midias: false`), fila, erros,
-  miniaturas (podem ser URLs assinadas), recibos, configuração, token ou logs.
-  O caminho vai relativo à pasta de downloads; fora dela, só o nome.
-  A versão 2 acrescenta `editado`, com nome e artista; a 1 continua aceita.
-  Endereços passam por `identificar`. A importação recusa (422) arquivo acima
-  de 32 MiB ou 50 mil itens, JSON inválido ou profundo, outro tipo (inclusive
-  o manifesto do Android), versão futura, chaves extras, tipos e referências
-  inválidos; nenhum SQL vem do arquivo. A restauração mescla:
-  `POST …/backup/previa` mostra novos, existentes, divergentes, conflitos
-  (mesmo ID com outro conteúdo ou fora da biblioteca), playlists e coleções
-  novas, arquivos encontrados e fila ativa. `POST …/backup/restaurar` recebe a
-  assinatura da prévia e roda com a fila parada (`com_fila_parada`, sob o mutex
-  do supervisor) e sem transferência. Numa transação `BEGIN IMMEDIATE`, refaz o
-  plano e só insere o que falta; existentes e conflitantes não mudam. Antes,
-  uma segunda conexão guarda a lista anterior em
-  `tarefas.sqlite3.antes-da-restauracao` (600). A API de backup não pode
-  partir da conexão que está na transação. Depois do commit, as linhas e o
-  `quick_check` são conferidos. Os caminhos são sempre refeitos dentro da
-  pasta atual: o relativo exportado vale se terminar em `<id>/<nome
-  esperado>`; senão, `<destino>/<id>/<nome>`. O que não estiver lá fica
-  indisponível, recuperável por **Procurar arquivos movidos**. Não há
-  restauração por substituição da biblioteca inteira.
-- **Abrir pasta.** Usa o destino configurado no gerenciador de arquivos,
-  como o Explorer no Windows. Listagem, arquivamento e exclusão seguem
-  as regras de [Fila, biblioteca e paginação](#fila-biblioteca-e-paginação).
+#### Trocar a pasta
+
+A troca é atômica sob bloqueio exclusivo, com fila ociosa e temporários vazios. O destino
+precisa pertencer ao usuário e aceitar escrita e hard links. Se ficar indisponível, novos
+downloads aguardam a reconexão ou a escolha de outra pasta.
+
+Registros antigos continuam apontando para o destino anterior, até uma transferência
+explícita. A API confere UUID, caminho, nome, tipo, tamanho e redirecionamentos antes de
+entregar ou excluir.
+
+**Abrir pasta** usa o destino configurado no gerenciador de arquivos, como o Explorer no
+Windows. Listagem, arquivamento e exclusão seguem as regras de
+[Fila, biblioteca e paginação](#fila-biblioteca-e-paginação).
+
+#### Transferência da biblioteca
+
+[`transferencia.py`](../../desktop/src/mediaflow/services/infraestrutura/transferencia.py) leva à pasta atual os concluídos que `arquivo_publicado` reconhece. Nada fora
+do banco é varrido.
+
+| Rota | O que faz |
+| --- | --- |
+| `GET /api/biblioteca/transferencia` | Classifica, sem alterar nada, em transferível, conflito (já existe `<destino>/<id>`), já no destino e indisponível. Informa tamanho, espaço necessário e livre e uma assinatura (caminho, revisão, inode, tamanho e data de cada item). |
+| `POST` | Recebe a assinatura e `remover_originais`. A prévia é refeita e, se algo mudou, nada começa (409). |
+| `GET …/andamento` | Mostra o andamento. |
+| `POST …/cancelar` | Cancelamento cooperativo, também usado no encerramento. |
+
+A execução roda numa thread, um arquivo por vez:
+
+1. Confere o item de novo (revisão, caminho e identidade).
+2. No mesmo volume, cria um hard link (mesmo inode, sem espaço extra). Em outro, copia para
+   `<trabalho>/transferencia/<id>.parcial`, relê e compara tamanho e SHA-256 calculados nos dois
+   arquivos.
+3. Publica como no download, com `mkdir` exclusivo e `os.link`, sem sobrescrever.
+4. Muda o vínculo por `revincular` (transação condicional, só caminho e revisão).
+5. Remove o original só se a confirmação pediu e se volume, inode, tamanho e data ainda
+   conferem.
+
+<details>
+<summary><strong>Quedas, conflitos e limites da transferência</strong></summary>
+
+- **Cópia deixada por uma queda.** Idêntica, é adotada depois do mesmo SHA-256. Divergente, fica
+  como está.
+- **Original em uso (Windows) ou alterado.** Fica e é relatado.
+- **Falha do banco.** Desfaz a cópia criada ali. Cópia que não pode ser apagada com segurança é
+  relatada, não apagada.
+- **O que interrompe.** Disco cheio, falha de cópia ou do banco. Conflitos e mudanças só pulam o
+  item.
+- **Troca de pasta.** Espera a transferência e limpa antes só os `.parcial` próprios.
+- **Limite conhecido.** Uma queda entre o vínculo e a remoção deixa o original na pasta antiga, sem
+  aviso. Não há diário como no Android.
+
+</details>
+
+
+#### Recuperação de arquivos movidos
+
+[`recuperacao.py`](../../desktop/src/mediaflow/services/infraestrutura/recuperacao.py) refaz o
+vínculo de concluídos indisponíveis cujas pastas foram movidas para dentro do destino configurado.
+A interface fica em **Configurações › Procurar arquivos movidos**.
+
+| Rota | O que faz |
+| --- | --- |
+| `GET /api/biblioteca/recuperacao` | Classifica, sem alterar nada, em ordem determinística |
+| `POST` | Recebe o destino da prévia e os vínculos confirmados (até 1.000), refaz a varredura e liga só o que continua recuperável no mesmo caminho |
+
+| Classificação | Significado |
+| --- | --- |
+| Recuperável | Pasta com o ID da tarefa, nome esperado e tamanho registrado |
+| Ambíguo | Cópias da pasta |
+| Conflito | Caminho de outro registro |
+| Inválido | Tamanho, link, tipo ou nome |
+| Ausente | Nada encontrado |
+
+<details>
+<summary><strong>Limites da varredura e gravação</strong></summary>
+
+- O escopo é só o destino configurado, e nenhum caminho vem do cliente.
+- Sem hash no banco, arquivo renomeado ou solto nunca é ligado.
+- A varredura não segue links nem junctions, não entra em outro volume, ignora `.mediaflow-work` e
+  para em 6 níveis ou 200 mil entradas.
+- A gravação é uma transação condicional (revisão e caminho antigo) com o arquivo conferido de novo
+  dentro dela. A operação é idempotente e devolve cada vínculo ignorado com o motivo.
+- Muda só o caminho e a revisão. Nada é movido, copiado ou apagado, e grupos e metadados ficam como
+  estão.
+
+</details>
+
+
+#### Backup da biblioteca
+
+[`backup.py`](../../desktop/src/mediaflow/services/infraestrutura/backup.py) gera um JSON
+`mediaflow-biblioteca-computador`, versão 2, a partir de uma fotografia feita pela API de backup do
+SQLite (nunca cópia do arquivo ou do WAL), em
+[`repositories/backup.py`](../../desktop/src/mediaflow/repositories/backup.py).
+
+| Leva | Não leva |
+| --- | --- |
+| Concluídos, playlists, nomes de grupos e ajustes de organização, em colunas conhecidas | Mídias (`inclui_midias: false`), fila, erros, miniaturas (podem ser URLs assinadas), recibos, configuração, token ou logs |
+
+O caminho vai relativo à pasta de downloads. Fora dela, só o nome. A versão 2 acrescenta `editado`,
+com nome e artista, e a 1 continua aceita. Endereços passam por `identificar`.
+
+<details>
+<summary><strong>O que a importação recusa</strong></summary>
+
+A resposta é 422 para:
+
+- arquivo acima de 32 MiB ou 50 mil itens
+- JSON inválido ou profundo
+- outro tipo, inclusive o manifesto do Android
+- versão futura
+- chaves extras, tipos e referências inválidos
+
+Nenhum SQL vem do arquivo.
+
+</details>
+
+<details>
+<summary><strong>Como a restauração mescla</strong></summary>
+
+1. `POST …/backup/previa` mostra novos, existentes, divergentes, conflitos (mesmo ID com outro
+   conteúdo ou fora da biblioteca), playlists e coleções novas, arquivos encontrados e fila ativa.
+2. `POST …/backup/restaurar` recebe a assinatura da prévia e roda com a fila parada
+   (`com_fila_parada`, sob o mutex do supervisor) e sem transferência.
+3. Uma segunda conexão guarda a lista anterior em `tarefas.sqlite3.antes-da-restauracao` (600). A API
+   de backup não pode partir da conexão que está na transação.
+4. Numa transação `BEGIN IMMEDIATE`, refaz o plano e só insere o que falta. Existentes e conflitantes
+   não mudam.
+5. Depois do commit, as linhas e o `quick_check` são conferidos.
+
+Não há restauração por substituição da biblioteca inteira.
+
+</details>
+
+<details>
+<summary><strong>Como os caminhos são refeitos</strong></summary>
+
+Os caminhos são sempre refeitos dentro da pasta atual. O relativo exportado vale se terminar em
+`<id>/<nome esperado>`. Senão, vale `<destino>/<id>/<nome>`. O que não estiver lá fica indisponível,
+recuperável por **Procurar arquivos movidos**.
+
+</details>
 
 ### Prontidão
 
@@ -725,6 +967,8 @@ FFmpeg, FFprobe, Node, libmp3lame e acesso ao destino
 são verificados, com cache de 30 s para dependências. Sem prontidão,
 novas tarefas não são aceitas nem reservadas. As ativas continuam
 supervisionadas. O diagnóstico não comprova disponibilidade das origens.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Segurança
 
@@ -734,33 +978,42 @@ arquivos), [política de downloads](#política-de-downloads-e-autorizações) (d
 autorizado), [música](#música) (serviço exportado) e
 [bloqueio de conexões](#bloqueio-de-conexões-à-rede-local). Completam esse quadro:
 
-- **Origem das requisições:** o servidor recusa `Host` que não seja local (proteção contra
-  DNS rebinding) e `Origin` ou `Sec-Fetch-Site` de outros sites.
-- **Ações que alteram estado:** exigem sessão, corpo JSON e o cabeçalho `X-MediaFlow: 1`.
-- **Content-Security-Policy.** A interface usa scripts e estilos locais.
-  O estilo da página de sessão e erro é autorizado por hash. `/docs` e `/redoc`
-  ficam desligados. O worker roda como processo separado, sem shell.
-- **Trecho:** chega ao worker como argumento validado de novo (`Trecho.do_argumento`, só
-  dígitos), o banco recusa trechos incoerentes por restrição própria e as falhas cruzam o
-  IPC só como códigos fixos.
-- **Android, componentes:** além da tela principal e do serviço de música, só uma
-  atividade invisível do Media3 é exportada, e apenas o Bluetooth do sistema pode abri-la
-  (exige `BLUETOOTH_PRIVILEGED`).
-- **Android, arquivos:** o `FileProvider` expõe só a pasta de mídias e a de diagnóstico, e
-  apenas ao app escolhido ao abrir ou compartilhar, com leitura temporária daquele arquivo
-  (no Android 8 e 9, também Download/MediaFlow); nunca há `file://` entre apps. Tráfego sem
-  TLS é proibido. O backup em nuvem e a transferência entre aparelhos dos dados
-  privados do app estão desativados.
-- **Android, permissões:** o app não pede `MANAGE_EXTERNAL_STORAGE` nem `READ_MEDIA_*`;
-  `WRITE_EXTERNAL_STORAGE` vale só no Android 8 e 9 (`maxSdkVersion="28"`). A exportação
-  nunca apaga o documento de destino, e a troca de pasta só apaga originais com
-  autorização explícita, depois de conferir a cópia por SHA-256.
-- **Aviso de versão nova:** a consulta à API pública do GitHub não envia conta nem
-  identificador. No computador, redirecionamentos para fora da API são recusados; no
-  Android, o host da resposta final é conferido. A resposta tem limite de 4 MiB, os dados
-  de versão são validados e o endereço de download é montado a partir do repositório
-  oficial. O limite da tentativa automática fica em memória. As consultas
-  simultâneas compartilham a requisição em andamento.
+#### Computador
+
+- **Origem das requisições.** O servidor recusa `Host` que não seja local (proteção contra DNS
+  rebinding) e `Origin` ou `Sec-Fetch-Site` de outros sites.
+- **Ações que alteram estado.** Exigem sessão, corpo JSON e o cabeçalho `X-MediaFlow: 1`.
+- **Content-Security-Policy.** A interface usa scripts e estilos locais. O estilo da página de sessão
+  e erro é autorizado por hash. `/docs` e `/redoc` ficam desligados.
+- **Worker.** Roda como processo separado, sem shell. O trecho chega a ele como argumento validado de
+  novo (`Trecho.do_argumento`, só dígitos), o banco recusa trechos incoerentes por restrição própria e
+  as falhas cruzam o IPC só como códigos fixos.
+
+#### Aplicativo Android
+
+- **Componentes.** Além da tela principal e do serviço de música, só uma atividade invisível do Media3
+  é exportada, e apenas o Bluetooth do sistema pode abri-la (exige `BLUETOOTH_PRIVILEGED`).
+- **Arquivos.** O `FileProvider` expõe só a pasta de mídias e a de diagnóstico, e apenas ao app
+  escolhido ao abrir ou compartilhar, com leitura temporária daquele arquivo (no Android 8 e 9, também
+  Download/MediaFlow). Nunca há `file://` entre apps.
+- **Rede e backup.** Tráfego sem TLS é proibido. O backup em nuvem e a transferência entre aparelhos
+  dos dados privados do app estão desativados.
+- **Permissões.** O app não pede `MANAGE_EXTERNAL_STORAGE` nem `READ_MEDIA_*`.
+  `WRITE_EXTERNAL_STORAGE` vale só no Android 8 e 9 (`maxSdkVersion="28"`).
+- **Originais.** A exportação nunca apaga o documento de destino, e a troca de pasta só apaga originais
+  com autorização explícita, depois de conferir a cópia por SHA-256.
+
+#### Aviso de versão nova
+
+- A consulta à API pública do GitHub não envia conta nem identificador.
+- No computador, redirecionamentos para fora da API são recusados. No Android, o host da resposta final
+  é conferido.
+- A resposta tem limite de 4 MiB, os dados de versão são validados e o endereço de download é montado a
+  partir do repositório oficial.
+- O limite da tentativa automática fica em memória. As consultas simultâneas compartilham a requisição em
+  andamento.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Limites conhecidos e critérios de engenharia
 
@@ -782,6 +1035,8 @@ autorizado), [música](#música) (serviço exportado) e
 
 Revisar essas decisões se a aplicação passar a atender vários usuários,
 operar em rede ou passar de três downloads ao mesmo tempo.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Android
 
@@ -852,25 +1107,23 @@ A etapa de processamento entra quando há trilhas para juntar, áudio para
 converter ou trecho para cortar. A fila confirma cancelamentos pelos
 [limites de cada etapa](#cancelamento).
 
-1. **Baixar.** A transferência grava em `trabalhos/<id>/`. No YouTube, o
-   yt-dlp baixa uma ou duas trilhas. Quando necessário, o FFmpeg junta
-   vídeo e áudio por cópia ou converte o áudio em MP3.
-2. **Conferir.** `MediaExtractor` verifica que a saída existe, tem
-   conteúdo e contém as trilhas esperadas. A capa é obtida ainda nesta
-   etapa: a da publicação na melhor resolução, a arte embutida, um quadro
-   do vídeo ou um desenho do app. O MP3 convertido recebe nome, artista e
-   capa antes do cálculo do SHA-256; um arquivo original não é alterado.
-3. **Publicar.** Após o último ponto de cancelamento, a Biblioteca
-   guarda a saída conferida e registra URI e SHA-256 do documento antes
-   de escrever nele. Depois da cópia, relê o arquivo antes de marcar
-   **Disponível**. Se a pasta estiver inacessível, a saída aguarda em
-   `pendentes/<id>.<ext>`. A área interna `files/midia` é reservada às
-   mídias de versões até a 0.5.2.
-4. **Limpar.** A área de trabalho é limpa ao fim da tarefa. A abertura
-   faz a limpeza de restos de execuções anteriores.
+1. **Baixar.** A transferência grava em `trabalhos/<id>/`. No YouTube, o yt-dlp baixa uma ou duas
+   trilhas. Quando necessário, o FFmpeg junta vídeo e áudio por cópia ou converte o áudio em MP3.
+2. **Conferir.** `MediaExtractor` verifica que a saída existe, tem conteúdo e contém as trilhas
+   esperadas.
+3. **Preparar a capa.** Pode ser a da publicação na melhor resolução, a arte embutida, um quadro do vídeo
+   ou um desenho do app. O MP3 convertido recebe nome, artista e capa antes do cálculo do SHA-256. Um
+   arquivo original não é alterado.
+4. **Publicar.** Após o último ponto de cancelamento, a Biblioteca guarda a saída conferida e registra URI
+   e SHA-256 do documento antes de escrever nele. Depois da cópia, relê o arquivo antes de marcar
+   **Disponível**.
+5. **Limpar.** A área de trabalho é limpa ao fim da tarefa. A abertura faz a limpeza de restos de execuções
+   anteriores.
 
-Ao publicar no MediaStore, a Biblioteca tenta o próximo nome livre se
-ainda existir um registro com o nome, mesmo sem arquivo.
+- **Pasta inacessível.** A saída aguarda em `pendentes/<id>.<ext>`.
+- **Nome repetido no MediaStore.** A Biblioteca tenta o próximo nome livre se ainda existir um registro com o
+  nome, mesmo sem arquivo.
+- **`files/midia`.** Área interna reservada às mídias de versões até a 0.5.2.
 
 #### Recorte e retomada
 
@@ -889,28 +1142,23 @@ referência em `fonte` antes de cortar. `planejarRecorte` lê a duração real c
 
 ### Política de downloads e autorizações
 
-`Biblioteca.bloqueioAtual()` é o único ponto que decide se um download
-pode começar. Há dois destinos (`Destino`), e o acesso a ambos é sempre o
-que o Android concede:
+`Biblioteca.bloqueioAtual()` é o único ponto que decide se um download pode começar. Há dois destinos
+(`Destino`), e o acesso a ambos é sempre o que o Android concede.
 
-- **Pasta do MediaFlow** (`Destino.Projeto`, o padrão): Download › MediaFlow,
-  gravada por `ArmazemProjeto`. No Android 10+, pelo MediaStore
-  (`MediaStore.Downloads`, `RELATIVE_PATH`, `IS_PENDING` até a escrita
-  terminar), que não exige permissão para arquivos do próprio app e
-  renomeia em vez de sobrescrever. No Android 8 e 9, como arquivo comum,
-  com `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="28"`) pedida pela janela
-  do Android; os registros guardam `file://` só dessa pasta, e outros apps
-  recebem o arquivo pelo `FileProvider`.
-- **Pasta escolhida** (`Destino.Pasta`): escolhida no seletor
-  (`ACTION_OPEN_DOCUMENT_TREE`) a partir de Configurações, com permissão
-  persistida de leitura e escrita (`takePersistableUriPermission`),
-  conferida a cada consulta (`persistedUriPermissions`, resposta do
-  provedor e `FLAG_DIR_SUPPORTS_CREATE`).
+**Pasta do MediaFlow** (`Destino.Projeto`, o padrão) fica em Download › MediaFlow, gravada por
+`ArmazemProjeto`:
 
-A área interna do app (`files/midia`, `Destino.Padrao`, que só existe para
-arquivos antigos) não depende de permissão do sistema e nunca recebe
-downloads: guarda temporários, registros, recuperação e arquivos de
-versões anteriores.
+| Android | Como grava |
+| --- | --- |
+| 10+ | Pelo MediaStore (`MediaStore.Downloads`, `RELATIVE_PATH`, `IS_PENDING` até a escrita terminar), que não exige permissão para arquivos do próprio app e renomeia em vez de sobrescrever |
+| 8 e 9 | Como arquivo comum, com `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="28"`) pedida pela janela do Android. Os registros guardam `file://` só dessa pasta, e outros apps recebem o arquivo pelo `FileProvider`. |
+
+**Pasta escolhida** (`Destino.Pasta`) vem do seletor (`ACTION_OPEN_DOCUMENT_TREE`) a partir de Configurações,
+com permissão persistida de leitura e escrita (`takePersistableUriPermission`). Ela é conferida a cada consulta
+(`persistedUriPermissions`, resposta do provedor e `FLAG_DIR_SUPPORTS_CREATE`).
+
+**Área interna** (`files/midia`, `Destino.Padrao`) só existe para arquivos antigos. Não depende de permissão do
+sistema e nunca recebe downloads. Guarda temporários, registros, recuperação e arquivos de versões anteriores.
 
 | Situação | Bloqueio |
 | --- | --- |
@@ -932,14 +1180,19 @@ política:
   conferida vai para `pendentes/` e a tarefa volta à fila, publicada sem
   novo download quando a pasta for liberada.
 
-As consultas ao Android (`acessoDaPasta`, `acessoAoProjeto`) podem ser substituídas só
-nos testes instrumentados. Na atualização para a 0.5.3, as preferências da confirmação
-interna (`destino_confirmado`, `destino_decisao`) são apagadas; desde a 0.5.4, quem não
-tem pasta escolhida (`pasta_downloads`) usa a pasta do MediaFlow, e uma pasta já
-escolhida continua valendo.
+A política nunca troca o destino sozinha. Uma pasta escolhida que perdeu o acesso bloqueia até o usuário escolher
+outra ou voltar para a pasta do MediaFlow.
 
-A política nunca troca o destino sozinha: uma pasta escolhida que perdeu o acesso
-bloqueia até o usuário escolher outra ou voltar para a pasta do MediaFlow.
+<details>
+<summary><strong>Testes e atualização de versões antigas</strong></summary>
+
+- As consultas ao Android (`acessoDaPasta`, `acessoAoProjeto`) podem ser substituídas só nos testes instrumentados.
+- Na atualização para a 0.5.3, as preferências da confirmação interna (`destino_confirmado`, `destino_decisao`) são
+  apagadas.
+- Desde a 0.5.4, quem não tem pasta escolhida (`pasta_downloads`) usa a pasta do MediaFlow. Uma pasta já escolhida
+  continua valendo.
+
+</details>
 
 #### Janelas de permissão
 
@@ -1004,52 +1257,95 @@ a transferência terminar.
 
 ### Música
 
-- **Sessão.** `ServicoMusica` é um `MediaLibraryService` separado da
-  fila. Usa ExoPlayer com foco de áudio e pausa ao desconectar o áudio
-  externo (`ACTION_AUDIO_BECOMING_NOISY`). A interface conecta um
-  `MediaController` enquanto visível. A sessão segue sem a tela.
-- **Controladores.** O serviço é exportado para receber comandos do
-  sistema. `onConnect` aceita o app e os controladores confiáveis.
-  `onAddMediaItems` usa o identificador para resolver cada faixa pela
-  Biblioteca, descartando endereços recebidos de fora. Falhas de
-  reprodução entram no diagnóstico e a faixa é pulada.
-- **Encerramento.** O `SessionCommand` **Encerrar reprodução**, tratado
-  em `onCustomCommand`, para o player e esvazia sua fila. Está no
-  controlador da notificação e nos controles de mídia do Android 13+.
-  O ícone pequeno usa a marca do MediaFlow.
+`ServicoMusica` é um `MediaLibraryService` separado da fila. Usa ExoPlayer com foco de áudio e pausa ao desconectar o
+áudio externo (`ACTION_AUDIO_BECOMING_NOISY`). A interface conecta um `MediaController` enquanto visível. A sessão
+segue sem a tela.
 
-- **Retomada.** `GuardaDaFila` salva a fila, a faixa, o ponto, os modos e a
-  velocidade em `fila-musica.json`, a cada mudança e a cada 10 s. Ao iniciar, o
-  serviço carrega essa fila em pausa e não abre o arquivo, para não mostrar
-  notificação. O `MediaButtonReceiver` atende o botão do fone com o app fechado
-  (`onPlaybackResumption`). **Encerrar reprodução** apaga o arquivo. Áudios de
-  15 minutos ou mais também salvam o ponto em `posicoes.json`.
-- **Volume igual.** `medirVolume` lê três trechos de 20 s de cada faixa e
-  calcula o volume pela ITU-R BS.1770-4. O player reduz as faixas acima de
-  -14 LUFS e não aumenta as outras, para evitar distorção. As medidas ficam em
+**Sessão e controles**
+
+<details>
+<summary><strong>Controladores aceitos</strong></summary>
+
+O serviço é exportado para receber comandos do sistema. `onConnect` aceita o app e os controladores confiáveis.
+`onAddMediaItems` usa o identificador para resolver cada faixa pela Biblioteca, descartando endereços recebidos de
+fora. Falhas de reprodução entram no diagnóstico e a faixa é pulada.
+
+</details>
+
+<details>
+<summary><strong>Encerramento</strong></summary>
+
+O `SessionCommand` **Encerrar reprodução**, tratado em `onCustomCommand`, para o player e esvazia sua fila. Está no
+controlador da notificação e nos controles de mídia do Android 13+. O ícone pequeno usa a marca do MediaFlow.
+
+</details>
+
+<details>
+<summary><strong>Retomada</strong></summary>
+
+`GuardaDaFila` salva a fila, a faixa, o ponto, os modos e a velocidade em `fila-musica.json`, a cada mudança e a cada
+10 s.
+
+- Ao iniciar, o serviço carrega essa fila em pausa e não abre o arquivo, para não mostrar notificação.
+- O `MediaButtonReceiver` atende o botão do fone com o app fechado (`onPlaybackResumption`).
+- **Encerrar reprodução** apaga o arquivo.
+- Áudios de 15 minutos ou mais também salvam o ponto em `posicoes.json`.
+
+</details>
+
+
+**Som e letra**
+
+<details>
+<summary><strong>Volume igual e equalizador</strong></summary>
+
+- **Volume igual.** `medirVolume` lê três trechos de 20 s de cada faixa e calcula o volume pela ITU-R BS.1770-4. O
+  player reduz as faixas acima de -14 LUFS e não aumenta as outras, para evitar distorção. As medidas ficam em
   `volumes.json`.
-- **Timer.** É um comando da sessão, aceito só do próprio app. O volume baixa
-  nos últimos 10 s. O horário vai nos extras da sessão. Esvaziar a fila cancela
-  o timer.
-- **Ordem aleatória.** O app embaralha a própria fila e desliga o sorteio do
-  player (`UnshuffledShuffleOrder`). `desembaralhar` restaura a ordem salva em
-  `fila-musica.json`. A troca é feita depois do callback do player, porque a
+- **Equalizador.** O serviço cria a sessão de áudio, e o menu do player abre o painel do Android com ela.
+
+</details>
+
+<details>
+<summary><strong>Timer e ordem aleatória</strong></summary>
+
+- **Timer.** É um comando da sessão, aceito só do próprio app. O volume baixa nos últimos 10 s. O horário vai nos extras
+  da sessão. Esvaziar a fila cancela o timer.
+- **Ordem aleatória.** O app embaralha a própria fila e desliga o sorteio do player (`UnshuffledShuffleOrder`).
+  `desembaralhar` restaura a ordem salva em `fila-musica.json`. A troca é feita depois do callback do player, porque a
   sessão do Media3 falha se a fila muda dentro dele.
-- **Letra.** `lerLetra` aceita LRC, WebVTT, SRT e texto puro. A origem pode ser
-  a legenda do vídeo, a etiqueta USLT do MP3 ou o texto digitado. O arquivo
-  fica em `letras/<id>.txt`. O app não usa serviços de letras, que receberiam o
-  título e o artista de cada música.
-- **Android Auto e voz.** `Catalogo` monta as listas. O id de cada faixa inclui
-  a lista de onde ela veio, e tocar uma faixa carrega a lista toda. `ehDoCarro`
-  verifica a assinatura do Google. A chave de teste dos emuladores só vale em
-  builds de depuração. O `FileProvider` libera as capas uma a uma. Os pedidos do
-  Assistente chegam por `ReceberLink`.
-- **Equalizador.** O serviço cria a sessão de áudio, e o menu do player abre o
-  painel do Android com ela.
-- **Widget.** `desenharWidget` mostra a faixa atual ou a da fila salva. Sem
-  fila, o botão envia `filaPedida` com a biblioteca inteira e aciona o
-  `MediaButtonReceiver`. A mesma imagem vai para a janela de adicionar widget
-  (`EXTRA_APPWIDGET_PREVIEW`).
+
+</details>
+
+<details>
+<summary><strong>Letra</strong></summary>
+
+`lerLetra` aceita LRC, WebVTT, SRT e texto puro. A origem pode ser a legenda do vídeo, a etiqueta USLT do MP3 ou o texto
+digitado. O arquivo fica em `letras/<id>.txt`. O app não usa serviços de letras, que receberiam o título e o artista de
+cada música.
+
+</details>
+
+
+**Fora da tela do app**
+
+<details>
+<summary><strong>Android Auto e voz</strong></summary>
+
+- `Catalogo` monta as listas. O id de cada faixa inclui a lista de onde ela veio, e tocar uma faixa carrega a lista toda.
+- `ehDoCarro` verifica a assinatura do Google. A chave de teste dos emuladores só vale em builds de depuração.
+- O `FileProvider` libera as capas uma a uma.
+- Os pedidos do Assistente chegam por `ReceberLink`.
+
+</details>
+
+<details>
+<summary><strong>Widget</strong></summary>
+
+`desenharWidget` mostra a faixa atual ou a da fila salva. Sem fila, o botão envia `filaPedida` com a biblioteca inteira e
+aciona o `MediaButtonReceiver`. A mesma imagem vai para a janela de adicionar widget (`EXTRA_APPWIDGET_PREVIEW`).
+
+</details>
 
 ### Entradas de fora do app
 
@@ -1168,16 +1464,19 @@ e a fila tratam o cancelamento conforme a etapa:
 - **FFmpeg.** O app pede SIGTERM e espera até 2 s. Se o processo continuar
   ativo, força o encerramento e espera até 5 s. Processos remanescentes
   podem pausar a fila.
-- **Fila.** São até três transferências por vez e duas por origem. Nos links
-  diretos, o limite é por servidor. Conversão, recorte e publicação rodam uma
-  por vez. Se faltar espaço, a última transferência volta para a fila.
-- **Nova tentativa.** Quando a rede cai ou a origem limita os downloads, a
-  tarefa volta para a fila e a origem entra em espera: de 4 s a 2 min na rede,
-  de 45 s a 7 min no limite. Depois de um limite, a origem recebe um pedido por
-  vez durante dez minutos. Se todas as tentativas falharem, as tarefas dela
-  falham juntas. Numa recusa (HTTP 403), a origem espera 5 s e depois 30 s,
-  e cada tentativa consulta o link de novo. Nesse caso as tentativas contam por
-  tarefa, e só ela falha. As regras estão em `transferencias/RegrasDaFila.kt`.
+#### Vagas e nova tentativa no Android
+
+São até três transferências por vez e duas por origem. Nos links diretos, o limite é por servidor. Conversão, recorte e
+publicação rodam uma por vez. Se faltar espaço, a última transferência volta para a fila. As regras estão em
+`transferencias/RegrasDaFila.kt`.
+
+Numa falha temporária, a tarefa volta para a fila e a origem entra em espera.
+
+| Falha | Espera da origem | Se as tentativas acabarem |
+| --- | --- | --- |
+| Queda da rede | De 4 s a 2 min | As tarefas da origem falham juntas |
+| Limite da origem | De 45 s a 7 min. Depois, um pedido por vez durante dez minutos | As tarefas da origem falham juntas |
+| Recusa (HTTP 403) | 5 s e depois 30 s. Cada tentativa consulta o link de novo | As tentativas contam por tarefa, e só ela falha |
 
 ### Diferenças em relação ao computador
 
@@ -1194,6 +1493,8 @@ e a fila tratam o cancelamento conforme a etapa:
 | Cancelamento | Árvore de processos (grupo ou Job Object) | Sinal ao Python e SIGTERM/SIGKILL ao FFmpeg | O Android não tem worker em processo separado |
 | Nova tentativa | Cria nova tarefa e arquiva a original | Reaproveita a tarefa | As plataformas têm contratos distintos de nova tentativa |
 | Diagnóstico | `logs/mediaflow.log` | `diagnostico/registro.log` | Redução de dados identificáveis; revisar antes de compartilhar |
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Origens, extração e playlists
 
@@ -1234,54 +1535,73 @@ dos fluxos. O extrator genérico fica desativado.
 
 #### Links oficiais de compartilhamento
 
-- **Computador.** O [resolvedor](../../desktop/src/mediaflow/services/motor/compartilhamento.py)
-  aceita os mesmos aliases do Android: `fb.watch/…`, `facebook.com/share/r/…`
-  e `/share/v/…`, e `instagram.com/share/…`, `/share/reel/…` e
-  `/share/p/…`. `identificar()` marca esses links como compartilhamento,
-  sem id: o código do link nunca vira o id da mídia. Só a consulta os
-  resolve, sob `somente_internet()`, em até cinco saltos e 15 s no total.
-  Cada `Location` passa por `identificar()` na mesma origem antes da
-  próxima conexão. Isso recusa outro domínio, host parecido, HTTP,
-  usuário/senha, porta, IP literal e laço. O nome é resolvido antes, e
-  todos os IPs precisam ser públicos. A conexão vai direto ao IP
-  conferido, com certificado e SNI do nome, sem proxy, cookies ou
-  credenciais, e lê só o status e o `Location`, sem o corpo. A consulta
-  devolve a URL canônica do vídeo ou Reel, e é ela que a fila guarda. A
-  API de downloads e o worker recusam link de compartilhamento não
-  resolvido e pedem uma nova consulta. Login (401, `/login`,
-  `/checkpoint`, `/accounts/login`), 403, resposta sem redirecionamento e
-  destino fora da lista têm mensagem própria. O `fb.watch` não entra em
-  `Origem.hosts`: nunca é aceito como destino de uma extração. Testes:
-  `unit/test_compartilhamento.py`, com transporte, DNS e TLS simulados.
-  O formato dos redirecionamentos segue o resolvedor do Android, e uma
-  mudança das plataformas cai na recusa com orientação, nunca num id
-  inventado.
-- **Android.** O [resolvedor](../../android/app/src/main/java/com/mediaflow/android/motor/Compartilhamento.kt)
-  reconhece esses aliases do Facebook e `/share/…`, `/share/reel/…` e
-  `/share/p/…` do Instagram. Confere cada destino HTTPS na mesma origem
-  antes de conectar, em até cinco consultas e 15 s, com DNS público
-  e sem proxy, cookies ou redirecionamento automático. O extrator
-  recebe a URL canônica do vídeo ou Reel. Login, destino fora da lista
-  e respostas sem redirecionamento são recusados.
-- **TikTok e X.** As duas plataformas usam o extrator `vm.tiktok` para
-  `vm.tiktok.com/…`, `vt.tiktok.com/…` e `tiktok.com/t/…` (no computador,
-  canonizado com `www.`, a única forma que o extrator aceita). No
-  computador, quando o extrator confirma o id, a consulta devolve a URL
-  `tiktok.com/@perfil/video/ID`. Assim a fila não depende de o link curto
-  continuar levando à mesma mídia. `t.co` fica fora do catálogo em ambas
-  as plataformas.
+| Origem | Links aceitos |
+| --- | --- |
+| Facebook | `fb.watch/…`, `facebook.com/share/r/…` e `/share/v/…` |
+| Instagram | `instagram.com/share/…`, `/share/reel/…` e `/share/p/…` |
+| TikTok | `vm.tiktok.com/…`, `vt.tiktok.com/…` e `tiktok.com/t/…`, pelo extrator `vm.tiktok` |
+| X | `t.co` fica fora do catálogo nas duas plataformas |
+
+Nas duas plataformas, o resolvedor:
+
+- segue até cinco saltos, em 15 s no total
+- confere cada destino HTTPS na mesma origem antes de conectar
+- resolve o nome antes e exige IP público
+- não usa proxy nem cookies
+- entrega a URL canônica do vídeo ou Reel
+- recusa login, destino fora da lista e resposta sem redirecionamento
+
+<details>
+<summary><strong>Resolvedor do computador</strong></summary>
+
+O [resolvedor](../../desktop/src/mediaflow/services/motor/compartilhamento.py) só atua na consulta, sob
+`somente_internet()`.
+
+- **Identificação.** `identificar()` marca esses links como compartilhamento, sem id. O código do link nunca vira o id da
+  mídia.
+- **Cada salto.** O `Location` passa por `identificar()` na mesma origem antes da próxima conexão. Isso recusa outro
+  domínio, host parecido, HTTP, usuário/senha, porta, IP literal e laço.
+- **Conexão.** Todos os IPs do nome precisam ser públicos. A conexão vai direto ao IP conferido, com certificado e SNI do
+  nome, sem proxy, cookies ou credenciais, e lê só o status e o `Location`, sem o corpo.
+- **Fila.** A consulta devolve a URL canônica, e é ela que a fila guarda. A API de downloads e o worker recusam link de
+  compartilhamento não resolvido e pedem uma nova consulta.
+- **Mensagens próprias.** Login (401, `/login`, `/checkpoint`, `/accounts/login`), 403, resposta sem redirecionamento e
+  destino fora da lista.
+- **`fb.watch`.** Não entra em `Origem.hosts` e nunca é aceito como destino de uma extração.
+
+Testes em `unit/test_compartilhamento.py`, com transporte, DNS e TLS simulados. O formato dos redirecionamentos segue o
+resolvedor do Android, e uma mudança das plataformas cai na recusa com orientação, nunca num id inventado.
+
+</details>
+
+<details>
+<summary><strong>Resolvedor do Android</strong></summary>
+
+O [resolvedor](../../android/app/src/main/java/com/mediaflow/android/motor/Compartilhamento.kt) usa DNS público, sem proxy,
+cookies ou redirecionamento automático. O extrator recebe a URL canônica do vídeo ou Reel.
+
+</details>
+
+<details>
+<summary><strong>TikTok no computador</strong></summary>
+
+O endereço é canonizado com `www.`, a única forma que o extrator aceita. Quando o extrator confirma o id, a consulta devolve
+a URL `tiktok.com/@perfil/video/ID`. Assim a fila não depende de o link curto continuar levando à mesma mídia.
+
+</details>
 
 #### Conferência do destino no download
 
-O seletor de formato do yt-dlp recebe só `formats`, `has_merged_format` e
-`incomplete_formats`, sem `webpage_url` nem `duration`. A mídia completa
-passa antes pelo `match_filter`, ainda antes de qualquer byte transferido.
-Em [`download.py`](../../desktop/src/mediaflow/services/motor/download.py)
-é ali que `confirmar_destino()` confere o host e, no YouTube e no TikTok,
-o id da URL canônica, e que a duração da estimativa do MP3 é guardada. Sem
-essa etapa, o seletor falha sem baixar. O tamanho do vídeo inteiro usado
-pelo M4A do TikTok vem nos formatos: o yt-dlp preenche `filesize_approx` por
-`tbr` × duração antes da seleção. Testes: `integration/test_destino_download.py`.
+O seletor de formato do yt-dlp recebe só `formats`, `has_merged_format` e `incomplete_formats`, sem `webpage_url` nem
+`duration`. A mídia completa passa antes pelo `match_filter`, ainda antes de qualquer byte transferido.
+
+Em [`download.py`](../../desktop/src/mediaflow/services/motor/download.py), é ali que:
+
+- `confirmar_destino()` confere o host e, no YouTube e no TikTok, o id da URL canônica
+- a duração da estimativa do MP3 é guardada
+
+Sem essa etapa, o seletor falha sem baixar. O tamanho do vídeo inteiro usado pelo M4A do TikTok vem nos formatos, porque o
+yt-dlp preenche `filesize_approx` por `tbr` × duração antes da seleção. Testes em `integration/test_destino_download.py`.
 
 ### Bloqueio de conexões à rede local
 
@@ -1327,14 +1647,17 @@ UUID do grupo, com a posição de cada item.
 
 #### Catálogo do computador
 
-O catálogo prefere H.264 e vai até 2160p. O VP9 entra acima de 1080p ou, até
-1080p, quando supera o melhor H.264 confirmado. O AV1 entra só acima de 1080p
-e sem VP9 na mesma qualidade. Com SDR e HDR na mesma qualidade, fica o SDR.
-Os fluxos são copiados para o MP4, nunca recodificados nem ampliados. O VP9
-com outro áudio no próprio arquivo fica fora. Cada opção informa `codec_video`
-e `compatibilidade` (`ampla`, `restrita` ou `desconhecida`). A interface
-identifica VP9 e AV1 na lista e avisa antes do download; o suporte do
-navegador não esconde opções.
+O catálogo vai até 2160p. Os fluxos são copiados para o MP4, nunca recodificados nem ampliados.
+
+| Codec | Quando entra |
+| --- | --- |
+| H.264 | Preferido |
+| VP9 | Acima de 1080p ou, até 1080p, quando supera o melhor H.264 confirmado. Com outro áudio no próprio arquivo, fica fora. |
+| AV1 | Só acima de 1080p e sem VP9 na mesma qualidade |
+
+- Com SDR e HDR na mesma qualidade, fica o SDR.
+- Cada opção informa `codec_video` e `compatibilidade` (`ampla`, `restrita` ou `desconhecida`).
+- A interface identifica VP9 e AV1 na lista e avisa antes do download. O suporte do navegador não esconde opções.
 
 O codec faz parte do identificador gravado na tarefa
 ([`domain/formatos.py`](../../desktop/src/mediaflow/domain/formatos.py)):
@@ -1361,47 +1684,70 @@ M4A saem do próprio vídeo, nunca da música associada à publicação.
 
 #### Catálogo do Android
 
-No Android, o catálogo prefere H.264
-até 1080p e admite também VP9 e AV1 acima disso, até 2160p. Até 1080p,
-o VP9 separado só entra se superar a maior qualidade H.264 que o aparelho
-decodifica, como no Reel com H.264 em 720p e VP9 em 1080p. Na mesma
-qualidade, o H.264 compatível é mantido. O AV1 continua só acima de 1080p.
-A seleção confere o codec, as dimensões e a taxa de quadros no aparelho
-antes de ordenar as opções. Nas playlists, o VP9 é comparado só com o H.264
-que cabe no limite escolhido. O recorte de um VP9 é conferido como VP9.
-Cada opção de vídeo informa a compatibilidade com outros apps: `ampla`
-(H.264), `restrita` (VP9 e AV1) ou `desconhecida`, que também vale para um
-catálogo sem o campo. A preferência `qualidade_video`, gravada como o tema,
-usa esse dado só em `escolherOpcaoInicial`. Nas playlists, ela define o
-limite inicial; a política gravada continua `ate-N`, sem preferência de
-codec, pois os formatos de cada item só são conhecidos no download.
-O VP9 pode vir em WebM ou em MP4, como no DASH do Facebook e do Instagram.
-O VP9 que já traz AAC no mesmo MP4, como o `hd` do Facebook, segue a mesma
-regra e é mantido como a origem o entregou. Com outro áudio, áudio não
-identificado ou WebM combinado, fica fora; o AAC separado não o substitui.
-O FFmpeg junta as trilhas por cópia. O decodificador e o parser de VP9
-permitem gravar a configuração do vídeo no MP4. O Android confere as
-dimensões e os codecs ao ler a saída. O áudio separado em M4A só é
-oferecido para uma faixa AAC original e é validado antes da publicação. Links HTTPS diretos no Android
-têm regras de validação próprias.
+O catálogo vai até 2160p. A seleção confere o codec, as dimensões e a taxa de quadros no aparelho antes de ordenar as
+opções.
 
-No TikTok, a faixa separada que o extrator informa é a música associada ao
-post e pode não ter a fala. O Android não a usa: M4A e MP3 saem do áudio do
-próprio vídeo. O app baixa o MP4 combinado e o FFmpeg copia a faixa AAC para
-o M4A, sem recodificar. Sem um vídeo com AAC declarado, o áudio não é oferecido.
+| Codec | Quando entra |
+| --- | --- |
+| H.264 | Preferido até 1080p. Na mesma qualidade, o H.264 compatível é mantido. |
+| VP9 | Acima de 1080p. Até 1080p, o VP9 separado só entra se superar a maior qualidade H.264 que o aparelho decodifica, como no Reel com H.264 em 720p e VP9 em 1080p. |
+| AV1 | Só acima de 1080p |
 
-O catálogo aceita só arquivos HTTPS diretos. O HLS, comum no X, fica fora:
-cada segmento é um endereço novo, que precisaria da mesma conferência de CDN,
-tamanho e integridade, e o FFmpeg do app não tem rede. Por isso, uma
-qualidade ou faixa de áudio que o X só publique em HLS não aparece.
+Cada opção de vídeo informa a compatibilidade com outros apps: `ampla` (H.264), `restrita` (VP9 e AV1) ou `desconhecida`, que
+também vale para um catálogo sem o campo.
 
-No Android, reconhecer o link prepara o interpretador local. Se o ID
-coincidir e os codecs dispensarem sondagem, a consulta de um vídeo
-individual do YouTube pode ser reutilizada por 30 s para o mesmo link
-e por até 60 s para iniciar um download. Repetir a consulta não renova
-os prazos. O download encerra o reaproveitamento. A tentativa
-usa arquivos temporários separados. Se o servidor recusar a URL assinada,
-o motor pode renovar a extração uma vez.
+<details>
+<summary><strong>Qualidade sugerida e playlists</strong></summary>
+
+- A preferência `qualidade_video`, gravada como o tema, usa esse dado só em `escolherOpcaoInicial`.
+- Nas playlists, ela define o limite inicial. A política gravada continua `ate-N`, sem preferência de codec, pois os formatos
+  de cada item só são conhecidos no download.
+- O VP9 das playlists é comparado só com o H.264 que cabe no limite escolhido.
+
+</details>
+
+<details>
+<summary><strong>VP9 em WebM ou MP4</strong></summary>
+
+- O VP9 pode vir em WebM ou em MP4, como no DASH do Facebook e do Instagram.
+- O VP9 que já traz AAC no mesmo MP4, como o `hd` do Facebook, segue a mesma regra e é mantido como a origem o entregou.
+- Com outro áudio, áudio não identificado ou WebM combinado, fica fora. O AAC separado não o substitui.
+- O FFmpeg junta as trilhas por cópia. O decodificador e o parser de VP9 permitem gravar a configuração do vídeo no MP4.
+- O Android confere as dimensões e os codecs ao ler a saída. O recorte de um VP9 é conferido como VP9.
+
+</details>
+
+<details>
+<summary><strong>Áudio em M4A e o caso do TikTok</strong></summary>
+
+O áudio separado em M4A só é oferecido para uma faixa AAC original e é validado antes da publicação.
+
+No TikTok, a faixa separada que o extrator informa é a música associada ao post e pode não ter a fala. O Android não a usa. M4A
+e MP3 saem do áudio do próprio vídeo. O app baixa o MP4 combinado e o FFmpeg copia a faixa AAC para o M4A, sem recodificar. Sem
+um vídeo com AAC declarado, o áudio não é oferecido.
+
+</details>
+
+<details>
+<summary><strong>Por que o HLS do X fica fora</strong></summary>
+
+O catálogo aceita só arquivos HTTPS diretos. O HLS, comum no X, fica fora. Cada segmento é um endereço novo, que precisaria da
+mesma conferência de CDN, tamanho e integridade, e o FFmpeg do app não tem rede. Por isso, uma qualidade ou faixa de áudio que o
+X só publique em HLS não aparece. Links HTTPS diretos no Android têm regras de validação próprias.
+
+</details>
+
+<details>
+<summary><strong>Reaproveitamento da consulta</strong></summary>
+
+No Android, reconhecer o link prepara o interpretador local. Se o ID coincidir e os codecs dispensarem sondagem, a consulta de
+um vídeo individual do YouTube pode ser reutilizada por 30 s para o mesmo link e por até 60 s para iniciar um download.
+
+- Repetir a consulta não renova os prazos. O download encerra o reaproveitamento.
+- A tentativa usa arquivos temporários separados.
+- Se o servidor recusar a URL assinada, o motor pode renovar a extração uma vez.
+
+</details>
 
 #### Antes de montar o catálogo
 
@@ -1410,29 +1756,43 @@ dimensões declarados. Havia tanto H.264/AAC (720×1280 e 400×224 nos
 ensaios) quanto VP9 (formato `hd` do Facebook). O catálogo precisa
 distingui-los para oferecer as opções compatíveis.
 
-- **Computador.** `sondagem.py` lê com `Range` o começo do arquivo e a
-  caixa `moov`, no início ou pelo deslocamento. Grava um arquivo esparso
-  do mesmo tamanho para o FFprobe ler localmente. O limite é de quatro
-  fluxos, com 12 s cada, por HTTPS e na CDN da origem.
-- **Android.** O adaptador devolve a lista `sondar`. Kotlin inspeciona
-  com MediaExtractor e chama `catalogar`. O download repete a inspeção
-  para reencontrar o plano. O MP4 direto do Instagram pode declarar
-  só o vídeo. Ele também é inspecionado, salvo se outro formato já garante
-  H.264 com AAC na mesma qualidade. Se a leitura não encontra áudio em nenhuma
-  versão, como nos GIFs do X, o vídeo é oferecido como "sem áudio".
-  Uma publicação toda sem áudio e sem H.264 declarado também é
-  inspecionada: há Reels em que o extrator informa só a falta de áudio.
-- **MP4 que o MediaExtractor não lê.** Os GIFs do X têm uma caixa `ctts`
-  com flags fora do padrão, e o leitor do Android informa zero trilhas. O app
-  conta as trilhas declaradas na `moov`. Se faltar alguma na leitura, o
-  FFmpeg copia o primeiro segundo do arquivo local para um MP4 novo, sem
-  recodificar, em até 4 s e cerca de 8 MB, e o MediaExtractor lê essa cópia.
-  Não há novas requisições. Só a `moov` sem áudio confirma que o vídeo é
-  mudo; uma trilha declarada e não lida fica com codec desconhecido. No
-  download, o arquivo completo passa pela mesma cópia antes da validação,
-  que exige todas as trilhas. Links diretos não usam esse caminho.
-- **Qualidade.** É o menor lado do vídeo. 1920×1080 e 1080×1920
-  aparecem como 1080p.
+A qualidade é o menor lado do vídeo. 1920×1080 e 1080×1920 aparecem como 1080p.
+
+**No computador**
+
+`sondagem.py` lê com `Range` o começo do arquivo e a caixa `moov`, no início ou pelo deslocamento. Grava um arquivo esparso do
+mesmo tamanho para o FFprobe ler localmente. O limite é de quatro fluxos, com 12 s cada, por HTTPS e na CDN da origem.
+
+**No Android**
+
+O adaptador devolve a lista `sondar`. Kotlin inspeciona com MediaExtractor e chama `catalogar`. O download repete a inspeção para
+reencontrar o plano.
+
+<details>
+<summary><strong>Vídeos sem áudio no Android</strong></summary>
+
+- O MP4 direto do Instagram pode declarar só o vídeo. Ele também é inspecionado, salvo se outro formato já garante H.264 com AAC
+  na mesma qualidade.
+- Se a leitura não encontra áudio em nenhuma versão, como nos GIFs do X, o vídeo é oferecido como "sem áudio".
+- Uma publicação toda sem áudio e sem H.264 declarado também é inspecionada, porque há Reels em que o extrator informa só a falta
+  de áudio.
+
+</details>
+
+<details>
+<summary><strong>MP4 que o MediaExtractor não lê</strong></summary>
+
+Os GIFs do X têm uma caixa `ctts` com flags fora do padrão, e o leitor do Android informa zero trilhas.
+
+1. O app conta as trilhas declaradas na `moov`.
+2. Se faltar alguma na leitura, o FFmpeg copia o primeiro segundo do arquivo local para um MP4 novo, sem recodificar, em até 4 s e
+   cerca de 8 MB.
+3. O MediaExtractor lê essa cópia. Não há novas requisições.
+
+Só a `moov` sem áudio confirma que o vídeo é mudo. Uma trilha declarada e não lida fica com codec desconhecido. No download, o
+arquivo completo passa pela mesma cópia antes da validação, que exige todas as trilhas. Links diretos não usam esse caminho.
+
+</details>
 
 <details>
 <summary><strong>Por que o FFprobe lê um arquivo local</strong></summary>
@@ -1476,14 +1836,12 @@ no Android, escolhe a maior qualidade permitida até o limite. A saída registra
   tocar nas concluídas nem em tarefas de fora.
 - "Repetir itens" cria novas tentativas só para falhas, canceladas e
   interrompidas, na mesma posição.
-- Vídeo repetido na playlist aparece desmarcado, apontando para a
-  primeira ocorrência. Vídeos já baixados num formato equivalente são
-  pulados, a menos que o usuário peça para baixar de novo. Para `mp4-max-N`,
-  um arquivo abaixo do limite só equivale se também veio de uma busca pela
-  maior qualidade até N ou mais. Recortes não
-  contam como mídias inteiras; no computador, o arquivo precisa passar pela
-  validação de publicação. Posições duplicadas não são aceitas na criação
-  de um grupo no computador.
+- Vídeo repetido na playlist aparece desmarcado, apontando para a primeira ocorrência.
+- Vídeos já baixados num formato equivalente são pulados, a menos que o usuário peça para baixar de novo. Recortes não contam
+  como mídias inteiras.
+- Para `mp4-max-N`, um arquivo abaixo do limite só equivale se também veio de uma busca pela maior qualidade até N ou mais.
+- No computador, o arquivo precisa passar pela validação de publicação, e posições duplicadas não são aceitas na criação de um
+  grupo.
 - Playlists e tarefas avulsas compartilham a ordem de publicação.
   Uma tarefa de outra origem pode passar na frente quando a primeira está
   em espera ou já tem dois downloads em andamento.
@@ -1511,7 +1869,7 @@ Para acrescentar uma plataforma no futuro:
 9. Atualizar o README (origens aceitas), este documento, o guia de uso (diferenças entre plataformas),
    `docs/transparencia/licencas.md` (ícone) e o CHANGELOG.
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

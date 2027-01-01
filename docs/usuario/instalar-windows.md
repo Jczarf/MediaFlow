@@ -11,6 +11,8 @@ Confira os [ambientes testados](compatibilidade.md#windows).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Passo a passo
 
 1. Em **Baixar**, escolha **Windows 10 e 11**. Há um instalador por versão,
@@ -40,6 +42,8 @@ O ícone perto do relógio dá acesso a **Abrir o MediaFlow** e **Encerrar o Med
 Se ele estiver oculto, clique na seta da área de notificação.
 Veja como [encerrar o programa](uso.md#fechar-suspender-ou-desligar).
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Atualizar e desinstalar
 
 Antes de atualizar ou desinstalar, conclua as tarefas e encerre o MediaFlow.
@@ -64,6 +68,8 @@ Abra **Configurações → Aplicativos → MediaFlow → Desinstalar**. O histó
 continua no perfil em `%LOCALAPPDATA%\MediaFlow`. As mídias continuam onde
 foram salvas, em `%LOCALAPPDATA%\MediaFlow\downloads` por padrão ou na pasta
 de destino escolhida.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Se algo der errado
 
@@ -103,6 +109,8 @@ Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 
 </details>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Pelo terminal
 
 <details>
@@ -128,7 +136,7 @@ navegador. Ctrl+C encerra o servidor.
 
 </details>
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

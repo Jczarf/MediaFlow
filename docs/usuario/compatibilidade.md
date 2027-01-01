@@ -9,6 +9,8 @@ Escolha um pacote para seu aparelho. Os requisitos abaixo vêm das
 receitas atuais. A [homologação por versão](../engenharia/testes.md)
 registra quais pacotes foram testados, em quais sistemas e com quais limites.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Resumo
 
 | Aparelho | Pacote | Memória e espaço de referência |
@@ -28,6 +30,8 @@ TV com Android, Chromebook e relógio seguem sem ensaios registrados.
 > - **Android.** Abra **Configurações → Sobre o telefone**.
 > - **Linux.** A primeira linha de `ldd --version` precisa mostrar glibc 2.35 ou mais recente.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Windows
 
 Há um único instalador por versão, que verifica a compatibilidade sozinho. Não é
@@ -44,6 +48,8 @@ O instalador trabalha no perfil do usuário. A
 [receita NSIS](../../packaging/windows/instalador.nsi) contém as verificações
 de versão e arquitetura.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Linux
 
 | Seu ambiente | Pacote a escolher |
@@ -58,6 +64,8 @@ RPM e DEB declaram glibc 2.35 ou mais recente e a biblioteca C++.
 Veja a [receita RPM](../../packaging/linux/mediaflow.spec) e a
 [geração do DEB](../../packaging/linux/construir-nativos.sh).
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android
 
 | Situação | O que esperar |
@@ -70,6 +78,8 @@ Veja a [receita RPM](../../packaging/linux/mediaflow.spec) e a
 | 1 GB de RAM | A execução em emulador foi mais lenta. Falta ensaio em aparelho físico nessa faixa. |
 | Aparelho sem serviços do Google | O [Gradle do app](../../android/app/build.gradle.kts) não inclui essa dependência. Falta ensaio em um aparelho físico nessa configuração. |
 | Android 7 ou anterior, ou sistema de 32 bits | O pacote requer API 26 e inclui somente as duas ABIs de 64 bits. |
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Navegador
 
@@ -92,15 +102,19 @@ testa Popover API, `HTMLDialogElement.showModal()`, `:has()` e
 `AbortSignal.any()`. Ela verifica recursos, sem comparar números de versão
 ou nomes de navegador.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Em um aparelho simples
 
-Em aparelhos com menos memória ou processador mais lento, comece em
-**360p** ou **480p** e feche abas ou aplicativos que estiverem ocupando memória.
-Baixar um MP4 disponível na origem costuma exigir menos processamento do que
-converter áudio para MP3. A conexão e a origem também influenciam o tempo.
+- Comece em **360p** ou **480p**.
+- Feche abas ou aplicativos que estiverem ocupando memória.
+- Prefira um MP4 disponível na origem. Costuma exigir menos processamento do que converter áudio para MP3.
 
-Os [resultados históricos de desempenho](../engenharia/testes.md#ambientes-e-desempenho)
-mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
+A conexão e a origem também influenciam o tempo. Os
+[resultados históricos de desempenho](../engenharia/testes.md#ambientes-e-desempenho) mostram quanto
+demorou e qual foi o consumo nos ambientes ensaiados.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Limitações
 
@@ -130,7 +144,7 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
 
 </details>
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

@@ -10,14 +10,18 @@ Veja os [aparelhos testados](compatibilidade.md#android).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Passo a passo
 
 ### 1. Baixe pelo celular
 
-Abra a página de downloads no celular e toque em **Android 8 ou mais recente**. Se o navegador mostrar um
-aviso genérico sobre arquivos APK, confira a origem. Antes de instalar, compare o SHA-256
-com o publicado na mesma versão (veja [Conferir o arquivo](#conferir-o-arquivo)). Se houver
-detecção de ameaça, não prossiga.
+1. Abra a página de downloads no celular e toque em **Android 8 ou mais recente**.
+2. Se o navegador mostrar um aviso genérico sobre arquivos APK, confira a origem.
+3. Antes de instalar, compare o SHA-256 com o publicado na mesma versão (veja
+   [Conferir o arquivo](#conferir-o-arquivo)).
+
+Se houver detecção de ameaça, não prossiga.
 
 ### 2. Abra o arquivo
 
@@ -63,6 +67,8 @@ localização, câmera, microfone ou SMS. Depois, faça a
 Ao terminar a instalação, volte à tela do passo 3 e desligue **Permitir desta fonte**.
 Você só precisa religar para atualizar.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Guia por marca
 
 Use o aviso do passo 3 para abrir a configuração correta. Se ele não aparecer,
@@ -80,6 +86,8 @@ Os documentos oficiais foram conferidos em 4 de dezembro de 2026. São
 orientações de sistema, não testes do MediaFlow em aparelhos físicos. Não
 altere uma política de segurança imposta por administrador ou responsável.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Avisos do sistema
 
 O Android pode mostrar avisos sobre a origem do APK ou bloquear a instalação. Confira a
@@ -87,11 +95,15 @@ procedência e o SHA-256 e siga as orientações abaixo; se houver detecção de
 
 ### Se aparecer "desenvolvedor não verificado"
 
-A verificação de desenvolvedores depende do aparelho e do estágio de implantação.
-Se o Android oferecer o fluxo avançado, a configuração exige reinício, confirmação
-da sua identidade e uma espera inicial de 24 horas. Ao prosseguir, prefira
-a autorização temporária de sete dias.
-Veja o [passo a passo na Ajuda do Android](https://support.google.com/android/answer/17588095?hl=pt-BR).
+A verificação de desenvolvedores depende do aparelho e do estágio de implantação. Se o Android oferecer o
+fluxo avançado, a configuração exige:
+
+- reinício
+- confirmação da sua identidade
+- uma espera inicial de 24 horas
+
+Ao prosseguir, prefira a autorização temporária de sete dias. Veja o
+[passo a passo na Ajuda do Android](https://support.google.com/android/answer/17588095?hl=pt-BR).
 
 > [!CAUTION]
 > Se alguém ligar ou mandar mensagem pedindo para você ativar essa opção,
@@ -109,6 +121,8 @@ Se ele bloquear como app **nocivo**, não insista:
 [avise-nos](https://github.com/Jczarf/MediaFlow/issues/new/choose) com a mensagem.
 Mantenha o Play Protect ligado.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Atualizar e desinstalar
 
 ### Atualizar
@@ -118,11 +132,14 @@ A biblioteca, a fila e as preferências são mantidas.
 
 ### Desinstalar
 
-A partir da 1.1.0, antes de desinstalar, [exporte a biblioteca completa](uso.md#exportar-e-importar-a-biblioteca-completa).
-Na 1.0.1, salve o manifesto em **Configurações → Biblioteca → Backup e recuperação**
-e guarde as mídias.
-Depois segure o ícone e escolha **Desinstalar**. As mídias em **Download › MediaFlow**
-permanecem no aparelho.
+1. Guarde a biblioteca. A partir da 1.1.0,
+   [exporte a biblioteca completa](uso.md#exportar-e-importar-a-biblioteca-completa). Na 1.0.1, salve o
+   manifesto em **Configurações → Biblioteca → Backup e recuperação** e guarde as mídias.
+2. Segure o ícone e escolha **Desinstalar**.
+
+As mídias em **Download › MediaFlow** permanecem no aparelho.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Se algo der errado
 
@@ -138,6 +155,8 @@ permanecem no aparelho.
 
 Se os downloads pararem com a tela apagada, veja as
 [orientações de bateria](solucao-de-problemas.md#downloads-com-a-tela-apagada).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Conferir o arquivo
 
@@ -156,7 +175,7 @@ Ajuste os nomes à versão que você baixou e compare com a [impressão digital 
 
 </details>
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

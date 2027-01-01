@@ -13,6 +13,8 @@ O [Gradle do aplicativo](app/build.gradle.kts) define a versão do código
 **1.4.1 (27)**, Android 8.0 como mínimo (API 26), SDK alvo 36 e
 as ABIs `arm64-v8a` e `x86_64`.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../docs/assets/marca/faixas/divisor-celular.svg"><img src="../docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Estrutura
 
 | Caminho | Conteúdo |
@@ -28,6 +30,8 @@ as ABIs `arm64-v8a` e `x86_64`.
 | `app/src/main/python/motor_android.py` | Adaptador do yt-dlp |
 | `app/src/test/`, `app/src/androidTest/` | Testes JVM e instrumentados |
 | `tests/` | Testes do adaptador Python, executados com o pytest do computador |
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../docs/assets/marca/faixas/divisor-celular.svg"><img src="../docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Compilar e testar
 
@@ -50,7 +54,7 @@ Para preparar o SDK e compilar o motor, use [Ambiente e build do APK](../docs/en
 Veja o [roteiro de testes](../docs/engenharia/desenvolvimento.md#testes-do-android)
 para executar os instrumentados em ambiente descartável.
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../docs/assets/marca/faixas/divisor-celular.svg"><img src="../docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

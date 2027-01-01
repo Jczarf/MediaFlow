@@ -23,6 +23,8 @@ arquivo ou encontrar a pasta onde ele foi salvo.
 <sub>As capturas usam filmes e músicas de licença livre
 ([créditos](../transparencia/licencas.md#mídias-das-capturas)).</sub>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Primeira abertura
 
 Leia os termos, marque a caixa e selecione **Aceitar e continuar**.
@@ -53,18 +55,22 @@ Reabra em **Ajuda → Sobre o MediaFlow** no computador ou em
 | 10 a 12 | Nenhum pedido na abertura. O app já pode gravar na própria pasta. |
 | 8 e 9 | Acesso de gravação para a pasta **Download › MediaFlow**. |
 
-Sem a permissão de armazenamento no Android 8 e 9, você ainda pode
-consultar links e selecionar formatos ou itens de playlists. Ao usar
-**Adicionar à fila** ou repetir uma tarefa, o Android pede a permissão
-novamente. Se você permitir, a ação segue uma vez, com a seleção
-preservada. Se recusar, nenhuma tarefa é criada. Quando o sistema parar
-de mostrar a janela, use **Abrir configurações**.
+Sem a permissão de armazenamento no Android 8 e 9:
+
+- Você ainda pode consultar links e selecionar formatos ou itens de playlists.
+- Ao usar **Adicionar à fila** ou repetir uma tarefa, o Android pede a
+  permissão novamente.
+- Se você permitir, a ação segue uma vez, com a seleção preservada. Se
+  recusar, nenhuma tarefa é criada.
+- Quando o sistema parar de mostrar a janela, use **Abrir configurações**.
 
 A pasta padrão é criada no primeiro download. Veja as opções em
 [Pasta de downloads no Android](#pasta-de-downloads-no-android). Os acessos
-usados pelo app estão descritos na [política de privacidade](../transparencia/termos-e-privacidade.md#permissões-do-android).
+usados pelo app estão na [política de privacidade](../transparencia/termos-e-privacidade.md#permissões-do-android).
 
 </details>
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Primeiro download
 
@@ -92,39 +98,68 @@ direita. O tamanho estimado aparece embaixo da escolhida.</sub>
 
 ### Formatos e links
 
-- **MP4.** O vídeo mantém a codificação da origem e pode chegar a 2160p
-  (4K). No computador, as opções em VP9 ou AV1 aparecem identificadas, com
-  um aviso antes de baixar: alguns aparelhos, TVs, players e editores não as
-  abrem. No Android, abra **Qualidade do vídeo** para ver todas as
-  resoluções, que também dependem do aparelho. Quando o formato escolhido é
-  menos aceito, aparece o aviso **Pode não ser reproduzido em outros
-  aplicativos**.
-- **Sugestão de qualidade no computador.** Sem um padrão salvo, a sugestão
-  é a melhor opção em H.264 até 1080p. Para mudar, marque **Salvar como
-  padrão** na consulta, clique em **Qualidade** no pé do painel vermelho ou
-  use **Configurações → Qualidade padrão**. Um padrão
-  em VP9 ou AV1 passa a sugerir a maior qualidade.
-- **Sugestão de qualidade no Android.** Em **Configurações**, **Qualidade
-  de vídeo** define a resolução sugerida nas próximas consultas. **Maior
-  compatibilidade (padrão)** sugere a melhor opção em H.264 até 1080p; sem
-  ela, sugere outra disponível. **Maior qualidade** sugere a maior resolução
-  compatível com o aparelho, até 2160p. Nas playlists, a preferência define
-  só o limite inicial: até 1080p ou até 2160p. Cada vídeo sai na maior
-  qualidade até o limite, mesmo em formato menos aceito. A fila e as
-  mídias já salvas não mudam.
-- **Áudio.** O M4A guarda a faixa AAC da origem sem conversão. No Android,
-  aparece quando a origem fornece essa faixa separada. No computador, ela
-  também pode sair de um vídeo com áudio AAC. No TikTok, MP3 e M4A vêm do
-  próprio vídeo, que é baixado inteiro antes. O MP3 continua disponível a
-  320 kbps. A conversão não recupera detalhes perdidos na origem.
-- **YouTube.** Um link com vídeo e playlist pergunta qual você quer
-  consultar. Para selecionar vários vídeos, veja [Playlists do YouTube](#playlists-do-youtube).
-- **Links de compartilhamento.** Os links oficiais do Facebook
-  (`fb.watch/…` e `facebook.com/share/…`) e do Instagram
-  (`instagram.com/share/…`) funcionam quando o destino é público, assim como
-  `tiktok.com/t/…`.
-- **Android.** Também aceita links HTTPS diretos para MP4, MP3, M4A,
-  WebM, OGG e WAV.
+| Formato | O que você recebe |
+| --- | --- |
+| **MP4** | Vídeo com a codificação da origem, até 2160p (4K) |
+| **M4A** | A faixa AAC da origem, sem conversão |
+| **MP3** | Áudio convertido a 320 kbps. A conversão não recupera detalhes perdidos na origem. |
+
+#### Qualidade do vídeo
+
+- **No computador**, as opções em VP9 ou AV1 aparecem identificadas, com um
+  aviso antes de baixar. Alguns aparelhos, TVs, players e editores não as abrem.
+- **No Android**, abra **Qualidade do vídeo** para ver todas as resoluções, que
+  também dependem do aparelho. Um formato menos aceito mostra o aviso **Pode
+  não ser reproduzido em outros aplicativos**.
+
+<details>
+<summary><strong>Mudar a qualidade sugerida no computador</strong></summary>
+
+Sem um padrão salvo, a sugestão é a melhor opção em H.264 até 1080p. Há três
+formas de mudar:
+
+- marque **Salvar como padrão** na consulta
+- clique em **Qualidade** no pé do painel vermelho
+- use **Configurações → Qualidade padrão**
+
+Um padrão em VP9 ou AV1 passa a sugerir a maior qualidade.
+
+</details>
+
+<details>
+<summary><strong>Mudar a qualidade sugerida no Android</strong></summary>
+
+Em **Configurações**, **Qualidade de vídeo** define a resolução sugerida nas
+próximas consultas. A fila e as mídias já salvas não mudam.
+
+- **Maior compatibilidade (padrão)** sugere a melhor opção em H.264 até 1080p. Sem ela, sugere
+  outra disponível. Nas playlists, o limite inicial é 1080p.
+- **Maior qualidade** sugere a maior resolução compatível com o aparelho, até 2160p. Nas playlists, o
+  limite inicial é 2160p.
+
+Nas playlists, cada vídeo sai na maior qualidade até o limite, mesmo em
+formato menos aceito.
+
+</details>
+
+<details>
+<summary><strong>Quando o M4A aparece</strong></summary>
+
+- **No Android**, quando a origem fornece a faixa AAC separada.
+- **No computador**, também pode sair de um vídeo com áudio AAC.
+- **No TikTok**, MP3 e M4A vêm do próprio vídeo, que é baixado inteiro antes.
+
+</details>
+
+#### Links aceitos
+
+| Origem | O que funciona |
+| --- | --- |
+| YouTube | Um link com vídeo e playlist pergunta qual você quer consultar. Para selecionar vários vídeos, veja [Playlists do YouTube](#playlists-do-youtube). |
+| Facebook | Também `fb.watch/…` e `facebook.com/share/…`, quando o destino é público |
+| Instagram | Também `instagram.com/share/…`, quando o destino é público |
+| TikTok | Também `tiktok.com/t/…` |
+| Arquivo direto, só no Android | Links HTTPS para MP4, MP3, M4A, WebM, OGG e WAV |
 
 Para corrigir o endereço, use **Cancelar consulta**. No computador, o
 link continua no campo. **×** limpa o endereço.
@@ -147,12 +182,15 @@ lista. Cole um por vez.
 No computador, a consulta mostra **Já está na biblioteca** e o formato do
 arquivo. **Abrir** leva até ele. Você ainda pode baixar em outra qualidade.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Downloads e fila
 
-Até três downloads andam juntos, no máximo dois da mesma plataforma. No
-computador, a fila aparece no painel vermelho, embaixo das plataformas. No
-Android, fica na aba **Baixar**, abaixo do campo do link, e enquanto uma mídia termina de ser
-processada, a próxima já pode começar a baixar.
+Até três downloads andam juntos, no máximo dois da mesma plataforma.
+
+- **No computador**, a fila aparece no painel vermelho, embaixo das plataformas.
+- **No Android**, fica na aba **Baixar**, abaixo do campo do link. Enquanto uma
+  mídia termina de ser processada, a próxima já pode começar a baixar.
 
 <img src="../assets/capturas/android/fila.webp" width="260" alt="Android: dois downloads em andamento, com progresso, velocidade e tempo restante">
 
@@ -162,64 +200,89 @@ processada, a próxima já pode começar a baixar.
 
 <img src="../assets/capturas/desktop/fila.webp" width="840" alt="Computador: painel vermelho com dois downloads em andamento, com capa, progresso, velocidade e tempo restante, e três na fila">
 
-- **Computador.** Quando uma tarefa entra, a interface limpa o
-  campo e a consulta. Uma falha ou playlist sem itens novos mantém os dois.
-  O download aparece no painel vermelho, embaixo das plataformas, com a capa,
-  o progresso, a velocidade e o tempo restante. O **X** cancela, e um download
-  já começado pede confirmação. A fila tem as seções **Em andamento**,
-  **Na fila**, **Playlists** e **Não concluídos** e some quando não há nada
-  nelas. Com um vídeo ou uma música no painel, o botão com a seta e o número,
-  ao lado da busca, traz a fila de volta. Se havia um link consultado, ele
-  continua à espera em **Voltar à consulta**.
-- **Android.** O download aparece abaixo do campo, que fica livre para outro
-  link. O progresso também aparece na notificação, se ela estiver autorizada.
+#### Fila no computador
+
+Cada download mostra a capa, o progresso, a velocidade e o tempo restante.
+
+- **O campo fica livre.** Quando uma tarefa entra, a interface limpa o campo e
+  a consulta. Uma falha ou playlist sem itens novos mantém os dois.
+- **O X cancela.** Um download já começado pede confirmação.
+- **A fila tem quatro seções.** São **Em andamento**, **Na fila**,
+  **Playlists** e **Não concluídos**. Ela some quando não há nada nelas.
+- **Para voltar à fila** com um vídeo ou uma música no painel, use o botão com a
+  seta e o número, ao lado da busca.
+- **Para voltar ao link consultado**, use **Voltar à consulta**.
+
+#### Fila no Android
+
+O download aparece abaixo do campo, que fica livre para outro link. O progresso
+também aparece na notificação, se ela estiver autorizada.
 
 ### Se a internet cair
 
-O download volta para a fila e começa do início na próxima tentativa. O
-MediaFlow mostra a hora dela, tanto na queda de internet quanto quando a
-plataforma limita a conexão.
+| O que houve | O que o MediaFlow faz |
+| --- | --- |
+| A internet caiu | O download volta para a fila e começa do início na próxima tentativa. No computador, **Tentar agora** dispensa a espera. |
+| A plataforma limitou a conexão | O download também volta para a fila. Resta aguardar. |
+| A plataforma recusou o arquivo no meio do caminho | Pede um endereço novo e tenta mais duas vezes antes de desistir. |
 
-No computador, **Tentar agora** dispensa a espera depois de uma queda. Se foi a
-plataforma que limitou, resta aguardar. A espera cresce de alguns segundos até
-15 minutos, e um download que esgota as tentativas vai para **Não concluídos**.
-
-Às vezes a plataforma recusa o arquivo no meio do caminho. O MediaFlow pede um
-endereço novo e tenta mais duas vezes antes de desistir.
+O MediaFlow mostra a hora da próxima tentativa. No computador, a espera cresce
+de alguns segundos até 15 minutos, e um download que esgota as tentativas vai
+para **Não concluídos**.
 
 ### Conclusão e problemas no computador
 
-- **Concluído.** Fica por 5 s na fila, com um botão para reproduzir, e segue na
-  Biblioteca. Durante o download, o título da janela mostra a porcentagem. Com a janela minimizada ou em
-  outra aba, o sistema avisa se você tiver permitido notificações.
-- **Não concluídos.** Reúne o que falhou, foi interrompido ou você cancelou.
-  O menu do item permite tentar de novo ou remover da
-  fila. **Tentar todos** repete falhas e interrupções. **Limpar** tira
-  os itens da seção. As duas ações oferecem **Desfazer**.
-- **Falha repetida.** Na segunda falha do mesmo pedido em 24 h, o app
-  oferece **Remover da fila**. Na terceira, arquiva o item. A contagem
-  considera link, formato e trecho e zera após um sucesso. Falhas de
-  rede, limite temporário, disco e motor ficam fora dela.
-- **Aviso.** O cartão no canto da janela mostra o motivo e o próximo
-  passo. Ele dura 12 s e pausa durante a interação. As falhas ficam
-  acessíveis pelo sino e por **Não concluídos**.
+**Quando dá certo**
+
+- O item **Concluído** fica por 5 s na fila, com um botão para reproduzir, e
+  segue na Biblioteca.
+- Durante o download, o título da janela mostra a porcentagem.
+- Com a janela minimizada ou em outra aba, o sistema avisa se você tiver
+  permitido notificações.
+
+**Quando dá errado**
+
+- Um **Aviso** no canto da janela mostra o motivo e o próximo passo. Ele dura
+  12 s e pausa durante a interação.
+- **Não concluídos** reúne o que falhou, foi interrompido ou você cancelou. As
+  falhas também ficam acessíveis pelo sino.
+- O menu do item permite tentar de novo ou remover da fila.
+- **Tentar todos** repete falhas e interrupções. **Limpar** tira os itens da
+  seção. As duas ações oferecem **Desfazer**.
+
+<details>
+<summary><strong>Falha repetida</strong></summary>
+
+Na segunda falha do mesmo pedido em 24 h, o app oferece **Remover da fila**. Na
+terceira, arquiva o item.
+
+A contagem considera link, formato e trecho e zera após um sucesso. Falhas de
+rede, limite temporário, disco e motor ficam fora dela.
+
+</details>
 
 ### Se o download parar no meio
 
-| Quando parou | Plataforma | O que acontece e o que fazer |
-| --- | --- | --- |
-| Durante a transferência | `Computador e Android` | Use **Tentar novamente**. O download começa do início. |
-| Durante o recorte, com a mídia inteira guardada | `Android` | Reabra o app. A fila pode retomar o recorte com o arquivo já baixado. Se faltou espaço, libere espaço e use **Tentar novamente**. |
-| Com a mídia pronta, após perder acesso à pasta | `Android` | [Restabeleça o acesso](#restabelecer-o-acesso) ou escolha outra pasta. O app pode publicar a mídia guardada sem baixar de novo. |
-| Durante o recorte | `Computador` | A tarefa fica **Interrompida**. Use **Tentar novamente** para baixar e recortar de novo. |
+| Quando parou | O que acontece e o que fazer |
+| --- | --- |
+| Durante a transferência | Use **Tentar novamente**. O download começa do início. |
+| Durante o recorte, no computador | A tarefa fica **Interrompida**. Use **Tentar novamente** para baixar e recortar de novo. |
+| Durante o recorte, no Android, com a mídia inteira guardada | Reabra o app. A fila pode retomar o recorte com o arquivo já baixado. Se faltou espaço, libere espaço e use **Tentar novamente**. |
+| Com a mídia pronta, no Android, após perder acesso à pasta | [Restabeleça o acesso](#restabelecer-o-acesso) ou escolha outra pasta. O app pode publicar a mídia guardada sem baixar de novo. |
 
 ### Fechar, suspender ou desligar
 
-| O que você faz | Computador | Android |
-| --- | --- | --- |
-| Fecha a janela ou vai para outro app | A fila continua quando você fecha o navegador. | A fila pode continuar pelo serviço em primeiro plano. A música pode continuar mesmo se você tirar o app dos recentes. |
-| Apaga a tela ou bloqueia | Continua enquanto o computador estiver acordado. Se ele suspender, a transferência pode retomar ou falhar ao acordar. | Depende das restrições de rede, bateria e tempo do sistema. [Veja o que fazer se parar](solucao-de-problemas.md#downloads-com-a-tela-apagada). |
-| Encerra ou reinicia o aparelho | Download ativo fica **Interrompido**. | Download ativo, **Forçar parada** ou encerramento por falta de memória podem deixar o item **Interrompido**. O recorte pode retomar se a mídia inteira foi guardada. |
+| No computador | O que acontece |
+| --- | --- |
+| Fecha o navegador | A fila continua. |
+| Apaga a tela ou bloqueia | Continua enquanto o computador estiver acordado. Se ele suspender, a transferência pode retomar ou falhar ao acordar. |
+| Encerra ou reinicia | O download ativo fica **Interrompido**. |
+
+| No Android | O que acontece |
+| --- | --- |
+| Vai para outro app | A fila pode continuar pelo serviço em primeiro plano. A música pode continuar mesmo se você tirar o app dos recentes. |
+| Apaga a tela ou bloqueia | Depende das restrições de rede, bateria e tempo do sistema. [Veja o que fazer se parar](solucao-de-problemas.md#downloads-com-a-tela-apagada). |
+| Reinicia, usa **Forçar parada** ou falta memória | O download ativo pode ficar **Interrompido**. O recorte pode retomar se a mídia inteira foi guardada. |
 
 Nas duas plataformas, as mídias publicadas ficam na biblioteca enquanto
 o armazenamento estiver acessível. O MediaFlow abre quando você o inicia.
@@ -228,10 +291,13 @@ o armazenamento estiver acessível. O MediaFlow abre quando você o inicia.
 <summary><strong>Encerrar o MediaFlow no computador</strong></summary>
 
 Use **Configurações → Encerrar o MediaFlow** ou, no Windows, a opção do
-ícone perto do relógio. Se um download estiver ativo, o app pede confirmação.
-A interface tenta fechar sua própria janela. Se o navegador impedir, feche-a
-com **Ctrl+W**. Ctrl+C, encerramento da sessão ou parada forçada também
-interrompem a tarefa ativa.
+ícone perto do relógio.
+
+- Se um download estiver ativo, o app pede confirmação.
+- A interface tenta fechar sua própria janela. Se o navegador impedir, feche-a
+  com **Ctrl+W**.
+- Ctrl+C, encerramento da sessão ou parada forçada também interrompem a tarefa
+  ativa.
 
 <img src="../assets/capturas/windows/confirmacao.webp" width="380" alt="Windows: Não mantém o download e Sim encerra o programa e interrompe a tarefa">
 
@@ -240,10 +306,20 @@ Para abrir novamente, use o menu do sistema ou **Abrir o MediaFlow** pelo
 
 </details>
 
-No Android, para encerrar a atividade, cancele tarefas ativas e pendentes,
-encerre a reprodução e feche o app. Uma música pausada é encerrada ao tirar
-o app dos recentes. Se a fila parar com a tela apagada, consulte as
+<details>
+<summary><strong>Encerrar a atividade no Android</strong></summary>
+
+1. Cancele as tarefas ativas e pendentes.
+2. Encerre a reprodução.
+3. Feche o app.
+
+Uma música pausada é encerrada ao tirar o app dos recentes. Se a fila parar com
+a tela apagada, consulte as
 [orientações de bateria](solucao-de-problemas.md#downloads-com-a-tela-apagada).
+
+</details>
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Baixar só um trecho
 
@@ -251,25 +327,36 @@ o app dos recentes. Se a fila parar com a tela apagada, consulte as
 
 <sub>Trecho de 0:35 a 2:05 no computador.</sub>
 
-No computador, puxe as pontas da fita do vídeo ou escolha **Trecho** e digite
-o início e o fim. A capa mostra a cena de cada ponta. No Android, escolha
-**Trecho** em **O que baixar**.
+- **No computador**, puxe as pontas da fita do vídeo ou escolha **Trecho** e
+  digite o início e o fim. A capa mostra a cena de cada ponta.
+- **No Android**, escolha **Trecho** em **O que baixar**. Use também **Do
+  início**, **Até o fim** ou as barras de ajuste.
 
-Funciona com MP4 e MP3 das cinco origens quando a duração é conhecida e, no
-computador, também com M4A. Playlists e links HTTPS diretos são baixados
-inteiros. No Android, o mesmo vale para M4A e vídeos acima de 1080p.
+Digite só os números. Por exemplo, 230 vira **2:30** e 13000 vira **1:30:00**.
+Apagar volta a **0:00**. Minutos e segundos vão de 00 a 59.
 
-- Digite só os números. Por exemplo, 230 vira **2:30** e 13000 vira **1:30:00**.
-  Apagar volta a **0:00**. Minutos e segundos vão de 00 a 59.
-- No Android, use também **Do início**, **Até o fim** ou as barras de ajuste.
-- A mídia inteira é salva sem recorte quando os limites cobrem toda a duração.
-- O resumo estima o tamanho e a duração. A fila só aceita um trecho válido.
+| Mídia | Computador | Android |
+| --- | --- | --- |
+| MP4 e MP3 das cinco origens, com duração conhecida | Sim | Sim, com vídeo até 1080p |
+| M4A | Sim | Não, baixa inteiro |
+| Playlists | Não, baixam inteiras | Não, baixam inteiras |
+| Links HTTPS diretos | — | Não, baixam inteiros |
 
-O MediaFlow baixa e confere a mídia inteira, recorta no aparelho, valida o
-resultado e publica só o trecho. O nome indica o intervalo, como
-“Aula (2m30s–9m00s).mp3”. O MP3 busca os pontos escolhidos, com tolerância
-de duração. O MP4 pode começar no quadro-chave anterior, pois preserva a
-codificação do vídeo.
+O resumo estima o tamanho e a duração. A fila só aceita um trecho válido. Quando
+os limites cobrem toda a duração, a mídia inteira é salva sem recorte.
+
+<details>
+<summary><strong>Como o recorte é feito</strong></summary>
+
+1. O MediaFlow baixa e confere a mídia inteira.
+2. Recorta no aparelho e valida o resultado.
+3. Publica só o trecho. O nome indica o intervalo, como
+   “Aula (2m30s–9m00s).mp3”.
+
+O MP3 busca os pontos escolhidos, com tolerância de duração. O MP4 pode começar
+no quadro-chave anterior, pois preserva a codificação do vídeo.
+
+</details>
 
 <details>
 <summary><strong>Se algo der errado no recorte</strong></summary>
@@ -284,28 +371,52 @@ Veja também [o que a fila recupera após uma interrupção](#se-o-download-para
 
 </details>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Playlists do YouTube
 
 <img src="../assets/capturas/desktop/playlist.webp" width="840" alt="Computador: playlist consultada, com a qualidade máxima à esquerda e os vídeos marcados à direita">
 
 <sub>No computador, os vídeos da playlist aparecem no lugar da Biblioteca.</sub>
 
-1. Cole o link da playlist e consulte. A consulta lista até 1.000 vídeos;
-   se a playlist tiver mais, a lista sai marcada como parcial.
-2. Desmarque o que não quiser. Por padrão, todos os vídeos disponíveis
-   vêm marcados, uma vez cada; repetidos e indisponíveis (privados,
-   removidos) ficam desmarcados.
-3. Escolha MP4 com uma qualidade máxima ("melhor até 720p", por
-   exemplo), MP3 ou M4A. Cada vídeo sai na maior qualidade compatível até
-   o limite, sem ampliação. No computador, até 1080p os vídeos vêm em H.264.
-   Em 1440p e 2160p, podem vir em VP9 ou AV1. Itens sem áudio AAC não são
-   convertidos para outro formato.
-4. Confirme. A confirmação mostra quantos vídeos foram escolhidos,
-   quantos estão indisponíveis e quantos já estão na biblioteca no mesmo
-   formato, que são pulados, a menos que você marque **Baixar de novo**.
-   No computador, só arquivos inteiros disponíveis contam como baixados.
-   A seleção é verificada novamente ao confirmar, e a interface avisa
-   se a verificação falhar.
+1. Cole o link da playlist e consulte.
+2. Desmarque o que não quiser.
+3. Escolha MP4 com uma qualidade máxima ("melhor até 720p", por exemplo), MP3
+   ou M4A.
+4. Confirme.
+
+<details>
+<summary><strong>O que vem marcado</strong></summary>
+
+- Todos os vídeos disponíveis vêm marcados, uma vez cada.
+- Repetidos e indisponíveis (privados, removidos) ficam desmarcados.
+- A consulta lista até 1.000 vídeos. Se a playlist tiver mais, a lista sai
+  marcada como parcial.
+
+</details>
+
+<details>
+<summary><strong>Qualidade de cada vídeo</strong></summary>
+
+- Cada vídeo sai na maior qualidade compatível até o limite, sem ampliação.
+- No computador, até 1080p os vídeos vêm em H.264. Em 1440p e 2160p, podem vir
+  em VP9 ou AV1.
+- Itens sem áudio AAC não são convertidos para outro formato.
+
+</details>
+
+<details>
+<summary><strong>O que a confirmação mostra</strong></summary>
+
+- Quantos vídeos foram escolhidos e quantos estão indisponíveis.
+- Quantos já estão na biblioteca no mesmo formato. Eles são pulados, a menos que
+  você marque **Baixar de novo**. No computador, só arquivos inteiros
+  disponíveis contam como baixados.
+
+A seleção é verificada novamente ao confirmar, e a interface avisa se a
+verificação falhar.
+
+</details>
 
 ### Acompanhar a playlist
 
@@ -323,6 +434,8 @@ barra acompanha a quantidade de itens concluídos.
 Se a fila do computador perder a conexão, a última leitura fica visível
 com aviso de desatualização. Alterações voltam a ser possíveis ao reconectar.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Biblioteca
 
 Os downloads concluídos aparecem com busca, filtros por tipo e plataforma e
@@ -333,14 +446,16 @@ ordenação por data, nome ou tamanho. A busca realça o trecho encontrado.
 
 ### Organização em agrupamentos
 
-- **Playlists** formam grupos automaticamente. Downloads individuais
-  começam avulsos. Cada arquivo pertence a um agrupamento por vez.
-- **Pôr em coleção**, no computador, e **Adicionar à coleção**, no Android,
-  criam uma coleção ou movem as mídias para um grupo existente. Abra o grupo para adicionar ou selecionar arquivos,
-  tocar seus áudios ou renomear.
-- **Desagrupar arquivos** deixa as mídias avulsas na Biblioteca. No Android, use
-  **Tirar da coleção** no menu do item ou da seleção. Os arquivos ficam no
-  mesmo local e grupos vazios somem.
+Cada arquivo pertence a um agrupamento por vez. Playlists formam grupos
+automaticamente, e downloads individuais começam avulsos.
+
+| Ação | Computador | Android |
+| --- | --- | --- |
+| Criar uma coleção ou mover para outra | **Pôr em coleção** | **Adicionar à coleção** |
+| Deixar as mídias avulsas | **Desagrupar arquivos** | **Tirar da coleção**, no menu do item ou da seleção |
+
+Abra o grupo para adicionar ou selecionar arquivos, tocar seus áudios ou
+renomear. Ao desagrupar, os arquivos ficam no mesmo local e grupos vazios somem.
 
 ### No computador
 
@@ -348,86 +463,106 @@ ordenação por data, nome ou tamanho. A busca realça o trecho encontrado.
 
 <sub>À esquerda, a mídia aberta. À direita, a Biblioteca.</sub>
 
-A Biblioteca mostra as coleções, os áudios e os vídeos, nessa ordem. As abas
-no alto filtram por tipo. Dentro de **Áudios** e **Vídeos**, dá para mudar a
-ordem. Tudo aparece numa lista numerada, e os vídeos também podem ficar em
-grade. A escolha fica salva.
+A Biblioteca mostra as coleções, os áudios e os vídeos, nessa ordem.
+
+- **Abas.** As do alto filtram por tipo.
+- **Ordem.** Dentro de **Áudios** e **Vídeos**, dá para mudar. Tudo aparece
+  numa lista numerada, e os vídeos também podem ficar em grade. A escolha fica
+  salva.
+- **Busca.** Aceita palavras fora de ordem e sem acento.
+- **Largura.** Arraste a alça entre as duas partes.
 
 Uma coleção abre na **Ordem da coleção**: a playlist como ela é no original, e
 os outros arquivos na ordem em que você os baixou. Se você mudar a ordem dentro
 de uma coleção, a mudança vale para todas as coleções, mas não para o resto da
 Biblioteca.
 
-A busca aceita palavras fora de ordem e sem acento.
-
-Para mudar a largura das duas partes, arraste a alça entre elas.
-
 #### Ver e reproduzir
 
-- Um clique mostra os detalhes à esquerda, com as cenas do vídeo ou a onda do
-  som. Clique numa cena para começar dali.
-- Dois cliques reproduzem. Também dá para usar o botão que aparece sobre a
-  capa.
-- O botão direito e o **⋮** abrem as ações do arquivo.
-- Com o ponteiro parado sobre um vídeo, a capa mostra uma prévia sem som.
-
-<img src="../assets/capturas/desktop/musica.webp" width="840" alt="Computador: música tocando à esquerda, com a capa, a onda do som, os controles e as próximas faixas">
-
-<sub>Música tocando, com as próximas faixas.</sub>
-
-Quando você toca um áudio, a reprodução segue até o fim da lista. **Tocar tudo**
-começa do primeiro. Com uma busca ou um filtro de plataforma, só entram os áudios
-encontrados. Numa coleção com áudios e vídeos, o botão toca só os áudios.
-
-O botão ao lado de **Tocar tudo** toca os mesmos áudios em ordem aleatória. No
-player, dá para ligar e desligar a ordem aleatória a qualquer momento. A música
-que está tocando continua, e a fila mostra as próximas na ordem em que vão tocar.
-Ao desligar, volta a ordem da lista.
-
-A **Fila**, embaixo dos controles, tem todas as músicas. Role para ver o resto e
-clique em qualquer uma para ouvir. O número ao lado, como **2 de 58**, leva de volta
-à que está tocando. A seta à direita amplia a lista no lugar da capa.
-
-O botão de repetição passa por três opções: desligada, repetir todas e repetir só
-a música atual. A ordem aleatória e a repetição não valem para vídeos.
-
-Os vídeos tocam em sequência dentro de uma coleção. Quando um termina, o player
-mostra o próximo e espera 5 segundos: use **Assistir agora** para não esperar ou
-**Cancelar** para parar ali. Na barra, na janela flutuante ou com a aba em
-segundo plano, o próximo começa logo. Fora das coleções, toca um vídeo por vez,
-e os outros ficam em **Mais vídeos**. Para montar uma sequência só com alguns,
-selecione-os e use **Reproduzir seleção**.
-
-Se o autor publicou legendas no YouTube, o MediaFlow baixa até três com o
-vídeo: em português, no idioma do vídeo e em inglês. O botão ao lado da
-velocidade mostra os idiomas, e a escolha vale para os próximos vídeos. As
-legendas automáticas do YouTube não são baixadas. Também ficam sem legenda os
-trechos recortados e os vídeos baixados antes da versão 1.3.0; para ter a
-legenda de um desses vídeos, baixe-o de novo.
-
-O MediaFlow guarda onde você parou nos vídeos e
-nos áudios de 15 minutos ou mais, e continua dali na próxima vez. Uma linha na
-capa mostra até onde você viu. Para voltar ao começo, use **Ver do início** no
-player ou **Reproduzir do início** no menu. Esse registro fica no navegador e
-some se você limpar os dados do site.
+- **Um clique** mostra os detalhes à esquerda, com as cenas do vídeo ou a onda
+  do som. Clique numa cena para começar dali.
+- **Dois cliques** reproduzem, assim como o botão que aparece sobre a capa.
+- **O botão direito** e o **⋮** abrem as ações do arquivo.
+- **O ponteiro parado** sobre um vídeo mostra na capa uma prévia sem som.
 
 Se você consultar um link ou clicar em outro arquivo durante a reprodução, o
 player vira uma barra embaixo e continua tocando. As teclas de mídia do teclado
 funcionam. **Encerrar reprodução** libera o arquivo.
 
+##### Tocar músicas
+
+<img src="../assets/capturas/desktop/musica.webp" width="840" alt="Computador: música tocando à esquerda, com a capa, a onda do som, os controles e as próximas faixas">
+
+<sub>Música tocando, com as próximas faixas.</sub>
+
+A reprodução segue até o fim da lista.
+
+| Controle | O que faz |
+| --- | --- |
+| **Tocar tudo** | Começa do primeiro áudio. Com uma busca ou um filtro de plataforma, só entram os encontrados. Numa coleção com áudios e vídeos, toca só os áudios. |
+| Ordem aleatória | O botão ao lado de **Tocar tudo** toca os mesmos áudios embaralhados. No player, dá para ligar e desligar a qualquer momento, sem parar a música atual. Desligada, volta a ordem da lista. |
+| Repetição | Desligada, repetir todas ou repetir só a música atual. |
+| **Fila** | Mostra todas as músicas, na ordem em que vão tocar. Clique em qualquer uma para ouvir. |
+| Número ao lado da fila, como **2 de 58** | Volta à música que está tocando. |
+| Seta à direita da fila | Amplia a lista no lugar da capa. |
+
+A ordem aleatória e a repetição não valem para vídeos.
+
+##### Assistir vídeos
+
+- **Dentro de uma coleção**, os vídeos tocam em sequência. O player mostra o
+  próximo e espera 5 segundos. Use **Assistir agora** para não esperar ou
+  **Cancelar** para parar ali.
+- **Na barra, na janela flutuante ou com a aba em segundo plano**, o próximo
+  começa logo.
+- **Fora das coleções**, toca um vídeo por vez. Os outros ficam em **Mais
+  vídeos**.
+- **Para montar uma sequência**, selecione os vídeos e use **Reproduzir
+  seleção**.
+
+<details>
+<summary><strong>Legendas</strong></summary>
+
+Se o autor publicou legendas no YouTube, o MediaFlow baixa até três com o
+vídeo: em português, no idioma do vídeo e em inglês. O botão ao lado da
+velocidade mostra os idiomas, e a escolha vale para os próximos vídeos.
+
+Ficam sem legenda:
+
+- os vídeos que só têm a legenda automática do YouTube
+- os trechos recortados
+- os vídeos baixados antes da versão 1.3.0. Baixe de novo para ter a legenda
+
+</details>
+
+<details>
+<summary><strong>Continuar de onde parou</strong></summary>
+
+O MediaFlow guarda onde você parou nos vídeos e nos áudios de 15 minutos ou
+mais, e continua dali na próxima vez. Uma linha na capa mostra até onde você
+viu.
+
+Para voltar ao começo, use **Ver do início** no player ou **Reproduzir do
+início** no menu. Esse registro fica no navegador e some se você limpar os
+dados do site.
+
+</details>
+
 #### Coleções
 
 1. Clique em **Nova coleção** e dê um nome.
 2. Escolha os arquivos. Dá para buscar, ver só áudios ou só vídeos, separar por
-   plataforma e mudar a ordem. O que você já marcou continua marcado quando o filtro muda.
+   plataforma e mudar a ordem.
 
-A caixa do alto marca tudo o que o filtro mostra. Com **Shift**, um clique marca
-todos entre a última linha marcada e a atual. **Ver os … selecionados** mostra só os
-escolhidos, para conferir antes de criar.
+O que você já marcou continua marcado quando o filtro muda.
 
-Para juntar arquivos a uma coleção que já existe, use **Pôr em coleção** no
-menu do arquivo ou da seleção. Um clique na coleção abre os arquivos dela. O
-Voltar do navegador retorna à lista, com a busca e a posição de antes.
+| Para | Faça |
+| --- | --- |
+| Marcar tudo o que o filtro mostra | Use a caixa do alto. |
+| Marcar um intervalo | Com **Shift**, clique na última linha. Entram todas desde a última marcada. |
+| Conferir antes de criar | Clique em **Ver os … selecionados**. |
+| Juntar arquivos a uma coleção que já existe | Use **Pôr em coleção** no menu do arquivo ou da seleção. |
+| Abrir uma coleção | Clique nela. O Voltar do navegador retorna à lista, com a busca e a posição de antes. |
 
 O menu da coleção tem **Renomear**, **Adicionar arquivos** e **Desagrupar
 arquivos**. **Excluir coleção e arquivos** apaga também as mídias.
@@ -455,11 +590,12 @@ o antigo. Para desfazer, abra a edição e clique em **Usar o nome original**.
 <summary><strong>Arquivo indisponível ou removido por fora</strong></summary>
 
 Quando um arquivo sai da pasta de downloads, a capa mostra **Indisponível** e
-um aviso no alto da Biblioteca diz quantos faltam. Se a pasta fica em outro
-disco, conecte o disco. Se você mudou os arquivos de lugar, clique em
-**Procurar arquivos** e veja [como refazer o vínculo](#trocar-de-pasta-ou-mover-arquivos-no-computador).
+um aviso no alto da Biblioteca diz quantos faltam.
 
-Excluir um item indisponível tira só o registro.
+- **A pasta fica em outro disco.** Conecte o disco.
+- **Você mudou os arquivos de lugar.** Clique em **Procurar arquivos** e veja
+  [como refazer o vínculo](#trocar-de-pasta-ou-mover-arquivos-no-computador).
+- **Você não quer mais o item.** Excluir um item indisponível tira só o registro.
 
 Um arquivo alterado ou trocado fora do MediaFlow pode ficar no disco depois de
 excluído da Biblioteca. Se a exclusão for interrompida, o app não a repete ao
@@ -504,39 +640,55 @@ O vídeo abre no player do MediaFlow e continua de onde você parou.
 | Segurar | Acelera |
 
 Os botões mudam a velocidade, ligam a legenda, travam a tela e abrem a janela
-flutuante. A legenda só aparece quando o autor publicou uma. Dentro de uma
-coleção, o próximo vídeo começa quando o atual termina.
+flutuante.
 
-Para usar outro player, toque em **⋮** e em **Abrir em outro app**. Ele recebe
-acesso só àquele arquivo.
+- A legenda só aparece quando o autor publicou uma.
+- Dentro de uma coleção, o próximo vídeo começa quando o atual termina.
+- Para usar outro player, toque em **⋮** e em **Abrir em outro app**. Ele recebe
+  acesso só àquele arquivo.
 
 #### Músicas
 
 **Tocar tudo** toca os áudios que estão na tela, e o botão ao lado embaralha.
-Com busca ou filtro, o nome muda para **Tocar os resultados**. Se você estiver
-tocando a Biblioteca inteira, os downloads novos entram no fim da fila. O menu
-**⋮** de cada faixa tem **Tocar a seguir** e **Adicionar à fila de
-reprodução**.
+
+- Com busca ou filtro, o nome muda para **Tocar os resultados**.
+- Se você estiver tocando a Biblioteca inteira, os downloads novos entram no fim
+  da fila.
+- O menu **⋮** de cada faixa tem **Tocar a seguir** e **Adicionar à fila de
+  reprodução**.
 
 Toque no miniplayer ou arraste para cima para abrir o player. Para trocar de
 faixa, arraste para o lado.
 
-- A **fila** mostra as músicas na ordem em que vão tocar, mesmo no aleatório.
-  Arraste pela alça para mudar a ordem ou use **×** para tirar uma faixa.
-- O **microfone** abre a letra. Ela vem da legenda do YouTube ou do próprio
-  MP3. Se não houver, use **⋮ → Editar a letra** para colar o texto ou abrir
-  um arquivo LRC ou TXT. Quando a letra tem tempos, toque numa linha para ir
-  até ela.
-- O **timer** pausa a música depois do tempo escolhido ou no fim da faixa.
-- **⋮ → Equalizador do aparelho** abre o equalizador do celular, se ele tiver
-  um.
-- **Configurações → Música → Volume igual entre as músicas** abaixa as faixas
-  mais altas. Os arquivos não são alterados.
+| No player | O que faz |
+| --- | --- |
+| **Fila** | Mostra as músicas na ordem em que vão tocar, mesmo no aleatório. Arraste pela alça para mudar a ordem ou use **×** para tirar uma faixa. |
+| **Microfone** | Abre a letra. |
+| **Timer** | Pausa a música depois do tempo escolhido ou no fim da faixa. |
+| **⋮ → Equalizador do aparelho** | Abre o equalizador do celular, se ele tiver um. |
 
-A música continua com a tela apagada ou em outro app, e pausa se você
-desconectar o fone. Dá para controlar pela notificação, pela tela de bloqueio
-e pelo fone. Para parar e limpar a fila, toque em **×** no miniplayer ou em
-**Encerrar reprodução**.
+**Configurações → Música → Volume igual entre as músicas** abaixa as faixas mais
+altas. Os arquivos não são alterados.
+
+<details>
+<summary><strong>Letra da música</strong></summary>
+
+A letra vem da legenda do YouTube ou do próprio MP3. Se não houver, use
+**⋮ → Editar a letra** para colar o texto ou abrir um arquivo LRC ou TXT. Quando
+a letra tem tempos, toque numa linha para ir até ela.
+
+</details>
+
+<details>
+<summary><strong>Tela apagada, fone e como parar</strong></summary>
+
+- A música continua com a tela apagada ou em outro app, e pausa se você
+  desconectar o fone.
+- Dá para controlar pela notificação, pela tela de bloqueio e pelo fone.
+- Para parar e limpar a fila, toque em **×** no miniplayer ou em **Encerrar
+  reprodução**.
+
+</details>
 
 ##### Widget
 
@@ -551,27 +703,31 @@ Use **⋮ → Editar nome e artista**. Para mudar o artista de várias mídias,
 selecione-as e use **Mudar o artista**. A mudança aparece no app e nas cópias
 exportadas. O arquivo na pasta continua com o nome antigo.
 
+<details>
+<summary><strong>Mídias antigas sem artista</strong></summary>
+
 O que foi baixado até a versão 1.3.0 está sem artista. **Configurações →
-Biblioteca → Completar os artistas** preenche os nomes. No TikTok e no X, o
-nome está no link. No YouTube, o app faz uma consulta por vídeo. Nomes que
-você editou não são trocados.
+Biblioteca → Completar os artistas** preenche os nomes.
+
+- No TikTok e no X, o nome está no link.
+- No YouTube, o app faz uma consulta por vídeo.
+- Nomes que você editou não são trocados.
+
+</details>
 
 #### Selecionar, excluir e localizar
 
-Segure um item para começar a seleção. Depois, toque nos outros ou arraste. A
-barra tem compartilhar, excluir e tocar, e o menu tem favoritas e coleções.
-Mudar a busca, o filtro ou a ordem desfaz a seleção.
-
-**Excluir arquivo** apaga a mídia. Em arquivos importados, a opção é **Remover
-vínculo da biblioteca**, que mantém o original. Você tem alguns segundos para
-tocar em **Desfazer**. O app pede confirmação quando são vários itens ou
-quando a faixa está tocando.
-
-Para achar o arquivo no aparelho, use o ícone de pasta no alto da Biblioteca
-ou **Abrir local do arquivo** no menu da mídia. No Android 8 e 9, o app
-Arquivos abre na raiz, e você precisa ir até Download › MediaFlow.
-
-Na ordem por nome, a lista tem um índice de letras.
+- **Selecionar.** Segure um item para começar. Depois, toque nos outros ou
+  arraste. A barra tem compartilhar, excluir e tocar, e o menu tem favoritas e
+  coleções. Mudar a busca, o filtro ou a ordem desfaz a seleção.
+- **Excluir.** **Excluir arquivo** apaga a mídia. Em arquivos importados, a
+  opção é **Remover vínculo da biblioteca**, que mantém o original. Você tem
+  alguns segundos para tocar em **Desfazer**. O app pede confirmação quando são
+  vários itens ou quando a faixa está tocando.
+- **Achar o arquivo no aparelho.** Use o ícone de pasta no alto da Biblioteca ou
+  **Abrir local do arquivo** no menu da mídia. No Android 8 e 9, o app Arquivos
+  abre na raiz, e você precisa ir até Download › MediaFlow.
+- **Achar pelo nome.** Na ordem por nome, a lista tem um índice de letras.
 
 #### No carro e por voz
 
@@ -598,6 +754,8 @@ MediaFlow". Nem todo aparelho reconhece o comando.
 Segure o ícone do app para baixar o link copiado, continuar a música ou abrir
 a Biblioteca. Nos ajustes rápidos do Android, o bloco **Baixar link** também
 consulta o link copiado.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Configurações
 
@@ -639,13 +797,21 @@ consulta o link copiado.
 | <kbd>?</kbd> | Abre a Ajuda |
 | <kbd>Esc</kbd> | Fecha menus e painéis, ou desmarca |
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Armazenamento
 
-| Sistema | Histórico e configurações | Downloads |
-| --- | --- | --- |
-| Windows | `%LOCALAPPDATA%\MediaFlow` | `%LOCALAPPDATA%\MediaFlow\downloads`, ou a pasta escolhida em Configurações |
-| Linux | `~/.local/share/mediaflow` | `~/.local/share/mediaflow/downloads`, ou a pasta escolhida em Configurações |
-| Android | Área privada do app | Download › MediaFlow, ou a pasta escolhida em Configurações |
+| Sistema | Histórico e configurações |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\MediaFlow` |
+| Linux | `~/.local/share/mediaflow` |
+| Android | Área privada do app |
+
+Os downloads vão para a pasta escolhida em Configurações. Sem escolha, vão para:
+
+- **Windows:** `%LOCALAPPDATA%\MediaFlow\downloads`
+- **Linux:** `~/.local/share/mediaflow/downloads`
+- **Android:** Download › MediaFlow
 
 No computador, cada download fica numa subpasta própria dentro da pasta
 de downloads, e a remoção do programa não apaga nada disso.
@@ -655,28 +821,38 @@ de downloads, e a remoção do programa não apaga nada disso.
 As opções ficam em **Configurações → Pasta de downloads**. As duas mostram o
 que será feito antes de mudar algo.
 
-- **Trazer a biblioteca para esta pasta.** Depois de trocar a pasta de
-  downloads, leva para ela os arquivos já baixados. No mesmo disco, não
-  ocupa espaço extra. Em outro, cada cópia é conferida por SHA-256. Os
-  originais ficam onde estão, a menos que você marque **Apagar cada
-  original depois de conferir a cópia** e confirme de novo. Nada é
-  sobrescrito, e a transferência pode ser cancelada.
-- **Procurar arquivos movidos.** Se você moveu as pastas dos downloads para
-  dentro da pasta atual, refaz o vínculo com os registros. A busca usa a
-  subpasta de cada download, o nome e o tamanho. Arquivos renomeados ou
-  soltos ficam de fora.
+#### Trazer a biblioteca para esta pasta
+
+Depois de trocar a pasta de downloads, leva para ela os arquivos já baixados.
+
+- No mesmo disco, não ocupa espaço extra. Em outro, cada cópia é conferida por
+  SHA-256.
+- Os originais ficam onde estão, a menos que você marque **Apagar cada original
+  depois de conferir a cópia** e confirme de novo.
+- Nada é sobrescrito, e a transferência pode ser cancelada.
+
+#### Procurar arquivos movidos
+
+Se você moveu as pastas dos downloads para dentro da pasta atual, refaz o
+vínculo com os registros. A busca usa a subpasta de cada download, o nome e o
+tamanho. Arquivos renomeados ou soltos ficam de fora.
 
 ### Backup da biblioteca no computador
 
-Em **Configurações → Backup da biblioteca**, **Exportar** salva um
-arquivo com títulos, nomes editados, endereços, playlists, coleções e datas. Ele **não
-inclui os vídeos e áudios**: copie também a pasta de downloads.
+Em **Configurações → Backup da biblioteca**, **Exportar** salva um arquivo com
+títulos, nomes editados, endereços, playlists, coleções e datas. Ele **não
+inclui os vídeos e áudios**.
 
-Em outra instalação, escolha em Configurações a pasta com os arquivos e use
-**Restaurar**, com a fila parada. A restauração só acrescenta o que
-falta; os registros que já existem ficam como estão. Antes de gravar, o
-MediaFlow guarda uma cópia da lista atual na pasta do histórico. O arquivo
-de backup do Android não é aceito no computador, nem o contrário.
+Para levar a biblioteca a outra instalação:
+
+1. Exporte o backup e copie também a pasta de downloads.
+2. Na outra instalação, escolha em Configurações a pasta com os arquivos.
+3. Use **Restaurar**, com a fila parada.
+
+A restauração só acrescenta o que falta, e os registros que já existem ficam
+como estão. Antes de gravar, o MediaFlow guarda uma cópia da lista atual na pasta
+do histórico. O arquivo de backup do Android não é aceito no computador, nem o
+contrário.
 
 ### Pasta de downloads no Android
 
@@ -704,24 +880,27 @@ Use **Transferir arquivos** ao trocar de pasta ou **Trazer N arquivos
 para esta pasta** quando já estiver na pasta de destino. Confira a
 quantidade e o espaço na confirmação.
 
-- A Biblioteca copia um arquivo por vez. Relê tamanho e SHA-256 antes
-  de trocar o vínculo para a cópia. Se o nome já existir, cria outro,
-  como `nome (1).mp3`.
-- Os originais ficam onde estão por padrão. Se marcar **Apagar cada
-  original depois que a cópia for conferida**, cada original sai após
-  a conferência.
-- Os downloads esperam durante a transferência e a música é encerrada.
-  Se parar, os vínculos já conferidos valem na pasta nova. Os demais
-  e o destino de novos downloads continuam na pasta anterior. Em
-  **Configurações**, use **Retomar** ou **Deixar como está**.
+- **Cópia.** A Biblioteca copia um arquivo por vez. Relê tamanho e SHA-256 antes
+  de trocar o vínculo para a cópia. Se o nome já existir, cria outro, como
+  `nome (1).mp3`.
+- **Originais.** Ficam onde estão por padrão. Se marcar **Apagar cada original
+  depois que a cópia for conferida**, cada original sai após a conferência.
+- **Downloads e música.** Os downloads esperam durante a transferência e a
+  música é encerrada.
+
+Se a transferência parar, os vínculos já conferidos valem na pasta nova. Os
+demais e o destino de novos downloads continuam na pasta anterior. Em
+**Configurações**, use **Retomar** ou **Deixar como está**.
 
 #### Restabelecer o acesso
 
-Se mover a pasta, retirar o cartão ou revogar a autorização, a fila
-aguarda e os arquivos aparecem como **Indisponível**. Em **Configurações
-→ Armazenamento**, use **Restabelecer acesso** e selecione a pasta atual.
-Para outro destino, use **Trocar de pasta** ou **Usar a pasta do MediaFlow**.
-Reconectar a pasta original pode restaurar o acesso.
+Se mover a pasta, retirar o cartão ou revogar a autorização, a fila aguarda e os
+arquivos aparecem como **Indisponível**. Em **Configurações → Armazenamento**:
+
+- **Para a mesma pasta**, use **Restabelecer acesso** e selecione a pasta atual.
+  Reconectar a pasta original também pode restaurar o acesso.
+- **Para outro destino**, use **Trocar de pasta** ou **Usar a pasta do
+  MediaFlow**.
 
 > [!NOTE]
 > **Baixado; aguardando a pasta de downloads** indica que a mídia já
@@ -737,16 +916,20 @@ Reconectar a pasta original pode restaurar o acesso.
 Os estados são conferidos de novo ao voltar ao MediaFlow. No Android
 10 ou mais novo, a pasta do MediaFlow não precisa de permissão e não aparece aqui.
 
-- **Acesso ao armazenamento.** Aparece no Android 8 e 9 e com uma pasta
-  escolhida por você. O estado pode ser **Autorizado**, **Não autorizado** ou
-  **Indisponível**. **Retirar autorização** mantém a fila e os registros: a
-  fila volta a baixar quando você restabelecer o acesso ou escolher outro
-  destino, e os arquivos da pasta antiga voltam a abrir quando o acesso a ela
-  for restabelecido.
-- **Notificações de downloads.** O app mostra se estão autorizadas,
-  bloqueadas pela permissão ou desativadas no Android. O botão abre
-  a janela ou as configurações do sistema. Os controles de música
-  usam a sessão de mídia e continuam disponíveis.
+**Acesso ao armazenamento**
+
+Aparece no Android 8 e 9 e com uma pasta escolhida por você. O estado pode ser
+**Autorizado**, **Não autorizado** ou **Indisponível**.
+
+**Retirar autorização** mantém a fila e os registros. A fila volta a baixar
+quando você restabelecer o acesso ou escolher outro destino. Os arquivos da pasta
+antiga voltam a abrir quando o acesso a ela for restabelecido.
+
+**Notificações de downloads**
+
+O app mostra se estão autorizadas, bloqueadas pela permissão ou desativadas no
+Android. O botão abre a janela ou as configurações do sistema. Os controles de
+música usam a sessão de mídia e continuam disponíveis.
 
 </details>
 
@@ -764,65 +947,106 @@ restaura o acesso à nova pasta automaticamente.
 Abra **Importar e exportar** por **Importar mídias**
 na Biblioteca ou por **Configurações → Biblioteca**.
 
-1. Em **Mídias do aparelho**, use **Escolher pasta** e autorize a leitura.
-   A busca começa ao escolher. **Buscar na pasta do MediaFlow** procura
-   arquivos acessíveis ao app em **Download › MediaFlow**. Para arquivos
-   movidos manualmente, escolha a pasta pelo seletor, mesmo que seja essa.
-2. Confira as mídias novas e os vínculos a restaurar. Escolha o destino
-   das novas mídias, toque em **Revisar seleção** e confirme. Uma
-   correspondência única pelo conteúdo restaura o registro existente,
-   mantendo título, origem e coleção. Conflitos e correspondências
-   ambíguas ficam fora da seleção, antes das mídias já registradas.
+#### Importar mídias do aparelho
 
-Se houver duplicidade ou o arquivo já estiver em uso pela biblioteca,
-procure o título em **Todas as plataformas**. Confira se outra entrada já
-reproduz a faixa antes de remover qualquer item.
+1. Em **Mídias do aparelho**, use **Escolher pasta** e autorize a leitura. A
+   busca começa ao escolher.
+2. Confira as mídias novas e os vínculos a restaurar.
+3. Escolha o destino das novas mídias. Pode ser **Mídias avulsas**, **Uma
+   coleção por subpasta**, **Nova coleção** ou **Coleção existente**.
+4. Toque em **Revisar seleção** e confirme.
 
-Os arquivos ficam no lugar. O MediaFlow cria vínculos sem copiar, mover ou
-apagar os originais. MP3, MP4, M4A, WEBM, OGG e WAV são examinados pelo
-Android; a disponibilidade de decodificadores varia conforme o aparelho.
-Formatos ignorados e arquivos com falhas aparecem no resumo da busca.
-A importação não converte arquivos. A reprodução ainda pode falhar em
-arquivos parcialmente corrompidos.
+Os arquivos ficam no lugar. O MediaFlow cria vínculos sem copiar, mover, apagar
+ou converter os originais.
 
-Para mídias novas, escolha **Mídias avulsas**, **Uma coleção por subpasta**,
-**Nova coleção** ou **Coleção existente**. Cada subpasta vira uma coleção e os arquivos da
-pasta principal ficam avulsos. Registros novos sem origem conhecida usam
-o filtro **Arquivos locais** e recebem títulos dos nomes dos arquivos.
+<details>
+<summary><strong>Qual pasta escolher</strong></summary>
+
+- **Buscar na pasta do MediaFlow** procura arquivos acessíveis ao app em
+  **Download › MediaFlow**.
+- Para arquivos movidos manualmente, escolha a pasta pelo seletor, mesmo que
+  seja essa.
+
+</details>
+
+<details>
+<summary><strong>Mídias que já estavam na biblioteca</strong></summary>
+
+- Uma correspondência única pelo conteúdo restaura o registro existente,
+  mantendo título, origem e coleção.
+- Conflitos e correspondências ambíguas ficam fora da seleção, antes das mídias
+  já registradas.
+- Se houver duplicidade ou o arquivo já estiver em uso pela biblioteca, procure o
+  título em **Todas as plataformas**. Confira se outra entrada já reproduz a
+  faixa antes de remover qualquer item.
+
+</details>
+
+<details>
+<summary><strong>Formatos, títulos e coleções</strong></summary>
+
+- MP3, MP4, M4A, WEBM, OGG e WAV são examinados pelo Android. A disponibilidade
+  de decodificadores varia conforme o aparelho.
+- Formatos ignorados e arquivos com falhas aparecem no resumo da busca. A
+  reprodução ainda pode falhar em arquivos parcialmente corrompidos.
+- Com **Uma coleção por subpasta**, cada subpasta vira uma coleção e os arquivos
+  da pasta principal ficam avulsos.
+- Registros novos sem origem conhecida usam o filtro **Arquivos locais** e
+  recebem títulos dos nomes dos arquivos.
+
+</details>
 
 #### Exportar e importar a biblioteca completa
 
-Em **Biblioteca completa**, toque em **Exportar biblioteca** e escolha uma
-pasta. Para concluir a exportação, as mídias precisam estar acessíveis e os
-registros precisam passar pela conferência. O MediaFlow cria uma subpasta
-com cópias conferidas das mídias e `MediaFlow-biblioteca.json`, com títulos,
-origens, links, hashes, coleções, favoritas e letras. Uma falha ou um
-cancelamento pode deixar a cópia incompleta. Os originais permanecem
-intactos.
+**Exportar**
 
-Para recuperar esses dados, use **Importar biblioteca**,
-selecione o JSON exportado ou o manifesto de um backup antigo, autorize a
-pasta das mídias e confirme os vínculos encontrados.
+1. Em **Biblioteca completa**, toque em **Exportar biblioteca**.
+2. Escolha uma pasta.
+
+O MediaFlow cria uma subpasta com cópias conferidas das mídias e
+`MediaFlow-biblioteca.json`, com títulos, origens, links, hashes, coleções,
+favoritas e letras.
+
+- Para concluir, as mídias precisam estar acessíveis e os registros precisam
+  passar pela conferência.
+- Uma falha ou um cancelamento pode deixar a cópia incompleta. Os originais
+  permanecem intactos.
+
+**Importar**
+
+1. Use **Importar biblioteca** e selecione o JSON exportado ou o manifesto de um
+   backup antigo.
+2. Autorize a pasta das mídias.
+3. Confirme os vínculos encontrados.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Atualização e desinstalação
 
 Quando houver aviso de versão nova, **Baixar atualização** abre o download no
 navegador. Siga o procedimento de instalação do seu sistema.
 
-- **Agora não** lembra de novo em 7 dias; **Ignorar esta versão** só avisa da próxima.
-- Depois que você abre o link de um pacote, o app volta a avisar no dia
-  seguinte se a versão instalada continuar antiga. O lembrete começa ao
-  abrir o link, antes de o navegador concluir o download.
+| Opção | O que faz |
+| --- | --- |
+| **Agora não** | Lembra de novo em 7 dias. |
+| **Ignorar esta versão** | Só avisa da próxima. |
+| **Verificar agora** | Consulta na hora. Se aparecer **Ver novidades**, abra essa tela para verificar de novo. |
+
+Para verificar ou desativar o aviso, abra **Configurações → Programa**, no
+computador, ou **Configurações → Atualizações**, no Android.
+
+- Depois que você abre o link de um pacote, o app volta a avisar no dia seguinte
+  se a versão instalada continuar antiga. O lembrete começa ao abrir o link,
+  antes de o navegador concluir o download.
 - Uma falha na verificação não bloqueia o uso. Se um download de mídia falhar
   porque a versão ficou antiga, a mensagem oferece a atualização.
-- Use **Verificar agora** ou desative o aviso em **Configurações → Programa**,
-  no computador, ou em **Configurações → Atualizações**, no Android. Se aparecer **Ver novidades**, abra essa tela para
-  verificar de novo.
 
 Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 [Windows](instalar-windows.md#atualizar-e-desinstalar),
 [Android](instalar-android.md#atualizar-e-desinstalar) e
 [Linux](instalar-linux.md#atualizar-e-desinstalar).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Diferenças entre computador e Android
 
@@ -840,7 +1064,7 @@ Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 | Acesso aos arquivos | **Abrir pasta de downloads** | **Abrir local do arquivo**, **Compartilhar** e **Exportar para outra pasta** |
 | Recorte interrompido | Nova tentativa começa pelo download | Pode reaproveitar a mídia inteira já baixada |
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

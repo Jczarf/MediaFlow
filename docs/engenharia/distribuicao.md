@@ -18,14 +18,15 @@ hashes, das fontes correspondentes e das notas.
 4. **Publique.** Use o [checklist da release](#procedimento-de-publicação)
    para reunir binários, notas e fontes correspondentes.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Versionamento
 
-Os números abaixo identificam a versão do código em desenvolvimento. A branch
-`main` pode conter mudanças posteriores às tags publicadas, descritas no
-[changelog](../../CHANGELOG.md). Os downloads do
-[README principal](../../README.md#baixar) apontam para os pacotes
-publicados. Quando uma versão for publicada, faça as correções em uma
-nova versão.
+- Os números abaixo identificam a versão do código em desenvolvimento.
+- A branch `main` pode conter mudanças posteriores às tags publicadas, descritas no
+  [changelog](../../CHANGELOG.md).
+- Os downloads do [README principal](../../README.md#baixar) apontam para os pacotes publicados.
+- Quando uma versão for publicada, faça as correções em uma nova versão.
 
 Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
@@ -43,6 +44,8 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 
 As tags das releases atuais são `computador-v1.3.0` e `android-v1.4.1`.
 Cada tag deve apontar para o commit que gerou os pacotes.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## O que vai em cada pacote
 
@@ -62,6 +65,8 @@ com a versão na tag, nos metadados do EXE e no aplicativo.
 Confira os [arquivos que definem as versões e hashes](desenvolvimento.md#onde-cada-versão-é-definida),
 os [requisitos por sistema](../usuario/compatibilidade.md) e a
 [homologação por versão](testes.md).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Candidato automatizado
 
@@ -83,6 +88,8 @@ Depois de extrair, restaure a permissão executável do AppImage com `chmod +x`.
 Teste os binários exatos no Windows e em uma sessão gráfica real.
 O workflow termina com o candidato. A aprovação, a tag e a publicação
 seguem o [procedimento de publicação](#procedimento-de-publicação).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Reprodução dos builds
 
@@ -131,6 +138,8 @@ com o ambiente de trabalho.
 
 </details>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Linux (AppImage, RPM e DEB)
 
 ### Ambiente
@@ -151,17 +160,22 @@ Na raiz do projeto:
 (cd dist && sha256sum -c ./*.sha256)
 ```
 
-A receita instala o Python 3.14 do python-build-standalone e as wheels de
-`packaging/linux/requirements-x86_64.lock` (com hash), copia o pacote
-`mediaflow` do checkout, inclui o Node.js, compila FFmpeg e LAME como
-bibliotecas compartilhadas privadas (`packaging/linux/compilar-midias.sh`)
-e gera `MediaFlow-<versão>-linux-x86_64.AppImage` e
-`MediaFlow-<versão>-codigo-ffmpeg-lame.tar.gz`, cada um com seu `.sha256`.
+A receita:
 
-Para construir sem rede, aponte `MEDIAFLOW_INSUMOS` para uma pasta com os
-arquivos de `packaging/linux/fontes-x86_64.txt` e `fontes-midias.txt`, e
-`MEDIAFLOW_WHEELS` para as wheels do lock; os hashes são conferidos do
-mesmo jeito.
+1. instala o Python 3.14 do python-build-standalone e as wheels de
+   `packaging/linux/requirements-x86_64.lock` (com hash)
+2. copia o pacote `mediaflow` do checkout e inclui o Node.js
+3. compila FFmpeg e LAME como bibliotecas compartilhadas privadas
+   (`packaging/linux/compilar-midias.sh`)
+4. gera `MediaFlow-<versão>-linux-x86_64.AppImage` e
+   `MediaFlow-<versão>-codigo-ffmpeg-lame.tar.gz`, cada um com seu `.sha256`
+
+Para construir sem rede, aponte as variáveis abaixo. Os hashes são conferidos do mesmo jeito.
+
+| Variável | Pasta com |
+| --- | --- |
+| `MEDIAFLOW_INSUMOS` | Os arquivos de `packaging/linux/fontes-x86_64.txt` e `fontes-midias.txt` |
+| `MEDIAFLOW_WHEELS` | As wheels do lock |
 
 ### RPM e DEB
 
@@ -195,6 +209,8 @@ python3 packaging/linux/validar.py /usr/bin/mediaflow --versao "$versao" --nativ
 Num desktop com FUSE, valide também com `--fuse` e abra o arquivo pelo
 gerenciador para conferir a sessão no navegador real.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Windows (instalador NSIS)
 
 ### Ambiente
@@ -221,11 +237,11 @@ MEDIAFLOW_PYTHON="$PWD/build/windows-venv/bin/python" bash packaging/windows/con
 - **Motor de mídia.** `packaging/windows/compilar-midias.sh` usa LLVM-MinGW
   para compilar FFmpeg e LAME como DLLs, com TLS pelo Schannel e o patch
   `lame-exportacao.patch`.
-- **Saídas.** O NSIS gera `MediaFlow-<versão>-windows-x86_64-Setup.exe`. O
-  instalador é de 32 bits para poder exibir um diagnóstico em sistemas
-  incompatíveis. O programa instalado é x64. A receita gera também
-  `MediaFlow-<versão>-windows-codigo-ffmpeg-lame.tar.gz` e o `.sha256`
-  de cada saída. Confira a [assinatura dos artefatos](#integridade-e-assinatura).
+- **Saídas.** O NSIS gera `MediaFlow-<versão>-windows-x86_64-Setup.exe`. A receita gera também
+  `MediaFlow-<versão>-windows-codigo-ffmpeg-lame.tar.gz` e o `.sha256` de cada saída. Confira a
+  [assinatura dos artefatos](#integridade-e-assinatura).
+- **32 e 64 bits.** O instalador é de 32 bits para poder exibir um diagnóstico em sistemas
+  incompatíveis. O programa instalado é x64.
 
 #### Inspecionar o instalador no Linux
 
@@ -342,6 +358,8 @@ recuperação após queda, ACL do token e inicialização pelo CLI.
     desktop/tests/integration/test_download_integracao.py
 ```
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android (APK)
 
 ### Ambiente
@@ -434,6 +452,8 @@ Alinhamento do ZIP, alinhamento dos segmentos ELF e funcionamento no
 aparelho são verificações diferentes. Compilar para `arm64-v8a` não
 comprova que o app roda em ARM64.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Integridade e assinatura
 
 - O **checksum** (SHA-256) mostra que o arquivo é idêntico ao publicado. Não
@@ -455,6 +475,8 @@ d3ad6ea011d963462907b622b0dbeda1863a45861fcdcee81863260ec56bcfa9
 > [!WARNING]
 > Não desative o SmartScreen, o Play Protect nem o antivírus. No Windows, o
 > aviso tem a opção **Mais informações → Executar assim mesmo**.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Assinatura do Android
 
@@ -484,34 +506,41 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app/build/output
 Sem `MEDIAFLOW_ASSINATURA`, o APK sai sem assinatura e não instala. Um fork
 deve usar chave e `applicationId` próprios.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Atualizações
 
-O aplicativo abre no navegador a página da versão ou o arquivo da
-release. No [desktop](../../desktop/src/mediaflow/services/infraestrutura/atualizacao.py)
-e no [Android](../../android/app/src/main/java/com/mediaflow/android/sistema/Atualizacao.kt),
-o aviso consulta as 30 releases públicas mais recentes. Após o aceite e com
-o aviso ativo, há até uma tentativa automática por sessão de abertura no
-Android 1.4.1 e por execução do servidor local no computador 1.3.0.
-Uma falha consome essa tentativa. No Android, a sessão dura até o encerramento
-da atividade principal e sobrevive à rotação. A verificação manual independe
-desse limite. O desktop procura
-`computador-vX.Y.Z` e o Android procura `android-vX.Y.Z`. Cada um seleciona
-a maior versão publicada que supere a instalada, excluindo pré-lançamentos
-e rascunhos.
-
-Para o aviso funcionar:
-
-- use exatamente esse formato de tag e os nomes de arquivo gerados;
-- no Windows, a receita gera `MediaFlow-<versão>-windows-x86_64-Setup.exe`.
-  O verificador também reconhece `MediaFlow-Windows.exe` e o prefere se os
-  dois estiverem presentes;
-- escreva as novidades em itens curtos na seção `## Destaques` das notas.
-  A tela usa até seis itens, de até 180 caracteres cada.
-
-Uma release retirada deixa de ser oferecida após nova consulta bem-sucedida. Cada versão é um pacote completo, que também
-leva o yt-dlp. O banco migra sozinho para a versão nova; uma versão antiga
-recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
+O aplicativo abre no navegador a página da versão ou o arquivo da release. Cada versão é um pacote
+completo, que também leva o yt-dlp. O passo a passo está no
 [guia de atualização](../usuario/uso.md#atualização-e-desinstalação).
+
+### Como o aviso escolhe a versão
+
+O [desktop](../../desktop/src/mediaflow/services/infraestrutura/atualizacao.py) e o
+[Android](../../android/app/src/main/java/com/mediaflow/android/sistema/Atualizacao.kt) consultam as 30
+releases públicas mais recentes.
+
+| App | Tag procurada | Consulta automática, após o aceite e com o aviso ativo |
+| --- | --- | --- |
+| Computador 1.3.0 | `computador-vX.Y.Z` | Até uma tentativa por execução do servidor local |
+| Android 1.4.1 | `android-vX.Y.Z` | Até uma tentativa por sessão de abertura. A sessão dura até o encerramento da atividade principal e sobrevive à rotação |
+
+- Cada um seleciona a maior versão publicada que supere a instalada, excluindo pré-lançamentos e
+  rascunhos.
+- Uma falha consome a tentativa automática. A verificação manual independe desse limite.
+- Uma release retirada deixa de ser oferecida após nova consulta bem-sucedida.
+- O banco migra sozinho para a versão nova. Uma versão antiga recusa um banco mais novo em vez de
+  corrompê-lo.
+
+### Para o aviso funcionar
+
+- Use exatamente esse formato de tag e os nomes de arquivo gerados.
+- No Windows, a receita gera `MediaFlow-<versão>-windows-x86_64-Setup.exe`. O verificador também
+  reconhece `MediaFlow-Windows.exe` e o prefere se os dois estiverem presentes.
+- Escreva as novidades em itens curtos na seção `## Destaques` das notas. A tela usa até seis itens, de
+  até 180 caracteres cada.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Procedimento de publicação
 
@@ -529,7 +558,7 @@ recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
    os botões e links da plataforma lançada no README. Confirme links,
    aviso de atualização e documentação. Nunca substitua uma versão publicada.
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

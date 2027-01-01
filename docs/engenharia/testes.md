@@ -17,6 +17,8 @@ Veja também os [testes automáticos](#validação-contínua), os
 [o que não foi testado](#o-que-não-foi-testado). Os requisitos de cada aparelho
 estão em [Compatibilidade](../usuario/compatibilidade.md).
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Computador 1.3.0
 
 Ensaios locais de 31 de dezembro de 2026, no Fedora 45. Os pacotes publicados
@@ -37,6 +39,8 @@ são os mesmos arquivos ensaiados aqui, em ambientes descartáveis.
 
 **Falta ensaiar.** O X em outra rede e o Windows 10. A máquina de teste não tem
 placa de som, então no Windows a reprodução foi conferida pela tela, sem ouvir.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Computador 1.2.0
 
@@ -62,31 +66,41 @@ em loopback). Não incluem a extração nem a transferência pela internet.
 | MP3, 10 min | 0,24 s | 6,41 s | 6,85 s | 7,94 s |
 | M4A, 10 min | 0,24 s | 0,35 s | 0,84 s | 0,89 s |
 
-Com 20.000 itens, a página da biblioteca levou 40 ms, a busca por título
-154 ms, a exportação do backup 1,4 s e a restauração numa lista vazia 3,1 s
-(medianas). MP4 1080p, MP3 e biblioteca ficaram equivalentes à 1.1.0.
+| Com 20.000 itens | Mediana |
+| --- | --- |
+| Página da biblioteca | 40 ms |
+| Busca por título | 154 ms |
+| Exportação do backup | 1,4 s |
+| Restauração numa lista vazia | 3,1 s |
 
-**Correções.** Os ensaios mostraram dois defeitos dos recursos novos. A cópia
-feita antes da restauração era sincronizada por um descritor só de leitura, o
-que o Windows recusa. A resolução dos links de compartilhamento podia escolher
-um endereço IPv6 em rede sem essa rota. Os pacotes publicados contêm as duas
-correções.
+MP4 1080p, MP3 e biblioteca ficaram equivalentes à 1.1.0.
 
-**Pacotes publicados.** O workflow definitivo `50821716514` passou nos 9 jobs, no
-commit `1c1fea7b8fc6a4dc77ea363fb5e4a62cf5347ae0`, com instalação, remoção e
-atualização da 1.1.0 no Fedora 45, no Ubuntu 22.04 e no Debian 12. No Windows 11,
-o EXE definitivo passou na atualização da 1.1.0 com os dados preservados, na
-restauração do backup, em lista vazia e no banco atualizado, e no encerramento.
-O AppImage definitivo passou com FUSE e em janela real no Fedora 45. Os 13
-arquivos da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.2.0)
-tiveram seus hashes conferidos no GitHub antes da publicação, em 21 de dezembro
-de 2026.
+**Correções.** Os ensaios mostraram dois defeitos dos recursos novos. Os pacotes publicados contêm as
+duas correções.
+
+- A cópia feita antes da restauração era sincronizada por um descritor só de leitura, o que o Windows
+  recusa.
+- A resolução dos links de compartilhamento podia escolher um endereço IPv6 em rede sem essa rota.
+
+**Pacotes publicados.** O workflow definitivo `50821716514` passou nos 9 jobs, no commit
+`1c1fea7b8fc6a4dc77ea363fb5e4a62cf5347ae0`.
+
+| Pacote definitivo | O que passou |
+| --- | --- |
+| RPM e DEB | Instalação, remoção e atualização da 1.1.0 no Fedora 45, no Ubuntu 22.04 e no Debian 12 |
+| EXE, no Windows 11 | Atualização da 1.1.0 com os dados preservados, restauração do backup em lista vazia e no banco atualizado, e encerramento |
+| AppImage, no Fedora 45 | FUSE e janela real |
+
+Os 13 arquivos da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.2.0) tiveram
+seus hashes conferidos no GitHub antes da publicação, em 21 de dezembro de 2026.
 
 **Limites.** Não foram ensaiados o Firefox, o Windows 10, a transferência entre
 unidades no Windows nem os links `fb.watch`, `instagram.com/share` e
 `tiktok.com/t`, sem exemplo com licença verificável. Um link `vt.tiktok.com` foi
 recusado pelo TikTok nesta rede. Links `/share/r` que levam a `story.php` não são
 aceitos.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Computador 1.1.0
 
@@ -104,15 +118,19 @@ Validação do candidato no commit `1d3bdc9e26b0c4e9d8922f057245ff02f0a4c5e2`.
 não no Windows 10. Os ensaios locais não repetiram downloads reais nem os seis
 testes exclusivos do Windows ignorados na CI Linux.
 
-A ficha AppStream foi corrigida no commit `225b12ec3c8f5bb834b8634dc7e1c04333e7ccbc`.
-O workflow definitivo `48687316195` passou nos 9 jobs. A comparação dos
-artefatos confirmou a equivalência do código e das fontes, com diferenças
-de metadados de compilação, caches e caminhos de build. O AppImage
-definitivo passou com FUSE; no Windows 11, o EXE definitivo passou na
-reinstalação, preservação dos dados, motor e encerramento. Os 13 arquivos
-da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0)
-tiveram seus hashes conferidos no GitHub antes da publicação, em 10 de
-dezembro de 2026.
+**Pacotes publicados.** A ficha AppStream foi corrigida no commit
+`225b12ec3c8f5bb834b8634dc7e1c04333e7ccbc`. O workflow definitivo `48687316195` passou nos 9 jobs.
+
+- **Comparação dos artefatos.** Confirmou a equivalência do código e das fontes, com diferenças de
+  metadados de compilação, caches e caminhos de build.
+- **AppImage definitivo.** Passou com FUSE.
+- **EXE definitivo, no Windows 11.** Passou na reinstalação, preservação dos dados, motor e
+  encerramento.
+- **Hashes.** Os 13 arquivos da
+  [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0) foram conferidos no
+  GitHub antes da publicação, em 10 de dezembro de 2026.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Android 1.4.1
 
@@ -132,6 +150,8 @@ recusa e a legenda com nome próprio foram conferidas só por testes automático
 Os downloads de outras plataformas não foram repetidos nesta versão. O emulador
 não decodifica 2160p a 60 quadros por segundo.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android 1.4.0
 
 Ensaios locais de 21 e 22 de dezembro de 2026 da versão **1.4.0 (26)**.
@@ -148,11 +168,16 @@ A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/51125450730) passou no c
 | Arquivo apagado fora do Android, emulador API 35 | O vídeo foi baixado de novo e salvo com `(1)` no nome. |
 | Biblioteca com 1.500 mídias, emulador | Abertura em 0,99 s, com 152 MB de memória. |
 
-**Limites.** O Android Auto não foi testado em um carro. A atualização com um
-download em andamento não foi testada. O emulador usou um aceite de termos de
-teste. A correção da legenda do vídeo foi testada só no
-emulador. Um teste de retomada da música travou uma vez no
-Galaxy S25 e passou nas cinco repetições. A causa não foi encontrada.
+**Limites**
+
+- O Android Auto não foi testado em um carro.
+- A atualização com um download em andamento não foi testada.
+- O emulador usou um aceite de termos de teste.
+- A correção da legenda do vídeo foi testada só no emulador.
+- Um teste de retomada da música travou uma vez no Galaxy S25 e passou nas cinco repetições. A causa não
+  foi encontrada.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Android 1.3.0
 
@@ -168,6 +193,8 @@ A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/50653482473) passou no c
 **Limites.** A atualização foi testada em um único aparelho físico. Os
 registros privados não tinham cópia, porque a exportação recusa bibliotecas
 com mídias indisponíveis.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Android 1.2.0
 
@@ -192,6 +219,8 @@ registros bloqueados permaneceram intactos. A cópia dos arquivos
 compartilhados não inclui os registros privados do aplicativo.
 
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android 1.1.0
 
 Homologação local de 10 de dezembro de 2026 do candidato **1.1.0 (23)**
@@ -205,10 +234,15 @@ para a tag `android-v1.1.0`.
 | Biblioteca, MP3 sintético | Importação, exportação, prevenção de duplicidade, retirada de vínculo e recuperação pela interface aprovadas. Os hashes SHA-256 do original, da cópia e do manifesto permaneceram iguais após a recuperação. A exportação também conferiu a organização e a origem dos registros. |
 
 No Galaxy S25, a coleção tinha 159 mídias (7 vídeos, 152 áudios, 1,4 GB).
-O jank medido foi de 2,47% na navegação (405 quadros), 0,42% na consulta
-(953), 3,46% na rolagem de áudios (665, P95 de 10 ms) e 2,09% ao expandir,
-rolar e recolher (430, P95 de 8 ms). Na amostra de rolagem, o Perfetto
-registrou 17 apresentações atrasadas por `App Deadline Missed`.
+
+| Uso | Jank medido | Quadros | P95 |
+| --- | --- | --- | --- |
+| Navegação | 2,47% | 405 | — |
+| Consulta | 0,42% | 953 | — |
+| Rolagem de áudios | 3,46% | 665 | 10 ms |
+| Expandir, rolar e recolher | 2,09% | 430 | 8 ms |
+
+Na amostra de rolagem, o Perfetto registrou 17 apresentações atrasadas por `App Deadline Missed`.
 
 **Limites.** A biblioteca oficial não foi contada antes da atualização.
 Os ensaios cobrem uma seleção de cenários e origens. As medições de fluidez
@@ -218,6 +252,8 @@ A versão foi publicada na tag `android-v1.1.0`, no commit
 `a24358002e4d9a4bc84382e0e97bb76bc673cca2`. A CI Linux
 `48665669357` foi aprovada. O aviso de atualização real foi confirmado
 no emulador com a versão 1.0.1 instalada.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Candidato 1.0.1
 
@@ -232,13 +268,19 @@ documental.
 | Android | Build release, 162 testes JVM e lint (0 erros e 50 avisos); atualização da 1.0.0 (21) para a 1.0.1 (22) e abertura do APK assinado no Galaxy S25 ARM64. Download aprovado em teste manual pelo mantenedor. |
 | Integridade | Os hashes dos instaladores e arquivos de fontes conferiram com os arquivos locais enviados aos rascunhos das releases. |
 
-A matriz Linux desta execução não testou atualização de uma release base:
-foi usado o modo de primeira publicação. O ensaio Windows 1.0.1 não incluiu
-download real nem repetiu a matriz Windows 11. O emulador Android não iniciou;
-o ensaio físico confirmou instalação, abertura e download, sem registro
-independente da reprodução da mídia. A CI do commit documental
-`132edbb` ([execução 48570911502](https://github.com/Jczarf/MediaFlow/actions/runs/48570911502))
-também foi aprovada. Os resultados históricos mantêm seu alcance original.
+**Limites**
+
+- **Linux.** A matriz desta execução não testou atualização de uma release base. Foi usado o modo de
+  primeira publicação.
+- **Windows.** O ensaio 1.0.1 não incluiu download real nem repetiu a matriz Windows 11.
+- **Android.** O emulador não iniciou. O ensaio físico confirmou instalação, abertura e download, sem
+  registro independente da reprodução da mídia.
+
+A CI do commit documental `132edbb`
+([execução 48570911502](https://github.com/Jczarf/MediaFlow/actions/runs/48570911502)) também foi
+aprovada. Os resultados históricos mantêm seu alcance original.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Reorganização do código
 
@@ -271,6 +313,8 @@ A reorganização que moveu o aplicativo do computador para `desktop/` entrou no
   diferentes. Os instaladores ensaiados nessa rodada tinham hashes
   diferentes dos publicados.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Validação contínua
 
 | Verificação atual | O que executa |
@@ -299,6 +343,8 @@ a presença de um teste não comprova sua execução em todos os ambientes.
 | Publicação incompleta no Android | A saída parcial é removida, a tarefa fica interrompida e a cópia pendente conserva seu hash e tamanho. | [ArmazenamentoTest.kt](../../android/app/src/androidTest/java/com/mediaflow/android/ArmazenamentoTest.kt), `publicacaoExternaIncompletaNaoApagaCopiaPendenteValida` |
 | Autorização de pasta recusada no Android | A operação falha sem registrar uma autorização inexistente; uma árvore sem permissão persistida não pode ser enumerada. | [RecuperacaoBibliotecaTest.kt](../../android/app/src/androidTest/java/com/mediaflow/android/RecuperacaoBibliotecaTest.kt), `autorizacaoRecusadaNaoDeixaRastreamentoFicticio` e `arvoreSemPermissaoPersistidaNaoPodeSerEnumerada` |
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Computador 1.0.0
 
 Publicada em 6 de dezembro de 2026, a partir do
@@ -321,6 +367,8 @@ release, byte a byte, antes da publicação. O atualizador da 0.8.2 reconheceu o
 instaladores pela API pública. Em 8 de dezembro de 2026, o EXE publicado também
 foi instalado e executado no Windows 10 LTSC 2021, como etapa da validação da
 [reorganização do código](#reorganização-do-código).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Android 1.0.0
 
@@ -447,6 +495,8 @@ Um vídeo por rede não mostra quais qualidades ela oferece. `AudioDoVideoInstru
 confere, com o extrator instalado e duas faixas locais diferentes, que o M4A do
 TikTok tem os mesmos quadros AAC do vídeo e que o MP3 dura o vídeo inteiro.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Ambientes e desempenho
 
 Medições das versões 0.6.0 a 0.8.2. As mais recentes estão na seção de cada versão.
@@ -531,17 +581,22 @@ recentes; no 16, encerrar à força, forçar parada e o limite de 6 horas. O
 comportamento esperado está em [Fechar, suspender ou desligar](../usuario/uso.md#fechar-suspender-ou-desligar).
 
 <details>
-<summary><strong>Regressões históricas relevantes (0.8)</strong></summary>
+<summary><strong>Falhas encontradas na 0.8.0 e nos candidatos de teste</strong></summary>
 
-Na 0.8.0 e nos candidatos de teste, foram encontradas falhas de abertura
-com arquivos adicionais no perfil, permissões Windows após execução elevada,
-marcador de execução corrompido, banco ilegível e destino desconectado.
-As correções preservam dados e distinguem a prontidão do motor da abertura
-da interface. O watchdog passou a considerar alterações de arquivos e
-suspensão do sistema; o encerramento ativo passou a registrar interrupção,
-em vez de cancelamento. No Android, a falta de `PARTIAL_WAKE_LOCK` foi
-identificada em revisão, sem reprodução da falha.
-Os contratos vigentes estão em [Arquitetura](arquitetura.md).
+Foram encontradas falhas de abertura com:
+
+- arquivos adicionais no perfil
+- permissões Windows após execução elevada
+- marcador de execução corrompido
+- banco ilegível
+- destino desconectado
+
+As correções preservam dados e distinguem a prontidão do motor da abertura da interface. O watchdog
+passou a considerar alterações de arquivos e suspensão do sistema. O encerramento ativo passou a
+registrar interrupção, em vez de cancelamento.
+
+No Android, a falta de `PARTIAL_WAKE_LOCK` foi identificada em revisão, sem reprodução da falha. Os
+contratos vigentes estão em [Arquitetura](arquitetura.md).
 
 A ficha AppStream ausente na 0.8.1 foi corrigida na 0.8.2; veja o
 [histórico de mudanças](../../CHANGELOG.md).
@@ -551,15 +606,20 @@ A ficha AppStream ausente na 0.8.1 foi corrigida na 0.8.2; veja o
 <details>
 <summary><strong>Como reproduzir</strong></summary>
 
-Os comandos das suítes ficam em [Desenvolvimento](desenvolvimento.md#testes-do-computador).
+Os comandos das suítes ficam em [Desenvolvimento](desenvolvimento.md#testes-do-computador). Os limites
+foram simulados assim:
 
-Os limites de memória e processador do Linux usam `systemd-run --user --scope -p
-MemoryMax=512M -p CPUQuota=25%`. No emulador, o Doze usa `dumpsys deviceidle
-force-idle`, e o limite de 6 horas, `device_config put activity_manager
-data_sync_fgs_timeout_duration 60000`. A preparação dos testes Android está em
-[Desenvolvimento](desenvolvimento.md#testes-do-android).
+| Situação | Comando |
+| --- | --- |
+| Memória e processador no Linux | `systemd-run --user --scope -p MemoryMax=512M -p CPUQuota=25%` |
+| Doze no emulador | `dumpsys deviceidle force-idle` |
+| Limite de 6 horas | `device_config put activity_manager data_sync_fgs_timeout_duration 60000` |
+
+A preparação dos testes Android está em [Desenvolvimento](desenvolvimento.md#testes-do-android).
 
 </details>
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## O que não foi testado
 
@@ -573,7 +633,7 @@ data_sync_fgs_timeout_duration 60000`. A preparação dos testes Android está e
 
 Testou num desses? [Conte como foi](https://github.com/Jczarf/MediaFlow/issues/new/choose).
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

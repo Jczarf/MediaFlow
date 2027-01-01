@@ -26,8 +26,12 @@ def cliente(dados, **opcoes):
 
 def test_documento_integral_concorda_com_fonte_e_licenca():
     raiz = Path(__file__).resolve().parents[3]
-    _, versao, texto = (raiz / "docs/transparencia/termos-e-privacidade.md").read_text().split("\n\n", 2)
+    blocos = (raiz / "docs/transparencia/termos-e-privacidade.md").read_text().strip().split("\n\n")
+    # O cabeçalho e os divisores do GitHub ficam fora do texto aceito.
+    _, versao, *partes = [bloco for bloco in blocos if not bloco.startswith("<p")]
+    texto = "\n\n".join(partes)
     documento = DocumentoTermos.carregar()
+    assert "<" not in documento.texto
     assert texto.strip() == documento.texto
     assert versao == f"Versão {documento.versao}"
     assert hashlib.sha256(documento.texto.encode()).hexdigest() == documento.sha256

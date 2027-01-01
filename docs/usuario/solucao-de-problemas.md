@@ -17,6 +17,8 @@ Use a busca do navegador para localizar a mensagem que apareceu.
 | No celular | [No Android](#no-android) |
 | Ao instalar | [Windows](instalar-windows.md#se-algo-der-errado) · [Linux](instalar-linux.md#se-algo-der-errado) · [Android](instalar-android.md#se-algo-der-errado) |
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## O link não é aceito
 
 ### Endereço do vídeo ou da playlist
@@ -40,6 +42,8 @@ Use a busca do navegador para localizar a mensagem que apareceu.
 | "… bloqueou o acesso a este conteúdo a partir da sua rede" | A origem recusou a sua rede (já visto no TikTok). Tente mais tarde ou em outra rede. |
 | "O conteúdo está indisponível ou tem acesso restrito" | Privado, removido, restrito por idade, região ou exclusivo para membros. O MediaFlow não contorna essas restrições. |
 | "Endereços da rede local não são aceitos" | O link (ou o endereço para onde ele leva) aponta para a sua rede local ou para o próprio computador. O MediaFlow só baixa da internet pública. |
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## O download falha
 
@@ -67,6 +71,8 @@ Use a busca do navegador para localizar a mensagem que apareceu.
 | "O … limitou temporariamente esta conexão" | As tentativas acabaram e o limite continua. Aguarde antes de repetir; a duração do bloqueio depende da plataforma. |
 | Download interrompido | Abra **Não concluídos** no computador ou **Baixar** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## O MediaFlow não abre no computador
 
 ### Inicialização, navegador e sessão
@@ -93,6 +99,8 @@ Use a busca do navegador para localizar a mensagem que apareceu.
 | "Cole com Ctrl+V" ao clicar em **Colar** | O navegador não deixou o MediaFlow ler o que você copiou. Use <kbd>Ctrl</kbd>+<kbd>V</kbd>. Para usar o botão, permita a área de transferência para este endereço nas configurações do navegador. |
 | "Não foi possível iniciar o MediaFlow" depois de voltar a uma versão antiga | A lista já foi atualizada por uma versão mais nova e continua intacta. Reinstale a versão nova ou restaure a cópia do histórico feita antes de atualizar. |
 | "Destino inválido, inacessível ou sem suporte a hard links" | Confira se a pasta existe, permite gravação e oferece hard links. FAT32 e exFAT não oferecem esse recurso. Escolha um destino compatível, como NTFS ou ext4. |
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## No Android
 
@@ -148,6 +156,8 @@ detalha cada marca.
 
 </details>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Está lento
 
 | O que acontece | O que fazer |
@@ -160,6 +170,8 @@ detalha cada marca.
 O que esperar de cada aparelho está em
 [Compatibilidade](compatibilidade.md#em-um-aparelho-simples).
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Relatar um problema
 
 - **Android:** use **Configurações → Diagnóstico → Compartilhar diagnóstico**.
@@ -169,15 +181,16 @@ O que esperar de cada aparelho está em
 - **Registro completo:** fica em `<pasta de dados>/logs/mediaflow.log`; o caminho aparece em
   Configurações.
 
-O relatório reduz dados identificáveis: a pasta pessoal vira `~`, e o token de sessão e os
-parâmetros de URLs são omitidos. Caminhos de URLs e outros dados do registro podem
-permanecer, então revise qualquer relatório, inclusive o do Android, antes de compartilhar.
-O MediaFlow não envia nada sozinho: o relatório só sai do aparelho se você o enviar.
+- **O que sai do relatório.** A pasta pessoal vira `~`, e o token de sessão e os parâmetros de URLs são
+  omitidos.
+- **O que pode ficar.** Caminhos de URLs e outros dados do registro. Revise qualquer relatório, inclusive
+  o do Android, antes de compartilhar.
+- **Nada é enviado sozinho.** O relatório só sai do aparelho se você o enviar.
 
 Com o relatório revisado em mãos, [abra uma issue](https://github.com/Jczarf/MediaFlow/issues/new/choose)
 descrevendo o que aconteceu. Falhas de segurança seguem a [política de segurança](../../SECURITY.md).
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

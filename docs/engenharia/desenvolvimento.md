@@ -16,6 +16,8 @@ para compilar, testar e abrir o app em um aparelho ou emulador dedicado.
 | API e persistência | [API local](#api-local) | [Contratos e invariantes](arquitetura.md#contratos-e-invariantes) |
 | Dependências | [Onde cada versão é definida](#onde-cada-versão-é-definida) | [Verificações após atualizar](#depois-de-qualquer-atualização) |
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Estrutura do projeto
 
 | Área | Onde encontrar |
@@ -41,8 +43,12 @@ emulador em português, a 1080 × 2400. Salve em WebP.
 | Cartão de guia | 275 × 60 | `docs/assets/marca/cartoes/` |
 | Recursos e plataformas | 275 × 132, 416 × 188 e 163 × 52 | `docs/assets/marca/recursos/` |
 
+Use o divisor antes de cada seção `##` e do **Veja também**.
+
 Os SVGs usam a fonte do sistema, traço de 1,6 px, contorno de 1 px e cores para os
 temas claro e escuro. Deixe folga no texto, porque a fonte muda em cada aparelho.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Computador: executar a partir do código
 
@@ -106,11 +112,12 @@ MediaFlow. O destino dos downloads deve oferecer hard links.
 | `--relatorio` | Gera o relatório de problema no terminal |
 | `--versao` | Mostra a versão |
 
-O servidor escuta só em `127.0.0.1`. Uma instância saudável da mesma
-versão é reaproveitada. Sem `--porta` ou `MEDIAFLOW_PORT`, o lançador
-procura uma porta livre entre `8000` e `8019`. Uma porta escolhida
-explicitamente deve estar disponível ou pertencer ao MediaFlow. Depois
-de mudar o código Python, reinicie o servidor.
+- O servidor escuta só em `127.0.0.1`.
+- Uma instância saudável da mesma versão é reaproveitada.
+- Sem `--porta` ou `MEDIAFLOW_PORT`, o lançador procura uma porta livre entre `8000` e
+  `8019`. Uma porta escolhida explicitamente deve estar disponível ou pertencer ao
+  MediaFlow.
+- Depois de mudar o código Python, reinicie o servidor.
 
 ### Dados locais
 
@@ -138,14 +145,16 @@ Revise o relatório antes de compartilhar.
 
 ### API local
 
-Só clientes loopback com `Host` local são atendidos. As rotas protegidas
-aceitam o cookie de sessão aberto pelo comando `mediaflow` ou o token em
-`Authorization: Bearer`. Requisições que alteram estado exigem também
-`Content-Type: application/json` e `X-MediaFlow: 1`. `/api/health`,
-`/api/info` e `/static/` são públicos em loopback. As operações de
-consulta, enfileiramento e nova tentativa devolvem 403 antes do aceite.
-A biblioteca e os arquivos existentes continuam recuperáveis com a
-sessão local.
+Só clientes loopback com `Host` local são atendidos.
+
+| Rota | O que exige |
+| --- | --- |
+| `/api/health`, `/api/info` e `/static/` | Nada. São públicos em loopback |
+| Rotas protegidas | O cookie de sessão aberto pelo comando `mediaflow` ou o token em `Authorization: Bearer` |
+| Requisições que alteram estado | Também `Content-Type: application/json` e `X-MediaFlow: 1` |
+| Consulta, enfileiramento e nova tentativa | Também o aceite. Antes dele, devolvem 403 |
+
+A biblioteca e os arquivos existentes continuam recuperáveis com a sessão local.
 
 Com o MediaFlow aberto, acesse `/openapi.json` na sessão autorizada
 para conferir o contrato gerado pela aplicação. As implementações
@@ -240,6 +249,8 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 
 </details>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Análise estática
 
 Ruff analisa Python e ESLint analisa os módulos web e seus testes.
@@ -257,6 +268,8 @@ npm run lint --prefix desktop
 A CI executa as mesmas verificações. Não há formatador automático: mantenha o estilo do
 arquivo que estiver editando.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Testes do computador
 
 ```bash
@@ -264,13 +277,19 @@ python -m pytest -q
 npm test --prefix desktop
 ```
 
-A CI Linux executa a suíte Python com Chromium, os testes JavaScript e
-o adaptador Android. Localmente, sem `MEDIAFLOW_BROWSER`, os testes
-que dependem do navegador são ignorados. Os testes específicos de Windows
-exigem Job Objects e NTFS. O teste de recuperação local cobre a página de erro,
-o relatório com redução de dados identificáveis, o encerramento e as decisões do lançador.
-O recorte é coberto por testes de regras, API, worker e FFmpeg com mídia
-sintética.
+A CI Linux executa a suíte Python com Chromium, os testes JavaScript e o adaptador Android.
+
+| Testes | Do que precisam |
+| --- | --- |
+| Navegador | `MEDIAFLOW_BROWSER`. Sem ele, são ignorados |
+| Windows | Job Objects e NTFS |
+| Motor | FFmpeg e FFprobe com encoders H.264 (libx264 ou OpenH264), AAC, Opus e libmp3lame. Geram mídia sintética |
+| `test_qualidades_integracao.py` | Também VP9 (libvpx) e AV1 (SVT-AV1 ou libaom). Sem eles, é pulado |
+
+Os testes de persistência usam bancos SQLite temporários reais, e os de supervisão usam processos
+reais. O recorte é coberto por testes de regras, API, worker e FFmpeg com mídia sintética. O teste de
+recuperação local cobre a página de erro, o relatório com redução de dados identificáveis, o
+encerramento e as decisões do lançador.
 
 Os testes de navegador usam um Chromium headless via DevTools:
 
@@ -283,40 +302,34 @@ Com `MEDIAFLOW_SCREENSHOT=/caminho/captura.png`, o teste salva uma captura do fl
 <details>
 <summary><strong>O que os cenários de navegador cobrem</strong></summary>
 
-O cenário principal usa catálogo simulado, origem HTTP local e FFmpeg e SQLite reais; cobre MP4 e
-MP3, player, menus por teclado, notificações, tema, atalhos, cancelamento, nova
-tentativa, troca de destino, busca, arquivamento, retorno de foco, paginação com 1.000
-registros adicionais, movimento reduzido, zoom de 200% e larguras de 320 a 1536 px.
+O cenário principal usa catálogo simulado, origem HTTP local e FFmpeg e SQLite reais. Cobre:
 
-`test_navegador_playlist.py` percorre a playlist pela interface: escolha entre vídeo e
-playlist, selecionar e desmarcar todos, seleção parcial, qualidade, confirmação, fila
-agrupada em ordem, repetição da falha, expansão do grupo, biblioteca filtrada, player,
-vídeos já baixados pulados e cancelamento coletivo sem afetar uma tarefa avulsa.
-`test_navegador_qualidades.py` cobre a escolha e o aviso de VP9 e AV1, a preferência
-salva, o M4A da fila ao player e a playlist na maior qualidade.
-`test_navegador_historico.py` cobre Voltar e Avançar nos grupos (busca, filtros,
-páginas, rolagem e player preservados; botão, Esc, diálogo aberto, recarga e grupo
-desfeito) e a reprodução contínua do recorte exibido.
-`test_navegador_recuperacao.py`
-percorre a busca de arquivos movidos em 1280 e 360 px; `test_navegador_transferencia.py`,
-a transferência da biblioteca (prévia, dupla confirmação para apagar originais,
-andamento, reabertura e cancelamento); `test_navegador_backup.py`, exportar e restaurar
-um backup (prévia, Esc, confirmação, fila ocupada e arquivo inválido).
-`test_navegador_mesa.py` cobre as duas metades da janela: rolagem, botão de colar,
-player na mesa e na barra, prévia com o ponteiro e coleções. `test_navegador_fluxos.py`
-clica em todos os controles visíveis de cada tela e percorre exclusão com `Ctrl+Z`,
-tela cheia, fila de músicas, vídeos em sequência, retomada do vídeo, link repetido e vários
-links colados. `test_navegador_colecoes.py` cobre as coleções. Outro
-cenário verifica o encerramento pela interface. Todos registram violações da
+- MP4 e MP3, player, notificações, tema e atalhos
+- cancelamento, nova tentativa e troca de destino
+- busca, arquivamento e paginação com 1.000 registros adicionais
+- menus por teclado, retorno de foco, movimento reduzido e zoom de 200%
+- larguras de 320 a 1536 px
+
+| Arquivo | O que percorre |
+| --- | --- |
+| `test_navegador_playlist.py` | Escolha entre vídeo e playlist, selecionar e desmarcar todos, seleção parcial, qualidade, confirmação, fila agrupada em ordem, repetição da falha, expansão do grupo, biblioteca filtrada, player, vídeos já baixados pulados e cancelamento coletivo sem afetar uma tarefa avulsa |
+| `test_navegador_qualidades.py` | Escolha e aviso de VP9 e AV1, preferência salva, M4A da fila ao player e playlist na maior qualidade |
+| `test_navegador_historico.py` | Voltar e Avançar nos grupos (busca, filtros, páginas, rolagem e player preservados; botão, Esc, diálogo aberto, recarga e grupo desfeito) e reprodução contínua do recorte exibido |
+| `test_navegador_recuperacao.py` | Busca de arquivos movidos em 1280 e 360 px |
+| `test_navegador_transferencia.py` | Transferência da biblioteca (prévia, dupla confirmação para apagar originais, andamento, reabertura e cancelamento) |
+| `test_navegador_backup.py` | Exportar e restaurar um backup (prévia, Esc, confirmação, fila ocupada e arquivo inválido) |
+| `test_navegador_mesa.py` | As duas metades da janela, com rolagem, botão de colar, player na mesa e na barra, prévia com o ponteiro e coleções |
+| `test_navegador_fluxos.py` | Todos os controles visíveis de cada tela, exclusão com `Ctrl+Z`, tela cheia, fila de músicas, vídeos em sequência, retomada do vídeo, link repetido e vários links colados |
+| `test_navegador_colecoes.py` | Coleções |
+
+Outro cenário verifica o encerramento pela interface. Todos registram violações da
 Content-Security-Policy.
 
 </details>
 
-Os testes de integração do motor geram mídia sintética e precisam de
-FFmpeg e FFprobe com encoders H.264 (libx264 ou OpenH264), AAC, Opus e
-libmp3lame. `test_qualidades_integracao.py` precisa também de VP9 (libvpx) e
-AV1 (SVT-AV1 ou libaom); sem eles, é pulado. Os de persistência usam bancos SQLite temporários reais; os
-de supervisão usam processos reais.
+
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Testes do Android
 
@@ -336,16 +349,25 @@ cd android
 ./gradlew :app:lintDebug
 ```
 
-O ensaio opcional `ConsultaRedeTest` acessa um vídeo público do YouTube e
-um MP4 por HTTPS. Use um pacote de teste separado e passe
-`-e consulta_rede 1` ao instrumentador. A opção `-e repeticoes 3` mede a
-primeira consulta e duas repetições. Os tempos e formatos ficam no
-Logcat sob `MF-Consulta`. A disponibilidade das origens pode variar.
+<details>
+<summary><strong>Ensaios opcionais com a internet</strong></summary>
 
-`RedesRedeTest` consulta uma publicação e baixa para o cache o menor vídeo e os
-áudios oferecidos: `-e redes_rede 1 -e url <publicação>`. Com `-e qualidade 1080`,
-baixa só essa opção e decodifica o primeiro quadro. Use só conteúdo de
-licença conferida. Os resultados ficam no Logcat sob `MF-Redes`.
+**`ConsultaRedeTest`** acessa um vídeo público do YouTube e um MP4 por HTTPS. Use um pacote de teste
+separado.
+
+- `-e consulta_rede 1` libera o teste.
+- `-e repeticoes 3` mede a primeira consulta e duas repetições.
+- Os tempos e formatos ficam no Logcat sob `MF-Consulta`.
+
+**`RedesRedeTest`** consulta uma publicação e baixa para o cache o menor vídeo e os áudios oferecidos.
+
+- `-e redes_rede 1 -e url <publicação>` libera o teste.
+- `-e qualidade 1080` baixa só essa opção e decodifica o primeiro quadro.
+- Os resultados ficam no Logcat sob `MF-Redes`.
+
+Use só conteúdo de licença conferida. A disponibilidade das origens pode variar.
+
+</details>
 
 Estes testes precisam de uma instalação limpa e só rodam com o argumento:
 
@@ -360,13 +382,15 @@ Estes testes precisam de uma instalação limpa e só rodam com o argumento:
 > Sem o argumento, o teste é pulado e o resultado ainda é `OK`. Rode com `-r`: o
 > código `-4` indica teste pulado.
 
-Os testes instrumentados usam uma pasta própria em `cache/` e mídias
-sintéticas de `app/src/androidTest/assets`. A instalação e a remoção do app durante testes instrumentados podem apagar
-os dados locais. Use um emulador ou aparelho dedicado, sem biblioteca pessoal.
-Para não alterar um emulador preparado, inicie-o com `-read-only`: as mudanças são
-descartadas ao fechar. Se ele tiver um APK assinado com outra chave, a instalação
-falha com `INSTALL_FAILED_UPDATE_INCOMPATIBLE`; desinstale o app nessa sessão antes
-dos testes.
+Os testes instrumentados usam uma pasta própria em `cache/` e mídias sintéticas de
+`app/src/androidTest/assets`.
+
+- **Use um emulador ou aparelho dedicado**, sem biblioteca pessoal. A instalação e a remoção do app
+  durante os testes podem apagar os dados locais.
+- **Para não alterar um emulador preparado**, inicie-o com `-read-only`. As mudanças são descartadas
+  ao fechar.
+- **Se a instalação falhar com `INSTALL_FAILED_UPDATE_INCOMPATIBLE`**, o emulador tem um APK assinado
+  com outra chave. Desinstale o app nessa sessão antes dos testes.
 
 | Suíte | Cobertura |
 | --- | --- |
@@ -392,6 +416,8 @@ Com `-gpu swiftshader_indirect`, o emulador 36 terminou com falha de
 segmentação no Fedora 45 usado no desenvolvimento; `swangle_indirect`
 funcionou.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Diagnóstico
 
 | Sintoma | Onde olhar | O que procurar |
@@ -415,6 +441,8 @@ print(m['titulo'], [f['id'] for f in m['formatos']])"
 Para ver os formatos crus que o yt-dlp recebe (com as mesmas
 restrições), use `yt_dlp.YoutubeDL(media.opcoes_extrator(origem))`
 dentro de `rede.somente_internet()`.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Manutenção das dependências
 
@@ -446,14 +474,17 @@ recusam um insumo cujo hash não confira.
 2. Atualize `desktop/requirements.txt` e o `.venv`; rode `python -m pytest -q`
    e `python -m pytest -q android/tests`.
 3. Faça uma consulta e um download real por origem.
-4. Gere os hashes das wheels novas para os locks:
-   `pip download --only-binary=:all: --platform manylinux2014_x86_64
-   --python-version 3.14 --no-deps yt-dlp==X -d /tmp/w` e
-   `pip hash /tmp/w/*.whl` (no Windows, `--platform win_amd64`).
-   Substitua as linhas no lock. Não use o extra `[default]`: ele traz o
-   mutagen (GPL-2.0).
-5. Atualize o `install(...)` do Android e rode os testes JVM e
-   instrumentados.
+4. Gere os hashes das wheels novas e substitua as linhas nos locks:
+
+   ```bash
+   pip download --only-binary=:all: --platform manylinux2014_x86_64 \
+     --python-version 3.14 --no-deps yt-dlp==X -d /tmp/w
+   pip hash /tmp/w/*.whl
+   ```
+
+   No Windows, use `--platform win_amd64`. Não use o extra `[default]`, que traz o mutagen
+   (GPL-2.0).
+5. Atualize o `install(...)` do Android e rode os testes JVM e instrumentados.
 6. Suba a versão de CORREÇÃO e registre no CHANGELOG.
 
 ### FFmpeg, LAME, QuickJS-NG
@@ -494,6 +525,8 @@ versão que o Coil traz, para não carregar duas.
   em `falhas.py`), CDN nova (acrescentar em `hosts_midia` do registro de
   origens, nos dois apps), formato novo sem codec declarado.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Manutenção dos termos e endereços oficiais
 
 ### Alterar os termos
@@ -517,7 +550,7 @@ GitHub Sponsors (`apoio`). O canal de relatos usa o repositório com `/issues`.
 Use `null` para um destino ainda indisponível. Os dois apps leem a
 configuração empacotada e abrem os destinos por ação do usuário.
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

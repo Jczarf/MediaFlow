@@ -10,6 +10,8 @@ prazo garantido de resposta.
 
 [Relatar um problema](#relatar-um-problema) · [Enviar código](#enviar-código)
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Relatar um problema
 
 Abra uma [issue](https://github.com/Jczarf/MediaFlow/issues/new/choose) com
@@ -20,6 +22,8 @@ antes de anexá-lo.
 Não publique links de conteúdo privado, cookies, tokens ou dados pessoais.
 Falhas de segurança seguem a [política de segurança](SECURITY.md), nunca
 uma issue pública.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Enviar código
 
@@ -60,7 +64,7 @@ O MediaFlow aceita contribuições sob a [MIT](LICENSE) e mantém a
 distribuição sem telemetria, anúncios ou recursos para contornar DRM,
 login ou conteúdo pago.
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

@@ -10,6 +10,8 @@ Cada plataforma tem sua própria versão; veja
 As versões anteriores à 1.0.1 pertencem ao histórico do repositório original;
 a linha principal atual começou com a importação da base consolidada.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android 1.4.1 (27) — 2026-12-31
 
 ### Correções
@@ -19,6 +21,8 @@ a linha principal atual começou com a importação da base consolidada.
 - Quando a plataforma recusa o arquivo no meio do caminho, o app pede um endereço
   novo e tenta mais duas vezes.
 - Legendas a que o autor deu um nome agora vêm junto com o vídeo.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Computador 1.3.0 — 2026-12-31
 
@@ -89,6 +93,8 @@ a linha principal atual começou com a importação da base consolidada.
   valendo, mas a 1.2.0 não restaura os novos.
 - As capas do que você já baixou são buscadas na primeira vez que aparecem.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android 1.4.0 (26) — 2026-12-22
 
 ### Destaques
@@ -133,6 +139,8 @@ a linha principal atual começou com a importação da base consolidada.
   **Configurações → Biblioteca → Completar os artistas**. O app consulta o
   YouTube vídeo por vídeo.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Computador 1.2.0 — 2026-12-21
 
 ### Destaques
@@ -172,6 +180,8 @@ a linha principal atual começou com a importação da base consolidada.
   a ela, guarde antes uma cópia da pasta de dados.
 - Tarefas da fila e o formato padrão salvos na 1.1.0 continuam em H.264.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android 1.3.0 (25) — 2026-12-20
 
 - Vídeos podem chegar a 2160p conforme a origem e o aparelho. A opção
@@ -200,6 +210,8 @@ a linha principal atual começou com a importação da base consolidada.
 - Com a fonte do Android ampliada, as opções **Vídeo inteiro** e
   **Áudio inteiro** não perdem mais parte do texto.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Android 1.2.0 (24) — 2026-12-18
 
 - A importação distingue registros novos de vínculos a restaurar. A
@@ -211,12 +223,16 @@ a linha principal atual começou com a importação da base consolidada.
 - O retorno das abas leva a Consultar; a Biblioteca conserva a busca,
   os filtros e a posição ao sair de uma coleção.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Computador 1.1.0 — 2026-12-10
 
 - Até uma consulta automática de atualização por execução do servidor local.
 - O diálogo automático abre após a confirmação de uma nova versão, e as
   verificações simultâneas compartilham a consulta em andamento.
 - Termos de uso e política de privacidade na versão 1.2.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Android 1.1.0 (23) — 2026-12-10
 
@@ -233,6 +249,8 @@ a linha principal atual começou com a importação da base consolidada.
 - O cancelamento do download também funciona durante a preparação.
 - Consulta automática de versão limitada a uma tentativa por sessão de abertura.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Computador e Android 1.0.1 (22) — 2026-12-10
 
 Primeira publicação da nova base. A alteração de
@@ -248,6 +266,8 @@ estrutura preserva o comportamento e o formato de dados esperados. Confira
 - O workflow de candidato desktop permite uma primeira publicação sem
   release base, com validação de instalação limpa e remoção em Linux.
 - Documentação revisada, com botões de download e acesso direto aos guias no README.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Android 1.0.0 (21) — 2026-12-08
 
@@ -276,6 +296,8 @@ estrutura preserva o comportamento e o formato de dados esperados. Confira
 - Atualização do Guava para 33.7.2-android (CVE-2026-102554).
 
 A distribuição anterior do Android 1.0.0 incluiu APK assinado, fontes do motor e SHA-256. O acesso depende da disponibilidade pública de cada origem; não há contorno de login.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Computador 1.0.0 — 2026-12-06
 
@@ -321,6 +343,8 @@ fontes correspondentes e SHA-256. Os pacotes desktop não têm assinatura
 digital. Consulte os [ensaios históricos do Windows 10 e 11](docs/engenharia/testes.md#computador-100)
 para distinguir os instaladores publicados dos candidatos ensaiados.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Computador 0.8.2 — 2026-12-04
 
 ### Linux
@@ -331,6 +355,8 @@ para distinguir os instaladores publicados dos candidatos ensaiados.
 
 O pacote Windows acompanha a versão 0.8.2, sem mudança funcional específica.
 O Android permanece na 0.8.1 (20).
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/divisor-celular.svg"><img src="docs/assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Computador 0.8.1 e Android 0.8.1 (20) — 2026-12-04
 

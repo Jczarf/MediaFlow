@@ -1,6 +1,10 @@
+<p><a href="../../README.md#projeto"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/projeto-celular.svg"><img src="../assets/marca/faixas/projeto.svg" width="840" alt="Documentação: Projeto. Voltar ao índice"></picture></a></p>
+
 # Termos de uso e privacidade
 
 Versão 1.2
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Termos de uso
 
@@ -28,6 +32,8 @@ Se disponível, o apoio financeiro é opcional e não condiciona funcionalidades
 
 O código próprio é distribuído sob a licença MIT. Os componentes de terceiros preservam suas respectivas licenças. Estes termos orientam o uso do aplicativo oficial e preservam as permissões da MIT, incluindo uso, modificação, redistribuição, comercialização e criação de versões derivadas.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Política de privacidade
 
 ### Processamento e registros locais
@@ -49,6 +55,8 @@ O aplicativo só abre páginas externas por ação do usuário. Links oficiais, 
 ### Permissões do Android
 
 O aplicativo usa internet para consultar e baixar, serviço em primeiro plano para downloads e reprodução, e mantém o processador ativo quando necessário para tocar áudio. A partir do Android 13, o sistema pode pedir permissão para mostrar notificações de downloads. No Android 8 e 9, o sistema pode pedir acesso de gravação ao armazenamento compartilhado para a pasta padrão. No Android 10 ou superior, o MediaStore permite gravar os arquivos da pasta do MediaFlow sem essa permissão. Para escolher outra pasta ou exportar uma cópia, o seletor do sistema concede acesso somente ao local escolhido.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Serviços externos e marcas
 

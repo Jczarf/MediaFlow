@@ -19,6 +19,8 @@ Veja os [ambientes testados](compatibilidade.md#linux).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Passo a passo
 
 ### Fedora (RPM) ou Ubuntu e Debian (DEB)
@@ -54,6 +56,8 @@ origem externa. Verifique a procedência e o SHA-256 do pacote.
 
 **Como continuar.** Abra o MediaFlow no menu ou pelo AppImage e siga o [guia de uso](uso.md#primeira-abertura).
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Atualizar e desinstalar
 
 Se o aviso de atualizações estiver habilitado, **Baixar atualização** abre o
@@ -68,6 +72,8 @@ download no navegador. Encerre o MediaFlow antes de substituir o pacote.
 O histórico continua no perfil do MediaFlow, em `~/.local/share/mediaflow` por
 padrão. As mídias continuam onde foram salvas, em
 `~/.local/share/mediaflow/downloads` por padrão ou na pasta de destino escolhida.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Se algo der errado
 
@@ -95,6 +101,8 @@ AppImage com `--diagnostico`) e veja a [solução de problemas](solucao-de-probl
 
 </details>
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Pelo terminal
 
 <details>
@@ -120,7 +128,7 @@ Para AppImage, execute o próprio arquivo.
 
 </details>
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 

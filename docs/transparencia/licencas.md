@@ -10,6 +10,8 @@ comercializar o código próprio, preservando a licença e o aviso de copyright.
 O texto acompanha o pacote Python, o APK e os instaladores.
 Cada componente incluído mantém sua licença.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## Componentes por artefato
 
 Ferramentas usadas só para compilar (GCC, Clang do NDK, CMake, Gradle,
@@ -132,6 +134,8 @@ foram reduzidas ou recortadas, e alguns títulos foram encurtados no app.
 Licenças conferidas em 24 de dezembro de 2026. O logotipo do Blender é marca da
 Blender Foundation. Os autores não têm relação com o MediaFlow.
 
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
+
 ## FFmpeg e LAME: obrigações
 
 - **Fontes correspondentes.** Cada versão publicada precisa levar o
@@ -141,15 +145,16 @@ Blender Foundation. Os autores não têm relação com o MediaFlow.
   tem esse papel. Não há patches nos fontes do Android; no Windows,
   `packaging/windows/lame-exportacao.patch` é aplicado ao LAME e precisa
   acompanhar os fontes.
-- **Ligação estática do LAME no Android.** O MediaFlow chama o executável
-  do FFmpeg como subprocesso. Os fontes correspondentes devem permitir
-  reconstruir esse executável com uma biblioteca LAME modificada. Com
-  NDK r29, os arquivos de fontes fixados por SHA-256 reproduziram o
-  FFmpeg byte a byte nas duas ABIs. Para verificar a religação, o LAME foi
-  recompilado com outro identificador e ligado de novo em cada ABI. As
-  fontes e os avisos acompanham cada release. Referências: texto da
-  [LGPL 2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) e
-  [aviso legal do FFmpeg](https://ffmpeg.org/legal.html).
+- **Ligação estática do LAME no Android.** O MediaFlow chama o executável do FFmpeg como subprocesso.
+  Os fontes correspondentes devem permitir reconstruir esse executável com uma biblioteca LAME
+  modificada.
+  - Com NDK r29, os arquivos de fontes fixados por SHA-256 reproduziram o FFmpeg byte a byte nas duas
+    ABIs.
+  - Para verificar a religação, o LAME foi recompilado com outro identificador e ligado de novo em cada
+    ABI.
+  - As fontes e os avisos acompanham cada release.
+  - Referências: texto da [LGPL 2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) e
+    [aviso legal do FFmpeg](https://ffmpeg.org/legal.html).
 - **Oferta dos fontes.** Disponibilizar o arquivo de fontes na mesma
   página do binário é a forma mais simples; manter esse arquivo
   disponível enquanto o binário estiver publicado.
@@ -160,6 +165,8 @@ Blender Foundation. Os autores não têm relação com o MediaFlow.
 
 Este levantamento verifica presença de textos, opções de compilação e
 correspondência de fontes. Não é aconselhamento jurídico.
+
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 ## Uso das plataformas e marcas
 
@@ -184,7 +191,7 @@ Legislação brasileira consultada na redação dos [termos](termos-e-privacidad
 | Código de Defesa do Consumidor | [Lei 8.078/1990](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) |
 | LGPD | [Lei 13.709/2018](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) |
 
----
+<p align="center"><picture><source media="(max-width: 600px)" srcset="../assets/marca/faixas/divisor-celular.svg"><img src="../assets/marca/faixas/divisor.svg" width="840" alt=""></picture></p>
 
 **Veja também**
 
