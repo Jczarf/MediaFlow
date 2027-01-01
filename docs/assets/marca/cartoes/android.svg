@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="274" height="60" viewBox="0 0 274 60" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" width="275" height="60" viewBox="0 0 275 60" role="img" aria-labelledby="t">
   <title id="t">Projeto Android: Kotlin e Jetpack Compose</title>
   <style>
     .c { fill: #ffffff; stroke: #dcd6d3; } .i { stroke: #a3222f; } .mf { fill: #a3222f; } .ms { stroke: #a3222f; } .vf { fill: #ffffff; } .vs { stroke: #ffffff; } .t { fill: #20201e; } .s { fill: #66615d; }
@@ -6,7 +6,7 @@
       .c { fill: #1b181c; stroke: #40383d; } .i { stroke: #f19fa7; } .mf { fill: #f19fa7; } .ms { stroke: #f19fa7; } .vf { fill: #1b181c; } .vs { stroke: #1b181c; } .t { fill: #f6eef1; } .s { fill: #b9afb5; }
     }
   </style>
-  <rect x="0.5" y="0.5" width="273" height="59" rx="12" class="c"/>
+  <rect x="0.5" y="0.5" width="274" height="59" rx="12" class="c"/>
   <g transform="translate(18 18)" fill="none" class="i" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18h3"/></g>
   <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif">
     <text x="58" y="27" font-size="15" font-weight="600" class="t">Projeto Android</text>

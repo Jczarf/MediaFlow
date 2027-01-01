@@ -6,20 +6,24 @@
 
 ## Baixar
 
-### [Computador 1.3.0](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.3.0)
+### Computador 1.3.0
 
 [![Baixar para Windows (instalador EXE, 64 bits)](docs/assets/marca/botoes/windows.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/MediaFlow-1.3.0-windows-x86_64-Setup.exe)
 [![Baixar para Fedora (pacote RPM, x86_64)](docs/assets/marca/botoes/fedora.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/mediaflow-1.3.0-1.x86_64.rpm)
 [![Baixar para Ubuntu e Debian (pacote DEB, x86_64)](docs/assets/marca/botoes/ubuntu-debian.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/mediaflow_1.3.0-1_amd64.deb)
 [![Baixar para Linux (AppImage, x86_64)](docs/assets/marca/botoes/appimage.svg)](https://github.com/Jczarf/MediaFlow/releases/download/computador-v1.3.0/MediaFlow-1.3.0-linux-x86_64.AppImage)
 
-### [Android 1.4.1](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.4.1)
+### Android 1.4.1
 
 [![Baixar para Android (APK, Android 8 ou superior)](docs/assets/marca/botoes/android.svg)](https://github.com/Jczarf/MediaFlow/releases/download/android-v1.4.1/MediaFlow-1.4.1-android.apk)
 [![Qual pacote escolher: requisitos de cada sistema](docs/assets/marca/botoes/escolher.svg)](docs/usuario/compatibilidade.md)
 
-As duas versões são de 31 de dezembro de 2026. Clique no nome da versão para ver
-as notas e o SHA-256, e confira o arquivo antes de instalar.
+### Notas das versões
+
+[![Computador 1.3.0](docs/assets/marca/botoes/notas-computador.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.3.0)
+[![Android 1.4.1](docs/assets/marca/botoes/notas-android.svg)](https://github.com/Jczarf/MediaFlow/releases/tag/android-v1.4.1)
+
+As duas versões são de 31 de dezembro de 2026. Confira o SHA-256 do arquivo antes de instalar.
 
 <p align="center">
 <picture>

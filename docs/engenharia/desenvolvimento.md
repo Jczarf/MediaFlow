@@ -37,9 +37,9 @@ emulador em português, a 1080 × 2400. Salve em WebP.
 | Peça | Medida | Onde |
 | --- | --- | --- |
 | Cabeçalho dos guias e divisor | 840 px, com versão de 330 px para celular | `docs/assets/marca/faixas/` |
-| Botão de baixar | 412 × 68 | `docs/assets/marca/botoes/` |
-| Cartão de guia | 274 × 60 | `docs/assets/marca/cartoes/` |
-| Recursos e plataformas | 274 × 132, 412 × 188 e 162 × 52 | `docs/assets/marca/recursos/` |
+| Botões de baixar e de notas | 416 × 68 | `docs/assets/marca/botoes/` |
+| Cartão de guia | 275 × 60 | `docs/assets/marca/cartoes/` |
+| Recursos e plataformas | 275 × 132, 416 × 188 e 163 × 52 | `docs/assets/marca/recursos/` |
 
 Os SVGs usam a fonte do sistema, traço de 1,6 px, contorno de 1 px e cores para os
 temas claro e escuro. Deixe folga no texto, porque a fonte muda em cada aparelho.

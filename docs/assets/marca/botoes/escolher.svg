@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="412" height="68" viewBox="0 0 412 68" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" width="416" height="68" viewBox="0 0 416 68" role="img" aria-labelledby="t">
   <title id="t">Qual pacote escolher</title>
   <style>
     .l { stroke: #e9e3e0; } .b { fill: #f9eeee; } .c { fill: #ffffff; stroke: #dcd6d3; } .i { stroke: #a3222f; } .mf { fill: #a3222f; } .ms { stroke: #a3222f; } .vf { fill: #ffffff; } .vs { stroke: #ffffff; } .t { fill: #20201e; } .s { fill: #66615d; }
@@ -6,5 +6,5 @@
       .l { stroke: #332c30; } .b { fill: #33232a; } .c { fill: #1b181c; stroke: #40383d; } .i { stroke: #f19fa7; } .mf { fill: #f19fa7; } .ms { stroke: #f19fa7; } .vf { fill: #1b181c; } .vs { stroke: #1b181c; } .t { fill: #f6eef1; } .s { fill: #b9afb5; }
     }
   </style>
-  <rect x="0.5" y="0.5" width="411" height="67" rx="12" class="c"/><g transform="translate(21 22) scale(1)" fill="none" class="i" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.5-1.300 1-1.300 2M12 17v.01"/></g><g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif"><text x="66" y="31" font-size="16" font-weight="600" text-anchor="start" class="t">Qual escolher?</text><text x="66" y="49" font-size="12.5" font-weight="400" text-anchor="start" class="s">Requisitos de cada sistema</text></g><path d="M350.500 16v36" class="l"/><g transform="translate(369 22) scale(1)" fill="none" class="i" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.500 15.500 12 9 18.500"/></g>
+  <rect x="0.5" y="0.5" width="415" height="67" rx="12" class="c"/><g transform="translate(21 22) scale(1)" fill="none" class="i" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4 2.600c-.9.5-1.300 1-1.300 2M12 17v.01"/></g><g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif"><text x="66" y="31" font-size="16" font-weight="600" text-anchor="start" class="t">Qual escolher?</text><text x="66" y="49" font-size="12.5" font-weight="400" text-anchor="start" class="s">Requisitos de cada sistema</text></g><path d="M354.500 16v36" class="l"/><g transform="translate(373 22) scale(1)" fill="none" class="i" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.500 15.500 12 9 18.500"/></g>
 </svg>
