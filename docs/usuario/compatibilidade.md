@@ -1,12 +1,13 @@
-<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
+<a href="../../README.md#instalação-e-uso"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/instalacao-e-uso-celular.svg">
+  <img src="../assets/marca/faixas/instalacao-e-uso.svg" width="840" alt="Documentação: Instalação e uso. Voltar ao índice">
+</picture></a>
 
 # Compatibilidade
 
 Escolha um pacote para seu aparelho. Os requisitos abaixo vêm das
 receitas atuais. A [homologação por versão](../engenharia/testes.md)
 registra quais pacotes foram testados, em quais sistemas e com quais limites.
-
----
 
 ## Resumo
 
@@ -27,8 +28,6 @@ TV com Android, Chromebook e relógio seguem sem ensaios registrados.
 > - **Android.** Abra **Configurações → Sobre o telefone**.
 > - **Linux.** A primeira linha de `ldd --version` precisa mostrar glibc 2.35 ou mais recente.
 
----
-
 ## Windows
 
 Há um único instalador por versão, que verifica a compatibilidade sozinho. Não é
@@ -45,8 +44,6 @@ O instalador trabalha no perfil do usuário. A
 [receita NSIS](../../packaging/windows/instalador.nsi) contém as verificações
 de versão e arquitetura.
 
----
-
 ## Linux
 
 | Seu ambiente | Pacote a escolher |
@@ -61,8 +58,6 @@ RPM e DEB declaram glibc 2.35 ou mais recente e a biblioteca C++.
 Veja a [receita RPM](../../packaging/linux/mediaflow.spec) e a
 [geração do DEB](../../packaging/linux/construir-nativos.sh).
 
----
-
 ## Android
 
 | Situação | O que esperar |
@@ -75,8 +70,6 @@ Veja a [receita RPM](../../packaging/linux/mediaflow.spec) e a
 | 1 GB de RAM | A execução em emulador foi mais lenta. Falta ensaio em aparelho físico nessa faixa. |
 | Aparelho sem serviços do Google | O [Gradle do app](../../android/app/build.gradle.kts) não inclui essa dependência. Falta ensaio em um aparelho físico nessa configuração. |
 | Android 7 ou anterior, ou sistema de 32 bits | O pacote requer API 26 e inclui somente as duas ABIs de 64 bits. |
-
----
 
 ## Navegador
 
@@ -99,8 +92,6 @@ testa Popover API, `HTMLDialogElement.showModal()`, `:has()` e
 `AbortSignal.any()`. Ela verifica recursos, sem comparar números de versão
 ou nomes de navegador.
 
----
-
 ## Em um aparelho simples
 
 Em aparelhos com menos memória ou processador mais lento, comece em
@@ -110,8 +101,6 @@ converter áudio para MP3. A conexão e a origem também influenciam o tempo.
 
 Os [resultados históricos de desempenho](../engenharia/testes.md#ambientes-e-desempenho)
 mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
-
----
 
 ## Limitações
 
@@ -140,3 +129,11 @@ mostram quanto demorou e qual foi o consumo nos ambientes ensaiados.
   ocupa 184 MB e o AppImage tem 93 MB. O APK da 1.4.1 tem 36 MB.
 
 </details>
+
+---
+
+**Veja também**
+
+[![Windows: instalador, avisos e atualização](../assets/marca/cartoes/instalar-windows.svg)](../usuario/instalar-windows.md)
+[![Linux: RPM, DEB e AppImage](../assets/marca/cartoes/instalar-linux.svg)](../usuario/instalar-linux.md)
+[![Android: APK e permissões](../assets/marca/cartoes/instalar-android.svg)](../usuario/instalar-android.md)

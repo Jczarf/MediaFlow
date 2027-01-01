@@ -1,4 +1,7 @@
-<sub>[Documentação · Projeto](../../README.md#projeto)</sub>
+<a href="../../README.md#projeto"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/projeto-celular.svg">
+  <img src="../assets/marca/faixas/projeto.svg" width="840" alt="Documentação: Projeto. Voltar ao índice">
+</picture></a>
 
 # Licenças
 
@@ -6,8 +9,6 @@ A [licença MIT](../../LICENSE) permite usar, modificar, redistribuir e
 comercializar o código próprio, preservando a licença e o aviso de copyright.
 O texto acompanha o pacote Python, o APK e os instaladores.
 Cada componente incluído mantém sua licença.
-
----
 
 ## Componentes por artefato
 
@@ -103,6 +104,8 @@ item contra o binário.
   e em [`OrigensVisual.kt`](../../android/app/src/main/java/com/mediaflow/android/ui/OrigensVisual.kt).
 - **Marcas.** Os titulares preservam seus direitos sobre as marcas.
   O MediaFlow usa as formas originais para indicar compatibilidade.
+  Os símbolos do Windows, do Linux e do Android na documentação foram desenhados
+  para o projeto e só indicam o sistema de cada pacote.
   A declaração de independência está nos [termos](termos-e-privacidade.md#serviços-externos-e-marcas).
 - **Redistribuição.** Consulte as diretrizes de cada marca, como orienta
   o Simple Icons. A CC0 se aplica aos desenhos vetoriais do pacote.
@@ -128,8 +131,6 @@ foram reduzidas ou recortadas, e alguns títulos foram encurtados no app.
 
 Licenças conferidas em 24 de dezembro de 2026. O logotipo do Blender é marca da
 Blender Foundation. Os autores não têm relação com o MediaFlow.
-
----
 
 ## FFmpeg e LAME: obrigações
 
@@ -160,8 +161,6 @@ Blender Foundation. Os autores não têm relação com o MediaFlow.
 Este levantamento verifica presença de textos, opções de compilação e
 correspondência de fontes. Não é aconselhamento jurídico.
 
----
-
 ## Uso das plataformas e marcas
 
 O MediaFlow é independente das plataformas de origem. Os termos de cada uma
@@ -184,3 +183,11 @@ Legislação brasileira consultada na redação dos [termos](termos-e-privacidad
 | Código Civil | [Lei 10.406/2002](https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm) |
 | Código de Defesa do Consumidor | [Lei 8.078/1990](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm) |
 | LGPD | [Lei 13.709/2018](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm) |
+
+---
+
+**Veja também**
+
+[![Termos e privacidade: uso autorizado e dados locais](../assets/marca/cartoes/termos.svg)](../transparencia/termos-e-privacidade.md)
+[![Segurança: proteções e relato privado](../assets/marca/cartoes/seguranca.svg)](../../SECURITY.md)
+[![Contribuição: relatos e envio de código](../assets/marca/cartoes/contribuicao.svg)](../../CONTRIBUTING.md)

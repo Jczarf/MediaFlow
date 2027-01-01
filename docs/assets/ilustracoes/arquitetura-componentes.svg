@@ -9,7 +9,7 @@
   .edge{fill:none;stroke:#777770;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
   .head{fill:#777770}.accent{fill:#fbeceb;stroke:#e8b9ba}
   @media (prefers-color-scheme:dark){
-    .base{fill:#1b1b19;stroke:#484844}.panel{fill:#242422;stroke:#484844}
+    .base{fill:#18191d;stroke:#3d3b41}.panel{fill:#222329;stroke:#44434b}
     .label{fill:#eeeeeb}.muted{fill:#c4c4bd}.tag{fill:#f28e95}
     .edge{stroke:#a9a9a2}.head{fill:#a9a9a2}.accent{fill:#46272a;stroke:#92515a}
   }

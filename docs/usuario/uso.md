@@ -1,13 +1,17 @@
-<sub>[Documentação · Uso](../../README.md#uso)</sub>
+<a href="../../README.md#instalação-e-uso"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/instalacao-e-uso-celular.svg">
+  <img src="../assets/marca/faixas/instalacao-e-uso.svg" width="840" alt="Documentação: Instalação e uso. Voltar ao índice">
+</picture></a>
 
 # Guia de uso
 
-[Primeiro download](#primeiro-download) ·
-[Fila](#downloads-e-fila) ·
-[Recortes](#baixar-só-um-trecho) ·
-[Playlists](#playlists-do-youtube) ·
-[Biblioteca](#biblioteca) ·
-[Armazenamento](#armazenamento)
+| Assunto | Neste guia |
+| --- | --- |
+| Começar | [Primeira abertura](#primeira-abertura) · [Primeiro download](#primeiro-download) · [Formatos e links](#formatos-e-links) |
+| Baixar | [Fila](#downloads-e-fila) · [Recortes](#baixar-só-um-trecho) · [Playlists](#playlists-do-youtube) |
+| Biblioteca | [Coleções](#organização-em-agrupamentos) · [No computador](#no-computador) · [No Android](#no-android) |
+| Ajustes | [Configurações](#configurações) · [Armazenamento](#armazenamento) · [Atualização](#atualização-e-desinstalação) |
+| Comparar | [Diferenças entre computador e Android](#diferenças-entre-computador-e-android) |
 
 Ao terminar o primeiro download, abra a **Biblioteca** para reproduzir o
 arquivo ou encontrar a pasta onde ele foi salvo.
@@ -18,8 +22,6 @@ arquivo ou encontrar a pasta onde ele foi salvo.
 
 <sub>As capturas usam filmes e músicas de licença livre
 ([créditos](../transparencia/licencas.md#mídias-das-capturas)).</sub>
-
----
 
 ## Primeira abertura
 
@@ -64,8 +66,6 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
 
 </details>
 
----
-
 ## Primeiro download
 
 1. Copie o link de um vídeo do YouTube, Instagram, TikTok, Facebook ou X.
@@ -77,13 +77,12 @@ usados pelo app estão descritos na [política de privacidade](../transparencia/
 5. Use **Baixar vídeo** ou **Baixar áudio**. Quando terminar, o arquivo aparece
    na Biblioteca.
 
-<img src="../assets/capturas/desktop/resultado.webp" width="820" alt="Computador: vídeo consultado à esquerda, com a escala de qualidade, a fita do vídeo e o botão Baixar vídeo. À direita, a biblioteca">
+<img src="../assets/capturas/desktop/resultado.webp" width="840" alt="Computador: vídeo consultado à esquerda, com a escala de qualidade, a fita do vídeo e o botão Baixar vídeo. À direita, a biblioteca">
 
 <sub>Vídeo consultado no computador. Na escala, a qualidade aumenta para a
 direita. O tamanho estimado aparece embaixo da escolhida.</sub>
 
-<img src="../assets/capturas/android/consulta.webp" width="260" alt="Android: vídeo encontrado, com a capa, o autor e o botão Baixar vídeo">
-<img src="../assets/capturas/android/opcoes.webp" width="260" alt="Android: opções de formato, qualidade do vídeo e vídeo inteiro ou trecho">
+<img src="../assets/capturas/android/consulta.webp" width="260" alt="Android: vídeo encontrado, com a capa, o autor e o botão Baixar vídeo">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/android/opcoes.webp" width="260" alt="Android: opções de formato, qualidade do vídeo e vídeo inteiro ou trecho">
 
 <sub>Resultado da consulta no Android e as opções, logo abaixo.</sub>
 
@@ -132,7 +131,7 @@ link continua no campo. **×** limpa o endereço.
 
 ### Vários links de uma vez no computador
 
-<img src="../assets/capturas/desktop/varios-links.webp" width="820" alt="Computador: lista com quatro links colados, a escolha entre vídeo e áudio, um item que já está na biblioteca desmarcado e o botão Baixar 3">
+<img src="../assets/capturas/desktop/varios-links.webp" width="840" alt="Computador: lista com quatro links colados, a escolha entre vídeo e áudio, um item que já está na biblioteca desmarcado e o botão Baixar 3">
 
 1. Copie os links, um por linha ou separados por espaço, e cole todos juntos.
    Cabem até 30.
@@ -148,8 +147,6 @@ lista. Cole um por vez.
 No computador, a consulta mostra **Já está na biblioteca** e o formato do
 arquivo. **Abrir** leva até ele. Você ainda pode baixar em outra qualidade.
 
----
-
 ## Downloads e fila
 
 Até três downloads andam juntos, no máximo dois da mesma plataforma. No
@@ -163,7 +160,7 @@ processada, a próxima já pode começar a baixar.
 
 ### Depois de adicionar à fila
 
-<img src="../assets/capturas/desktop/fila.webp" width="820" alt="Computador: painel vermelho com dois downloads em andamento, com capa, progresso, velocidade e tempo restante, e três na fila">
+<img src="../assets/capturas/desktop/fila.webp" width="840" alt="Computador: painel vermelho com dois downloads em andamento, com capa, progresso, velocidade e tempo restante, e três na fila">
 
 - **Computador.** Quando uma tarefa entra, a interface limpa o
   campo e a consulta. Uma falha ou playlist sem itens novos mantém os dois.
@@ -248,11 +245,9 @@ encerre a reprodução e feche o app. Uma música pausada é encerrada ao tirar
 o app dos recentes. Se a fila parar com a tela apagada, consulte as
 [orientações de bateria](solucao-de-problemas.md#downloads-com-a-tela-apagada).
 
----
-
 ## Baixar só um trecho
 
-<img src="../assets/capturas/desktop/trecho.webp" width="820" alt="Computador: trecho de 0:35 a 2:05 marcado na fita do vídeo, com o quadro final na capa e o botão Baixar trecho">
+<img src="../assets/capturas/desktop/trecho.webp" width="840" alt="Computador: trecho de 0:35 a 2:05 marcado na fita do vídeo, com o quadro final na capa e o botão Baixar trecho">
 
 <sub>Trecho de 0:35 a 2:05 no computador.</sub>
 
@@ -289,11 +284,9 @@ Veja também [o que a fila recupera após uma interrupção](#se-o-download-para
 
 </details>
 
----
-
 ## Playlists do YouTube
 
-<img src="../assets/capturas/desktop/playlist.webp" width="820" alt="Computador: playlist consultada, com a qualidade máxima à esquerda e os vídeos marcados à direita">
+<img src="../assets/capturas/desktop/playlist.webp" width="840" alt="Computador: playlist consultada, com a qualidade máxima à esquerda e os vídeos marcados à direita">
 
 <sub>No computador, os vídeos da playlist aparecem no lugar da Biblioteca.</sub>
 
@@ -330,8 +323,6 @@ barra acompanha a quantidade de itens concluídos.
 Se a fila do computador perder a conexão, a última leitura fica visível
 com aviso de desatualização. Alterações voltam a ser possíveis ao reconectar.
 
----
-
 ## Biblioteca
 
 Os downloads concluídos aparecem com busca, filtros por tipo e plataforma e
@@ -353,7 +344,7 @@ ordenação por data, nome ou tamanho. A busca realça o trecho encontrado.
 
 ### No computador
 
-<img src="../assets/capturas/desktop/principal-claro.webp" width="820" alt="Computador: à esquerda, um vídeo tocando com a fita de cenas e os controles. À direita, a biblioteca com coleções, áudios e vídeos">
+<img src="../assets/capturas/desktop/principal-claro.webp" width="840" alt="Computador: à esquerda, um vídeo tocando com a fita de cenas e os controles. À direita, a biblioteca com coleções, áudios e vídeos">
 
 <sub>À esquerda, a mídia aberta. À direita, a Biblioteca.</sub>
 
@@ -380,7 +371,7 @@ Para mudar a largura das duas partes, arraste a alça entre elas.
 - O botão direito e o **⋮** abrem as ações do arquivo.
 - Com o ponteiro parado sobre um vídeo, a capa mostra uma prévia sem som.
 
-<img src="../assets/capturas/desktop/musica.webp" width="820" alt="Computador: música tocando à esquerda, com a capa, a onda do som, os controles e as próximas faixas">
+<img src="../assets/capturas/desktop/musica.webp" width="840" alt="Computador: música tocando à esquerda, com a capa, a onda do som, os controles e as próximas faixas">
 
 <sub>Música tocando, com as próximas faixas.</sub>
 
@@ -479,9 +470,7 @@ decidir se quer apagá-lo.
 
 ### No Android
 
-<img src="../assets/capturas/android/biblioteca.webp" width="260" alt="Android: Biblioteca com busca, filtros, Tocar tudo, vídeos para continuar, favoritas e artistas">
-<img src="../assets/capturas/android/player.webp" width="260" alt="Android: player com a capa, a faixa atual, os controles, a fila, a letra, a velocidade e o timer">
-<img src="../assets/capturas/android/letra.webp" width="260" alt="Android: a letra no lugar da capa, com a linha cantada em destaque">
+<img src="../assets/capturas/android/biblioteca.webp" width="260" alt="Android: Biblioteca com busca, filtros, Tocar tudo, vídeos para continuar, favoritas e artistas">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/android/player.webp" width="260" alt="Android: player com a capa, a faixa atual, os controles, a fila, a letra, a velocidade e o timer">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/android/letra.webp" width="260" alt="Android: a letra no lugar da capa, com a linha cantada em destaque">
 
 <sub>Biblioteca, player e letra.</sub>
 
@@ -554,8 +543,7 @@ e pelo fone. Para parar e limpar a fila, toque em **×** no miniplayer ou em
 Em **Configurações → Música**, toque em **Pôr a música na tela inicial**. Sem
 fila, o widget toca a Biblioteca.
 
-<img src="../assets/capturas/android/widget-biblioteca.webp" width="300" alt="Widget sem fila: Suas músicas, com tocar e aleatório">
-<img src="../assets/capturas/android/widget-tocando.webp" width="300" alt="Widget tocando: capa, faixa, artista, pausar e próxima">
+<img src="../assets/capturas/android/widget-biblioteca.webp" width="300" alt="Widget sem fila: Suas músicas, com tocar e aleatório">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/android/widget-tocando.webp" width="300" alt="Widget tocando: capa, faixa, artista, pausar e próxima">
 
 #### Editar nome e artista
 
@@ -611,11 +599,9 @@ Segure o ícone do app para baixar o link copiado, continuar a música ou abrir
 a Biblioteca. Nos ajustes rápidos do Android, o bloco **Baixar link** também
 consulta o link copiado.
 
----
-
 ## Configurações
 
-<img src="../assets/capturas/desktop/configuracoes.webp" width="820" alt="Computador: Configurações com a pasta de downloads, o espaço usado, o backup, o tema, a qualidade padrão e as atualizações">
+<img src="../assets/capturas/desktop/configuracoes.webp" width="840" alt="Computador: Configurações com a pasta de downloads, o espaço usado, o backup, o tema, a qualidade padrão e as atualizações">
 
 <sub>Configurações no computador.</sub>
 
@@ -652,8 +638,6 @@ consulta o link copiado.
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | Desfaz a exclusão |
 | <kbd>?</kbd> | Abre a Ajuda |
 | <kbd>Esc</kbd> | Fecha menus e painéis, ou desmarca |
-
----
 
 ## Armazenamento
 
@@ -710,8 +694,7 @@ A pasta inicial é **Download › MediaFlow**.
    **Usar só para novos downloads**. Para reverter a escolha, use
    **Usar a pasta do MediaFlow**.
 
-<img src="../assets/capturas/android/armazenamento.webp" width="240" alt="Configurações no Android com a pasta de downloads, o espaço ocupado e livre e a qualidade de vídeo">
-<img src="../assets/capturas/android/pasta.webp" width="240" alt="Confirmação de troca de pasta com a pasta nova, quantidade e tamanho dos arquivos">
+<img src="../assets/capturas/android/armazenamento.webp" width="240" alt="Configurações no Android com a pasta de downloads, o espaço ocupado e livre e a qualidade de vídeo">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/android/pasta.webp" width="240" alt="Confirmação de troca de pasta com a pasta nova, quantidade e tamanho dos arquivos">
 
 <sub>Armazenamento e confirmação de troca de pasta no Android.</sub>
 
@@ -821,8 +804,6 @@ Para recuperar esses dados, use **Importar biblioteca**,
 selecione o JSON exportado ou o manifesto de um backup antigo, autorize a
 pasta das mídias e confirme os vínculos encontrados.
 
----
-
 ## Atualização e desinstalação
 
 Quando houver aviso de versão nova, **Baixar atualização** abre o download no
@@ -843,8 +824,6 @@ Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 [Android](instalar-android.md#atualizar-e-desinstalar) e
 [Linux](instalar-linux.md#atualizar-e-desinstalar).
 
----
-
 ## Diferenças entre computador e Android
 
 | Recurso | Computador | Android |
@@ -860,3 +839,11 @@ Como atualizar e desinstalar em cada sistema, e o que fica guardado:
 | Letras das músicas | — | Sim, da legenda, do MP3 ou coladas por você |
 | Acesso aos arquivos | **Abrir pasta de downloads** | **Abrir local do arquivo**, **Compartilhar** e **Exportar para outra pasta** |
 | Recorte interrompido | Nova tentativa começa pelo download | Pode reaproveitar a mídia inteira já baixada |
+
+---
+
+**Veja também**
+
+[![Solução de problemas: sintomas comuns e relatórios](../assets/marca/cartoes/solucao-de-problemas.svg)](../usuario/solucao-de-problemas.md)
+[![Compatibilidade: requisitos e ambientes testados](../assets/marca/cartoes/compatibilidade.svg)](../usuario/compatibilidade.md)
+[![Histórico de mudanças: alterações por versão](../assets/marca/cartoes/historico.svg)](../../CHANGELOG.md)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="162" height="52" viewBox="0 0 162 52" role="img" aria-labelledby="t">
+  <title id="t">Facebook</title>
+  <style>
+    .l { stroke: #e9e3e0; } .b { fill: #f9eeee; } .c { fill: #ffffff; stroke: #dcd6d3; } .i { stroke: #a3222f; } .mf { fill: #a3222f; } .ms { stroke: #a3222f; } .vf { fill: #ffffff; } .vs { stroke: #ffffff; } .t { fill: #20201e; } .s { fill: #66615d; }
+    @media (prefers-color-scheme: dark) {
+      .l { stroke: #332c30; } .b { fill: #33232a; } .c { fill: #1b181c; stroke: #40383d; } .i { stroke: #f19fa7; } .mf { fill: #f19fa7; } .ms { stroke: #f19fa7; } .vf { fill: #1b181c; } .vs { stroke: #1b181c; } .t { fill: #f6eef1; } .s { fill: #b9afb5; }
+    }
+  </style>
+  <rect x="0.5" y="0.5" width="161" height="51" rx="12" class="c"/><g transform="translate(18 16) scale(.84)"><path class="mf" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></g><g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif"><text x="50" y="31" font-size="14" font-weight="500" text-anchor="start" class="t">Facebook</text></g>
+</svg>

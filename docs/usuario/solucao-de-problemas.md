@@ -1,4 +1,7 @@
-<sub>[Documentação · Uso](../../README.md#uso)</sub>
+<a href="../../README.md#instalação-e-uso"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/instalacao-e-uso-celular.svg">
+  <img src="../assets/marca/faixas/instalacao-e-uso.svg" width="840" alt="Documentação: Instalação e uso. Voltar ao índice">
+</picture></a>
 
 # Solução de problemas
 
@@ -6,14 +9,13 @@ Confira se o conteúdo abre no navegador **sem entrar na conta**, se a
 conexão funciona e se você está na versão mais recente do MediaFlow.
 Use a busca do navegador para localizar a mensagem que apareceu.
 
-[Consultar](#o-link-não-é-aceito) · [Baixar](#o-download-falha) · [Abrir no computador](#o-mediaflow-não-abre-no-computador) · [Android](#no-android)
-
-Se o problema é na instalação, veja o guia de
-[Windows](instalar-windows.md#se-algo-der-errado),
-[Linux](instalar-linux.md#se-algo-der-errado) ou
-[Android](instalar-android.md#se-algo-der-errado).
-
----
+| Onde deu problema | Veja |
+| --- | --- |
+| Ao consultar | [O link não é aceito](#o-link-não-é-aceito) |
+| Ao baixar | [O download falha](#o-download-falha) |
+| Ao abrir | [O MediaFlow não abre no computador](#o-mediaflow-não-abre-no-computador) |
+| No celular | [No Android](#no-android) |
+| Ao instalar | [Windows](instalar-windows.md#se-algo-der-errado) · [Linux](instalar-linux.md#se-algo-der-errado) · [Android](instalar-android.md#se-algo-der-errado) |
 
 ## O link não é aceito
 
@@ -38,8 +40,6 @@ Se o problema é na instalação, veja o guia de
 | "… bloqueou o acesso a este conteúdo a partir da sua rede" | A origem recusou a sua rede (já visto no TikTok). Tente mais tarde ou em outra rede. |
 | "O conteúdo está indisponível ou tem acesso restrito" | Privado, removido, restrito por idade, região ou exclusivo para membros. O MediaFlow não contorna essas restrições. |
 | "Endereços da rede local não são aceitos" | O link (ou o endereço para onde ele leva) aponta para a sua rede local ou para o próprio computador. O MediaFlow só baixa da internet pública. |
-
----
 
 ## O download falha
 
@@ -66,8 +66,6 @@ Se o problema é na instalação, veja o guia de
 | "O … recusou o pedido. Tente de novo mais tarde…" ou, no Android, "O … recusou a transferência. Tente novamente mais tarde." | As tentativas acabaram. Espere um minuto e use **Tentar novamente**. Acontece bastante com o X. Se continuar, procure uma versão mais nova do MediaFlow. |
 | "O … limitou temporariamente esta conexão" | As tentativas acabaram e o limite continua. Aguarde antes de repetir; a duração do bloqueio depende da plataforma. |
 | Download interrompido | Abra **Não concluídos** no computador ou **Baixar** no Android. Confira [quando tentar de novo e quando o arquivo já está guardado](uso.md#se-o-download-parar-no-meio). |
-
----
 
 ## O MediaFlow não abre no computador
 
@@ -96,8 +94,6 @@ Se o problema é na instalação, veja o guia de
 | "Não foi possível iniciar o MediaFlow" depois de voltar a uma versão antiga | A lista já foi atualizada por uma versão mais nova e continua intacta. Reinstale a versão nova ou restaure a cópia do histórico feita antes de atualizar. |
 | "Destino inválido, inacessível ou sem suporte a hard links" | Confira se a pasta existe, permite gravação e oferece hard links. FAT32 e exFAT não oferecem esse recurso. Escolha um destino compatível, como NTFS ou ext4. |
 
----
-
 ## No Android
 
 ### Permissões e pasta
@@ -124,8 +120,6 @@ Se o problema é na instalação, veja o guia de
 | A música para ao desconectar os fones | É o comportamento esperado; toque em reproduzir para continuar no alto-falante. |
 | O download para com a tela apagada | Confira [o limite do Android e as opções de bateria](#downloads-com-a-tela-apagada). |
 | "A transferência foi interrompida pelo Android" | Abra o app e use **Tentar novamente**. O [limite em segundo plano](#downloads-com-a-tela-apagada) pode ter sido atingido. |
-
----
 
 ### Downloads com a tela apagada
 
@@ -154,8 +148,6 @@ detalha cada marca.
 
 </details>
 
----
-
 ## Está lento
 
 | O que acontece | O que fazer |
@@ -167,8 +159,6 @@ detalha cada marca.
 
 O que esperar de cada aparelho está em
 [Compatibilidade](compatibilidade.md#em-um-aparelho-simples).
-
----
 
 ## Relatar um problema
 
@@ -186,3 +176,11 @@ O MediaFlow não envia nada sozinho: o relatório só sai do aparelho se você o
 
 Com o relatório revisado em mãos, [abra uma issue](https://github.com/Jczarf/MediaFlow/issues/new/choose)
 descrevendo o que aconteceu. Falhas de segurança seguem a [política de segurança](../../SECURITY.md).
+
+---
+
+**Veja também**
+
+[![Guia de uso: consulta, trechos e biblioteca](../assets/marca/cartoes/uso.svg)](../usuario/uso.md)
+[![Compatibilidade: requisitos e ambientes testados](../assets/marca/cartoes/compatibilidade.svg)](../usuario/compatibilidade.md)
+[![Histórico de mudanças: alterações por versão](../assets/marca/cartoes/historico.svg)](../../CHANGELOG.md)

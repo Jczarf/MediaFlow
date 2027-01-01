@@ -1,16 +1,19 @@
-<sub>[Documentação · Engenharia](../../README.md#engenharia)</sub>
+<a href="../../README.md#engenharia"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/engenharia-celular.svg">
+  <img src="../assets/marca/faixas/engenharia.svg" width="840" alt="Documentação: Engenharia. Voltar ao índice">
+</picture></a>
 
 # Arquitetura
-
-`DESKTOP · FASTAPI` · `ANDROID · COMPOSE`
 
 A consulta e a transferência usam a rede. A fila, o processamento e a
 biblioteca ficam no dispositivo.
 
-[Seguir uma tarefa](#visão-geral) · [Contratos do desktop](#contratos-e-invariantes) ·
-[Android](#android) · [Origens e formatos](#origens-extração-e-playlists) · [Segurança](#segurança)
-
----
+| Assunto | Neste guia |
+| --- | --- |
+| Visão geral | [Seguir uma tarefa](#visão-geral) · [Decisões](#decisões-vigentes) · [Componentes](#componentes-atuais) |
+| Computador | [Contratos](#contratos-e-invariantes) · [Banco de dados](#persistência-sqlite-schema-10) · [Execução](#execução-e-supervisão) · [Integração web](#integração-web) |
+| Aplicativos | [Aceite e apresentação](#aceite-e-apresentação-inicial) · [Produto local](#produto-local) · [Android](#android) |
+| Referência | [Origens e formatos](#origens-extração-e-playlists) · [Segurança](#segurança) · [Limites](#limites-conhecidos-e-critérios-de-engenharia) |
 
 ## Visão geral
 
@@ -38,8 +41,6 @@ arquivo é publicado na Biblioteca.
 
 </details>
 
----
-
 ## Decisões vigentes
 
 - **Interface local.** Um monólito modular em Python/FastAPI atende HTML,
@@ -54,8 +55,6 @@ arquivo é publicado na Biblioteca.
   quadro-chave anterior e a validação de duração admite tolerância.
 
 As receitas, os pacotes e a publicação estão em [Preparar uma versão](distribuicao.md).
-
----
 
 ## Componentes atuais
 
@@ -118,8 +117,6 @@ O navegador guarda em `localStorage` o tema, o volume, a plataforma, a qualidade
 a ordem e o modo da lista, a largura da mesa e o ponto em que cada mídia parou (até 400).
 Perder esses dados não afeta a biblioteca.
 
----
-
 ## Contratos e invariantes
 
 A tarefa começa com UUID próprio e horários em UTC. O estado mostra o que
@@ -151,8 +148,6 @@ a fila ainda pode fazer com ela.
 > O indicador fica indeterminado se o tamanho é desconhecido ou foi ultrapassado.
 > Uma estimativa revista pode reduzir o percentual. Mesmo em 100%, ainda podem
 > faltar processamento e validação. O tempo estimado cobre apenas a transferência.
-
----
 
 ## Persistência SQLite (schema 10)
 
@@ -411,8 +406,6 @@ Biblioteca têm ritmos e consultas próprios.
 O supervisor mantém as métricas de progresso em memória. A API consulta
 o último evento, e o SQLite grava as transições protegidas por revisão.
 
----
-
 ## Execução e supervisão
 
 ### Execução no Linux
@@ -512,8 +505,6 @@ vale no Windows. A supervisão usa um Job Object.
   tenta `.mediaflow-work-2` e `.mediaflow-work-3`. O arquivo publicado
   herda as permissões do destino.
 
----
-
 ## Integração web
 
 ### Consulta e fila
@@ -575,8 +566,6 @@ Execute Uvicorn em `127.0.0.1`, com um worker e sem proxy headers.
 Confira o [modelo de segurança](#segurança) e os
 [testes em Chromium](desenvolvimento.md#testes-do-computador).
 
----
-
 ## Aceite e apresentação inicial
 
 A distribuição oficial usa os mesmos bytes dos
@@ -613,8 +602,6 @@ A `SplashScreen` de `androidx.core:core-splashscreen` é instalada em
 - Usa a saída do sistema. Uma saída com `setOnExitAnimationListener`
   chegou a mostrar um quadro do app na troca de janelas no Android 15.
   As janelas de permissão aguardam o estado de abertura concluída.
-
----
 
 ## Produto local
 
@@ -739,8 +726,6 @@ são verificados, com cache de 30 s para dependências. Sem prontidão,
 novas tarefas não são aceitas nem reservadas. As ativas continuam
 supervisionadas. O diagnóstico não comprova disponibilidade das origens.
 
----
-
 ## Segurança
 
 O [modelo de proteção](../../SECURITY.md) resume o que o MediaFlow protege; os detalhes
@@ -777,8 +762,6 @@ autorizado), [música](#música) (serviço exportado) e
   oficial. O limite da tentativa automática fica em memória. As consultas
   simultâneas compartilham a requisição em andamento.
 
----
-
 ## Limites conhecidos e critérios de engenharia
 
 - As validações com downloads reais e em cada sistema estão em
@@ -799,8 +782,6 @@ autorizado), [música](#música) (serviço exportado) e
 
 Revisar essas decisões se a aplicação passar a atender vários usuários,
 operar em rede ou passar de três downloads ao mesmo tempo.
-
----
 
 ## Android
 
@@ -1214,8 +1195,6 @@ e a fila tratam o cancelamento conforme a etapa:
 | Nova tentativa | Cria nova tarefa e arquiva a original | Reaproveita a tarefa | As plataformas têm contratos distintos de nova tentativa |
 | Diagnóstico | `logs/mediaflow.log` | `diagnostico/registro.log` | Redução de dados identificáveis; revisar antes de compartilhar |
 
----
-
 ## Origens, extração e playlists
 
 ### Registro de origens
@@ -1531,3 +1510,11 @@ Para acrescentar uma plataforma no futuro:
 8. Testar consulta e download reais nas duas plataformas.
 9. Atualizar o README (origens aceitas), este documento, o guia de uso (diferenças entre plataformas),
    `docs/transparencia/licencas.md` (ícone) e o CHANGELOG.
+
+---
+
+**Veja também**
+
+[![Desenvolvimento: desktop com Python e FastAPI](../assets/marca/cartoes/desenvolvimento.svg)](../engenharia/desenvolvimento.md)
+[![Testes e homologação: resultados por versão](../assets/marca/cartoes/testes.svg)](../engenharia/testes.md)
+[![Projeto Android: Kotlin e Jetpack Compose](../assets/marca/cartoes/android.svg)](../../android/README.md)

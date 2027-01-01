@@ -1,4 +1,7 @@
-<sub>[Documentação · Projeto](README.md#projeto)</sub>
+<a href="README.md#projeto"><picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/marca/faixas/projeto-celular.svg">
+  <img src="docs/assets/marca/faixas/projeto.svg" width="840" alt="Documentação: Projeto. Voltar ao índice">
+</picture></a>
 
 # Segurança
 
@@ -11,14 +14,10 @@
 Inclua a versão, a plataforma e os passos para reproduzir. Por ser um projeto pessoal,
 não há prazo garantido de resposta.
 
----
-
 ## Versões mantidas
 
 Só a versão publicada mais recente de cada plataforma recebe correções.
 Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenharia/testes.md) fica no registro de homologação.
-
----
 
 ## O que o MediaFlow protege
 
@@ -56,8 +55,6 @@ Atualize antes de relatar quando possível. O [estado dos pacotes](docs/engenhar
 Os mecanismos de cada proteção estão em
 [Arquitetura › Segurança](docs/engenharia/arquitetura.md#segurança).
 
----
-
 ## Limites conhecidos
 
 - Um arquivo apagado ou trocado **fora do MediaFlow** numa pasta escolhida
@@ -76,11 +73,17 @@ Os mecanismos de cada proteção estão em
 - Redirecionamentos entre hosts **públicos** não são restringidos às CDNs
   da origem depois do endereço inicial do fluxo.
 
----
-
 ## Fora do escopo
 
 - Uso do servidor do computador exposto na rede (não suportado).
 - Outro programa malicioso rodando com o mesmo usuário do sistema.
 - Conteúdo baixado: o MediaFlow não verifica se uma mídia é segura além
   de conferir que é um contêiner de áudio ou vídeo.
+
+---
+
+**Veja também**
+
+[![Termos e privacidade: uso autorizado e dados locais](docs/assets/marca/cartoes/termos.svg)](docs/transparencia/termos-e-privacidade.md)
+[![Solução de problemas: sintomas comuns e relatórios](docs/assets/marca/cartoes/solucao-de-problemas.svg)](docs/usuario/solucao-de-problemas.md)
+[![Contribuição: relatos e envio de código](docs/assets/marca/cartoes/contribuicao.svg)](CONTRIBUTING.md)

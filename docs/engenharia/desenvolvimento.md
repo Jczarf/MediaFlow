@@ -1,4 +1,7 @@
-<sub>[Documentação · Engenharia](../../README.md#engenharia)</sub>
+<a href="../../README.md#engenharia"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/engenharia-celular.svg">
+  <img src="../assets/marca/faixas/engenharia.svg" width="840" alt="Documentação: Engenharia. Voltar ao índice">
+</picture></a>
 
 # Desenvolvimento
 
@@ -12,8 +15,6 @@ para compilar, testar e abrir o app em um aparelho ou emulador dedicado.
 | Android | [Projeto Android](../../android/README.md) | [Testes do Android](#testes-do-android) |
 | API e persistência | [API local](#api-local) | [Contratos e invariantes](arquitetura.md#contratos-e-invariantes) |
 | Dependências | [Onde cada versão é definida](#onde-cada-versão-é-definida) | [Verificações após atualizar](#depois-de-qualquer-atualização) |
-
----
 
 ## Estrutura do projeto
 
@@ -30,12 +31,18 @@ e `--dados` numa pasta temporária. No Android, use obras de licença livre, inc
 nos [créditos](../transparencia/licencas.md#mídias-das-capturas) e capture num
 emulador em português, a 1080 × 2400. Salve em WebP.
 
-Para atualizar a marca, siga a
-identidade do app, com vermelho #b4232c no tema claro e #c52c35 no escuro,
-bordas neutras e ícones lineares. O app usa a fonte Roboto. Os botões e cartões em
-SVG usam a fonte do sistema.
+**Marca.** O app usa a fonte Roboto, o vermelho `#b4232c` e, no logotipo,
+`#8e1c2a`. Na documentação:
 
----
+| Peça | Medida | Onde |
+| --- | --- | --- |
+| Cabeçalho dos guias e divisor | 840 px, com versão de 330 px para celular | `docs/assets/marca/faixas/` |
+| Botão de baixar | 412 × 68 | `docs/assets/marca/botoes/` |
+| Cartão de guia | 274 × 60 | `docs/assets/marca/cartoes/` |
+| Recursos e plataformas | 274 × 132, 412 × 188 e 162 × 52 | `docs/assets/marca/recursos/` |
+
+Os SVGs usam a fonte do sistema, traço de 1,6 px, contorno de 1 px e cores para os
+temas claro e escuro. Deixe folga no texto, porque a fonte muda em cada aparelho.
 
 ## Computador: executar a partir do código
 
@@ -128,8 +135,6 @@ uma [transferência](arquitetura.md#destino-e-arquivos) explícita.
 Anota versões, início e fim, transições, falhas classificadas e reinícios.
 Evita URLs, títulos, caminhos de mídias e a mensagem bruta das exceções.
 Revise o relatório antes de compartilhar.
-
----
 
 ### API local
 
@@ -235,8 +240,6 @@ estão em [`api/rotas/`](../../desktop/src/mediaflow/api/rotas/).
 
 </details>
 
----
-
 ## Análise estática
 
 Ruff analisa Python e ESLint analisa os módulos web e seus testes.
@@ -253,8 +256,6 @@ npm run lint --prefix desktop
 
 A CI executa as mesmas verificações. Não há formatador automático: mantenha o estilo do
 arquivo que estiver editando.
-
----
 
 ## Testes do computador
 
@@ -316,8 +317,6 @@ FFmpeg e FFprobe com encoders H.264 (libx264 ou OpenH264), AAC, Opus e
 libmp3lame. `test_qualidades_integracao.py` precisa também de VP9 (libvpx) e
 AV1 (SVT-AV1 ou libaom); sem eles, é pulado. Os de persistência usam bancos SQLite temporários reais; os
 de supervisão usam processos reais.
-
----
 
 ## Testes do Android
 
@@ -393,8 +392,6 @@ Com `-gpu swiftshader_indirect`, o emulador 36 terminou com falha de
 segmentação no Fedora 45 usado no desenvolvimento; `swangle_indirect`
 funcionou.
 
----
-
 ## Diagnóstico
 
 | Sintoma | Onde olhar | O que procurar |
@@ -418,8 +415,6 @@ print(m['titulo'], [f['id'] for f in m['formatos']])"
 Para ver os formatos crus que o yt-dlp recebe (com as mesmas
 restrições), use `yt_dlp.YoutubeDL(media.opcoes_extrator(origem))`
 dentro de `rede.somente_internet()`.
-
----
 
 ## Manutenção das dependências
 
@@ -499,8 +494,6 @@ versão que o Coil traz, para não carregar duas.
   em `falhas.py`), CDN nova (acrescentar em `hosts_midia` do registro de
   origens, nos dois apps), formato novo sem codec declarado.
 
----
-
 ## Manutenção dos termos e endereços oficiais
 
 ### Alterar os termos
@@ -523,3 +516,11 @@ os destinos HTTPS aprovados pelo titular para perfil, repositório e
 GitHub Sponsors (`apoio`). O canal de relatos usa o repositório com `/issues`.
 Use `null` para um destino ainda indisponível. Os dois apps leem a
 configuração empacotada e abrem os destinos por ação do usuário.
+
+---
+
+**Veja também**
+
+[![Arquitetura: componentes e contratos](../assets/marca/cartoes/arquitetura.svg)](../engenharia/arquitetura.md)
+[![Testes e homologação: resultados por versão](../assets/marca/cartoes/testes.svg)](../engenharia/testes.md)
+[![Contribuição: relatos e envio de código](../assets/marca/cartoes/contribuicao.svg)](../../CONTRIBUTING.md)

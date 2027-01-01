@@ -1,17 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" width="274" height="60" viewBox="0 0 274 60" role="img" aria-labelledby="t">
   <title id="t">Windows: Instalador, avisos e atualização</title>
   <style>
+    .c { fill: #ffffff; stroke: #dcd6d3; } .i { stroke: #a3222f; } .mf { fill: #a3222f; } .ms { stroke: #a3222f; } .vf { fill: #ffffff; } .vs { stroke: #ffffff; } .t { fill: #20201e; } .s { fill: #66615d; }
     @media (prefers-color-scheme: dark) {
-      rect[fill="#ffffff"][stroke="#83837c"] { fill: #222026; stroke: #5d5056; }
-      g[stroke="#b4232c"] { stroke: #f19fa7; }
-      [fill="#20201e"] { fill: #f6eef1; }
-      [fill="#5c5c57"] { fill: #c9bfc5; }
+      .c { fill: #1b181c; stroke: #40383d; } .i { stroke: #f19fa7; } .mf { fill: #f19fa7; } .ms { stroke: #f19fa7; } .vf { fill: #1b181c; } .vs { stroke: #1b181c; } .t { fill: #f6eef1; } .s { fill: #b9afb5; }
     }
   </style>
-  <rect x="0.5" y="0.5" width="299" height="63" rx="10" fill="#ffffff" stroke="#83837c"/>
-  <g transform="translate(18 20)" fill="none" stroke="#b4232c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></g>
+  <rect x="0.5" y="0.5" width="273" height="59" rx="12" class="c"/>
+  <g transform="translate(18 18)"><path class="mf" d="M2.5 2.500h9v9h-9zM12.5 2.500h9v9h-9zM2.5 12.500h9v9h-9zM12.5 12.500h9v9h-9z"/></g>
   <g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif">
-    <text x="58" y="28" font-size="15" font-weight="700" fill="#20201e">Windows</text>
-    <text x="58" y="46" font-size="12" fill="#5c5c57">Instalador, avisos e atualização</text>
+    <text x="58" y="27" font-size="15" font-weight="600" class="t">Windows</text>
+    <text x="58" y="44" font-size="12" class="s">Instalador, avisos e atualização</text>
   </g>
 </svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="162" height="52" viewBox="0 0 162 52" role="img" aria-labelledby="t">
+  <title id="t">X</title>
+  <style>
+    .l { stroke: #e9e3e0; } .b { fill: #f9eeee; } .c { fill: #ffffff; stroke: #dcd6d3; } .i { stroke: #a3222f; } .mf { fill: #a3222f; } .ms { stroke: #a3222f; } .vf { fill: #ffffff; } .vs { stroke: #ffffff; } .t { fill: #20201e; } .s { fill: #66615d; }
+    @media (prefers-color-scheme: dark) {
+      .l { stroke: #332c30; } .b { fill: #33232a; } .c { fill: #1b181c; stroke: #40383d; } .i { stroke: #f19fa7; } .mf { fill: #f19fa7; } .ms { stroke: #f19fa7; } .vf { fill: #1b181c; } .vs { stroke: #1b181c; } .t { fill: #f6eef1; } .s { fill: #b9afb5; }
+    }
+  </style>
+  <rect x="0.5" y="0.5" width="161" height="51" rx="12" class="c"/><g transform="translate(18 16) scale(.84)"><path class="mf" d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></g><g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif"><text x="50" y="31" font-size="14" font-weight="500" text-anchor="start" class="t">X</text></g>
+</svg>

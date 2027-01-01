@@ -11,14 +11,14 @@
     .rota { fill: none; stroke: #8a8179; stroke-width: 2; stroke-linejoin: round; }
     .ponta { fill: #8a8179; }
     .icone { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .consulta rect { fill: #eaf0ff; }
-    .consulta { color: #345aa2; }
-    .fila rect { fill: #f2eafb; }
-    .fila { color: #775290; }
-    .motor rect { fill: #fff0d9; }
-    .motor { color: #855818; }
-    .publicacao rect { fill: #e5f3eb; }
-    .publicacao { color: #25644a; }
+    .consulta rect { fill: #f7e9ea; }
+    .consulta { color: #a3222f; }
+    .fila rect { fill: #f7e9ea; }
+    .fila { color: #a3222f; }
+    .motor rect { fill: #f7e9ea; }
+    .motor { color: #a3222f; }
+    .publicacao rect { fill: #f7e9ea; }
+    .publicacao { color: #a3222f; }
     .recuperacao { fill: #fbeceb; stroke: #e8b9ba; }
     .selo { fill: #8e1c2a; }
     @media (prefers-color-scheme: dark) {
@@ -28,14 +28,14 @@
       .texto { fill: #c4c0bf; }
       .rota { stroke: #a29ba4; }
       .ponta { fill: #a29ba4; }
-      .consulta rect { fill: #293651; }
-      .consulta { color: #a5bcff; }
-      .fila rect { fill: #3d304b; }
-      .fila { color: #d4adef; }
-      .motor rect { fill: #473820; }
-      .motor { color: #edc384; }
-      .publicacao rect { fill: #263d34; }
-      .publicacao { color: #a9e1c1; }
+      .consulta rect { fill: #4a2b31; }
+      .consulta { color: #f19fa7; }
+      .fila rect { fill: #4a2b31; }
+      .fila { color: #f19fa7; }
+      .motor rect { fill: #4a2b31; }
+      .motor { color: #f19fa7; }
+      .publicacao rect { fill: #4a2b31; }
+      .publicacao { color: #f19fa7; }
       .recuperacao { fill: #3b282f; stroke: #705058; }
       .selo { fill: #ffabb0; }
     }
@@ -58,7 +58,7 @@
     <path class="icone" d="M16 23l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m5 3 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0m-5-2 8-8"/>
   </g>
   <text class="etapa" x="95" y="117">Consulta</text>
-  <text class="texto" x="46" y="146">Metadados; escolha do formato</text>
+  <text class="texto" x="46" y="146">Metadados e formatos</text>
 
   <rect class="painel" x="322" y="72" width="252" height="100" rx="15"/>
   <g class="fila" transform="translate(341 91)">

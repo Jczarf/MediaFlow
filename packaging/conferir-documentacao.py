@@ -88,8 +88,8 @@ def conferir() -> None:
         if len(versoes[plataforma]) != 1 or tags[plataforma] != versoes[plataforma]:
             erros.append(f'README.md: tags e downloads inconsistentes para {plataforma}')
         for versao in versoes[plataforma]:
-            if not re.search(rf'\[!\[{plataforma} {re.escape(versao)}\]', readme, re.I):
-                erros.append(f'README.md: badge inconsistente para {plataforma}')
+            if not re.search(rf'\[{plataforma} {re.escape(versao)}\]\(', readme, re.I):
+                erros.append(f'README.md: nome da versão inconsistente para {plataforma}')
     for p, texto in documentos.items():
         if p.startswith('docs/usuario/') and any(
             tipo == 'download' for tipo, *_ in RELEASE.findall(texto)

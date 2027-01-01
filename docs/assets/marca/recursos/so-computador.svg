@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="412" height="188" viewBox="0 0 412 188" role="img" aria-labelledby="t">
+  <title id="t">Só no computador: Até 30 links colados de uma vez; Cenas do vídeo e desenho do som; Janela própria, sem abas</title>
+  <style>
+    .l { stroke: #e9e3e0; } .b { fill: #f9eeee; } .c { fill: #ffffff; stroke: #dcd6d3; } .i { stroke: #a3222f; } .mf { fill: #a3222f; } .ms { stroke: #a3222f; } .vf { fill: #ffffff; } .vs { stroke: #ffffff; } .t { fill: #20201e; } .s { fill: #66615d; }
+    @media (prefers-color-scheme: dark) {
+      .l { stroke: #332c30; } .b { fill: #33232a; } .c { fill: #1b181c; stroke: #40383d; } .i { stroke: #f19fa7; } .mf { fill: #f19fa7; } .ms { stroke: #f19fa7; } .vf { fill: #1b181c; } .vs { stroke: #1b181c; } .t { fill: #f6eef1; } .s { fill: #b9afb5; }
+    }
+  </style>
+  <rect x="0.5" y="0.5" width="411" height="187" rx="12" class="c"/><path d="M.5 52.500V12.500a12 12 0 0 1 12-12h387a12 12 0 0 1 12 12v40z" class="b"/><rect x="0.5" y="0.5" width="411" height="187" rx="12" class="c" style="fill:none"/><path d="M1 52.500h410" class="l"/><g transform="translate(20 15) scale(1)" fill="none" class="i" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></g><g font-family="system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, sans-serif"><text x="56" y="32" font-size="15.5" font-weight="600" text-anchor="start" class="t">Só no computador</text><text x="20" y="81" font-size="14" font-weight="400" text-anchor="start" class="t">Até 30 links colados de uma vez</text><text x="20" y="125" font-size="14" font-weight="400" text-anchor="start" class="t">Cenas do vídeo e desenho do som</text><text x="20" y="169" font-size="14" font-weight="400" text-anchor="start" class="t">Janela própria, sem abas</text></g><path d="M20 97.5h372" class="l"/><path d="M20 141.5h372" class="l"/>
+</svg>

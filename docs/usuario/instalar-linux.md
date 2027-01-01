@@ -1,8 +1,9 @@
-<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
+<a href="../../README.md#instalação-e-uso"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/instalacao-e-uso-celular.svg">
+  <img src="../assets/marca/faixas/instalacao-e-uso.svg" width="840" alt="Documentação: Instalação e uso. Voltar ao índice">
+</picture></a>
 
 # Instalar no Linux
-
-`LINUX · RPM / DEB / APPIMAGE`
 
 Escolha um pacote para Linux x86_64 com glibc 2.35 ou mais recente.
 A interface abre pelo navegador padrão, em [janela própria ou numa
@@ -17,8 +18,6 @@ aba](compatibilidade.md#navegador).
 Veja os [ambientes testados](compatibilidade.md#linux).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
-
----
 
 ## Passo a passo
 
@@ -55,8 +54,6 @@ origem externa. Verifique a procedência e o SHA-256 do pacote.
 
 **Como continuar.** Abra o MediaFlow no menu ou pelo AppImage e siga o [guia de uso](uso.md#primeira-abertura).
 
----
-
 ## Atualizar e desinstalar
 
 Se o aviso de atualizações estiver habilitado, **Baixar atualização** abre o
@@ -71,8 +68,6 @@ download no navegador. Encerre o MediaFlow antes de substituir o pacote.
 O histórico continua no perfil do MediaFlow, em `~/.local/share/mediaflow` por
 padrão. As mídias continuam onde foram salvas, em
 `~/.local/share/mediaflow/downloads` por padrão ou na pasta de destino escolhida.
-
----
 
 ## Se algo der errado
 
@@ -100,8 +95,6 @@ AppImage com `--diagnostico`) e veja a [solução de problemas](solucao-de-probl
 
 </details>
 
----
-
 ## Pelo terminal
 
 <details>
@@ -126,3 +119,11 @@ Após instalar RPM ou DEB, rode `mediaflow` como usuário comum, sem `sudo`.
 Para AppImage, execute o próprio arquivo.
 
 </details>
+
+---
+
+**Veja também**
+
+[![Guia de uso: consulta, trechos e biblioteca](../assets/marca/cartoes/uso.svg)](../usuario/uso.md)
+[![Solução de problemas: sintomas comuns e relatórios](../assets/marca/cartoes/solucao-de-problemas.svg)](../usuario/solucao-de-problemas.md)
+[![Compatibilidade: requisitos e ambientes testados](../assets/marca/cartoes/compatibilidade.svg)](../usuario/compatibilidade.md)

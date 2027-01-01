@@ -1,8 +1,9 @@
-<sub>[Documentação · Engenharia](../README.md#engenharia)</sub>
+<a href="../README.md#engenharia"><picture>
+  <source media="(max-width: 600px)" srcset="../docs/assets/marca/faixas/engenharia-celular.svg">
+  <img src="../docs/assets/marca/faixas/engenharia.svg" width="840" alt="Documentação: Engenharia. Voltar ao índice">
+</picture></a>
 
 # MediaFlow para Android
-
-`KOTLIN · JETPACK COMPOSE`
 
 Aplicativo em Kotlin com Jetpack Compose e Material 3. O motor combina
 Chaquopy, yt-dlp, FFmpeg com LAME e QuickJS-NG.
@@ -11,8 +12,6 @@ Veja o [fluxo da fila e da reprodução](../docs/engenharia/arquitetura.md#andro
 O [Gradle do aplicativo](app/build.gradle.kts) define a versão do código
 **1.4.1 (27)**, Android 8.0 como mínimo (API 26), SDK alvo 36 e
 as ABIs `arm64-v8a` e `x86_64`.
-
----
 
 ## Estrutura
 
@@ -29,8 +28,6 @@ as ABIs `arm64-v8a` e `x86_64`.
 | `app/src/main/python/motor_android.py` | Adaptador do yt-dlp |
 | `app/src/test/`, `app/src/androidTest/` | Testes JVM e instrumentados |
 | `tests/` | Testes do adaptador Python, executados com o pytest do computador |
-
----
 
 ## Compilar e testar
 
@@ -52,3 +49,11 @@ python -m pytest -q tests                  # a partir de android/
 Para preparar o SDK e compilar o motor, use [Ambiente e build do APK](../docs/engenharia/distribuicao.md#android-apk).
 Veja o [roteiro de testes](../docs/engenharia/desenvolvimento.md#testes-do-android)
 para executar os instrumentados em ambiente descartável.
+
+---
+
+**Veja também**
+
+[![Arquitetura: componentes e contratos](../docs/assets/marca/cartoes/arquitetura.svg)](../docs/engenharia/arquitetura.md)
+[![Desenvolvimento: desktop com Python e FastAPI](../docs/assets/marca/cartoes/desenvolvimento.svg)](../docs/engenharia/desenvolvimento.md)
+[![Testes e homologação: resultados por versão](../docs/assets/marca/cartoes/testes.svg)](../docs/engenharia/testes.md)

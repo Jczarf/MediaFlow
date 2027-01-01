@@ -1,21 +1,21 @@
-<sub>[Documentação · Engenharia](../../README.md#engenharia)</sub>
+<a href="../../README.md#engenharia"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/engenharia-celular.svg">
+  <img src="../assets/marca/faixas/engenharia.svg" width="840" alt="Documentação: Engenharia. Voltar ao índice">
+</picture></a>
 
 # Testes e homologação
 
-Consulte a [validação do Computador 1.3.0](#computador-130), a
-[homologação do Android 1.4.1](#android-141), a
-[homologação do Android 1.4.0](#android-140), a
-[homologação do Android 1.3.0](#android-130), a
-[homologação do Android 1.2.0](#android-120), a
-[validação do Computador 1.2.0](#computador-120), a
-[validação do Computador 1.1.0](#computador-110), a
-[homologação do Android 1.1.0](#android-110), a
-[validação do candidato 1.0.1](#candidato-101), os
-[workflows atuais](#validação-contínua) e as evidências históricas por versão.
-Os [requisitos por aparelho](../usuario/compatibilidade.md) distinguem
-compatibilidade prevista de ambientes ensaiados.
+Cada versão tem o registro do que foi testado, em quais sistemas e o que faltou.
 
----
+| Plataforma | Versões |
+| --- | --- |
+| Computador | [1.3.0](#computador-130) · [1.2.0](#computador-120) · [1.1.0](#computador-110) · [1.0.1](#candidato-101) · [1.0.0](#computador-100) |
+| Android | [1.4.1](#android-141) · [1.4.0](#android-140) · [1.3.0](#android-130) · [1.2.0](#android-120) · [1.1.0](#android-110) · [1.0.1](#candidato-101) · [1.0.0](#android-100) |
+
+Veja também os [testes automáticos](#validação-contínua), os
+[ensaios antigos de ambiente e desempenho](#ambientes-e-desempenho) e
+[o que não foi testado](#o-que-não-foi-testado). Os requisitos de cada aparelho
+estão em [Compatibilidade](../usuario/compatibilidade.md).
 
 ## Computador 1.3.0
 
@@ -37,8 +37,6 @@ são os mesmos arquivos ensaiados aqui, em ambientes descartáveis.
 
 **Falta ensaiar.** O X em outra rede e o Windows 10. A máquina de teste não tem
 placa de som, então no Windows a reprodução foi conferida pela tela, sem ouvir.
-
----
 
 ## Computador 1.2.0
 
@@ -90,8 +88,6 @@ unidades no Windows nem os links `fb.watch`, `instagram.com/share` e
 recusado pelo TikTok nesta rede. Links `/share/r` que levam a `story.php` não são
 aceitos.
 
----
-
 ## Computador 1.1.0
 
 Validação do candidato no commit `1d3bdc9e26b0c4e9d8922f057245ff02f0a4c5e2`.
@@ -118,8 +114,6 @@ da [release](https://github.com/Jczarf/MediaFlow/releases/tag/computador-v1.1.0)
 tiveram seus hashes conferidos no GitHub antes da publicação, em 10 de
 dezembro de 2026.
 
----
-
 ## Android 1.4.1
 
 Ensaios locais de 31 de dezembro de 2026 da versão **1.4.1 (27)**.
@@ -137,8 +131,6 @@ A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/53053840197) passou no c
 recusa e a legenda com nome próprio foram conferidas só por testes automáticos.
 Os downloads de outras plataformas não foram repetidos nesta versão. O emulador
 não decodifica 2160p a 60 quadros por segundo.
-
----
 
 ## Android 1.4.0
 
@@ -162,8 +154,6 @@ teste. A correção da legenda do vídeo foi testada só no
 emulador. Um teste de retomada da música travou uma vez no
 Galaxy S25 e passou nas cinco repetições. A causa não foi encontrada.
 
----
-
 ## Android 1.3.0
 
 Ensaios locais de 19 e 20 de dezembro de 2026 da versão **1.3.0 (25)**.
@@ -178,8 +168,6 @@ A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/50653482473) passou no c
 **Limites.** A atualização foi testada em um único aparelho físico. Os
 registros privados não tinham cópia, porque a exportação recusa bibliotecas
 com mídias indisponíveis.
-
----
 
 ## Android 1.2.0
 
@@ -203,8 +191,6 @@ A [CI](https://github.com/Jczarf/MediaFlow/actions/runs/50411567856) passou no c
 registros bloqueados permaneceram intactos. A cópia dos arquivos
 compartilhados não inclui os registros privados do aplicativo.
 
-
----
 
 ## Android 1.1.0
 
@@ -233,8 +219,6 @@ A versão foi publicada na tag `android-v1.1.0`, no commit
 `48665669357` foi aprovada. O aviso de atualização real foi confirmado
 no emulador com a versão 1.0.1 instalada.
 
----
-
 ## Candidato 1.0.1
 
 Registro de 9 e 10 de dezembro de 2026. Os binários da release correspondem ao
@@ -255,8 +239,6 @@ o ensaio físico confirmou instalação, abertura e download, sem registro
 independente da reprodução da mídia. A CI do commit documental
 `132edbb` ([execução 48570911502](https://github.com/Jczarf/MediaFlow/actions/runs/48570911502))
 também foi aprovada. Os resultados históricos mantêm seu alcance original.
-
----
 
 ## Reorganização do código
 
@@ -289,8 +271,6 @@ A reorganização que moveu o aplicativo do computador para `desktop/` entrou no
   diferentes. Os instaladores ensaiados nessa rodada tinham hashes
   diferentes dos publicados.
 
----
-
 ## Validação contínua
 
 | Verificação atual | O que executa |
@@ -319,8 +299,6 @@ a presença de um teste não comprova sua execução em todos os ambientes.
 | Publicação incompleta no Android | A saída parcial é removida, a tarefa fica interrompida e a cópia pendente conserva seu hash e tamanho. | [ArmazenamentoTest.kt](../../android/app/src/androidTest/java/com/mediaflow/android/ArmazenamentoTest.kt), `publicacaoExternaIncompletaNaoApagaCopiaPendenteValida` |
 | Autorização de pasta recusada no Android | A operação falha sem registrar uma autorização inexistente; uma árvore sem permissão persistida não pode ser enumerada. | [RecuperacaoBibliotecaTest.kt](../../android/app/src/androidTest/java/com/mediaflow/android/RecuperacaoBibliotecaTest.kt), `autorizacaoRecusadaNaoDeixaRastreamentoFicticio` e `arvoreSemPermissaoPersistidaNaoPodeSerEnumerada` |
 
----
-
 ## Computador 1.0.0
 
 Publicada em 6 de dezembro de 2026, a partir do
@@ -343,8 +321,6 @@ release, byte a byte, antes da publicação. O atualizador da 0.8.2 reconheceu o
 instaladores pela API pública. Em 8 de dezembro de 2026, o EXE publicado também
 foi instalado e executado no Windows 10 LTSC 2021, como etapa da validação da
 [reorganização do código](#reorganização-do-código).
-
----
 
 ## Android 1.0.0
 
@@ -382,8 +358,6 @@ A compatibilidade usou sete classes, num emulador por vez.
 | Android 15 (API 35), x86_64 | 63 | 9 |
 | Android 16 (API 36), x86_64, páginas de 16 KiB | 55 | 1 |
 
----
-
 ### Aparelho físico
 
 Samsung Galaxy S25 (SM-S931B), ARM64, API 37, com o APK release assinado com a
@@ -415,8 +389,6 @@ As amostras foram publicações da NASA. Os links compartilhados do Instagram e
 do TikTok (`/share/...` e `/t/...`) foram confirmados pelo mantenedor no
 aparelho, em validação manual relatada, sem nova inspeção dos arquivos. Uma
 amostra por origem não garante o funcionamento de todos os links.
-
----
 
 ### Ensaios condicionais
 
@@ -474,8 +446,6 @@ As licenças foram conferidas no Wikimedia Commons.
 Um vídeo por rede não mostra quais qualidades ela oferece. `AudioDoVideoInstrumentadoTest`
 confere, com o extrator instalado e duas faixas locais diferentes, que o M4A do
 TikTok tem os mesmos quadros AAC do vídeo e que o MP3 dura o vídeo inteiro.
-
----
 
 ## Ambientes e desempenho
 
@@ -537,12 +507,10 @@ desenha a tela por software; a fluidez medida nele não vale para um aparelho.
 
 </details>
 
----
-
 ### Situações adversas
 
-Ensaios das versões 0.6.0 a 0.8.2. Desde o Computador 1.3.0 e o Android 1.4.0, uma
-queda de internet devolve o download à fila, que tenta de novo.
+Desde o Computador 1.3.0 e o Android 1.4.0, uma queda de internet devolve o
+download à fila, que tenta de novo.
 
 | Situação provocada | Computador | Android |
 | --- | --- | --- |
@@ -593,8 +561,6 @@ data_sync_fgs_timeout_duration 60000`. A preparação dos testes Android está e
 
 </details>
 
----
-
 ## O que não foi testado
 
 - Outros aparelhos Android físicos e a economia de bateria de cada fabricante.
@@ -606,3 +572,11 @@ data_sync_fgs_timeout_duration 60000`. A preparação dos testes Android está e
 - Música em segundo plano por horas e durante a economia de energia.
 
 Testou num desses? [Conte como foi](https://github.com/Jczarf/MediaFlow/issues/new/choose).
+
+---
+
+**Veja também**
+
+[![Desenvolvimento: desktop com Python e FastAPI](../assets/marca/cartoes/desenvolvimento.svg)](../engenharia/desenvolvimento.md)
+[![Preparar uma versão: compilar, homologar e publicar](../assets/marca/cartoes/distribuicao.svg)](../engenharia/distribuicao.md)
+[![Compatibilidade: requisitos e ambientes testados](../assets/marca/cartoes/compatibilidade.svg)](../usuario/compatibilidade.md)

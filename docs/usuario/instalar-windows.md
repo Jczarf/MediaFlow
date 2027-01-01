@@ -1,16 +1,15 @@
-<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
+<a href="../../README.md#instalação-e-uso"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/instalacao-e-uso-celular.svg">
+  <img src="../assets/marca/faixas/instalacao-e-uso.svg" width="840" alt="Documentação: Instalação e uso. Voltar ao índice">
+</picture></a>
 
 # Instalar no Windows
-
-`WINDOWS · EXE`
 
 O instalador é para Windows 10 (1809 ou mais recente) e Windows 11 de 64 bits.
 A instalação vale para a sua conta e dispensa senha de administrador.
 Confira os [ambientes testados](compatibilidade.md#windows).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
-
----
 
 ## Passo a passo
 
@@ -33,16 +32,13 @@ Confira os [ambientes testados](compatibilidade.md#windows).
 > Se houver detecção de ameaça,
 > pare a instalação e mantenha o antivírus ativo.
 
-<img src="../assets/capturas/windows/instalador-inicio.webp" width="340" alt="Tela do instalador com o botão Instalar">
-<img src="../assets/capturas/windows/instalador-fim.webp" width="340" alt="Tela final com Abrir o MediaFlow marcado e o botão Concluir">
+<img src="../assets/capturas/windows/instalador-inicio.webp" width="340" alt="Tela do instalador com o botão Instalar">&nbsp;&nbsp;&nbsp;<img src="../assets/capturas/windows/instalador-fim.webp" width="340" alt="Tela final com Abrir o MediaFlow marcado e o botão Concluir">
 
 <sub>Tela inicial da versão 1.3.0. A tela final é de uma versão anterior e tem o mesmo texto.</sub>
 
 O ícone perto do relógio dá acesso a **Abrir o MediaFlow** e **Encerrar o MediaFlow**.
 Se ele estiver oculto, clique na seta da área de notificação.
 Veja como [encerrar o programa](uso.md#fechar-suspender-ou-desligar).
-
----
 
 ## Atualizar e desinstalar
 
@@ -68,8 +64,6 @@ Abra **Configurações → Aplicativos → MediaFlow → Desinstalar**. O histó
 continua no perfil em `%LOCALAPPDATA%\MediaFlow`. As mídias continuam onde
 foram salvas, em `%LOCALAPPDATA%\MediaFlow\downloads` por padrão ou na pasta
 de destino escolhida.
-
----
 
 ## Se algo der errado
 
@@ -109,8 +103,6 @@ Arquivos). Veja também a [solução de problemas](solucao-de-problemas.md).
 
 </details>
 
----
-
 ## Pelo terminal
 
 <details>
@@ -135,3 +127,11 @@ O último comando mostra o endereço autorizado no terminal, em vez de abrir o
 navegador. Ctrl+C encerra o servidor.
 
 </details>
+
+---
+
+**Veja também**
+
+[![Guia de uso: consulta, trechos e biblioteca](../assets/marca/cartoes/uso.svg)](../usuario/uso.md)
+[![Solução de problemas: sintomas comuns e relatórios](../assets/marca/cartoes/solucao-de-problemas.svg)](../usuario/solucao-de-problemas.md)
+[![Compatibilidade: requisitos e ambientes testados](../assets/marca/cartoes/compatibilidade.svg)](../usuario/compatibilidade.md)

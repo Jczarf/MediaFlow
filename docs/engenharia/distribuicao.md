@@ -1,4 +1,7 @@
-<sub>[Documentação · Engenharia](../../README.md#engenharia)</sub>
+<a href="../../README.md#engenharia"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/engenharia-celular.svg">
+  <img src="../assets/marca/faixas/engenharia.svg" width="840" alt="Documentação: Engenharia. Voltar ao índice">
+</picture></a>
 
 # Preparar uma versão
 
@@ -14,8 +17,6 @@ hashes, das fontes correspondentes e das notas.
    e registre a [homologação](testes.md).
 4. **Publique.** Use o [checklist da release](#procedimento-de-publicação)
    para reunir binários, notas e fontes correspondentes.
-
----
 
 ## Versionamento
 
@@ -43,8 +44,6 @@ Cada plataforma tem seu número, no formato `MAIOR.MENOR.CORREÇÃO`:
 As tags das releases atuais são `computador-v1.3.0` e `android-v1.4.1`.
 Cada tag deve apontar para o commit que gerou os pacotes.
 
----
-
 ## O que vai em cada pacote
 
 O Windows gera um único instalador por release,
@@ -63,8 +62,6 @@ com a versão na tag, nos metadados do EXE e no aplicativo.
 Confira os [arquivos que definem as versões e hashes](desenvolvimento.md#onde-cada-versão-é-definida),
 os [requisitos por sistema](../usuario/compatibilidade.md) e a
 [homologação por versão](testes.md).
-
----
 
 ## Candidato automatizado
 
@@ -86,8 +83,6 @@ Depois de extrair, restaure a permissão executável do AppImage com `chmod +x`.
 Teste os binários exatos no Windows e em uma sessão gráfica real.
 O workflow termina com o candidato. A aprovação, a tag e a publicação
 seguem o [procedimento de publicação](#procedimento-de-publicação).
-
----
 
 ## Reprodução dos builds
 
@@ -135,8 +130,6 @@ execução e atualização, mas não testa sessão gráfica, FUSE nem integraç�
 com o ambiente de trabalho.
 
 </details>
-
----
 
 ## Linux (AppImage, RPM e DEB)
 
@@ -201,8 +194,6 @@ python3 packaging/linux/validar.py /usr/bin/mediaflow --versao "$versao" --nativ
 
 Num desktop com FUSE, valide também com `--fuse` e abra o arquivo pelo
 gerenciador para conferir a sessão no navegador real.
-
----
 
 ## Windows (instalador NSIS)
 
@@ -351,8 +342,6 @@ recuperação após queda, ACL do token e inicialização pelo CLI.
     desktop/tests/integration/test_download_integracao.py
 ```
 
----
-
 ## Android (APK)
 
 ### Ambiente
@@ -445,8 +434,6 @@ Alinhamento do ZIP, alinhamento dos segmentos ELF e funcionamento no
 aparelho são verificações diferentes. Compilar para `arm64-v8a` não
 comprova que o app roda em ARM64.
 
----
-
 ## Integridade e assinatura
 
 - O **checksum** (SHA-256) mostra que o arquivo é idêntico ao publicado. Não
@@ -468,8 +455,6 @@ d3ad6ea011d963462907b622b0dbeda1863a45861fcdcee81863260ec56bcfa9
 > [!WARNING]
 > Não desative o SmartScreen, o Play Protect nem o antivírus. No Windows, o
 > aviso tem a opção **Mais informações → Executar assim mesmo**.
-
----
 
 ## Assinatura do Android
 
@@ -498,8 +483,6 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs app/build/output
 
 Sem `MEDIAFLOW_ASSINATURA`, o APK sai sem assinatura e não instala. Um fork
 deve usar chave e `applicationId` próprios.
-
----
 
 ## Atualizações
 
@@ -530,8 +513,6 @@ leva o yt-dlp. O banco migra sozinho para a versão nova; uma versão antiga
 recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
 [guia de atualização](../usuario/uso.md#atualização-e-desinstalação).
 
----
-
 ## Procedimento de publicação
 
 1. Feche CHANGELOG, versões e riscos de segurança; confira a CI do commit.
@@ -547,3 +528,11 @@ recusa um banco mais novo em vez de corrompê-lo. O passo a passo está em
 6. Confira os downloads e hashes do rascunho, publique e atualize somente
    os botões e links da plataforma lançada no README. Confirme links,
    aviso de atualização e documentação. Nunca substitua uma versão publicada.
+
+---
+
+**Veja também**
+
+[![Testes e homologação: resultados por versão](../assets/marca/cartoes/testes.svg)](../engenharia/testes.md)
+[![Licenças: código próprio e de terceiros](../assets/marca/cartoes/licencas.svg)](../transparencia/licencas.md)
+[![Histórico de mudanças: alterações por versão](../assets/marca/cartoes/historico.svg)](../../CHANGELOG.md)

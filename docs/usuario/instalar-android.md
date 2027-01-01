@@ -1,15 +1,14 @@
-<sub>[Documentação · Instalação](../../README.md#instalação)</sub>
+<a href="../../README.md#instalação-e-uso"><picture>
+  <source media="(max-width: 600px)" srcset="../assets/marca/faixas/instalacao-e-uso-celular.svg">
+  <img src="../assets/marca/faixas/instalacao-e-uso.svg" width="840" alt="Documentação: Instalação e uso. Voltar ao índice">
+</picture></a>
 
 # Instalar no Android
-
-`ANDROID · APK`
 
 APK para Android 8 ou mais recente, com sistema ARM64 ou x86_64.
 Veja os [aparelhos testados](compatibilidade.md#android).
 
 [![Página de downloads](../assets/marca/botoes/downloads.svg)](../../README.md#baixar)
-
----
 
 ## Passo a passo
 
@@ -28,8 +27,6 @@ Arquivos**, **Gerenciador de arquivos**) e entre em **Download**.
 <img src="../assets/capturas/android/instalar/01-arquivo.webp" width="260" alt="App Arquivos, pasta Downloads, com o APK do MediaFlow">
 
 <sub>O APK na pasta Download.</sub>
-
----
 
 ### 3. Permita a instalação
 
@@ -66,8 +63,6 @@ localização, câmera, microfone ou SMS. Depois, faça a
 Ao terminar a instalação, volte à tela do passo 3 e desligue **Permitir desta fonte**.
 Você só precisa religar para atualizar.
 
----
-
 ## Guia por marca
 
 Use o aviso do passo 3 para abrir a configuração correta. Se ele não aparecer,
@@ -84,8 +79,6 @@ aplicativo que abriu o APK (navegador ou gerenciador de arquivos).
 Os documentos oficiais foram conferidos em 4 de dezembro de 2026. São
 orientações de sistema, não testes do MediaFlow em aparelhos físicos. Não
 altere uma política de segurança imposta por administrador ou responsável.
-
----
 
 ## Avisos do sistema
 
@@ -116,8 +109,6 @@ Se ele bloquear como app **nocivo**, não insista:
 [avise-nos](https://github.com/Jczarf/MediaFlow/issues/new/choose) com a mensagem.
 Mantenha o Play Protect ligado.
 
----
-
 ## Atualizar e desinstalar
 
 ### Atualizar
@@ -133,8 +124,6 @@ e guarde as mídias.
 Depois segure o ícone e escolha **Desinstalar**. As mídias em **Download › MediaFlow**
 permanecem no aparelho.
 
----
-
 ## Se algo der errado
 
 | Mensagem ou situação | O que fazer |
@@ -149,8 +138,6 @@ permanecem no aparelho.
 
 Se os downloads pararem com a tela apagada, veja as
 [orientações de bateria](solucao-de-problemas.md#downloads-com-a-tela-apagada).
-
----
 
 ## Conferir o arquivo
 
@@ -168,3 +155,11 @@ apksigner verify --print-certs MediaFlow-1.4.1-android.apk
 Ajuste os nomes à versão que você baixou e compare com a [impressão digital do certificado](../engenharia/distribuicao.md#integridade-e-assinatura).
 
 </details>
+
+---
+
+**Veja também**
+
+[![Guia de uso: consulta, trechos e biblioteca](../assets/marca/cartoes/uso.svg)](../usuario/uso.md)
+[![Solução de problemas: sintomas comuns e relatórios](../assets/marca/cartoes/solucao-de-problemas.svg)](../usuario/solucao-de-problemas.md)
+[![Compatibilidade: requisitos e ambientes testados](../assets/marca/cartoes/compatibilidade.svg)](../usuario/compatibilidade.md)

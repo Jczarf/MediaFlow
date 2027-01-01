@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="44" viewBox="0 0 330 44" role="img" aria-labelledby="t">
+  <title id="t">Divisão entre seções</title>
+  <style>
+    .l { stroke: #e9e3e0; } .b { fill: #f9eeee; } .c { fill: #ffffff; stroke: #dcd6d3; } .i { stroke: #a3222f; } .mf { fill: #a3222f; } .ms { stroke: #a3222f; } .vf { fill: #ffffff; } .vs { stroke: #ffffff; } .t { fill: #20201e; } .s { fill: #66615d; }
+    @media (prefers-color-scheme: dark) {
+      .l { stroke: #332c30; } .b { fill: #33232a; } .c { fill: #1b181c; stroke: #40383d; } .i { stroke: #f19fa7; } .mf { fill: #f19fa7; } .ms { stroke: #f19fa7; } .vf { fill: #1b181c; } .vs { stroke: #1b181c; } .t { fill: #f6eef1; } .s { fill: #b9afb5; }
+    }
+  </style>
+  <path d="M0 22.500H139.0M191.0 22.500H330" class="l"/><rect x="151.0" y="8" width="28" height="28" rx="8" class="b"/><g transform="translate(155.4 12.2) scale(0.8)" fill="none" class="i" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5,17.074V9.721A3.088,3.088 0 0 1 10.676,9.721V15.309M10.676,9.721A3.088,3.088 0 0 1 16.853,9.721V17.368M14.206,14.721L16.853,17.368L19.5,14.721"/></g>
+</svg>
